@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 // Только для разработки: отдаёт папку со словарями браузеру, чтобы проверять
 // весь конвейер без нативного окна выбора папки. В сборку не попадает.
@@ -50,9 +51,37 @@ function devDicts(): Plugin {
   };
 }
 
+function offlineShell(): Plugin {
+  let output: string;
+  return {
+    name: 'offline-shell',
+    apply: 'build',
+    configResolved(config) { output = path.resolve(config.root, config.build.outDir); },
+    closeBundle() {
+      const shell = ['index.html', 'manifest.webmanifest', 'help.html', 'icon.svg',
+        'app-icon-192.png', 'app-icon-512.png', 'app-icon-maskable-512.png',
+        ...walkAssets(path.join(output, 'assets')).map(file => 'assets/'+file)];
+      const serviceWorker = path.join(output, 'sw.js');
+      const source = fs.readFileSync(serviceWorker, 'utf8');
+      const hash = createHash('sha256').update(source);
+      for (const file of shell) hash.update(fs.readFileSync(path.join(output, file)));
+      const version = hash.digest('hex').slice(0, 16);
+      fs.writeFileSync(serviceWorker, source.replace("'slovar-shell-build'", JSON.stringify('slovar-shell-'+version))
+        .replace('/* build shell */ []', JSON.stringify(shell)));
+    },
+  };
+}
+
+function walkAssets(directory: string): string[] {
+  return fs.readdirSync(directory, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => path.relative(directory, path.join(entry.parentPath, entry.name)).replaceAll(path.sep, '/'))
+    .sort();
+}
+
 export default defineConfig({
   base: './', // сайт живёт в подпапке (имя.github.io/slovar/), абсолютные пути не годятся
-  plugins: [devDicts()],
+  plugins: [devDicts(), offlineShell()],
   worker: { format: 'es' },
   build: { target: 'es2022' },
 });

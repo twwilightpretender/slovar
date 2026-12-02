@@ -1,0 +1,75 @@
+export const subjects: Record<string, number> = {
+  je:0, j:0, tu:1, il:2, elle:2, on:2, nous:3, vous:4, ils:5, elles:5,
+};
+const reflexivePronouns: Record<string, number[]> = {
+  me:[0], m:[0], te:[1], t:[1], se:[2,5], s:[2,5], nous:[3], vous:[4], toi:[1],
+};
+export interface VerbPhrase {
+  verb: string;
+  participle?: string;
+  subject?: string;
+  reflexive?: string;
+  cliticFollower?: string;
+  inversion: boolean;
+  gerund: boolean;
+  tail: string;
+  postObject: boolean;
+  directObject?: string;
+  imperatival: boolean;
+}
+
+// Bounded grammar for a verbal group. It leaves unsupported material to the
+// caller rather than trying to analyse a full sentence.
+export function phrase(input: string): VerbPhrase | undefined {
+  const tokens = input.split(/\s+|(?<=')/u).filter(Boolean);
+  if (tokens.length === 1 && !input.includes('-')) return;
+  let subject: string | undefined, reflexive: string | undefined;
+  let gerund = false, tail = '';
+  let directObject: string | undefined, cliticFollower: string | undefined;
+  if (tokens[0] === 'que' || tokens[0] === "qu'") tokens.shift();
+  if (tokens[0] === 'en' && tokens.length >= 2) { gerund = true; tokens.shift(); }
+  if (Object.hasOwn(subjects,tokens[0]?.replace(/'$/,'') || '') && tokens.length > 1) {
+    // nous/vous followed by an infinitive may be an object; require a finite form later.
+    subject = tokens.shift()!.replace(/'$/,'');
+  }
+  for (let count = 0; count < 4 && tokens.length > 1; count++) {
+    const raw = tokens[0], clitic = raw.replace(/'$/,'');
+    if (!/^(me|m|te|t|se|s|nous|vous|le|la|l|les|lui|leur|y|en)$/.test(clitic)) break;
+    if (Object.hasOwn(reflexivePronouns,clitic)) {
+      if (reflexive) return;
+      if (!subject || reflexivePronouns[clitic].includes(subjects[subject])) {
+        reflexive=raw;
+        cliticFollower = tokens[1].split('-')[0];
+      }
+    } else if (/^(le|la|l|les)$/.test(clitic)) directObject=clitic;
+    tokens.shift();
+  }
+  let verb = tokens.shift();
+  if (!verb) return;
+  let inversion = false, imperatival = false;
+  const inv = verb.match(/^(.+?)-(t-)?(je|tu|il|elle|on|nous|vous|ils|elles)$/);
+  if (inv && !subject) {
+    if (inv[2] && (!/^(il|elle|on)$/.test(inv[3]) || /[td]$/.test(inv[1]))) return;
+    if (!inv[2] && /^(il|elle|on)$/.test(inv[3]) && !/[td]$/.test(inv[1])) return;
+    verb = inv[1]; subject=inv[3]; inversion=true;
+  }
+  const imp = verb.match(/^(.+?)-(toi|nous|vous)(?:-(y|en))?$/);
+  if (imp && !subject && !reflexive) {
+    verb=imp[1]; reflexive=imp[2]; imperatival=true;
+  }
+  const postObject = tokens.slice(-2).join(' ')==='les mains';
+  if (postObject) tokens.splice(-2);
+  if (tokens.at(-1)==='compte') { tail='compte'; tokens.pop(); }
+  if (tokens.length>1 || !/^[\p{L}-]+$/u.test(verb)) return;
+  return { verb, participle:tokens[0], subject, reflexive, cliticFollower, inversion, gerund, tail, postObject, directObject, imperatival };
+}
+
+export function acceptsPerson(group: VerbPhrase, index: number, mood: string, tense: string) {
+  if (group.gerund && (mood !== 'participle' || tense !== 'present')) return false;
+  if (group.imperatival && mood !== 'imperative') return false;
+  if (group.subject && (subjects[group.subject] !== index || mood === 'imperative')) return false;
+  const clitic = group.reflexive?.replace(/'$/,'');
+  if (!clitic) return true;
+  if (index >= 0) return reflexivePronouns[clitic]?.includes(index) ?? false;
+  return /^(s|se)$/.test(clitic) && (mood === 'infinitive' || mood === 'participle' && tense === 'present');
+}

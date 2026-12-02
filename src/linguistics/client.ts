@@ -1,4 +1,4 @@
-import type { Analysis } from './fr';
+import type { Analysis, LexicalEvidence } from './fr';
 let worker: Worker | undefined;
 let serial = 0;
 const pending = new Map<number,{ok:(value:any)=>void; fail:(reason:Error)=>void}>();
@@ -23,4 +23,4 @@ function query<T>(word:string, tags:boolean):Promise<T> {
   });
 }
 export const analyse=(word:string)=>query<Analysis[]>(word,false);
-export const verbTags=(word:string)=>query<string[]>(word,true);
+export const verbEvidence=(word:string)=>query<LexicalEvidence>(word,true);

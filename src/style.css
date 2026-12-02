@@ -428,3 +428,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #fr-panel form .btn{width:auto;flex:none;margin:0}
 #fr-panel{color:var(--text);border-color:var(--line)}
 .fr-grid{font-family:inherit}.fr-match{background:var(--accent-soft);color:var(--text);font-weight:700}
+.fr-tools{display:flex;flex-wrap:wrap;gap:.45rem;margin:.5rem 0}
+#fr-panel select{max-width:100%;font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:.5rem;padding:.3rem}
+#fr-panel details details>a{display:inline-block;margin:.4rem .8rem .4rem 0}

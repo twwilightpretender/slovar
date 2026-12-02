@@ -1,82 +1,211 @@
-import { analyse, verbTags } from "./client";
-import { install, installed, } from './fr';
+import { analyse, verbEvidence } from './client';
+import { install, installed } from './package';
+import { constructions, elision, reflexiveLemma, type Frame } from './constructions';
 import { esc } from '../ui/render';
+import { simple, compose, describe, type Row } from './conjugation';
+import { normative } from './grammar';
+import type { Analysis } from './fr';
 
-import {simple,compose,frames,describe,type Row} from './conjugation';
-function table(groups: Map<string,Row[]>) {
-  return [...groups].sort((a,b)=>Number(b[1].some(r=>r.selected))-Number(a[1].some(r=>r.selected))).map(([title,rows])=>'<section><h4>'+esc(title)+'</h4><table>'+rows.sort((a,b)=>a.order-b.order).map(r=>'<tr'+(r.selected?' class="fr-match"':'')+'><td>'+esc(r.label)+'</td><td>'+esc(r.word)+'</td></tr>').join('')+'</table></section>').join('');
+const orders = [
+  'Indicatif','Subjonctif','Conditionnel','Impératif','Infinitif','Participe','Gérondif',
+];
+const tenses = [
+  'présent','passé composé','imparfait','plus-que-parfait','passé simple','passé antérieur',
+  'futur simple','futur antérieur','passé','passé deuxième forme (littéraire)','composé',
+];
+function order(title: string) {
+  const match=orders.findIndex(mood=>title.startsWith(mood));
+  const tense=title.replace(/^[^ ·]+(?: · | )?/,'');
+  return (match < 0 ? orders.length : match)*100 + Math.max(0,tenses.indexOf(tense));
 }
+function ordered(groups: Map<string,Row[]>) {
+  return [...groups].sort(([a],[b])=>order(a)-order(b));
+}
+function table(groups: Map<string,Row[]>) {
+  return ordered(groups).map(([title,rows])=>
+    '<section><h4>'+esc(title)+'</h4><table>'+[...rows].sort((a,b)=>a.order-b.order).map(r=>
+      '<tr'+(r.selected?' class="fr-match"':'')+'><td>'+esc(r.label)+'</td><td>'+esc(r.word)+'</td></tr>',
+    ).join('')+'</table></section>',
+  ).join('');
+}
+
+function tables(target: HTMLElement, groups: Map<string,Row[]>) {
+  if (!groups.size) { target.textContent='Для этой конструкции не хватает подтверждённых форм.'; return; }
+  const controls = document.createElement('div');
+  controls.className='fr-tools';
+  const filter=document.createElement('select');
+  filter.setAttribute('aria-label','Раздел спряжения');
+  filter.add(new Option('Все формы',''));
+  for(const name of orders){
+    if([...groups.keys()].some(title=>title.startsWith(name)))filter.add(new Option(name,name));
+  }
+  const copy=document.createElement('button');
+  copy.type='button';
+  copy.className='chip';
+  copy.textContent='Копировать таблицы';
+  const grid=document.createElement('div');
+  grid.className='fr-grid';
+  const visible=()=>new Map([...groups].filter(([title])=>title.startsWith(filter.value)));
+  filter.onchange=()=>{grid.innerHTML=table(visible())};
+  copy.onclick=async()=>{
+    try {
+      await navigator.clipboard.writeText(ordered(visible()).map(([title,rows])=>
+        [title,...[...rows].sort((a,b)=>a.order-b.order).map(r=>[r.label,r.word].filter(Boolean).join('\t'))].join('\n'),
+      ).join('\n\n'));
+      copy.textContent='Скопировано';
+    } catch {copy.textContent='Не удалось скопировать';}
+  };
+  controls.append(filter,copy);
+  grid.innerHTML=table(groups);
+  target.replaceChildren(controls,grid);
+}
+
+function compoundPanel(analysis: Analysis, frame: Frame) {
+  const section=document.createElement('details');
+  section.innerHTML='<summary>Составные формы · '+esc(frame.title)+'</summary>';
+  const content=document.createElement('div');
+  const source=document.createElement('a');
+  source.href=frame.source;
+  source.textContent='Источник конструкции';
+  source.target='_blank';
+  source.rel='noopener noreferrer';
+  if(frame.evidenceIds?.length)source.title='Lefff · '+[...new Set(frame.evidenceIds)].join(', ');
+  section.append(source);
+  let changed=0;
+  let object=frame.directObject ? analysis.compound?.find(match=>match.auxiliary===frame.auxiliary && match.object)?.object : undefined;
+  async function render() {
+    const id=++changed;
+    try {
+      const groups=await compose(analysis,{...frame,object});
+      if(id===changed)tables(content,groups);
+    } catch(error) {
+      if(id===changed)content.textContent=String(error);
+    }
+  }
+  if(frame.directObject){
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','Прямое дополнение перед причастием');
+    select.add(new Option('Без предшествующего прямого дополнения',''));
+    for (const [g,gender] of [['masculine','м. р.'],['feminine','ж. р.']]) {
+      for (const [n,number] of [['singular','ед. ч.'],['plural','мн. ч.']]) {
+        select.add(new Option('Прямое дополнение перед причастием · '+gender+', '+number,g+':'+n));
+      }
+    }
+    if(object)select.value=object.join(':');
+    select.onchange=()=>{
+      object=select.value ? select.value.split(':') as Frame['object'] : undefined;
+      void render();
+    };
+    section.append(select);
+  }
+  section.append(content);
+  section.ontoggle=()=>{
+    if(section.open && !content.childNodes.length)void render();
+  };
+  return section;
+}
+
+async function conjugation(analysis: Analysis) {
+  const lemma=analysis.entry[0][0];
+  const evidence=await verbEvidence(lemma);
+  const reflexive=analysis.reflexive || evidence.tags.some(tag=>tag[6]==='p');
+  const tail=analysis.tail || '';
+  const container=document.createElement('details');
+  container.className='fr-conj';
+  container.innerHTML='<summary>Спряжение</summary>';
+  const grid=document.createElement('div');
+  const tag=evidence.tags.length===1 ? evidence.tags[0] : '';
+  const group=lemma.endsWith('er') && tag.startsWith('v1') ? 1 : lemma.endsWith('ir') && tag.startsWith('v2') ? 2 : 0;
+  if (lemma==='venir' || group){
+    const toggle=document.createElement('button');
+    toggle.type='button';
+    toggle.className='chip';
+    toggle.textContent='Основы и окончания · présent';
+    toggle.setAttribute('aria-pressed','false');
+    toggle.onclick=()=>{
+      const on=toggle.getAttribute('aria-pressed')!=='true';
+      tables(grid,simple(analysis,on,reflexive,group,tail));
+      toggle.setAttribute('aria-pressed',String(on));
+    };
+    container.append(toggle);
+  }
+  if(reflexive && elision(lemma,lemma)===undefined) {
+    grid.textContent='Для начального h нет проверенной пометы об элизии. Простая таблица возвратных форм недоступна.';
+  } else tables(grid,simple(analysis,false,reflexive,group,tail));
+  container.append(grid);
+  const frames=constructions(analysis.entry,evidence,reflexive,tail);
+  if (!frames.length) container.insertAdjacentHTML('beforeend','<p>Для этой конструкции нет подтверждённых данных о составных формах.</p>');
+  for(const frame of frames){
+    const section=compoundPanel(analysis,frame);
+    if(analysis.compound?.some(match=>match.auxiliary===frame.auxiliary && match.reflexive===!!frame.reflexive)){
+      container.open=true;
+      section.open=true;
+    }
+    container.append(section);
+  }
+  if(analysis.entry[0][3]==='défectif') {
+    container.insertAdjacentHTML('afterbegin','<p>Дефектный глагол. Употребляются не все формы.</p>');
+  }
+  return {container, heading:reflexive?reflexiveLemma(lemma)+(tail?' '+tail:''):lemma};
+}
+
 export function attachFrench(dialog:HTMLDialogElement,openLemma:(s:string)=>void) {
-  const input=dialog.querySelector('input')!, result=dialog.querySelector<HTMLElement>('.fr-result')!;
+  const input=dialog.querySelector('input')!;
+  const result=dialog.querySelector<HTMLElement>('.fr-result')!;
+  const update=dialog.querySelector<HTMLButtonElement>('.fr-update')!;
+  const status=dialog.querySelector<HTMLElement>('.fr-status')!;
   let sequence=0;
+  async function setup() {
+    update.disabled=true;
+    try {
+      await install((n,total)=>{status.textContent='Загрузка '+Math.round(n/total*100)+' %'});
+      status.textContent='Пакет готов';
+      if(dialog.open)await search();
+    } catch(error) {
+      status.textContent='Не удалось обновить пакет. '+String(error);
+    } finally { update.disabled=false; }
+  }
   async function search(){
     const id=++sequence, word=input.value.trim();
     if(!word) {result.replaceChildren();return;}
     try {
-      if(!await installed()){
-        if(id!==sequence)return;
-        result.innerHTML='<button class="btn">Подключить французский пакет · 19,6 МБ</button>';
+      const ready=await installed();
+      if(id!==sequence)return;
+      if(!ready){
+        result.innerHTML='<button class="btn">Подключить французский пакет · 19,7 МБ</button>';
         const button=result.querySelector('button')!;
-        button.onclick=async()=>{button.disabled=true;try{await install((n,total)=>button.textContent='Загрузка '+Math.round(n/total*100)+' %');await search();}catch(e){button.disabled=false;button.textContent='Повторить загрузку · '+String(e)}};
+        button.onclick=async()=>{button.disabled=true;await setup();button.disabled=false};
         return;
       }
-      if(id!==sequence)return;
       result.textContent='Разбор…';
       const analyses=await analyse(word);
-      if(id!==sequence)return;
-      result.replaceChildren();
-      if(!analyses.length)result.textContent='В Morphalou нет разбора для этой формы.';
+      const cards=[];
       for(const a of analyses){
-        const lemma=a.entry[0], verb=lemma[2]==='Verbe';
+        const lemma=a.entry[0];
+        const conj=lemma[2]==='Verbe'?await conjugation(a):undefined;
         const card=document.createElement('section');
-        const readings=[...new Set(a.matches.map(f=>describe([f[3],f[5],f[6],f[4]==='-'?lemma[5]:f[4],f[2]])))];
-        card.innerHTML='<h3>'+esc(lemma[0]==='avérer' && /^s['’]/i.test(word)?'s’avérer':lemma[0])+'</h3><p>'+esc([lemma[2],lemma[3],a.approximate?'приблизительное совпадение':'',a.prefix?'разбор выделенной части формы':''].filter(Boolean).join(' · '))+'</p>'+readings.map(s=>'<div>'+esc(s)+'</div>').join('')+'<button class="chip">В словарях</button>';
-        card.querySelector('button')!.onclick=()=>{dialog.close();openLemma(lemma[0]);};
-        if(verb){
-          let tags=await verbTags(lemma[0]);
-          if(id!==sequence)return;
-          if(lemma[0]==='sortir'){
-            const hasRegular=a.entry[1].some(f=>f[0]==='sortissent');
-            const hasIrregular=a.entry[1].some(f=>f[0]==='sortent');
-            if(hasRegular!==hasIrregular)tags=tags.filter(t=>t.startsWith(hasRegular?'v2':'v3'));
-          }
-          const constructions=frames(lemma[0],tags);
-          const details=document.createElement('details');
-          details.innerHTML='<summary>Спряжение</summary><div class="fr-grid"></div>';
-          const grid=details.querySelector<HTMLElement>('.fr-grid')!;
-          const reflexive = /^s['’]|^se /i.test(word) && tags.some(t=>['p','q','e'].includes(t[6])) || tags.some(t=>t[6]==='p');
-          grid.innerHTML=table(simple(a,false,reflexive));
-          if(lemma[0]==='venir'){
-            const toggle=document.createElement('button');toggle.className='chip';toggle.textContent='Основы и окончания · présent';let on=false;
-            toggle.onclick=()=>{on=!on;grid.innerHTML=table(simple(a,on,reflexive));toggle.setAttribute('aria-pressed',String(on))};details.insertBefore(toggle,grid);
-          }
-          for(const frame of constructions){
-            const extra=document.createElement('details');extra.innerHTML='<summary>Составные формы · '+esc(frame.title)+'</summary><div class="fr-grid"></div>';
-            extra.ontoggle=async()=>{if(extra.open)try{extra.lastElementChild!.innerHTML=table(await compose(a,frame))}catch(e){extra.lastElementChild!.textContent=String(e)}};
-            details.append(extra);
-          }
-          {
-            const manual=document.createElement('details');
-            manual.innerHTML='<summary>Составные формы по заданной конструкции</summary><p>Укажите конструкцию своего примера. Для предшествующего прямого дополнения выберите его род и число.</p><label>Конструкция <select><option value="">Выбрать…</option><option value="avoir">avoir, без предшествующего прямого дополнения</option><option value="masculine:singular">avoir · COD перед глаголом, м. р., ед. ч.</option><option value="feminine:singular">avoir · COD перед глаголом, ж. р., ед. ч.</option><option value="masculine:plural">avoir · COD перед глаголом, м. р., мн. ч.</option><option value="feminine:plural">avoir · COD перед глаголом, ж. р., мн. ч.</option><option value="être">être, согласование с подлежащим</option></select></label><div class="fr-grid"></div>';
-            const select=manual.querySelector('select')!;
-            select.onchange=async()=>{
-              const auxiliary=select.value;
-              manual.lastElementChild!.replaceChildren();
-              if(!auxiliary)return;
-              try{
-                const object=auxiliary.includes(':')?auxiliary.split(':') as [string,string]:undefined;
-                const html=table(await compose(a,{auxiliary:object?'avoir':auxiliary,title:'',agreement:auxiliary==='être'?'subject':'none',object}));
-                if(select.value===auxiliary)manual.lastElementChild!.innerHTML=html;
-              }catch(e){manual.lastElementChild!.textContent=String(e)}
-            };
-            details.append(manual);
-          }
-          card.append(details);
+        const readings=new Set(a.matches.map(f=>describe([f[3],f[5],f[6],f[4]==='-'?lemma[5]:f[4],f[2]])+
+          (normative(a.entry,f)?'':' · форма из Morphalou, вне нормативной таблицы')));
+        for(const match of a.compound || []) {
+          const info=describe([match.form[6],match.form[2]]);
+          readings.add(match.label+(info?' · '+info:''));
         }
-        result.append(card);
+        card.innerHTML='<h3>'+esc(conj?.heading || lemma[0])+'</h3><p>'+
+          esc([lemma[2],lemma[3],a.approximate?'приблизительное совпадение':''].filter(Boolean).join(' · '))+
+          '</p>'+[...readings].filter(Boolean).map(s=>'<div class="fr-reading">'+esc(s)+'</div>').join('')+
+          '<button class="chip">В словарях</button>';
+        card.querySelector('button')!.onclick=()=>{dialog.close();openLemma(lemma[0]);};
+        if(conj)card.append(conj.container);
+        cards.push(card);
       }
-    } catch(e){if(id===sequence) result.textContent='Не удалось открыть французский пакет. '+String(e)}
+      if(id!==sequence)return;
+      result.replaceChildren(...cards);
+      if(!cards.length)result.textContent='Нет подтверждённого разбора для этой формы в подключённом пакете.';
+    } catch(error) {
+      if(id===sequence) result.textContent='Не удалось открыть французский пакет. '+String(error);
+    }
   }
+  update.onclick=()=>{if(!update.disabled)void setup()};
   dialog.querySelector('form')!.onsubmit=e=>{e.preventDefault();void search()};
   dialog.querySelector<HTMLButtonElement>('.fr-close')!.onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>sequence++);
