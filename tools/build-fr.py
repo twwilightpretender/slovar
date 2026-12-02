@@ -30,7 +30,7 @@ with zipfile.ZipFile(archive) as z:
             form = row[9:18]
             entries[key % 64][key][1].append(form)
             forms += 1
-            for spelling in {lemma[0], form[0]}:
+            for spelling in sorted({lemma[0], form[0]}):
                 term = fold(spelling)
                 ids = index[bucket(term)].setdefault(term, [])
                 if key not in ids: ids.append(key)
@@ -39,6 +39,9 @@ for prefix, groups in [('forms', index), ('entries', entries)]:
     for n, data in enumerate(groups):
         name = f'{prefix}-{n}.gz'
         encoded = gzip.compress(json.dumps(data, ensure_ascii=False, separators=(',', ':')).encode(), compresslevel=6, mtime=0)
+        # RFC 1952 FCOMMENT. Retain the notice even when a shard is copied separately.
+        notice = b"ATILF / ORTOLANG, Morphalou 3.1, LGPL-LR. Modified 2026-12-02: converted to indexed JSON for Slovar. See LICENSE.txt."
+        encoded = encoded[:3] + bytes([encoded[3] | 16]) + encoded[4:10] + notice + b"\0" + encoded[10:]
         out.joinpath(name).write_bytes(encoded)
         manifest[name] = hashlib.sha256(encoded).hexdigest()
 out.joinpath("manifest.json").write_text(json.dumps(manifest, indent=2),encoding='utf8')
