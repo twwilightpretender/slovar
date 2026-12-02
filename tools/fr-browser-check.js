@@ -83,7 +83,7 @@ try{
     for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...center});
   }
   async function key(key,code=key,modifiers=0){
-    const vk={Enter:13,Escape:27,a:65}[key];
+    const vk={Enter:13,Escape:27,ArrowDown:40,a:65}[key];
     for(const type of ['keyDown','keyUp'])await send('Input.dispatchKeyEvent',{type,key,code,modifiers,windowsVirtualKeyCode:vk});
   }
   async function enter(selector,value){
@@ -160,7 +160,32 @@ try{
     ['elles sont rentrées','rentrer'],['elles ont rentré','rentrer'],
     ["il l’a acquise",'acquérir'],
     ['en s’étant lavée','se laver'],['avoir clos','clore'],['ont frit','frire'],['il a fallu','falloir'],
-  ])await lookup(word,lemma,/passé|Participe composé/);
+    ['aie clos','clore'],['ayons clos','clore'],['ayez clos','clore'],['sois-toi clos','se clore'],
+    ['aie frit','frire'],['ayons frit','frire'],['ayez frit','frire'],
+    ['convainc-t-il','convaincre'],['a-t-elle clos','clore'],['je me lave','se laver'],
+  ])await lookup(word,lemma,/passé|Participe composé|présent/);
+  await lookup('clos','clore',/Impératif · présent · 2ᵉ pers. · singulier/);
+  await lookup('fris','frire',/Impératif · présent · 2ᵉ pers. · singulier/);
+  for(const [ending,lemma] of [['clos','clore'],['frit','frire']]){
+    for(const [aux,person,number] of [['aie','2','singulier'],['ayons','1','pluriel'],['ayez','2','pluriel']]){
+      const card=await lookup(aux+' '+ending,lemma);
+      assert.ok(card.readings.includes('Impératif · passé · '+(person==='1'?'1ʳᵉ':'2ᵉ')+' pers. · '+number),aux+' '+ending);
+    }
+    await query('Array.from(document.querySelectorAll(".fr-grid section")).some(section=>section.querySelector("h4")?.textContent==="Impératif · passé" && section.querySelectorAll("tr").length===3)');
+  }
+  await lookup('clorons','clore',/Indicatif · futur simple · 1ʳᵉ pers. · pluriel · редкая форма/);
+  await lookup('frisant','frire',/Participe · présent · историческая форма/);
+  const friant=await lookup('friant','frire',/Participe · présent/);
+  assert.ok(friant.readings.every(reading=>!reading.includes('историческая')));
+  await lookup('closons','clore',/современное употребление не подтверждено/);
+  await lookup('sortir','sortir',/формы здесь могут относиться к разным значениям/);
+  for(const word of [
+    'je se lave','tu se laves','nous se lavons','elles se sommes lavées',
+    'm’est-elle lavée','vous s’êtes habillés','je te suis arrivé',
+    'se habiller','s’laver','s’ haïr','s’ habiller','je aime','j’parle','tu’laves','il l’voit',
+    'a-elle clos','a-t-ils clos','a-t-tu clos','vient-t-elle','viens-t-il',
+    'sont-t-elles lavées','s’est-t-elle habillée','elle vient-il','aime-je',
+  ])assert.deepEqual(await search(word),[],word+' was incorrectly accepted');
   assert.equal((await search("s’haïr")).length,0);
   assert.equal((await search('se lavés')).length,0);
   assert.equal((await search('elles se sont lavées les mains')).length,0);
@@ -243,6 +268,23 @@ try{
   await click('#fr-open');
   await lookup('chevaux','cheval');
   console.log('Package recovery, PWA update and offline reload OK');
+  if(process.env.SLOVAR_SCREENSHOTS){
+    for(const [name,width,height] of [['desktop',1100,1040],['mobile',390,844]]){
+      await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+      await lookup('résolvions','résoudre');
+      await click(panel+' .fr-conj > summary');
+      if(name==='mobile'){
+        await click(panel+' .fr-tools select');
+        await key('ArrowDown');
+        await key('ArrowDown');
+        await key('Enter');
+        await query('document.querySelector(".fr-tools select").value==="Subjonctif"');
+      }
+      await wait(250);
+      const {data}=await send('Page.captureScreenshot',{format:'png'});
+      await writeFile(path.join(process.env.SLOVAR_SCREENSHOTS,'fr-'+name+'.png'),Buffer.from(data,'base64'));
+    }
+  }
 } finally {
   socket?.close();
   browser.kill();

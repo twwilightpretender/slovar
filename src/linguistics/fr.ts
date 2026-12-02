@@ -1,6 +1,6 @@
 import { constructions, elision, type Frame } from './constructions';
-import { acceptsParticiple, compoundNames, compoundSlot, person } from './grammar';
-import { phrase, acceptsPerson } from './phrase';
+import { acceptsParticiple, compoundNames, compoundSlot, person, friant } from './grammar';
+import { phrase, acceptsPerson, type VerbPhrase } from './phrase';
 import { activeRelease, readPart } from './package';
 export type Entry = [string[], string[][]];
 type Release = NonNullable<Awaited<ReturnType<typeof activeRelease>>>;
@@ -33,12 +33,15 @@ async function lookup(release: Release, word: string, prefix = ''): Promise<Anal
   let hash = 0;
   for (const ch of term) hash = (31 * hash + ch.codePointAt(0)!) % 64;
   const index = (await shard<Record<string,number[]>>(release, 'forms-' + hash));
-  const ids = Object.hasOwn(index, term) ? index[term] : [];
+  const ids = Object.hasOwn(index, term) ? [...index[term]] : [];
+  // The Académie attests friant, missing from the pinned Morphalou index.
+  if (term === 'friant' && !ids.includes(28380)) ids.push(28380);
   const results: Analysis[] = [];
   for (const bucket of new Set(ids.map(id => id % 64))) {
     const entries = await shard<Record<string,Entry>>(release, 'entries-' + bucket);
     for (const id of ids.filter(i => i % 64 === bucket)) {
-      const entry = entries[id];
+      const entry: Entry = id === 28380 && !entries[id][1].some(form => form[0] === friant[0])
+        ? [entries[id][0], [...entries[id][1], friant]] : entries[id];
       const forms = entry[1].filter(f => fold(f[0]) === term);
       const precise = forms.filter(f => exact(f[0]) === exact(word));
       results.push({entry, matches: precise.length ? precise : forms, approximate: !precise.length && exact(entry[0][0]) !== exact(word), prefix});
@@ -57,6 +60,16 @@ function best(results: Analysis[]) {
   return results.some(result => !result.approximate) ? results.filter(result => !result.approximate) : results;
 }
 
+function validElisions(group: VerbPhrase, lemma: string) {
+  const short = ["j'", "qu'", "m'", "t'", "s'", "l'"];
+  const full = ['je','que','me','te','se','le','la'];
+  return group.elisions.every(([prefix,follower]) => {
+    if (prefix.endsWith("'")) return short.includes(prefix) && elision(follower,lemma) === true;
+    if (full.includes(prefix)) return elision(follower,lemma) === false;
+    return true;
+  });
+}
+
 export async function analyse(text: string): Promise<Analysis[]> {
   const release = await requireRelease();
   const word = text.trim();
@@ -66,20 +79,22 @@ export async function analyse(text: string): Promise<Analysis[]> {
   const group = phrase(normalized);
   if (!group) {
     const elided = normalized.match(/^(?:[cdl]|qu)'(.+)$/);
-    return elided && !whole.length ? best(await lookup(release, elided[1], word)) : whole;
+    return elided && !whole.length && !/\s/.test(elided[1])
+      ? best(await lookup(release, elided[1], word)).filter(result => elision(elided[1],result.entry[0][0]) === true)
+      : whole;
   }
   const verbResults = best(await lookup(release, group.verb, word)).filter(result => result.entry[0][2] === 'Verbe');
   if (!group.participle) {
     const output: Analysis[] = [];
     for (const result of verbResults) {
       const lemma = result.entry[0][0];
+      if (!validElisions(group,lemma)) continue;
       if (group.postObject || (group.tail && !(lemma === 'rendre' && group.reflexive))) continue;
       const data = await evidence(release, lemma);
       const reflexive = !!group.reflexive;
+      if (group.directObject && !constructions(result.entry, data, reflexive, group.tail).some(frame => frame.directObject)) continue;
       if (reflexive && !data.tags.some(tag => ['p','q','r','u','v','e'].includes(tag[6])) &&
           !constructions(result.entry, data, true, group.tail).length) continue;
-      if (reflexive && /^[stm]'$|^(se|te|me)$/.test(group.reflexive!) &&
-          elision(group.cliticFollower || group.verb,lemma) !== group.reflexive!.endsWith("'")) continue;
       const matches = result.matches.filter(f => acceptsPerson(group, person(f), f[3], f[5]));
       if (matches.length) output.push({...result, matches, reflexive, tail: group.tail});
     }
@@ -101,8 +116,7 @@ export async function analyse(text: string): Promise<Analysis[]> {
       for (const form of aux.matches) {
         const label = compoundNames[form[3]+':'+form[5]];
         if (!label || !acceptsPerson(group,person(form),form[3],form[5]) || !compoundSlot(result.entry,form)) continue;
-        if (group.reflexive && /^[stm]'$|^(se|te|me)$/.test(group.reflexive) &&
-            elision(group.cliticFollower || group.verb,aux.entry[0][0]) !== group.reflexive.endsWith("'")) continue;
+        if (!validElisions(group,aux.entry[0][0])) continue;
         for (const frame of frames.filter(frame => frame.auxiliary === aux.entry[0][0])) {
           for (const part of result.matches) {
             if (part[3] !== 'participle' || part[5] !== 'past') continue;

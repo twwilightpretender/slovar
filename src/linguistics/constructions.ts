@@ -24,6 +24,7 @@ const verifiedLefff: Record<string, [label: string, url: string]> = {
   paraître: ['Publication · résultat · être', 'https://www.dictionnaire-academie.fr/article/A9P0487'],
 };
 const reflexives: Record<string, [role: 'subject' | 'direct' | 'indirect', source: string]> = {
+  clore: ['subject',academy+'A9C2658'],
   habiller: ['direct','https://www.larousse.fr/fr/conjugaison/francais/s%27habiller/5247'],
   habituer: ['direct','https://www.larousse.fr/dictionnaires/francais/habituer/38788'],
   honorer: ['direct','https://www.larousse.fr/fr/conjugaison/francais/s%27honorer/5332'],

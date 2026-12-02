@@ -1,5 +1,5 @@
 import { elision, type Frame } from './constructions';
-import { person, normative, compoundNames, compoundSlot, acceptsParticiple } from './grammar';
+import { person, formUsage, usageLabel, compoundNames, compoundSlot, acceptsParticiple } from './grammar';
 import type {Analysis} from './fr';
 import {analyse} from './client';
 const labels: Record<string,string> = {indicative:'Indicatif', conditional:'Conditionnel', imperative:'Impératif', subjunctive:'Subjonctif', participle:'Participe', infinitive:'Infinitif', present:'présent', imperfect:'imparfait', future:'futur simple', simplePast:'passé simple', past:'passé', masculine:'masculin', feminine:'féminin', singular:'singulier', plural:'pluriel', firstPerson:'1ʳᵉ pers.', secondPerson:'2ᵉ pers.', thirdPerson:'3ᵉ pers.'};
@@ -18,11 +18,9 @@ function withClitic(word:string, personIndex:number, lemma:string) {
 }
 export function simple(a:Analysis, analytical:boolean, reflexive:boolean, group = 0, tail = '') {
   const groups=new Map<string,Row[]>();
-  const forms = [...a.entry[1]];
-  // Published by the Académie (9e ed., A9F1701); Morphalou records frisant.
-  if(a.entry[0][0]==='frire' && !forms.some(form=>form[0]==='friant')) forms.push(['friant','', '-', 'participle','-','present','-']);
-  for(const f of forms) {
-    if (!normative(a.entry, f)) continue;
+  for(const f of a.entry[1]) {
+    const usage = formUsage(a.entry, f);
+    if (usage === 'historical' || usage === 'unconfirmed') continue;
     const idx=person(f);
     let word=f[0];
     if(analytical && f[3]==='indicative' && f[5]==='present'){
@@ -36,7 +34,9 @@ export function simple(a:Analysis, analytical:boolean, reflexive:boolean, group 
     if(!word) continue;
     if(tail && !(f[3]==='participle' && f[5]==='past')) word += ' '+tail;
     const label=idx>=0 ? subjects[idx] : describe([f[4],f[2]]);
-    add(groups,describe([f[3],f[5]]) || 'Formes', {label:f[3]==='imperative'?describe([f[6],f[2]]):label,word,order:idx,selected:a.matches.includes(f)});
+    const cellLabel = f[3]==='imperative' ? describe([f[6],f[2]]) : label;
+    const readingLabel = [cellLabel, usageLabel[usage]].filter(Boolean).join(' · ');
+    add(groups,describe([f[3],f[5]]) || 'Formes', {label:readingLabel,word,order:idx,selected:a.matches.includes(f)});
     if(f[3]==='participle' && f[5]==='present') add(groups,'Gérondif présent',{label:'',word:'en '+word,order:0,selected:false});
   }
   return groups;

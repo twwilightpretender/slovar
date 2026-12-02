@@ -9,7 +9,7 @@ export interface VerbPhrase {
   participle?: string;
   subject?: string;
   reflexive?: string;
-  cliticFollower?: string;
+  elisions: [prefix: string, follower: string][];
   inversion: boolean;
   gerund: boolean;
   tail: string;
@@ -21,36 +21,50 @@ export interface VerbPhrase {
 // Bounded grammar for a verbal group. It leaves unsupported material to the
 // caller rather than trying to analyse a full sentence.
 export function phrase(input: string): VerbPhrase | undefined {
+  if (/'\s/u.test(input)) return;
   const tokens = input.split(/\s+|(?<=')/u).filter(Boolean);
   if (tokens.length === 1 && !input.includes('-')) return;
   let subject: string | undefined, reflexive: string | undefined;
   let gerund = false, tail = '';
-  let directObject: string | undefined, cliticFollower: string | undefined;
-  if (tokens[0] === 'que' || tokens[0] === "qu'") tokens.shift();
+  let directObject: string | undefined;
+  const elisions: VerbPhrase['elisions'] = [];
+  function consume() {
+    const raw = tokens.shift()!;
+    elisions.push([raw, tokens[0]?.split('-')[0] || '']);
+    return raw;
+  }
+  if (tokens[0] === 'que' || tokens[0] === "qu'") consume();
   if (tokens[0] === 'en' && tokens.length >= 2) { gerund = true; tokens.shift(); }
   if (Object.hasOwn(subjects,tokens[0]?.replace(/'$/,'') || '') && tokens.length > 1) {
     // nous/vous followed by an infinitive may be an object; require a finite form later.
-    subject = tokens.shift()!.replace(/'$/,'');
+    subject = consume().replace(/'$/,'');
   }
   for (let count = 0; count < 4 && tokens.length > 1; count++) {
     const raw = tokens[0], clitic = raw.replace(/'$/,'');
     if (!/^(me|m|te|t|se|s|nous|vous|le|la|l|les|lui|leur|y|en)$/.test(clitic)) break;
     if (Object.hasOwn(reflexivePronouns,clitic)) {
       if (reflexive) return;
-      if (!subject || reflexivePronouns[clitic].includes(subjects[subject])) {
-        reflexive=raw;
-        cliticFollower = tokens[1].split('-')[0];
-      }
-    } else if (/^(le|la|l|les)$/.test(clitic)) directObject=clitic;
-    tokens.shift();
+      // A different person can mark an object in a transitive clause. This
+      // restricted analyser cannot establish that reading, so don't drop it.
+      if (subject && !reflexivePronouns[clitic].includes(subjects[subject])) return;
+      reflexive=raw;
+    } else if (/^(le|la|l|les)$/.test(clitic)) {
+      if (directObject) return;
+      directObject=clitic;
+    }
+    consume();
   }
   let verb = tokens.shift();
   if (!verb) return;
   let inversion = false, imperatival = false;
   const inv = verb.match(/^(.+?)-(t-)?(je|tu|il|elle|on|nous|vous|ils|elles)$/);
-  if (inv && !subject) {
-    if (inv[2] && (!/^(il|elle|on)$/.test(inv[3]) || /[td]$/.test(inv[1]))) return;
-    if (!inv[2] && /^(il|elle|on)$/.test(inv[3]) && !/[td]$/.test(inv[1])) return;
+  if (inv) {
+    if (subject) return;
+    const thirdSingular = /^(il|elle|on)$/.test(inv[3]);
+    const requiresT = /[ea]$|vainc$/u.test(inv[1]);
+    if (inv[2] && (!thirdSingular || !requiresT)) return;
+    if (!inv[2] && thirdSingular && !/[td]$/.test(inv[1])) return;
+    if (inv[3] === 'je' && /e$/.test(inv[1])) return;
     verb = inv[1]; subject=inv[3]; inversion=true;
   }
   const imp = verb.match(/^(.+?)-(toi|nous|vous)(?:-(y|en))?$/);
@@ -61,7 +75,7 @@ export function phrase(input: string): VerbPhrase | undefined {
   if (postObject) tokens.splice(-2);
   if (tokens.at(-1)==='compte') { tail='compte'; tokens.pop(); }
   if (tokens.length>1 || !/^[\p{L}-]+$/u.test(verb)) return;
-  return { verb, participle:tokens[0], subject, reflexive, cliticFollower, inversion, gerund, tail, postObject, directObject, imperatival };
+  return { verb, participle:tokens[0], subject, reflexive, elisions, inversion, gerund, tail, postObject, directObject, imperatival };
 }
 
 export function acceptsPerson(group: VerbPhrase, index: number, mood: string, tense: string) {

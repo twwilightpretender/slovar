@@ -3,7 +3,7 @@ import { install, installed } from './package';
 import { constructions, elision, reflexiveLemma, type Frame } from './constructions';
 import { esc } from '../ui/render';
 import { simple, compose, describe, type Row } from './conjugation';
-import { normative } from './grammar';
+import { formUsage, usageLabel } from './grammar';
 import type { Analysis } from './fr';
 
 const orders = [
@@ -134,6 +134,10 @@ async function conjugation(analysis: Analysis) {
   } else tables(grid,simple(analysis,false,reflexive,group,tail));
   container.append(grid);
   const frames=constructions(analysis.entry,evidence,reflexive,tail);
+  if(lemma==='sortir' && analysis.entry[1].some(form=>form[0]==='sortissant') &&
+      analysis.entry[1].some(form=>form[0]==='sortant')) {
+    container.insertAdjacentHTML('beforeend','<small>Morphalou объединяет sortir с причастиями sortant и sortissant в одной записи. Простые формы здесь могут относиться к разным значениям.</small>');
+  }
   if (!frames.length) container.insertAdjacentHTML('beforeend','<p>Для этой конструкции нет подтверждённых данных о составных формах.</p>');
   for(const frame of frames){
     const section=compoundPanel(analysis,frame);
@@ -184,8 +188,10 @@ export function attachFrench(dialog:HTMLDialogElement,openLemma:(s:string)=>void
         const lemma=a.entry[0];
         const conj=lemma[2]==='Verbe'?await conjugation(a):undefined;
         const card=document.createElement('section');
-        const readings=new Set(a.matches.map(f=>describe([f[3],f[5],f[6],f[4]==='-'?lemma[5]:f[4],f[2]])+
-          (normative(a.entry,f)?'':' · форма из Morphalou, вне нормативной таблицы')));
+        const readings=new Set(a.matches.map(f=>[
+          describe([f[3],f[5],f[6],f[4]==='-'?lemma[5]:f[4],f[2]]),
+          usageLabel[formUsage(a.entry,f)],
+        ].filter(Boolean).join(' · ')));
         for(const match of a.compound || []) {
           const info=describe([match.form[6],match.form[2]]);
           readings.add(match.label+(info?' · '+info:''));
