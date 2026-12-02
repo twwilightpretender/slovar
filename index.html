@@ -77,7 +77,7 @@
       <input id="q" autocomplete="off" spellcheck="false" placeholder="Слово…" disabled>
       <button type="button" id="modeAll" class="mode sub" hidden title="Фраза: слова рядом, как написано. Все слова: слова в любом порядке в одной статье (точную фразу заключите в «кавычки»)">Фраза</button>
       <button type="button" id="mode" class="mode" title="Переключить: поиск слов / поиск по тексту статей (быстро: Shift+Enter)">Слова</button>
-      <kbd>/</kbd>
+      <button id="fr-open" class="mode" title="Французская морфология и спряжение">Fr</button><kbd>/</kbd>
     </div>
     <div class="sug" id="sug"></div>
   </div>
@@ -85,6 +85,7 @@
   <div class="recent" id="recent"></div>
   <div id="out"></div>
 </main>
+<dialog id="fr-panel"><header><h2>Французский</h2><button class="chip fr-close" aria-label="Закрыть">Закрыть</button></header><form><input aria-label="Французское слово" placeholder="Слово или форма…" required><button class="btn">Разобрать</button></form><div class="fr-result" aria-live="polite"></div><small>Morphalou 3.1 · ATILF / ORTOLANG · <a href="./fr/LICENSE.txt">LGPL-LR</a> · Grammalecte 7.7 · <a href="./fr/Grammalecte-NOTICE.txt">MPL 2.0</a></small></dialog>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
