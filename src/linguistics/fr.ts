@@ -66,9 +66,19 @@ export async function analyse(text: string) {
   const word = text.trim();
   const whole = await lookup(word);
   if (whole.some(x => !x.approximate)) return whole;
-  const stripped = exact(word).replace(/^se\s+|^(?:[cdjlmnst]|qu)'/,'').replace(/-(?:t-)?(?:je|tu|il|elle|on|nous|vous|ils|elles)$/,'');
-  if (stripped === exact(word)) return whole;
-  return [...whole,...await lookup(stripped, word)];
+  let token = exact(word);
+  const inverse = token.match(/-(?:t-)?(je|tu|il|elle|on|nous|vous|ils|elles)$/);
+  if(inverse)token=token.slice(0,inverse.index);
+  token=token.replace(/^se\s+|^(?:[cdjlmnst]|qu)'/,'');
+  if(token===exact(word))return whole;
+  const reduced=await lookup(token,word);
+  if(inverse){
+    const persons:Record<string,[string,string]>={je:['firstPerson','singular'],tu:['secondPerson','singular'],il:['thirdPerson','singular'],elle:['thirdPerson','singular'],on:['thirdPerson','singular'],nous:['firstPerson','plural'],vous:['secondPerson','plural'],ils:['thirdPerson','plural'],elles:['thirdPerson','plural']};
+    const [person,number]=persons[inverse[1]];
+    for(const result of reduced)result.matches=result.matches.filter(f=>f[6]===person && f[2]===number && ['indicative','subjunctive','conditional'].includes(f[3]));
+    return [...whole,...reduced.filter(r=>r.matches.length)];
+  }
+  return [...whole,...reduced];
 }
 let tagData: Promise<Record<string,string[]>> | undefined;
 export async function verbTags(lemma:string) {

@@ -43,4 +43,3 @@ for prefix, groups in [('forms', index), ('entries', entries)]:
         manifest[name] = hashlib.sha256(encoded).hexdigest()
 out.joinpath("manifest.json").write_text(json.dumps(manifest, indent=2),encoding='utf8')
 print(sum(map(len,entries)),forms,sum(map(len,index)),sum(p.stat().st_size for p in out.glob('*.gz')))
-
