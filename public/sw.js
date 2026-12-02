@@ -1,49 +1,46 @@
-// Служба кэширования: хранит только сам сайт (код, стили, значки), словари не трогает.
-// Страница (index.html): сначала сеть, при её отсутствии кэш, так что новая версия
-// подхватывается при ближайшем открытии. Файлы в assets/ имеют хэш в имени и не меняются.
-const CACHE = 'slovar-shell-v3';
+// Vite injects the content hash and required files of the production shell.
+const CACHE = 'slovar-shell-build';
+const SHELL = /* build shell */ [];
+const scope = self.registration.scope;
+const index = new URL('index.html', scope).href;
 
-self.addEventListener('install', () => self.skipWaiting());
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL.map(file => new Request(new URL(file, scope), {cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const prior = (await caches.keys()).filter(key => key.startsWith('slovar-shell-') && key !== CACHE);
+    // Keep the preceding shell for pages with a lazy worker still unopened.
+    await Promise.all(prior.slice(0, -1).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
 
-  if (req.mode === 'navigate') {
-    // главная страница кэшируется под ключом './', остальные (справка) под своим адресом
-    const isHome = url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(isHome ? './' : req, copy));
-          return res;
-        })
-        .catch(() => caches.match(isHome ? './' : req).then((r) => r || Response.error())),
-    );
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(scope) || request.url.startsWith(new URL('fr/', scope).href)) return;
+  const path = new URL(request.url).pathname;
+  const root = new URL(scope).pathname;
+  if (request.mode === 'navigate' && (path === root || path === root+'index.html')) {
+    // Serve a coherent shell. The browser checks sw.js independently.
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(index)).then(hit => hit || fetch(request)));
     return;
   }
-
-  e.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) return hit;
-      return fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-        }
-        return res;
-      });
-    }),
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(request);
+    if (hit) return hit;
+    if (path.startsWith(root+'assets/')) {
+      for (const name of (await caches.keys()).filter(key => key.startsWith('slovar-shell-') && key !== CACHE).reverse()){
+        const previous = await (await caches.open(name)).match(request);
+        if (previous) return previous;
+      }
+    }
+    return fetch(request);
+  })());
 });

@@ -268,7 +268,9 @@ function adaptAll() {
 }
 
 let shownWord = '';
-async function show(h: string) {
+let morphologyQuery = '';
+async function show(h: string, original = h) {
+  morphologyQuery = original;
   shownWord = h;
   cancelFt();
   clearHighlights();
@@ -783,7 +785,7 @@ q.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, cur.length - 1); markSel(); e.preventDefault(); }
   else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); markSel(); e.preventDefault(); }
   else if (e.key === 'Enter') {
-    pending.then(() => { if (cur[sel]) show(cur[sel].h); else if (q.value.trim()) show(q.value.trim()); });
+    pending.then(() => { if (cur[sel]) show(cur[sel].h, q.value.trim()); else if (q.value.trim()) show(q.value.trim()); });
   }
   else if (e.key === 'Escape') sug.classList.remove('open');
 });
@@ -795,7 +797,7 @@ document.addEventListener('keydown', (e) => {
 function openPasted(text: string) {
   const v = text.trim();
   if (!v || v.length > 60 || /[\r\n]/.test(v) || textMode || !ready) return;
-  pending.then(() => { if (q.value.trim() === v && sugExact && cur[0]) void show(cur[0].h); });
+  pending.then(() => { if (q.value.trim() === v && sugExact && cur[0]) void show(cur[0].h, v); });
 }
 q.addEventListener('paste', () => setTimeout(() => openPasted(q.value), 0)); // к этому времени сработал input и запущен поиск
 document.addEventListener('paste', (e) => { // вставка, когда курсор не в строке поиска
@@ -829,7 +831,7 @@ document.addEventListener('keydown', (e) => { // начал печатать, н
 
 sug.addEventListener('mousedown', (e) => {
   const r = (e.target as HTMLElement).closest<HTMLElement>('.row');
-  if (r) { e.preventDefault(); show(cur[+r.dataset.i!].h); }
+  if (r) { e.preventDefault(); show(cur[+r.dataset.i!].h, q.value.trim()); }
 });
 q.addEventListener('focus', () => { if (q.value.trim()) renderSug(); });
 q.addEventListener('blur', () => setTimeout(() => sug.classList.remove('open'), 120));
@@ -1305,3 +1307,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 renderRecent();
 start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready }; } };
+
+import { attachFrench } from './linguistics/panel';
+const openFrench = attachFrench($<HTMLDialogElement>('#fr-panel'), h => { void show(h); });
+$('#fr-open').onclick = () => openFrench(q.value.trim() || morphologyQuery);
