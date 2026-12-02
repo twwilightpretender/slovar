@@ -271,6 +271,7 @@ let shownWord = '';
 let morphologyQuery = '';
 async function show(h: string, original = h) {
   morphologyQuery = original;
+  frenchProfile.follow(original);
   shownWord = h;
   cancelFt();
   clearHighlights();
@@ -790,7 +791,7 @@ q.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') sug.classList.remove('open');
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === '/' && document.activeElement !== q && !q.disabled) { e.preventDefault(); q.focus(); q.select(); }
+  if (e.key === '/' && document.activeElement !== q && !document.activeElement?.closest('#fr-panel') && !q.disabled) { e.preventDefault(); q.focus(); q.select(); }
 });
 /* вставка слова (Ctrl+V) сразу открывает статью: ни щелчка в строку поиска, ни Enter не нужно.
    Открываем, только если слово найдено как есть: догадку «возможно, вы имели в виду» молча не открываем. Длинный текст и несколько строк — это не слово, они просто попадают в строку. */
@@ -802,7 +803,7 @@ function openPasted(text: string) {
 q.addEventListener('paste', () => setTimeout(() => openPasted(q.value), 0)); // к этому времени сработал input и запущен поиск
 document.addEventListener('paste', (e) => { // вставка, когда курсор не в строке поиска
   const a = document.activeElement as HTMLElement | null;
-  if (q.disabled || a === q || document.querySelector('dialog[open]')) return;
+  if (q.disabled || a === q || a?.closest('#fr-panel') || document.querySelector('dialog[open]')) return;
   if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
   const t = e.clipboardData?.getData('text') ?? '';
   if (!t.trim()) return;
@@ -814,7 +815,7 @@ document.addEventListener('paste', (e) => { // вставка, когда кур
 });
 /* курсор сам возвращается в строку поиска: не надо листать наверх */
 const focusSearch = () => { if (!q.disabled && document.activeElement !== q) q.focus({ preventScroll: true }); };
-const INTERACTIVE = '#scrim,a,button,input,textarea,select,label,summary,[data-w],[data-snd],[data-scope],[data-del],[data-back],.fthit,.mode,#modeAll,#dictlist .dict,.ghead,.card>header,.sw,.btn,.chip,#resizer,.mrz,.sug,.tips,.recent button';
+const INTERACTIVE = '#fr-panel,#scrim,a,button,input,textarea,select,label,summary,[data-w],[data-snd],[data-scope],[data-del],[data-back],.fthit,.mode,#modeAll,#dictlist .dict,.ghead,.card>header,.sw,.btn,.chip,#resizer,.mrz,.sug,.tips,.recent button';
 document.addEventListener('click', (e) => {
   if ((e as PointerEvent).pointerType === 'touch') return; // на сенсорном экране не вызываем клавиатуру
   if (window.getSelection()?.toString()) return; // человек выделяет текст
@@ -825,7 +826,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => { // начал печатать, не глядя, куда сфокусирован курсор
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ' || e.key === '/') return;
   const a = document.activeElement as HTMLElement | null;
-  if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+  if (a && (a.closest('#fr-panel') || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
   focusSearch();
 });
 
@@ -1309,5 +1310,6 @@ start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready }; } };
 
 import { attachFrench } from './linguistics/panel';
-const openFrench = attachFrench($<HTMLDialogElement>('#fr-panel'), h => { void show(h); });
-$('#fr-open').onclick = () => openFrench(q.value.trim() || morphologyQuery);
+const frenchTrigger = $<HTMLButtonElement>('#fr-open');
+const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); });
+frenchTrigger.onclick = () => frenchProfile.toggle(q.value.trim() || morphologyQuery);

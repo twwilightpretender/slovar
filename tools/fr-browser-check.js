@@ -76,7 +76,10 @@ try{
     const center=await until(()=>evaluate(s=>{
       const element=document.querySelector(s);
       if(!element || !element.getClientRects().length)return null;
-      element.scrollIntoView({block:'center'});
+      const current=element.getBoundingClientRect();
+      if(current.top < 0 || current.bottom > innerHeight || current.left < 0 || current.right > innerWidth) {
+        element.scrollIntoView({block:'center'});
+      }
       const r=element.getBoundingClientRect();
       return {x:r.x+r.width/2,y:r.y+r.height/2};
     },selector),selector);
@@ -96,7 +99,7 @@ try{
   const panel='.fr-result';
   const snapshot=()=>evaluate(()=>[...document.querySelectorAll('.fr-result > section')].map(e=>({
     lemma:e.querySelector('h3')?.textContent,
-    readings:[...e.querySelectorAll('.fr-reading')].map(r=>r.textContent),
+    readings:[...e.querySelectorAll('.fr-reading')].map(r=>[...r.querySelectorAll('strong,small')].map(part=>part.textContent).join(' · ')),
     text:e.textContent,
     marked:[...e.querySelectorAll('.fr-match')].map(r=>r.textContent),
   })));
@@ -115,7 +118,7 @@ try{
     const named=records.filter(card=>card.lemma===lemma);
     const match=named.find(card=>patterns.every(pattern=>pattern.test(card.text))) || named[0];
     assert.ok(match,word+': '+records.map(c=>c.lemma).join(', ')+ ' '+await run('document.querySelector(".fr-result").textContent.slice(0,100)'));
-    for(const pattern of patterns)assert.match(match.text,pattern,word);
+    for(const pattern of patterns)assert.match([match.text,...match.readings].join('\n'),pattern,word);
     return match;
   }
   await query('!!navigator.serviceWorker.controller && !!document.querySelector("#fr-open")');
@@ -133,7 +136,7 @@ try{
   for(const [word,lemma,pattern] of [
     ['vint','venir',/Indicatif · passé simple/],['vînt','venir',/Subjonctif · imparfait/],
     ['du','du',/du/],['dû','devoir',/Participe · passé/],['cru','croire',/Participe · passé/],['crû','croître',/Participe · passé/],
-    ['acquerraient','acquérir',/Conditionnel · présent/],['acquérraient','acquérir',/приблизительное/],
+    ['acquerraient','acquérir',/Conditionnel · présent/],['acquérraient','acquérir',/приблизительное/i],
     ['asseoir','asseoir',/asseyons[\s\S]*assoyons/],['payer','payer',/paie[\s\S]*paye/],
     ['mouds','moudre',/Indicatif · présent/],['cousons','coudre',/Indicatif · présent/],['enverrai','envoyer',/futur simple/],
     ["s’habiller",'s’habiller',/en s’habillant/],["s’habituer",'s’habituer',/en s’habituant/],["s’honorer",'s’honorer',/en s’honorant/],
@@ -191,16 +194,16 @@ try{
   assert.equal((await search('elles se sont lavées les mains')).length,0);
   assert.equal((await search("elles se sont parlées")).length,0);
   await lookup('finir','finir');
-  await click(panel+' .fr-conj > summary');
-  await click(panel+' .fr-conj > button');
+  await click('.fr-sections [data-section=conjugation]');
+  await click(panel+' .fr-segments');
   await query('document.querySelector(".fr-result").textContent.includes("finiss·ons")');
   await lookup('payer','payer');
-  await click(panel+' .fr-conj > summary');
-  await click(panel+' .fr-conj > button');
+  await click('.fr-sections [data-section=conjugation]');
+  await click(panel+' .fr-segments');
   await query('document.querySelector(".fr-result").textContent.includes("pai·e")');
   await lookup('se voir','se voir');
-  await click(panel+' .fr-conj > summary');
-  await click(panel+' .fr-conj details > summary');
+  await click('.fr-sections [data-section=conjugation]');
+  await click('.fr-conj > .fr-choice button:last-child');
   await query('document.querySelector(".fr-result").textContent.includes("s’être vu")');
   assert.match((await snapshot())[0].text,/en s’étant vu/);
   console.log('Morphology and conjugation OK');
@@ -217,7 +220,7 @@ try{
   await query('document.querySelector("#out h1")?.textContent==="résolvions"');
   await click('#fr-open');
   await query('document.querySelectorAll(".fr-match").length===2');
-  await click(panel+' > section:first-child > button');
+  await click(panel+' > section:first-child > header > button');
   await query('document.querySelector("#out h1")?.textContent==="résoudre"');
   await query('document.querySelector("#out .card .body")?.shadowRoot?.textContent.includes("article resoudre")');
   console.log('GLS search and panel integration OK');
@@ -228,7 +231,8 @@ try{
   });
   newPack=true;
   failPart=true;
-  await click('#fr-open');
+  if(await run('document.querySelector("#fr-panel").hidden'))await click('#fr-open');
+  await click('.fr-sources summary');
   await click('.fr-update');
   await query('document.querySelector(".fr-status").textContent.startsWith("Не удалось")');
   assert.equal(await active(),manifest['lefff.json']);
@@ -268,22 +272,88 @@ try{
   await click('#fr-open');
   await lookup('chevaux','cheval');
   console.log('Package recovery, PWA update and offline reload OK');
+  await query(`document.fonts.load('1rem "Source Serif 4"', 'résolvions Ё').then(fonts=>fonts.length===1)`);
   if(process.env.SLOVAR_SCREENSHOTS){
-    for(const [name,width,height] of [['desktop',1100,1040],['mobile',390,844]]){
+    async function viewport(width,height) {
       await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
-      await lookup('résolvions','résoudre');
-      await click(panel+' .fr-conj > summary');
-      if(name==='mobile'){
-        await click(panel+' .fr-tools select');
-        await key('ArrowDown');
-        await key('ArrowDown');
-        await key('Enter');
-        await query('document.querySelector(".fr-tools select").value==="Subjonctif"');
-      }
-      await wait(250);
-      const {data}=await send('Page.captureScreenshot',{format:'png'});
-      await writeFile(path.join(process.env.SLOVAR_SCREENSHOTS,'fr-'+name+'.png'),Buffer.from(data,'base64'));
+      await wait(180);
     }
+    async function capture(name) {
+      await query('document.fonts.ready.then(()=>true)');
+      await wait(240);
+      const {data}=await send('Page.captureScreenshot',{format:'png'});
+      await writeFile(path.join(process.env.SLOVAR_SCREENSHOTS,name+'.png'),Buffer.from(data,'base64'));
+    }
+    await viewport(1512,960);
+    await click('.fr-close');
+    const lexicon=path.join(profile,'lexique-français.gls');
+    const article=[
+      '<i>Verbe transitif · troisième groupe</i>',
+      '<ol><li><b>Trouver la solution à une difficulté.</b> <i>Résoudre une équation, une énigme.</i></li>',
+      '<li><b>Mettre fin à une situation difficile.</b> <i>Résoudre un conflit par la discussion.</i></li></ol>',
+      '<p><b>Se résoudre à</b> <i>+ infinitif</i>. Accepter de prendre une décision difficile.</p>',
+      '<blockquote>Nous résolvions ce problème en décomposant la question en deux parties.</blockquote>',
+      '<p><b>Usages</b> · Résoudre un problème, une énigme, une contradiction, un conflit, une crise.</p>',
+      '<p><i>Mathématiques.</i> Pour résoudre cette équation, commençons par isoler l’inconnue.</p>',
+      '<p><i>Enquête.</i> Un détail que personne n’avait relevé a permis de résoudre l’énigme.</p>',
+      '<p><i>Discussion.</i> Le désaccord a été résolu après une nouvelle lecture du texte.</p>',
+      '<p><b>En contexte</b></p>',
+      '<p>Cette distinction aide à résoudre une difficulté de méthode, encore faut-il préciser le sens des termes.</p>',
+      '<p>En résolvant le premier problème, on découvre une seconde question que l’énoncé laissait de côté.</p>',
+      '<p>Le groupe cherchait une solution durable et refusait de résoudre le conflit par un simple vote.</p>',
+      '<p>Elle s’est résolue à reprendre l’argument depuis le début et à expliciter les prémisses.</p>',
+      '<p>Nous ne nous résoudrons à cette hypothèse que si les documents la confirment.</p>',
+      '<p>Une fois l’objection résolue, l’attention se porte sur la portée de la conclusion.</p>',
+      '<p>Cet accord règle le différend immédiat. Il reste à résoudre les questions qu’il a soulevées.</p>',
+    ].join('');
+    await writeFile(lexicon,'### Glossary title: Lexique français\n### Glossary section:\nrésoudre\n'+article+'\n');
+    const glossary={items:[],files:[lexicon],dragOperationsMask:1};
+    for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data:glossary});
+    await query('window.__dbg?.state.ready && document.querySelector("#dictlist").textContent.includes("Lexique français")');
+    await enter('#q','résoudre');
+    await query('document.querySelector("#out .card .body")?.shadowRoot?.textContent.includes("une énigme")');
+    await capture('01-dictionnaire');
+    await click('#fr-open');
+    await lookup('résolvions','résoudre');
+    await click('.fr-sections [data-section=morphology]');
+    await query('document.querySelector(".fr-example").textContent==="nous résolvions" && !document.querySelector("main").inert');
+    await capture('02-article-et-morphologie');
+    await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:536,y:745,deltaX:0,deltaY:480});
+    await wait(350);
+    const scroll=await query('window.scrollY > 200 && window.scrollY');
+    const articleHeading=await run('document.querySelector("#out h1").textContent');
+    await click('.fr-expand');
+    assert.equal(await run('document.querySelector(".workspace").dataset.profile'),'expanded');
+    assert.equal(await run('document.querySelector("#fr-panel input").value'),'résolvions');
+    await click('.fr-sections [data-section=conjugation]');
+    await query('document.querySelectorAll(".fr-conj:not([hidden]) .fr-match").length===2');
+    await capture('03-conjugaison');
+    await click('.fr-expand');
+    const restored=await run('window.scrollY');
+    assert.ok(Math.abs(restored-scroll)<3,'Split/expanded scroll changed from '+scroll+' to '+restored);
+    assert.equal(await run('document.querySelector("#out h1").textContent'),articleHeading);
+    await click('.fr-expand');
+    await lookup('suis','être');
+    await click('.fr-sections [data-section=morphology]');
+    await capture('04-ambiguite');
+    await viewport(390,844);
+    await lookup('résolvions','résoudre');
+    await click('.fr-sections [data-section=morphology]');
+    assert.equal(await run('document.documentElement.scrollWidth'),390);
+    await capture('05-mobile');
+    await click('.fr-close');
+    assert.equal(await run('document.querySelector("#out h1").textContent'),articleHeading);
+    await viewport(1512,960);
+    await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:530,y:500,deltaX:0,deltaY:-1500});
+    await query('window.scrollY===0');
+    await click('#settingsbtn');
+    await click('#theme');
+    await click('#setclose');
+    await click('#fr-open');
+    await lookup('résolvions','résoudre');
+    await click('.fr-sections [data-section=morphology]');
+    await capture('06-sombre');
+    console.log('Six UI states captured; dictionary article, profile query and starting scroll verified across modes');
   }
 } finally {
   socket?.close();
