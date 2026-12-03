@@ -28,7 +28,7 @@ const manifest = JSON.parse(await readFile(path.join(dist,'fr/manifest.json'),'u
 const lefff = await readFile(path.join(dist,'fr/lefff.json'),'utf8')+'\n';
 const digest = createHash('sha256').update(lefff).digest('hex');
 const contentType={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'};
-let newShell=false, newPack=false, failAsset=false, failPart=false, refetches=0;
+let newShell=false, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
 const server=createServer(async (req,res)=>{
   const relative=new URL(req.url,'http://localhost').pathname.slice('/slovar/'.length)||'index.html';
   const file=path.resolve(dist,relative);
@@ -39,7 +39,12 @@ const server=createServer(async (req,res)=>{
     if(relative==='sw.js' && newShell){res.end(sw.replace(/slovar-shell-[a-f0-9]{16}/,'slovar-shell-regression-v2'));return;}
     if(relative==='index.html' && newShell){res.end(page.replace('<title>Словарь</title>','<title>Словарь · обновление</title>'));return;}
     if(relative.startsWith('assets/') && failAsset){res.writeHead(503).end();return;}
-    if(relative==='fr/manifest.json' && newPack){res.end(JSON.stringify({...manifest,'lefff.json':digest}));return;}
+    if(relative==='fr/manifest.json' && newPack){
+      res.end(JSON.stringify({...manifest,'lefff.json':digest,
+        ...(futurePack?{'future-module.gz':'a'.repeat(64)}:{}),
+        ...(badManifest?{'../unsafe.json':'b'.repeat(64)}:{})}));return;
+    }
+    if(relative==='fr/future-module.gz'){unexpectedParts++;res.writeHead(404).end();return;}
     if(relative==='fr/lefff.json' && newPack){refetches++;if(failPart)res.writeHead(503).end();else res.end(lefff);return;}
     res.end(await readFile(file));
   }catch{res.writeHead(404).end();}
@@ -349,11 +354,13 @@ try{
     return (await (await cache.match(new URL('fr/.active-release',location.href))).json())['lefff.json'];
   });
   newPack=true;
+  futurePack=true;
   failPart=true;
   if(await run('document.querySelector("#fr-panel").hidden'))await click('#fr-open');
   await click('.fr-sources summary');
   await click('.fr-update');
-  await query('document.querySelector(".fr-status").textContent.startsWith("Не удалось")');
+  try { await query('document.querySelector(".fr-status").textContent.startsWith("Не удалось")'); }
+  catch(e) { console.error('Package test diagnostics',await evaluate(()=>({status:document.querySelector('.fr-status').textContent,reader:document.querySelector('.workspace').dataset.reader,profile:document.querySelector('.workspace').dataset.profile,dialog:document.querySelector('.fr-sources').open,rect:document.querySelector('.fr-update').getBoundingClientRect().toJSON(),top:(()=>{const r=document.querySelector('.fr-update').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,200)})()})),{refetches,unexpectedParts});throw e;}
   assert.equal(await active(),manifest['lefff.json']);
   await lookup('chevaux','cheval');
   await evaluate(async hash=>{
@@ -361,8 +368,24 @@ try{
     await cache.put(new URL('fr/.data/'+hash+'/lefff.json',location.href),new Response('corrupt'));
   },digest);
   failPart=false;
+  badManifest=true;
+  await click('.fr-update');
+  await query('document.querySelector(".fr-status").textContent.includes("Некорректный манифест")');
+  assert.equal(await active(),manifest['lefff.json'],'Unsafe names cannot replace the active package');
+  badManifest=false;
   await click('.fr-update');
   await query('document.querySelector(".fr-status").textContent==="Пакет готов"');
+  assert.equal(unexpectedParts,0,'Unknown future files are never downloaded');
+  assert.ok(await evaluate(async()=>{
+    const cache=await caches.open('slovar-fr-pack-v2');
+    const marker=new URL('fr/.active-release',location.href);
+    const files=await (await cache.match(marker)).json();
+    if(Object.hasOwn(files,'future-module.gz'))return false;
+    await cache.put(marker,Response.json({...files,'future-module.gz':'a'.repeat(64)}));
+    return true;
+  }));
+  await lookup('chevaux','cheval'); // older shell can read a newer installed manifest
+  console.log('Forward-compatible French manifest: unknown safe parts ignored, invalid paths rejected, old release preserved');
   assert.equal(await active(),digest);
   assert.equal(refetches,2);
 

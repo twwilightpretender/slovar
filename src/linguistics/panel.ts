@@ -331,6 +331,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     if(language===next)return;
     sequence++; completedWord='';language=next;section='morphology';
     panel.dataset.language=next;
+    for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-profile-language]'))button.setAttribute('aria-pressed',String(button.dataset.profileLanguage===next));
     panel.querySelector<HTMLElement>('#fr-title')!.textContent=next==='de'?'Немецкая морфология и спряжение':'Французская морфология и спряжение';
     input.setAttribute('aria-label',next==='de'?'Немецкое слово':'Французское слово');
     panel.querySelector<HTMLElement>('.fr-source-list')!.hidden=next==='de';
@@ -484,6 +485,11 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
       if(id===sequence)message('Не удалось открыть французский пакет. '+String(error));
     }
   }
+  for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-profile-language]'))button.onclick=()=>{
+    const next=button.dataset.profileLanguage as 'fr'|'de';
+    if(next===language)return;
+    setLanguage(next);shell.refresh();void search('morphology');
+  };
   update.onclick=()=>{if(!update.disabled)void setup()};
   updateNeeded.onclick=update.onclick;
   panel.querySelector('form')!.onsubmit=event=>{event.preventDefault();void search(section)};

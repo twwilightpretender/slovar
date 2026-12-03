@@ -1490,10 +1490,23 @@ setFs(fs);
 
 /* ---------- шторка со словарями (телефон) ---------- */
 const closeDrawer = () => document.body.classList.remove('drawer');
-$('#menubtn').onclick = () => document.body.classList.toggle('drawer');
+const toggleDrawer = () => document.body.classList.toggle('drawer');
+$('#menubtn').onclick = toggleDrawer;
+$('#reader-menu').onclick = toggleDrawer;
+const drawerState = () => {
+  const open=document.body.classList.contains('drawer');
+  const drawerMode=innerWidth<=820||document.querySelector('.workspace')?.getAttribute('data-reader')==='reading';
+  for(const button of [$('#menubtn'),$('#reader-menu')])button.setAttribute('aria-expanded',String(open&&drawerMode));
+  // The hidden drawer must not be reachable by keyboard. Respect profile overlays.
+  const sidebar=document.querySelector<HTMLElement>('body > aside')!;
+  sidebar.inert=(drawerMode&&!open)||document.documentElement.classList.contains('profile-overlay');
+};
 $('#scrim').onclick = closeDrawer;
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
-addEventListener('resize', () => { if (innerWidth > 820) closeDrawer(); });
+addEventListener('resize', () => { if (innerWidth > 820 && document.querySelector('.workspace')?.getAttribute('data-reader')!=='reading') closeDrawer(); drawerState(); });
+new MutationObserver(drawerState).observe(document.body,{attributes:true,attributeFilter:['class']});
+new MutationObserver(drawerState).observe(document.querySelector('.workspace')!,{attributes:true,attributeFilter:['data-reader','data-profile']});
+drawerState();
 
 /* ---------- окно настроек ---------- */
 const settings = $<HTMLDialogElement>('#settings');

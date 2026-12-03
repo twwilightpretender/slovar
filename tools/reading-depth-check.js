@@ -188,6 +188,41 @@ export async function checkReaderLibrary({ send, evaluate, query, click, profile
     getComputedStyle(document.querySelector('#reader-page')).fontSize,
     document.querySelector('#reader-width').value,
   ]), ['Texte renommé', '25px', '55']);
+  // Real pointer drag at the divider, then open the drawer without shrinking the text.
+  const metrics=()=>evaluate(()=>({
+    reader:document.querySelector('#reader-panel').getBoundingClientRect().width,
+    workspace:document.querySelector('.workspace').getBoundingClientRect().width,
+    aside:document.querySelector('body > aside').getBoundingClientRect().right,
+    width:Number(document.querySelector('#reader-width').value)
+  }));
+  await query('document.querySelector("body > aside").getBoundingClientRect().right <= 0');
+  const initial=await metrics();
+  assert.ok(initial.workspace>=1448,'Reader gets full workspace when dictionary list is collapsed');
+  const p=await evaluate(()=>{
+    const r=document.querySelector('#reader-resizer').getBoundingClientRect();
+    return {x:r.x+r.width/2,y:r.y+200};
+  });
+  assert.equal(await evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,p),'reader-resizer');
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...p});
+  for(const delta of [-30,-60,-120]){
+    await send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'none',buttons:1,x:p.x+delta,y:p.y});
+  }
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:p.x-120,y:p.y});
+  const dragged=await metrics();
+  assert.ok(Math.abs(initial.reader-dragged.reader-120)<20,'The divider actually resizes the text pane');
+  assert.equal(await evaluate(()=>JSON.parse(localStorage.getItem('reader-preferences-v1')).width),dragged.width);
+  await click('#reader-menu');
+  await query('document.querySelector("body > aside").getBoundingClientRect().left >= -1 && document.querySelector("#reader-menu").getAttribute("aria-expanded")==="true"');
+  assert.equal((await metrics()).reader,dragged.reader,'Drawer does not change the reading width');
+  await click('#scrim');
+  await query('document.querySelector("body > aside").getBoundingClientRect().right <= 0');
+  await evaluate(()=>{const d=document.querySelector('#reader-resizer');d.focus();d.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));});
+  assert.equal((await metrics()).width,dragged.width+2);
+  await send('Page.reload');
+  await query('!document.querySelector("#reader-panel").hidden');
+  assert.equal((await metrics()).width,dragged.width+2);
   await click('#reader-close');
+  await query('document.querySelector("body > aside").getBoundingClientRect().left===0 && !document.querySelector("body > aside").inert');
+  console.log('Reader divider, persisted width, keyboard control, overlay drawer and normal dictionary sidebar OK');
   console.log('Synthetic reader library: legacy text and position, UTF-16 import, save on switch, rename, delete, export and preferences OK');
 }

@@ -337,3 +337,8 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .de-gov-pattern { padding:11px 6px;border-top:1px solid var(--line); }
 .de-gov-pattern strong { font:600 1rem/1.5 var(--bodyfont); }
 .de-gov-pattern p { margin:4px 0 0;color:var(--muted);font-size:.84rem; }
+
+/* A shared language selector inside the existing workspace. */
+.fr-languages { display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0; }
+.fr-languages button { border:1px solid var(--line);border-radius:var(--pill);padding:5px 12px;background:var(--panel);color:var(--muted);font-size:.82rem; }
+.fr-languages button:hover,.fr-languages button[aria-pressed="true"] { background:var(--profile-selected);color:var(--profile-accent);border-color:transparent; }
