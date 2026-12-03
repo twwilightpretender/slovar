@@ -59,10 +59,12 @@ export async function checkGerman({send,evaluate,query,click,enter,profile}){
     const {data}=await send('Page.captureScreenshot',{format:'png'});
     await writeFile(path.join(process.env.SLOVAR_SCREENSHOTS,'de-adjective.png'),Buffer.from(data,'base64'));
   }
-  await click('#fr-open');
+  await click('[data-profile-language=fr]');
   await query('document.querySelector("#fr-open").getAttribute("aria-expanded")==="true" && document.querySelector("#de-open").getAttribute("aria-expanded")==="false"');
-  await click('#de-open');
+  assert.equal(await evaluate(()=>document.querySelector('#fr-panel input').value),'besser');
+  await click('[data-profile-language=de]');
   await query('document.querySelector("#de-open").getAttribute("aria-expanded")==="true"');
+  assert.equal(await evaluate(()=>document.querySelector('[data-profile-language=de]').getAttribute('aria-pressed')),'true');
   await lookup('Häusern','Haus');
   await click('.fr-close');
   // Simulate ordinary German dictionary without the inflected headword.

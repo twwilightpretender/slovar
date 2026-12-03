@@ -15,6 +15,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   const french = get<HTMLInputElement>('french'), german=get<HTMLInputElement>('german'), saveStatus = get('save'), error = get('error');
   const documents = get<HTMLSelectElement>('document'), count = get('count');
   const size = get<HTMLInputElement>('size'), width = get<HTMLInputElement>('width');
+  const divider = get('resizer');
   const narrow = matchMedia('(max-width: 1030px)');
   const compact = () => narrow.matches || workspace.clientWidth < 740;
   let readingScroll = 0, editorScroll = 0, caret = 0, wordOffset = -1;
@@ -165,6 +166,10 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   }
   function applyWidth() {
     workspace.style.setProperty('--reader-width', width.value + '%');
+    divider.setAttribute('aria-valuemin',width.min);
+    divider.setAttribute('aria-valuemax',width.max);
+    divider.setAttribute('aria-valuenow',width.value);
+    divider.setAttribute('aria-valuetext',width.value+'%');
   }
   size.value = getComputedStyle(panel).getPropertyValue('--fs').trim().replace(/px$/, '');
   const applySize = () => panel.style.setProperty('--reader-size', size.value + 'px');
@@ -176,13 +181,56 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   applyWidth();
   size.oninput = applySize;
   width.oninput = applyWidth;
-  size.onchange = width.onchange = () => {
+  function savePreferences() {
     try { localStorage.setItem(preferencesKey, JSON.stringify({
       size: panel.style.getPropertyValue('--reader-size') ? size.valueAsNumber : null,
       width: width.valueAsNumber,
     })); }
     catch { showError('Не удалось сохранить настройки чтения.'); }
-  };
+  }
+  size.onchange = width.onchange = savePreferences;
+  let drag: {pointer:number;x:number;percent:number;space:number}|undefined;
+  function setWidth(percent:number,save=false){
+    width.value=String(Math.round(Math.min(Number(width.max),Math.max(Number(width.min),percent))));
+    applyWidth();if(save)savePreferences();
+  }
+  function finishDrag(){
+    if(!drag)return;
+    const {pointer}=drag;drag=undefined;
+    if(divider.hasPointerCapture(pointer))divider.releasePointerCapture(pointer);
+    divider.classList.remove('drag');
+    document.body.classList.remove('reader-resizing');
+    savePreferences();
+  }
+  divider.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary||divider.hidden)return;
+    event.preventDefault();divider.focus({preventScroll:true});
+    drag={pointer:event.pointerId,x:event.clientX,percent:Number(width.value),space:workspace.clientWidth};
+    divider.setPointerCapture(event.pointerId);
+    divider.classList.add('drag');document.body.classList.add('reader-resizing');
+  });
+  document.addEventListener('pointermove',event=>{
+    if(drag?.pointer===event.pointerId)setWidth(drag.percent+(event.clientX-drag.x)*100/drag.space);
+  },true);
+  for(const type of ['pointerup','pointercancel'] as const)document.addEventListener(type,event=>{
+    if(drag?.pointer===event.pointerId)finishDrag();
+  },true);
+  divider.addEventListener('lostpointercapture',finishDrag);
+  window.addEventListener('blur',finishDrag);
+  divider.addEventListener('dblclick',()=>setWidth(45,true));
+  divider.addEventListener('keydown',event=>{
+    const value=Number(width.value);
+    if(event.key==='ArrowLeft')setWidth(value-2,true);
+    else if(event.key==='ArrowRight')setWidth(value+2,true);
+    else if(event.key==='Home')setWidth(45,true);
+    else if(event.key==='End')setWidth(Number(width.max),true);
+    else return;
+    event.preventDefault();
+  });
+  function renderDivider(){
+    divider.hidden=!opened||compact()||workspace.dataset.reader!=='reading';
+    if(divider.hidden)finishDrag();
+  }
   function restorePosition() {
     if (editing) {
       editor.setSelectionRange(caret, caret);
@@ -194,6 +242,8 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     opened = view !== 'off';
     workspace.dataset.reader = view;
     panel.hidden = !opened;
+    document.body.classList.remove('drawer');
+    renderDivider();
     trigger.setAttribute('aria-expanded', String(opened && (view === 'reading' || !compact())));
     trigger.textContent = view === 'dictionary' ? 'К тексту' : 'Чтение';
     if (view === 'reading') restorePosition();
@@ -228,6 +278,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   function resize() {
     const narrowLayout = compact();
     workspace.toggleAttribute('data-reader-compact', narrowLayout);
+    renderDivider();
     if (!narrowLayout && workspace.dataset.reader === 'dictionary') setView('reading');
     else if (opened && workspace.dataset.reader === 'reading') restorePosition();
   }
@@ -463,6 +514,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   renderMode();
   workspace.dataset.reader = opened ? 'reading' : 'off';
   panel.hidden = !opened;
+  renderDivider();
   trigger.setAttribute('aria-expanded', String(opened));
   if (opened) {
     restorePosition();

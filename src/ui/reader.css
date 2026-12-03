@@ -79,3 +79,45 @@ body:has(.workspace[data-reader="reading"]) .mrz { display: none; }
 #reader-lookup { margin: 16px 0; }
 #reader-lookup p { color: var(--muted); overflow-wrap: anywhere; }
 #reader-lookup div { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Reading mode: the dictionary list is a drawer, not a third column. */
+.reader-title-row { display:flex;align-items:center;gap:10px;margin-bottom:8px; }
+.reader-title-row h2 { margin:0; }
+.reader-menu { display:grid;place-items:center;flex:none;padding:5px 8px; }
+#reader-resizer {
+  position:absolute;inset-block:0;inset-inline-end:-6px;width:11px;
+  cursor:col-resize;touch-action:none;z-index:22;
+}
+#reader-resizer::after {
+  content:"";position:absolute;inset-block:0;inset-inline-start:5px;
+  width:2px;border-radius:2px;background:transparent;transition:background .15s;
+}
+#reader-resizer:hover::after,#reader-resizer:focus-visible::after,#reader-resizer.drag::after { background:var(--accent); }
+#reader-resizer:focus-visible { outline:none; }
+body.reader-resizing,body.reader-resizing * { cursor:col-resize!important;user-select:none!important; }
+.workspace[data-reader="reading"]:not([data-reader-compact]) #reader-panel { z-index:18; }
+body:has(.workspace[data-reader="reading"]) .menubtn { display:grid;place-items:center;flex:none;width:36px;height:40px;border:0;background:none;color:var(--muted);border-radius:12px;padding:0; }
+body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
+@media (min-width:821px) {
+  body:has(.workspace[data-reader="reading"]) { grid-template-columns:minmax(0,1fr); }
+  body:has(.workspace[data-reader="reading"]) > aside {
+    position:fixed;inset:0 auto 0 0;width:min(var(--side-w),86vw,440px);
+    height:100dvh;z-index:60;transform:translateX(-105%);visibility:hidden;
+    transition:transform .22s ease,visibility 0s linear .22s;
+    overscroll-behavior:contain;
+  }
+  body.drawer:has(.workspace[data-reader="reading"]) > aside {
+    transform:none;visibility:visible;transition:transform .22s ease;
+    box-shadow:0 0 40px rgba(0,0,0,.25);
+  }
+  body:has(.workspace[data-reader="reading"]) #scrim {
+    display:block;position:fixed;inset:0;z-index:55;background:rgba(10,12,24,.35);
+    opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  body.drawer:has(.workspace[data-reader="reading"]) #scrim { opacity:1;pointer-events:auto; }
+  body:has(.workspace[data-reader="reading"]) #resizer { display:none; }
+  body:has(.workspace[data-reader="reading"]) .workspace[data-profile="expanded"] #fr-panel { inset:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  body:has(.workspace[data-reader="reading"]) > aside { transition:none; }
+}

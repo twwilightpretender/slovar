@@ -73,7 +73,7 @@
 <div class="workspace" data-profile="dictionary">
 <section id="reader-panel" aria-labelledby="reader-title" hidden>
   <header class="reader-header">
-    <h2 id="reader-title" tabindex="-1">Чтение</h2>
+    <div class="reader-title-row"><button type="button" class="chip reader-menu" id="reader-menu" aria-label="Словари и настройки" aria-expanded="false" title="Показать список словарей"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 id="reader-title" tabindex="-1">Чтение</h2></div>
     <div class="reader-tools reader-library">
       <select id="reader-document" aria-label="Сохранённые тексты"></select>
       <button type="button" class="chip" id="reader-add">Добавить</button>
@@ -99,6 +99,7 @@
     <p id="reader-save" role="status"></p>
     <p id="reader-error" role="alert" hidden></p>
   </header>
+  <div id="reader-resizer" hidden role="separator" aria-orientation="vertical" aria-label="Ширина области чтения" aria-controls="reader-panel" tabindex="0" title="Потяните границу; двойной щелчок — вернуть ширину по умолчанию"></div>
   <textarea id="reader-text" aria-label="Текст для чтения" placeholder="Вставьте текст или откройте файл TXT…" spellcheck="false"></textarea>
   <div id="reader-page" aria-label="Текст для чтения" hidden></div>
 </section>
@@ -128,6 +129,7 @@
       <h2 id="fr-title" class="fr-live" tabindex="-1">Французская морфология и спряжение</h2>
       <div class="fr-actions"><button type="button" class="fr-action fr-expand">Развернуть</button><button type="button" class="fr-action fr-close">Закрыть</button></div>
     </header>
+    <nav class="fr-languages" aria-label="Язык лингвистического профиля"><button type="button" data-profile-language="fr" aria-pressed="true">Fr · Français</button><button type="button" data-profile-language="de" aria-pressed="false">De · Deutsch</button></nav>
     <form class="fr-search sbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input aria-label="Французское слово" placeholder="Слово или форма…" required><button type="submit">Разобрать</button></form>
     <nav class="fr-sections" aria-label="Разделы профиля" hidden></nav>
       <button type="button" class="fr-action fr-update-needed" hidden>Обновить французский пакет</button>

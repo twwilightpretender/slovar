@@ -16,10 +16,13 @@ function checkedManifest(value: unknown): Manifest {
   const files = value as Manifest;
   if (!required.every(name => Object.hasOwn(files, name)) ||
       Object.entries(files).some(([name, hash]) =>
-        (!required.includes(name) && !optional.includes(name)) || typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash))) {
+        !/^[a-zA-Z0-9][a-zA-Z0-9_-]*\.(?:json|gz)$/.test(name) || typeof hash !== 'string' || !/^[0-9a-f]{64}$/.test(hash))) {
     throw Error('Некорректный манифест');
   }
-  return files;
+  // Forward compatibility: an older shell may read a newer data manifest.
+  // Validate all names/hashes, but never download or interpret unknown parts.
+  // Required core shards are still mandatory; known bytes still pass SHA-256.
+  return Object.fromEntries(Object.entries(files).filter(([name])=>required.includes(name)||optional.includes(name)));
 }
 interface Release { storage: Cache; files: Manifest; legacy: boolean }
 export async function activeRelease(): Promise<Release | undefined> {
