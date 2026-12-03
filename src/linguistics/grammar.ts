@@ -15,11 +15,12 @@ export const compoundNames: Record<string, string> = {
   'infinitive:-':'Infinitif passé', 'participle:present':'Participe composé',
 };
 
-export function compoundSlot(entry: Entry, form: string[]) {
+export function compoundSlot(entry: Entry, form: string[], frame?: Frame) {
   const index = person(form);
-  if (entry[0][3] === 'impersonnel' || entry[0][0] === 'falloir') {
-    return index === 2 || form[3] === 'infinitive';
+  if (frame?.impersonal || entry[0][3] === 'impersonnel' || entry[0][0] === 'falloir') {
+    return index === 2 && form[3] !== 'imperative' || form[3] === 'infinitive';
   }
+  if (frame?.pluralOnly && index >= 0 && index < 3) return false;
   // Both Académie paradigms have all three past imperative persons, despite
   // having only the second person singular in the present imperative.
   if (['clore','frire'].includes(entry[0][0])) return true;
@@ -71,7 +72,10 @@ export const friant = ['friant', '', '-', 'participle', '-', 'present', '-', '',
 export function acceptsParticiple(frame: Frame, form: string[], number: string) {
   const gender = form[4];
   const count = form[2];
-  if (frame.object) return gender === frame.object[0] && (count === frame.object[1] || count === 'invariable');
+  if (frame.object) return [frame.object[0], 'invariable'].includes(gender) && (count === frame.object[1] || count === 'invariable');
+  if (frame.agreement === 'shared' && number === 'plural') return gender === 'invariable' && count === 'invariable';
+  if (frame.agreement === 'shared' && frame.pluralOnly) return gender === 'invariable' && count === 'invariable';
+  if (frame.agreement === 'shared') return ['masculine','invariable'].includes(gender) && ['singular','invariable'].includes(count);
   if (frame.agreement === 'none') return ['masculine','invariable'].includes(gender) && ['singular','invariable'].includes(count);
   return number === '-' || count === number || count === 'invariable';
 }

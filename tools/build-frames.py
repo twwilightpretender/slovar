@@ -1,24 +1,28 @@
 """Extract attested auxiliary flags from Grammalecte 7.7 (MPL-2.0)."""
-import gzip, hashlib, json, pathlib, sys, zipfile
-p = pathlib.Path(sys.argv[1])
-if hashlib.sha256(p.read_bytes()).hexdigest() != 'bdccf2065e252010253171000a38de84581407896b6bc60aca7d4d69dab7e4d2'.lower():
-    # Compute against the complete release digest rather than a version label.
-    raise ValueError("Unexpected Grammalecte archive")
-out = pathlib.Path(__file__).resolve().parents[1] / 'public/fr'
+import sys
+import zipfile
+from pathlib import Path
+from fr_data import OUT, verify, write_parts
+
+p = Path(sys.argv[1])
+verify(p, 'bdccf2065e252010253171000a38de84581407896b6bc60aca7d4d69dab7e4d2')
 tags = {}
+initial_h = {}
 with zipfile.ZipFile(p) as z:
-    out.joinpath('Grammalecte-NOTICE.txt').write_bytes(z.read('README_lexique.txt'))
+    OUT.joinpath('Grammalecte-NOTICE.txt').write_bytes(z.read('README_lexique.txt'))
     for raw in z.open('lexique-grammalecte-fr-v7.7.txt'):
         r = raw.decode().split('\t')
-        if len(r)<5 or r[2]!=r[3] or not r[4].endswith(' infi'): continue
-        tag = r[4].split()[0]
-        if tag.startswith('v') and len(tag)==10:
-            tags.setdefault(r[3],set()).add(tag)
-data=json.dumps({k:sorted(v) for k,v in tags.items()},sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()
-out.joinpath('frames.json').write_bytes(data)
-print(len(tags))
-
-manifest_path = out / 'manifest.json'
-manifest = json.loads(manifest_path.read_text())
-manifest['frames.json'] = hashlib.sha256(data).hexdigest()
-manifest_path.write_text(json.dumps(manifest, indent=2), encoding='utf8')
+        if len(r) < 5:
+            continue
+        features = r[4].split()
+        if features and 'infi' in features and features[0].startswith('v') and len(features[0]) == 10:
+            tags.setdefault(r[3], set()).add(features[0])
+            if r[3].startswith('h') and len(r) > 7:
+                # The release's Notes column uses hm (h muet) and pel
+                # (pas d'élision). Keep a value only when the flags agree.
+                initial_h.setdefault(r[3], set()).update(set(r[7].split()) & {'hm', 'pel'})
+write_parts({
+    'frames.json': {lemma: sorted(values) for lemma, values in tags.items()},
+    'elision.json': {lemma: next(iter(flags)) for lemma, flags in initial_h.items() if len(flags) == 1},
+})
+print(len(tags), sum(map(len, tags.values())))

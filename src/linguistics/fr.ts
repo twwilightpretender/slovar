@@ -1,7 +1,9 @@
-import { constructions, elision, type Frame } from './constructions';
+import { constructions, elision, reflexiveUses, type Frame } from './constructions';
 import { acceptsParticiple, compoundNames, compoundSlot, person, friant } from './grammar';
 import { phrase, acceptsPerson, type VerbPhrase } from './phrase';
 import { activeRelease, readPart } from './package';
+import type { Mode } from './conjugation';
+import { corpusPOS, lefffPOS, type LefffRow } from './valency';
 export type Entry = [string[], string[][]];
 type Release = NonNullable<Awaited<ReturnType<typeof activeRelease>>>;
 async function requireRelease() {
@@ -23,10 +25,11 @@ export interface CompoundMatch {
   reflexive: boolean;
   object?: Frame['object'];
   label: string;
+  scenario: string;
 }
 export interface Analysis {
   entry: Entry; matches: string[][]; approximate: boolean; prefix: string;
-  reflexive?: boolean; tail?: string; compound?: CompoundMatch[];
+  reflexive?: boolean; tail?: string; compound?: CompoundMatch[]; mode?: Mode; subject?: string;
 }
 async function lookup(release: Release, word: string, prefix = ''): Promise<Analysis[]> {
   const term = fold(word);
@@ -60,12 +63,12 @@ function best(results: Analysis[]) {
   return results.some(result => !result.approximate) ? results.filter(result => !result.approximate) : results;
 }
 
-function validElisions(group: VerbPhrase, lemma: string) {
-  const short = ["j'", "qu'", "m'", "t'", "s'", "l'"];
-  const full = ['je','que','me','te','se','le','la'];
+function validElisions(group: VerbPhrase, lemma: string, initialH?:boolean) {
+  const short = ["j'", "qu'", "m'", "t'", "s'", "l'", "n'"];
+  const full = ['je','que','me','te','se','le','la','ne'];
   return group.elisions.every(([prefix,follower]) => {
-    if (prefix.endsWith("'")) return short.includes(prefix) && elision(follower,lemma) === true;
-    if (full.includes(prefix)) return elision(follower,lemma) === false;
+    if (prefix.endsWith("'")) return short.includes(prefix) && elision(follower,lemma,initialH) === true;
+    if (full.includes(prefix)) return elision(follower,lemma,initialH) === false;
     return true;
   });
 }
@@ -88,15 +91,23 @@ export async function analyse(text: string): Promise<Analysis[]> {
     const output: Analysis[] = [];
     for (const result of verbResults) {
       const lemma = result.entry[0][0];
-      if (!validElisions(group,lemma)) continue;
-      if (group.postObject || (group.tail && !(lemma === 'rendre' && group.reflexive))) continue;
       const data = await evidence(release, lemma);
       const reflexive = !!group.reflexive;
+      if (!validElisions(group,lemma,data.initialH)) continue;
+      if (group.postObject && !(lemma === 'laver' && reflexive) || group.tail && !(lemma === 'rendre' && reflexive)) continue;
+      const uses = reflexiveUses(lemma,data);
       if (group.directObject && !constructions(result.entry, data, reflexive, group.tail).some(frame => frame.directObject)) continue;
-      if (reflexive && !data.tags.some(tag => ['p','q','r','u','v','e'].includes(tag[6])) &&
-          !constructions(result.entry, data, true, group.tail).length) continue;
-      const matches = result.matches.filter(f => acceptsPerson(group, person(f), f[3], f[5]));
-      if (matches.length) output.push({...result, matches, reflexive, tail: group.tail});
+      if (reflexive && !uses.available || !reflexive && uses.default) continue;
+      const matches = result.matches.filter(f => {
+        const index = person(f);
+        if (reflexive && (uses.pluralOnly && index>=0 && index<3 ||
+            uses.impersonal && (index>=0 && (index!==2 || group.subject && group.subject!=='il') || f[3]==='imperative' || group.gerund))) return false;
+        if (group.subject && (result.entry[0][3]==='impersonnel' || lemma==='falloir') &&
+            index===2 && group.subject!=='il') return false;
+        return acceptsPerson(group, index, f[3], f[5]);
+      });
+      if (matches.length) output.push({...result, matches, reflexive, tail:group.postObject ? 'les mains' : group.tail,
+        mode:group.mode, subject:group.subject});
     }
     return output.length ? output : whole;
   }
@@ -110,21 +121,28 @@ export async function analyse(text: string): Promise<Analysis[]> {
     const data = await evidence(release, lemma);
     const reflexive = !!group.reflexive;
     if (group.postObject && !(lemma === 'laver' && reflexive)) continue;
-    const frames = constructions(result.entry, data, reflexive, group.tail).filter(frame => !group.postObject || frame.directObject);
+    if (group.postObject && group.directObject) continue;
+    const tail = group.postObject ? 'les mains' : group.tail;
+    const frames = constructions(result.entry, data, reflexive, tail);
     const compound = new Map<string, CompoundMatch>();
     for (const aux of auxiliaryResults) {
       for (const form of aux.matches) {
         const label = compoundNames[form[3]+':'+form[5]];
-        if (!label || !acceptsPerson(group,person(form),form[3],form[5]) || !compoundSlot(result.entry,form)) continue;
+        if (!label || !acceptsPerson(group,person(form),form[3],form[5])) continue;
+        if (group.directObject && form[3]==='imperative' && group.mode!=='negative') continue;
         if (!validElisions(group,aux.entry[0][0])) continue;
         for (const frame of frames.filter(frame => frame.auxiliary === aux.entry[0][0])) {
+          if (!compoundSlot(result.entry,form,frame)) continue;
+          if ((frame.impersonal || result.entry[0][3]==='impersonnel' || lemma==='falloir') &&
+              group.subject && group.subject!=='il') continue;
           for (const part of result.matches) {
             if (part[3] !== 'participle' || part[5] !== 'past') continue;
             const subjectGender = /^(elle|elles)$/.test(group.subject || '') ? 'feminine'
               : /^(il|ils)$/.test(group.subject || '') ? 'masculine' : undefined;
-            if (frame.agreement === 'subject' && subjectGender &&
+            if (frame.agreement !== 'none' && subjectGender &&
                 ![subjectGender, 'invariable'].includes(part[4])) continue;
             if (group.directObject && !frame.directObject) continue;
+            if (frame.tail === 'les mains' && !group.postObject && !group.directObject) continue;
             const object = group.directObject;
             let agreement: Frame['object'];
             if (object) {
@@ -134,8 +152,8 @@ export async function analyse(text: string): Promise<Analysis[]> {
               if (!acceptsParticiple({...frame,object:agreement},part,form[2])) continue;
             } else if (!acceptsParticiple(frame,part,form[2])) continue;
             const title = group.gerund ? 'Gérondif passé' : label;
-            const match = {auxiliary:frame.auxiliary, form, participle:part[0], reflexive, object:agreement, label:title};
-            const key=[title,form[0],form[6],form[2],part[0]].join('|');
+            const match = {auxiliary:frame.auxiliary, form, participle:part[0], reflexive, object:agreement, label:title, scenario:frame.title};
+            const key=[title,form[0],form[6],form[2],part[0],frame.title].join('|');
             compound.set(key,match);
             if(form[3]==='subjunctive' && form[5]==='imperfect' && !normalized.startsWith('que ') && !normalized.startsWith("qu'")){
               compound.set(key+'|literary',{...match,label:'Conditionnel · passé deuxième forme (littéraire)'});
@@ -144,26 +162,85 @@ export async function analyse(text: string): Promise<Analysis[]> {
         }
       }
     }
-    if (compound.size) output.push({...result, matches:[], compound:[...compound.values()], reflexive, tail:group.tail,
+    if (compound.size) output.push({...result, matches:[], compound:[...compound.values()], reflexive, tail, mode:group.mode,
+      subject:group.subject,
       approximate:result.approximate || auxiliaryResults.every(a => a.approximate)});
   }
   return output.length ? output : whole;
 }
 export type Evidence = [id: string, paradigm: string, auxiliary: 'avoir' | 'être', directObject: boolean, arguments: string];
-export interface LexicalEvidence { tags: string[]; lefff: Evidence[] }
-let data: { version: string; frames: Promise<Record<string, string[]>>; lefff: Promise<{records: Record<string, Evidence[]>}> } | undefined;
-async function evidence(release: Release, lemma: string): Promise<LexicalEvidence> {
-  const version = release.files['frames.json'] + (release.files['lefff.json'] || '');
+export interface LexicalEvidence { tags: string[]; lefff: Evidence[]; rows?: LefffRow[]; initialH?: boolean }
+interface LexicalRelease {
+  frames: Record<string,string[]>;
+  lefff?: {records: Record<string,Evidence[]>};
+  valency?: {records: Record<string,LefffRow[]>};
+  elision?: Record<string,'hm'|'pel'>;
+}
+let data: {version:string; value:Promise<LexicalRelease>} | undefined;
+async function optionalShard<T>(release: Release, name: string) {
+  if (Object.hasOwn(release.files,name+'.gz')) return shard<T>(release,name);
+}
+async function packageJson<T>(release: Release, name: string): Promise<T | undefined> {
+  return (await readPart(release,name))?.json();
+}
+function lexicalRelease(release: Release) {
+  const version = ['frames.json','lefff.json','lefff-frames.gz','elision.json'].map(name=>release.files[name]).join(':');
   if (data?.version !== version) {
-    const read = async (name: string) => (await readPart(release, name))?.json();
-    data = { version, frames: read('frames.json'), lefff: read('lefff.json').then(x => x || { records: {} }) };
+    const value = Promise.all([
+      packageJson<LexicalRelease['frames']>(release,'frames.json'),
+      packageJson<LexicalRelease['lefff']>(release,'lefff.json'),
+      optionalShard<LexicalRelease['valency']>(release,'lefff-frames'),
+      packageJson<LexicalRelease['elision']>(release,'elision.json'),
+    ]).then(([frames,lefff,valency,elision])=>({frames:frames || {},lefff,valency,elision})).catch(error=>{
+      if (data?.version === version) data = undefined;
+      throw error;
+    });
+    data = {version,value};
   }
-  try {
-    const [frames, lefff] = await Promise.all([data.frames, data.lefff]);
-    return { tags: Object.hasOwn(frames, lemma) ? frames[lemma] : [], lefff: lefff.records[lemma] || [] };
-  } catch (error) {
-    if (data?.version === version) data = undefined;
-    throw error;
-  }
+  return data.value;
+}
+async function evidence(release: Release, lemma: string): Promise<LexicalEvidence> {
+  const {frames,lefff,valency,elision} = await lexicalRelease(release);
+  const h = elision?.[lemma];
+  return {
+    tags:Object.hasOwn(frames,lemma) ? frames[lemma] : [],
+    lefff:lefff && Object.hasOwn(lefff.records,lemma) ? lefff.records[lemma] : [],
+    rows:valency?.records['v:'+lemma],
+    initialH:h && h==='hm',
+  };
 }
 export async function verbEvidence(lemma: string) { return evidence(await requireRelease(), lemma); }
+
+export async function government(lemma:string, pos:string) {
+  const {valency} = await lexicalRelease(await requireRelease());
+  return valency ? valency.records[lefffPOS[pos]+':'+lemma] || [] : undefined;
+}
+
+export type CorpusExample = [split: string, id: string, text: string];
+type Pair = [kind:string, head:string, dependent:string, prep:string, count:number, example:number];
+export interface Association {
+  kind:string; head:string; dependent:string; prep:string; count:number; example:CorpusExample;
+}
+interface Corpus {
+  index:Record<string,number[]>; pairs:Pair[]; splits:string[]; examples:[number,string,string][];
+}
+let corpusData: {hash:string; value:Promise<Corpus|undefined>} | undefined;
+export async function associations(lemma:string, pos:string): Promise<Association[] | undefined> {
+  const release = await requireRelease();
+  const hash = release.files['collocations.gz'];
+  if (!hash) return undefined;
+  if (corpusData?.hash !== hash) {
+    const value = shard<Corpus>(release,'collocations').catch(error=>{
+      if (corpusData?.hash===hash) corpusData=undefined;
+      throw error;
+    });
+    corpusData={hash,value};
+  }
+  const corpus = await corpusData.value;
+  if (!corpus) return undefined;
+  return (corpus.index[corpusPOS[pos]+':'+exact(lemma)] || []).map(index=>{
+    const [kind,head,dependent,prep,count,example] = corpus.pairs[index];
+    const [split,id,text] = corpus.examples[example];
+    return {kind,head,dependent,prep,count,example:[corpus.splits[split],id,text]};
+  });
+}

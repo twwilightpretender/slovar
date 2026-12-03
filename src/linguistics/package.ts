@@ -5,14 +5,14 @@ const required = [
   ...Array.from({ length: 64 }, (_, n) => ['forms-'+n+'.gz', 'entries-'+n+'.gz']).flat(),
   'frames.json',
 ];
-const optional = ['lefff.json'];
+const optional = ['lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz'];
 
 let folder = new URL('./fr/', globalThis.location.href);
 export function setFolder(base: string) { folder = new URL('./fr/', base); }
 function url(name: string) { return new URL(name, folder).href; }
 function marker() { return url('.active-release'); }
 function checkedManifest(value: unknown): Manifest {
-  if (!value || typeof value !== 'object') throw Error('Некорректный манифест');
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Некорректный манифест');
   const files = value as Manifest;
   if (!required.every(name => Object.hasOwn(files, name)) ||
       Object.entries(files).some(([name, hash]) =>
@@ -30,7 +30,13 @@ export async function activeRelease(): Promise<Release | undefined> {
   const manifest = await old.match(url('manifest.json'));
   if (manifest) return { storage: old, files: checkedManifest(await manifest.json()), legacy: true };
 }
-export async function installed() { return !!await activeRelease(); }
+export async function packageStatus() {
+  const release = await activeRelease();
+  return {
+    installed:!!release,
+    current:!!release && ['lefff-frames.gz', 'elision.json', 'collocations.gz'].every(name => Object.hasOwn(release.files, name)),
+  };
+}
 
 function key(name: string, hash: string) { return url('.data/'+hash+'/'+name); }
 async function valid(response: Response | undefined, hash: string) {
@@ -80,5 +86,8 @@ export async function readPart(release: Release, name: string) {
   if (!hash) return undefined;
   const response = await release.storage.match(release.legacy ? url(name) : key(name, hash));
   if (!response?.body) throw Error('Часть пакета недоступна. Обновите пакет.');
+  if (optional.includes(name) && !await valid(response.clone(), hash)) {
+    throw Error('Неверная контрольная сумма: '+name+'. Обновите пакет.');
+  }
   return response;
 }

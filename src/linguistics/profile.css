@@ -162,7 +162,10 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 }
 .fr-conj > .fr-choice { margin-bottom: 11px; }
 .fr-conj > .fr-choice button { font-size: .83rem; padding: 5px 11px; }
+.fr-conj-options { display: grid; gap: 7px; margin-bottom: 11px; }
+.fr-conj-options p { margin: 0; }
 .fr-segments { margin: 0 0 8px; }
+.fr-segments + .fr-segments { margin-inline-start: 5px; }
 .fr-tools {
   display: flex;
   align-items: start;
@@ -172,12 +175,17 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
   margin: 0 0 14px;
 }
 .fr-grid { padding: 16px 22px 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr)); gap: 15px 20px; }
+.fr-conj[data-mode="negative"] .fr-grid, .fr-conj[data-mode="question"] .fr-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.fr-conj[data-mode="negative"] .fr-tense th, .fr-conj[data-mode="question"] .fr-tense th { width: 25%; }
 .fr-tense { min-width: 0; }
 .fr-tense h4 { margin: 0 0 5px; font-size: .87rem; line-height: 1.25; }
 .fr-tense h4 b { font-weight: 680; }
 .fr-tense table { width: 100%; border-collapse: separate; border-spacing: 0 1px; }
 .fr-tense th { width: 41%; color: var(--profile-secondary); font-size: .75rem; font-weight: 400; text-align: left; }
 .fr-tense td { font: 400 var(--fs)/1.3 var(--bodyfont); }
+.fr-phonetic { display: block; color: var(--profile-secondary); font: .74rem var(--mono, monospace); }
 .fr-tense th, .fr-tense td { padding: 4px 6px; vertical-align: middle; overflow-wrap: anywhere; }
 .fr-match th, .fr-match td { background: var(--profile-selected); }
 .fr-match th { border-radius: var(--rs) 0 0 var(--rs); }
@@ -188,6 +196,31 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .fr-compounds > details { padding: 8px 0 10px; border-top: 1px solid var(--profile-line); }
 .fr-compounds > details > summary, .fr-sources summary { cursor: pointer; color: var(--profile-secondary); font-size: .83rem; font-weight: 620; }
 .fr-compounds > details > a { display: inline-block; margin: 5px 10px 9px 0; font-size: .76rem; }
+.fr-construction-evidence { color: var(--profile-secondary); font-size: .78rem; margin-block: 0 9px; overflow-wrap: anywhere; }
+.fr-construction-evidence summary { cursor: pointer; }
+.fr-update-needed { margin-top: 8px; }
+.fr-evidence-card { padding: 13px 15px; margin-top: 10px; overflow-wrap: anywhere; }
+.fr-evidence-card h4 { margin: 0 0 10px; font-size: .95rem; }
+.fr-evidence-heading { display: flex; align-items: center; gap: 9px; }
+.fr-evidence-heading .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--d1); flex: none; }
+.fr-evidence-card .fr-valency { list-style: none; padding: 0; margin: 0 0 10px; }
+.fr-valency li { display: grid; gap: 3px; border-top: 1px solid var(--line); padding: 9px 0; }
+.fr-valency li b { font-size: .77rem; color: var(--muted); font-weight: 550; }
+.fr-valency li span { font-size: .94rem; line-height: 1.5; }
+.fr-frame-subject { margin: 8px 0; }
+.fr-evidence-card .fr-pair { font: 500 1.06rem/1.35 var(--bodyfont); }
+.fr-evidence-card .fr-associations blockquote { font: 400 .96rem/1.5 var(--bodyfont); }
+.fr-evidence-card ul { margin-block: 6px; padding-inline-start: 18px; font-size: .85rem; }
+.fr-evidence-card details { color: var(--profile-secondary); font-size: .8rem; }
+.fr-evidence-card summary { cursor: pointer; }
+.fr-evidence-card pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .73rem; }
+.fr-evidence-card .fr-associations { list-style: none; padding: 0; }
+.fr-associations li { padding-block: 8px; border-top: 1px solid var(--profile-line); }
+.fr-associations li > details { margin-top: 5px; }
+.fr-associations blockquote { margin: 7px 0; padding-inline-start: 9px; border-inline-start: 2px solid var(--profile-line); }
+.fr-pair { display: inline; margin-inline-end: 8px; }
+.fr-word { color: var(--profile-accent); font: inherit; text-decoration: underline; border: 0; background: none; padding: 0; cursor: pointer; }
+.fr-singletons { font-size: .82rem; }
 #fr-panel select { max-width: 100%; font: inherit; font-size: .8rem; background: var(--panel); color: var(--text); border: 1px solid var(--profile-line); border-radius: var(--profile-radius); padding: 4px; }
 .fr-footer { color: var(--profile-secondary); padding-top: 15px; font-size: .78rem; }
 #fr-panel a { color: var(--profile-accent); }

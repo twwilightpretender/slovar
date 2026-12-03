@@ -1,10 +1,11 @@
 import { analyse, verbEvidence } from './client';
-import { install, installed } from './package';
-import { constructions, elision, reflexiveLemma, type Frame } from './constructions';
+import { install, packageStatus } from './package';
+import { constructions, elision, reflexiveLemma, reflexiveUses, type Frame } from './constructions';
 import { esc } from '../ui/render';
-import { simple, compose, describe, type Row } from './conjugation';
+import { simple, compose, describe, type Mode, type Row } from './conjugation';
 import { formUsage, usageLabel, person } from './grammar';
 import { profileShell } from './profile-shell';
+import { associationPOS, dataSection, governmentPOS, showAssociations, showGovernment } from './profile-data';
 import './profile.css';
 import type { Analysis } from './fr';
 
@@ -24,17 +25,18 @@ function ordered(groups: Map<string,Row[]>) {
   return [...groups].sort(([a],[b])=>order(a)-order(b));
 }
 function formMarkup(word: string) {
-  const match=word.match(/^(.+)·([\p{L}]+)$/u);
-  return match ? esc(match[1])+'<span class="fr-division">·</span><strong class="fr-ending">'+esc(match[2])+'</strong>' : esc(word);
+  const match=word.match(/^(.+)·([\p{L}]+)(.*)$/u);
+  return match ? esc(match[1])+'<span class="fr-division">·</span><strong class="fr-ending">'+esc(match[2])+'</strong>'+esc(match[3]) : esc(word);
 }
 
-function table(groups: Map<string,Row[]>) {
+function table(groups: Map<string,Row[]>, phonetics:boolean) {
   return ordered(groups).map(([title,rows])=>{
     const [mood,tense]=title.split(' · ');
     const heading='<b>'+esc(tense || mood)+'</b>';
     return '<section class="fr-tense"><h4>'+heading+'</h4><table aria-label="'+esc(title)+'"><tbody>'+
       [...rows].sort((a,b)=>a.order-b.order).map(r=>
-        '<tr'+(r.selected?' class="fr-match"':'')+'><th scope="row">'+esc(r.label)+'</th><td lang="fr">'+formMarkup(r.word)+'</td></tr>',
+        '<tr'+(r.selected?' class="fr-match"':'')+'><th scope="row">'+esc(r.label)+'</th><td lang="fr">'+formMarkup(r.word)+
+        (phonetics && r.phonetic ? '<small class="fr-phonetic">'+esc(r.phonetic.join(' · '))+'</small>' : '')+'</td></tr>',
       ).join('')+'</tbody></table></section>';
   }).join('');
 }
@@ -59,7 +61,7 @@ function choice(label: string, values: readonly string[], selected: string, onSe
   return group;
 }
 
-function tables(target: HTMLElement, groups: Map<string,Row[]>) {
+function tables(target: HTMLElement, groups: Map<string,Row[]>, phonetics = false) {
   if (!groups.size) { target.textContent='Для этой конструкции не хватает подтверждённых форм.'; return; }
   const controls=document.createElement('div');
   controls.className='fr-tools';
@@ -76,7 +78,7 @@ function tables(target: HTMLElement, groups: Map<string,Row[]>) {
       const card=document.createElement('details');
       card.className='card fr-mood';
       card.open=!collapsed.has(mood);
-      card.innerHTML='<summary><span class="dot" aria-hidden="true"></span><b lang="fr">'+esc(mood)+'</b><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fr-grid">'+table(new Map([...visible()].filter(([title])=>title.startsWith(mood))))+'</div>';
+      card.innerHTML='<summary><span class="dot" aria-hidden="true"></span><b lang="fr">'+esc(mood)+'</b><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fr-grid">'+table(new Map([...visible()].filter(([title])=>title.startsWith(mood))),phonetics)+'</div>';
       card.ontoggle=()=>{if(card.open)collapsed.delete(mood);else collapsed.add(mood)};
       return card;
     }));
@@ -104,7 +106,7 @@ function tables(target: HTMLElement, groups: Map<string,Row[]>) {
   target.replaceChildren(controls,grid);
 }
 
-function compoundPanel(analysis: Analysis, frame: Frame) {
+function compoundPanel(analysis: Analysis, frame: Frame, mode:()=>Mode) {
   const section=document.createElement('details');
   section.innerHTML='<summary>Составные формы · '+esc(frame.title)+'</summary>';
   const content=document.createElement('div');
@@ -113,14 +115,26 @@ function compoundPanel(analysis: Analysis, frame: Frame) {
   source.textContent='Источник конструкции';
   source.target='_blank';
   source.rel='noopener noreferrer';
-  if(frame.evidenceIds?.length)source.title='Lefff · '+[...new Set(frame.evidenceIds)].join(', ');
   section.append(source);
+  if(frame.evidenceIds?.length || frame.tags?.length) {
+    const evidence=document.createElement('details');
+    evidence.className='fr-construction-evidence';
+    evidence.innerHTML='<summary>Пометы источников</summary>'+
+      (frame.tags?.length?'<p>Grammalecte · '+esc(frame.tags.join(', '))+'</p>':'')+
+      (frame.evidenceIds?.length?'<p>Lefff · '+esc([...new Set(frame.evidenceIds)].join(', '))+'</p>':'');
+    section.append(evidence);
+  }
+  if(frame.agreement==='shared') {
+    section.insertAdjacentHTML('beforeend','<p class="fr-note">Показана только общая для вариантов согласования форма причастия. Условия согласования для этой записи требуют проверки.</p>');
+  }
   let changed=0;
-  let object=frame.directObject ? analysis.compound?.find(match=>match.auxiliary===frame.auxiliary && match.object)?.object : undefined;
+  let object=frame.directObject ? analysis.compound?.find(match=>match.scenario===frame.title && match.object)?.object : undefined;
+  let rendered:Mode|undefined;
   async function render() {
     const id=++changed;
+    rendered=mode();
     try {
-      const groups=await compose(analysis,{...frame,object});
+      const groups=await compose(analysis,{...frame,object},rendered);
       if(id===changed)tables(content,groups);
     } catch(error) {
       if(id===changed)content.textContent=String(error);
@@ -144,77 +158,123 @@ function compoundPanel(analysis: Analysis, frame: Frame) {
   }
   section.append(content);
   section.ontoggle=()=>{
-    if(section.open && !content.childNodes.length)void render();
+    if(section.open && rendered!==mode())void render();
   };
-  return section;
+  return {section, refresh(){if(section.open && rendered!==mode())void render()}};
 }
 
 async function conjugation(analysis: Analysis) {
   const lemma=analysis.entry[0][0];
   const evidence=await verbEvidence(lemma);
-  const reflexive=analysis.reflexive || evidence.tags.some(tag=>tag[6]==='p');
+  const uses=reflexiveUses(lemma,evidence);
+  let reflexive=analysis.reflexive || uses.default;
   const tail=analysis.tail || '';
   const container=document.createElement('div');
   container.className='fr-conj';
   container.dataset.profileSection='conjugation';
-  const simpleView=document.createElement('div');
-  const compoundView=document.createElement('div');
-  compoundView.className='fr-compounds';
-  const grid=document.createElement('div');
-  const tag=evidence.tags.length===1 ? evidence.tags[0] : '';
-  const group=lemma.endsWith('er') && tag.startsWith('v1') ? 1 : lemma.endsWith('ir') && tag.startsWith('v2') ? 2 : 0;
-  if (lemma==='venir' || group) {
-    const toggle=document.createElement('button');
-    toggle.type='button';
-    toggle.className='fr-action fr-segments';
-    toggle.textContent='Основы и окончания';
-    toggle.setAttribute('aria-pressed','false');
-    toggle.onclick=()=>{
-      const on=toggle.getAttribute('aria-pressed')!=='true';
-      tables(grid,simple(analysis,on,reflexive,group,tail));
-      toggle.setAttribute('aria-pressed',String(on));
-    };
-    simpleView.append(toggle);
-  }
-  if (reflexive && elision(lemma,lemma)===undefined) {
-    grid.textContent='Для начального h нет проверенной пометы об элизии. Простая таблица возвратных форм недоступна.';
-  } else tables(grid,simple(analysis,false,reflexive,group,tail));
-  simpleView.append(grid);
-  const frames=constructions(analysis.entry,evidence,reflexive,tail);
-  if (lemma==='sortir' && analysis.entry[1].some(form=>form[0]==='sortissant') &&
-      analysis.entry[1].some(form=>form[0]==='sortant')) {
-    simpleView.insertAdjacentHTML('beforeend','<small>Morphalou объединяет sortir с причастиями sortant и sortissant в одной записи. Простые формы здесь могут относиться к разным значениям.</small>');
-  }
-  for (const frame of frames) {
-    const section=compoundPanel(analysis,frame);
-    if (frames.length===1 || analysis.compound?.some(match=>match.auxiliary===frame.auxiliary && match.reflexive===!!frame.reflexive)) section.open=true;
-    compoundView.append(section);
-  }
-  if (analysis.entry[0][3]==='défectif') {
-    container.insertAdjacentHTML('beforeend','<p class="fr-note">Дефектный глагол. Употребляются не все формы.</p>');
-  }
-  if (frames.length) {
-    const types=['Простые формы','Составные формы'];
-    function selectType(value: string) {
-      simpleView.hidden=value!==types[0];
-      compoundView.hidden=!simpleView.hidden;
+  const group=lemma.endsWith('er') && evidence.tags.length && evidence.tags.every(tag=>tag.startsWith('v1')) ? 1 :
+    lemma.endsWith('ir') && evidence.tags.length && evidence.tags.every(tag=>tag.startsWith('v2')) ? 2 : 0;
+  const types=['Простые формы','Составные формы'];
+  let type=analysis.compound?.length ? types[1] : types[0];
+  const modes:Record<Mode,string>={affirmative:'Утверждение', negative:'Отрицание', question:'Вопрос'};
+  let mode=analysis.mode || 'affirmative';
+  let segments=false, phonetics=false;
+  function renderUse() {
+    container.replaceChildren();
+    const simpleView=document.createElement('div');
+    const compoundView=document.createElement('div');
+    compoundView.className='fr-compounds';
+    const grid=document.createElement('div');
+    const modeNote=document.createElement('p');
+    modeNote.className='fr-note';
+    const frames=constructions(analysis.entry,evidence,reflexive,tail);
+    const compoundPanels=frames.map(frame=>compoundPanel(analysis,frame,()=>mode));
+    const renderSimple=()=>tables(grid,simple(analysis,segments,reflexive,group,tail,mode,evidence.initialH,
+      reflexive && uses.pluralOnly,reflexive && uses.impersonal),phonetics);
+    if (analysis.entry[0][3]==='défectif') {
+      container.insertAdjacentHTML('beforeend','<p class="fr-note">Дефектный глагол. Употребляются не все формы.</p>');
     }
-    const selected=analysis.compound?.length ? types[1] : types[0];
-    container.append(choice('Тип формы',types,selected,selectType));
-    selectType(selected);
-  } else {
-    compoundView.hidden=true;
-    compoundView.textContent='';
-    simpleView.insertAdjacentHTML('beforeend','<p class="fr-note">Для этой конструкции нет подтверждённых данных о составных формах.</p>');
+    function selectType(value:string) {
+      type=value;
+      simpleView.hidden=value===types[1] && !!frames.length;
+      compoundView.hidden=!simpleView.hidden;
+      if (!compoundView.hidden) for (const panel of compoundPanels) panel.refresh();
+    }
+    if (frames.length) {
+      container.append(choice('Тип формы',types,type,selectType));
+      for (const [i,panel] of compoundPanels.entries()) {
+        const matched=analysis.compound?.some(match=>match.scenario===frames[i].title);
+        if (frames.length===1 || matched) panel.section.open=true;
+        compoundView.append(panel.section);
+      }
+    }
+    selectType(type);
+    const controls=document.createElement('div');
+    controls.className='fr-conj-options';
+    if (uses.available && !uses.default && !tail) {
+      const options=['Невозвратная форма','Возвратная форма'];
+      controls.append(choice('Возвратность',options,options[Number(reflexive)],value=>{
+        reflexive=value===options[1];
+        renderUse();
+        container.querySelector<HTMLElement>('[aria-label="Возвратность"] [aria-pressed="true"]')?.focus();
+      }));
+    }
+    function explainMode() {
+      container.dataset.mode=mode;
+      modeNote.textContent=mode==='question' ? 'Вопрос с est-ce que для изъявительного и условного наклонений.' :
+        mode==='negative' ? 'Отрицание ne / n’ … pas. Отдельное причастие прошедшего времени здесь не образует отрицательной конструкции.' : '';
+      modeNote.hidden=!modeNote.textContent;
+    }
+    controls.append(choice('Утверждение, отрицание или вопрос',Object.values(modes),modes[mode],value=>{
+      mode=(Object.keys(modes) as Mode[]).find(key=>modes[key]===value)!;
+      explainMode();
+      renderSimple();
+      if (!compoundView.hidden) for (const panel of compoundPanels) panel.refresh();
+    }),modeNote);
+    explainMode();
+    container.append(controls);
+    if (elision(lemma,lemma,evidence.initialH)===undefined) {
+      simpleView.insertAdjacentHTML('beforeend','<p class="fr-note">Элизия перед начальным h не подтверждена. Строки, зависящие от неё, пропущены.</p>');
+    }
+    function toggle(label:string, className:string, active:boolean, change:(on:boolean)=>void) {
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='fr-action '+className;
+      button.textContent=label;
+      button.setAttribute('aria-pressed',String(active));
+      button.onclick=()=>{
+        const on=button.getAttribute('aria-pressed')!=='true';
+        change(on);
+        button.setAttribute('aria-pressed',String(on));
+        renderSimple();
+      };
+      simpleView.append(button);
+    }
+    if (lemma==='venir' || group) toggle('Основы и окончания','fr-segments',segments,on=>segments=on);
+    if (analysis.entry[1].some(form=>form[7].trim())) {
+      const scope=document.createElement('p');
+      scope.className='fr-note';
+      scope.hidden=!phonetics;
+      scope.textContent='Исходная фонетическая запись Morphalou для словоформы в каждой строке.';
+      toggle('Фонетика Morphalou','fr-segments fr-phonetics',phonetics,on=>{phonetics=on;scope.hidden=!on});
+      simpleView.append(scope);
+    }
+    renderSimple();
+    simpleView.append(grid);
+    if ((lemma==='sortir' || lemma==='ressortir') && analysis.entry[1].some(form=>form[0].endsWith('sortissant'))) {
+      simpleView.insertAdjacentHTML('beforeend','<small>Morphalou объединяет разные парадигмы в одной записи. Простые формы здесь могут относиться к разным значениям.</small>');
+    }
+    if (!frames.length) simpleView.insertAdjacentHTML('beforeend','<p class="fr-note">Для этой конструкции нет подтверждённых данных о составных формах.</p>');
+    container.append(simpleView,compoundView);
   }
-  container.append(simpleView,compoundView);
-  return {container, heading:reflexive?reflexiveLemma(lemma)+(tail?' '+tail:''):lemma};
+  renderUse();
+  return {container, initialH:evidence.initialH, heading:reflexive?reflexiveLemma(lemma,evidence.initialH)+(tail==='compte'?' '+tail:''):lemma};
 }
 
 interface Reading { title:string; traits:string; example?:string }
 const subjectWords=['je','tu','il','nous','vous','ils'];
 
-function readingList(analysis: Analysis): Reading[] {
+function readingList(analysis: Analysis, initialH?:boolean): Reading[] {
   const lemma=analysis.entry[0];
   const readings=new Map<string,Reading>();
   for (const form of analysis.matches) {
@@ -224,7 +284,8 @@ function readingList(analysis: Analysis): Reading[] {
     let example=form[0];
     if (subject && !analysis.reflexive && !analysis.prefix && ['indicative','subjunctive','conditional'].includes(form[3])) {
       const prefix=form[3]==='subjunctive' ? (/^i/.test(subject) ? 'qu’' : 'que ') : '';
-      example=prefix+(subject==='je' && elision(example,lemma[0])===true ? 'j’' : subject+' ')+example;
+      const joins=subject==='je' ? elision(example,lemma[0],initialH) : false;
+      if(joins!==undefined) example=prefix+(joins?'j’':subject+' ')+example;
     }
     readings.set([title,traits,example].join('|'),{title,traits,example});
   }
@@ -238,6 +299,8 @@ function readingList(analysis: Analysis): Reading[] {
 const profileSections = [
   {id:'morphology',label:'Морфология'},
   {id:'conjugation',label:'Спряжение'},
+  {id:'government',label:'Управление'},
+  {id:'collocations',label:'Сочетаемость'},
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
@@ -248,12 +311,14 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   const live=panel.querySelector<HTMLElement>('.fr-live')!;
   const content=panel.querySelector<HTMLElement>('.fr-content')!;
   const update=panel.querySelector<HTMLButtonElement>('.fr-update')!;
+  const updateNeeded=panel.querySelector<HTMLButtonElement>('.fr-update-needed')!;
   const status=panel.querySelector<HTMLElement>('.fr-status')!;
   let sequence=0;
   let section: Section='morphology';
   let dictionaryWord='';
   let completedWord='';
   const shell=profileShell(panel,trigger,()=>sequence++);
+  const loaders=new WeakMap<HTMLElement,()=>void>();
   function selectSection(next: Section) {
     section=next;
     for (const button of navigation.querySelectorAll<HTMLButtonElement>('button')) {
@@ -261,6 +326,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     }
     for (const block of result.querySelectorAll<HTMLElement>('[data-profile-section]')) {
       block.hidden=block.dataset.profileSection!==section;
+      if (!block.hidden) loaders.get(block)?.();
     }
     for (const article of result.querySelectorAll<HTMLElement>(':scope > section')) {
       article.hidden=section!=='morphology' && !article.querySelector('[data-profile-section="'+section+'"]');
@@ -288,23 +354,25 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   }
   async function setup() {
     update.disabled=true;
+    updateNeeded.disabled=true;
     try {
       await install((n,total)=>{status.textContent='Загрузка '+Math.round(n/total*100)+' %'});
       status.textContent='Пакет готов';
       if(shell.visible)await search(section);
     } catch(error) {
       status.textContent='Не удалось обновить пакет. '+String(error);
-    } finally { update.disabled=false; }
+    } finally { update.disabled=false; updateNeeded.disabled=false; }
   }
   async function search(target: Section) {
     const id=++sequence, word=input.value.trim();
     completedWord='';
     if(!word) {message('Введи французское слово или словоформу.');return;}
     try {
-      const ready=await installed();
+      const pack=await packageStatus();
       if(id!==sequence)return;
-      if(!ready) {
-        result.innerHTML='<div class="fr-install"><h3>Французский пакет</h3><p>После загрузки разбор и спряжение доступны без интернета.</p><button class="btn">Подключить пакет · 19,7 МБ</button></div>';
+      updateNeeded.hidden=!pack.installed || pack.current;
+      if(!pack.installed) {
+        result.innerHTML='<div class="fr-install"><h3>Французский пакет</h3><p>Разбор, спряжение, управление и сочетаемость доступны без интернета после загрузки.</p><button class="btn">Подключить пакет</button></div>';
         navigationFor('morphology');
         const button=result.querySelector('button')!;
         button.onclick=async()=>{button.disabled=true;await setup();button.disabled=false};
@@ -318,7 +386,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
         const conj=lemma[2]==='Verbe'?await conjugation(analysis):undefined;
         const card=document.createElement('section');
         card.className='fr-entry';
-        const readings=readingList(analysis);
+        const readings=readingList(analysis,conj?.initialH);
         card.innerHTML='<header class="fr-entry-header"><div><h3 lang="fr">'+esc(conj?.heading || lemma[0])+'</h3><p lang="fr">'+
           esc([lemma[2].toLocaleLowerCase('fr'),lemma[3]].filter(Boolean).join(' · '))+'</p></div>'+
           '<button type="button" class="fr-action">В словарях</button></header>'+
@@ -328,11 +396,22 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
           '<ul class="fr-readings">'+readings.map(reading=>'<li class="fr-reading"><div><strong>'+esc(reading.title)+'</strong>'+
              (reading.traits?'<small>'+esc(reading.traits)+'</small>':'')+'</div>'+
              (reading.example?'<span class="fr-example" lang="fr">'+esc(reading.example)+'</span>':'')+'</li>').join('')+'</ul></div>';
-        card.querySelector('button')!.onclick=()=>{
+        function openWord(target:string, original:string) {
           if(shell.overlay)shell.hide(false);
-          openLemma(lemma[0],word);
-        };
+          openLemma(target,original);
+        }
+        card.querySelector('button')!.onclick=()=>openWord(lemma[0],word);
         if(conj)card.append(conj.container);
+        if(governmentPOS.has(lemma[2])) {
+          const part=dataSection('government',element=>showGovernment(element,lemma[0],lemma[2]));
+          loaders.set(part.element,part.load);
+          card.append(part.element);
+        }
+        if(associationPOS.has(lemma[2])) {
+          const part=dataSection('collocations',element=>showAssociations(element,lemma[0],lemma[2],target=>openWord(target,target)));
+          loaders.set(part.element,part.load);
+          card.append(part.element);
+        }
         cards.push(card);
       }
       if(id!==sequence)return;
@@ -346,6 +425,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     }
   }
   update.onclick=()=>{if(!update.disabled)void setup()};
+  updateNeeded.onclick=update.onclick;
   panel.querySelector('form')!.onsubmit=event=>{event.preventDefault();void search(section)};
   return {
     toggle(word: string) {

@@ -1,15 +1,20 @@
 import type { Entry, LexicalEvidence } from './fr';
+import { lefffSource, nominalObject, predicate } from './valency';
 
 export interface Frame {
   title: string;
   source: string;
   evidenceIds?: string[];
   auxiliary: 'avoir' | 'être';
-  agreement: 'subject' | 'none';
+  agreement: 'subject' | 'none' | 'shared';
   reflexive?: boolean;
   directObject?: boolean;
   object?: [gender: string, number: string];
   tail?: string;
+  impersonal?: boolean;
+  pluralOnly?: boolean;
+  initialH?: boolean;
+  tags?: string[];
 }
 
 const academy = 'https://www.dictionnaire-academie.fr/conjuguer/';
@@ -39,50 +44,134 @@ const reflexives: Record<string, [role: 'subject' | 'direct' | 'indirect', sourc
   enfuir: ['subject','https://www.larousse.fr/dictionnaires/francais/s_enfuir/29498'],
 };
 
-export function elision(word: string, lemma: string): boolean | undefined {
-  if (word === 'y') return true;
+export function elision(word: string, lemma: string, initialH?: boolean): boolean | undefined {
+  if (/^y(?:$|['’])/i.test(word)) return true;
   if (/^[aeiouœæ]/i.test(word.normalize('NFD'))) return true;
   if (!/^h/i.test(word)) return false;
   const h: Record<string, boolean> = { habiller: true, habituer: true, honorer: true, haïr: false };
-  return h[lemma];
+  return initialH ?? h[lemma];
 }
-export function reflexiveLemma(lemma: string) {
-  return elision(lemma, lemma) ? 's’'+lemma : 'se '+lemma;
+export function reflexiveLemma(lemma: string, initialH?: boolean) {
+  const joins = elision(lemma, lemma, initialH);
+  return (joins === undefined ? 'se / s’ · ' : joins ? 's’' : 'se ')+lemma;
 }
 
-export function constructions(entry: Entry, {tags, lefff}: LexicalEvidence, reflexive: boolean, tail = ''): Frame[] {
+const grammaticalSource = 'https://www.grammalecte.net/';
+const reflexiveSource = 'https://usito.usherbrooke.ca/articles/th%C3%A9matiques/contant_1';
+const bareTags = (tags: string[]) => tags.filter(tag => !['p','r'].includes(tag[6]));
+const auxTags = (tags: string[], aux: 'être' | 'avoir') => tags.filter(tag => tag[aux === 'être' ? 8 : 9] === aux[0].normalize('NFD')[0]);
+const ids = (rows: {id:string}[]) => [...new Set(rows.map(row => row.id))];
+const reflexiveSlot = (role: string, row: ReturnType<typeof predicate>) => row.slots.some(slot =>
+  slot.role === role && slot.forms.some(code => /^ser(?:éfl|éc)(?:__\w+)?$/.test(code)));
+
+export function reflexiveUses(lemma: string, {tags, rows = []}: LexicalEvidence) {
+  const lexical = rows.map(predicate);
+  return {
+    available:Object.hasOwn(reflexives, lemma) || tags.some(tag => ['p','q','r'].includes(tag[6])) ||
+      lexical.some(row => row.pronominal || row.middle || reflexiveSlot('Obj', row) || reflexiveSlot('Objà', row)),
+    default:tags.some(tag => ['p','r'].includes(tag[6])) && !bareTags(tags).length,
+    pluralOnly:tags.length > 0 && tags.every(tag => tag[6] === 'r'),
+    impersonal:lexical.some(row => row.pronominal && row.impersonal) &&
+      !lexical.some(row => row.pronominal && !row.impersonal),
+  };
+}
+
+export function constructions(entry: Entry, data: LexicalEvidence, reflexive: boolean, tail = ''): Frame[] {
   const lemma = entry[0][0];
+  const {tags, lefff, rows = [], initialH} = data;
+  const lexical = rows.map(predicate);
   const result: Frame[] = [];
   if (reflexive) {
     const known = reflexives[lemma];
-    if (!known || (lemma === 'rendre' && tail !== 'compte')) return result;
-    const [role, source] = known;
-    result.push({
-      title: role === 'indirect' ? 'se = complément indirect' : role === 'direct' ? 'se = complément direct' : 'accord avec le sujet',
-      auxiliary: 'être', agreement: role === 'indirect' ? 'none' : 'subject', reflexive: true, tail, source,
+    const uses = reflexiveUses(lemma,data);
+    if (!uses.available) return result;
+    const add = (frame: Pick<Frame,'title'|'agreement'|'source'> & Partial<Frame>) => result.push({
+      auxiliary:'être', reflexive:true, initialH, pluralOnly:uses.pluralOnly, ...frame,
     });
-    if (lemma === 'laver') result.push({
-      title: 'se laver quelque chose · se = complément indirect',
-      auxiliary: 'être', agreement: 'none', reflexive: true, directObject: true, source,
+    if (tail === 'compte' && lemma === 'rendre' && known) {
+      add({title:'se rendre compte · participe invariable', agreement:'none', source:known[1], tail});
+      return result;
+    }
+    if (known && !tail && lemma !== 'rendre') {
+      const [role, source] = known;
+      add({
+        title:role === 'indirect' ? 'se = complément indirect' : role === 'direct' ? 'se = complément direct' : 'accord avec le sujet',
+        agreement:role === 'indirect' ? 'none' : 'subject', source,
+      });
+    }
+    if (lemma === 'laver' && (!tail || tail === 'les mains')) add({
+      title:'se laver les mains · se = complément indirect',
+      agreement:'none', directObject:true, source:reflexiveSource, tail:'les mains',
     });
+    if (result.length || tail) return result;
+
+    const direct = lexical.filter(row => reflexiveSlot('Obj',row));
+    const indirect = lexical.filter(row => reflexiveSlot('Objà',row) || reflexiveSlot('Objde',row));
+    const middle = lexical.filter(row => row.middle && !row.impersonal && !nominalObject(row));
+    if (direct.length || middle.length) add({
+      title:direct.length ? 'Si se est COD · accord avec le sujet' : 'Emploi pronominal moyen · accord avec le sujet',
+      agreement:'subject', source:lefffSource, evidenceIds:ids([...direct,...middle]),
+    });
+    if (indirect.length) add({
+      title:'Si se est COI · sans COD antéposé',
+      agreement:'none', directObject:indirect.some(nominalObject), source:lefffSource, evidenceIds:ids(indirect),
+    });
+    const lexicalPronominal = lexical.filter(row => row.pronominal && row.flags.has('@être'));
+    const onlyLexical = tags.length > 0 && tags.every(tag => tag[6] === 'p') &&
+      lexicalPronominal.length > 0 && lexicalPronominal.every(row =>
+        !row.impersonal && !row.slots.some(slot=>slot.role==='Obj'));
+    if (onlyLexical && !result.some(frame=>frame.agreement==='subject')) add({
+      title:'Pronominal essentiel · accord avec le sujet',
+      agreement:'subject', source:lefffSource, evidenceIds:ids(lexicalPronominal), tags,
+    });
+    const gramPronominal = auxTags(tags.filter(tag => ['p','r'].includes(tag[6])), 'être');
+    if (lexicalPronominal.length || gramPronominal.length) {
+      const impersonal = uses.impersonal;
+      // The unmarked participle is common to both agreement rules only in
+      // masculine singular. Unknown lexicalized senses stay conditional.
+      if (!result.length || lexicalPronominal.length && !uses.default) add({
+        title:impersonal ? 'Emploi pronominal impersonnel' : 'Emploi pronominal lexical · accord à vérifier',
+        agreement:impersonal ? 'none' : 'shared', impersonal,
+        source:lexicalPronominal.length ? lefffSource : grammaticalSource,
+        tags:gramPronominal, evidenceIds:ids(lexicalPronominal),
+      });
+    }
     return result;
   }
 
-  const tag = tags.length === 1 ? tags[0] : undefined;
-  const motion = Object.hasOwn(transitive, lemma) ? transitive[lemma] : undefined;
-  if (tag?.[6] === 'p') return result;
-  const grammaticalSource = 'https://www.grammalecte.net/';
-  if (motion || tag?.[9] === 'a') result.push({
-    title: motion ? 'Emploi transitif · avoir' : 'Avec avoir · sans COD antéposé',
-    auxiliary: 'avoir', agreement: 'none', directObject: !!motion || tag?.[4] === 't',
-    source: motion || grammaticalSource,
+  const plain = bareTags(tags);
+  if (tags.length && !plain.length) return result;
+  const motion = Object.hasOwn(transitive,lemma) ? transitive[lemma] : undefined;
+  const active = lexical.filter(row => row.head === lemma && !row.pronominal && !row.middle && !row.lightVerb);
+  const explicit = active.filter(row => row.flags.has('@être') && !nominalObject(row));
+  const have = auxTags(plain,'avoir');
+  const be = auxTags(plain,'être');
+  const direct = active.filter(row => !row.impersonal && nominalObject(row) && !row.flags.has('@être'));
+  const impersonal = entry[0][3] === 'impersonnel' || lemma === 'falloir';
+  const inferred = direct.length > 0 && (!be.length || !!have.length || !!motion);
+  if (motion || have.length || inferred) result.push({
+    title:motion || !have.length ? 'Emploi transitif · avoir' : 'Avec avoir · sans COD antéposé',
+    auxiliary:'avoir', agreement:'none',
+    directObject:!impersonal && (!!motion || inferred || have.some(tag => tag[4] === 't')),
+    source:motion || (have.length ? grammaticalSource : lefffSource),
+    tags:have, evidenceIds:ids(direct),
   });
-  const explicit = lefff.filter(([, , auxiliary, direct]) => auxiliary === 'être' && !direct);
-  const verified = explicit.length && Object.hasOwn(verifiedLefff,lemma) ? verifiedLefff[lemma] : undefined;
-  if (motion || verified || tag?.[8] === 'e') result.push({
-    title: motion ? 'Déplacement intransitif · être' : verified?.[0] || 'Avec être · accord avec le sujet',
-    auxiliary: 'être', agreement: 'subject', evidenceIds:explicit.map(([id])=>id),
-    source: motion || verified?.[1] || grammaticalSource,
+  const legacyIds = lefff.filter(([, , auxiliary, direct]) => auxiliary === 'être' && !direct).map(([id])=>id);
+  const verified = (explicit.length || legacyIds.length) && Object.hasOwn(verifiedLefff,lemma) ? verifiedLefff[lemma] : undefined;
+  // The isolated Lefff être entry for courir conflicts with Grammalecte
+  // and shares a frame with accourir. Keep it visible in lexical evidence.
+  const supported = lemma === 'courir' ? [] : explicit;
+  const personal = supported.filter(row => !row.impersonal);
+  if (motion || verified || be.length || personal.length) result.push({
+    title:motion ? 'Déplacement intransitif · être' : verified?.[0] ||
+      (have.length && !be.length ? 'Avec être · dans les cadres Lefff indiqués' : 'Avec être · accord avec le sujet'),
+    auxiliary:'être', agreement:'subject', evidenceIds:ids(personal).concat(verified && !rows.length ? legacyIds : []),
+    tags:be, source:motion || verified?.[1] || (be.length ? grammaticalSource : lefffSource),
+  });
+  const impersonalFrames = supported.filter(row => row.impersonal);
+  if (impersonalFrames.length && !result.some(frame => frame.auxiliary === 'être' && impersonal)) result.push({
+    title:'Emploi impersonnel · être', auxiliary:'être', agreement:'none', impersonal:true,
+    source:lefffSource, evidenceIds:ids(impersonalFrames),
   });
   return result;
 }
