@@ -11,9 +11,79 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
   let wasOverlay = false;
   let articleScroll = 0;
 
+  const divider = panel.querySelector<HTMLElement>('#fr-resizer')!;
+  const storageKey = 'fr-split-width';
+  let preferred: number | undefined;
+  try {
+    const value = Number(localStorage.getItem(storageKey));
+    if (Number.isFinite(value) && value > 0) preferred = value;
+  } catch { /* storage unavailable */ }
+  const compact = () => narrow.matches || innerWidth - sidebar.getBoundingClientRect().width < 720;
+  const defaultWidth = () => Math.min(550, Math.max(340, innerWidth * .33));
+  const bounds = () => ({ min: 340, max: Math.max(340, workspace.clientWidth - 360) });
+  let currentWidth = defaultWidth();
+  function applyWidth(value = preferred ?? defaultWidth()) {
+    const { min, max } = bounds();
+    currentWidth = Math.round(Math.max(min, Math.min(max, value)));
+    workspace.style.setProperty('--fr-split-width', currentWidth + 'px');
+    divider.setAttribute('aria-valuemin', String(min));
+    divider.setAttribute('aria-valuemax', String(max));
+    divider.setAttribute('aria-valuenow', String(currentWidth));
+    divider.setAttribute('aria-valuetext', currentWidth + ' px');
+  }
+  function saveWidth(value: number | undefined) {
+    preferred = value;
+    try {
+      if (value === undefined) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, String(value));
+    } catch { /* storage unavailable */ }
+    applyWidth();
+  }
+  let drag: { pointer: number; x: number; width: number } | undefined;
+  function endDrag() {
+    if (!drag) return;
+    const { pointer } = drag;
+    drag = undefined;
+    if (divider.hasPointerCapture(pointer)) divider.releasePointerCapture(pointer);
+    divider.classList.remove('drag');
+    document.body.classList.remove('resizing');
+    saveWidth(currentWidth);
+  }
+  divider.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || divider.hidden) return;
+    event.preventDefault();
+    divider.focus({preventScroll:true});
+    drag = { pointer: event.pointerId, x: event.clientX, width: currentWidth };
+    divider.setPointerCapture(event.pointerId);
+    divider.classList.add('drag');
+    document.body.classList.add('resizing');
+  });
+  // Listen at the document level as well: dragging must continue over either pane.
+  document.addEventListener('pointermove', event => {
+    if (drag?.pointer === event.pointerId) applyWidth(drag.width + drag.x - event.clientX);
+  }, true);
+  for (const type of ['pointerup', 'pointercancel'] as const) {
+    document.addEventListener(type, event => { if (drag?.pointer === event.pointerId) endDrag(); }, true);
+  }
+  divider.addEventListener('lostpointercapture', event => { if (drag?.pointer === event.pointerId) endDrag(); });
+  window.addEventListener('blur', endDrag);
+  divider.addEventListener('dblclick', () => saveWidth(undefined));
+  divider.addEventListener('keydown', event => {
+    const { min, max } = bounds();
+    if (event.key === 'ArrowLeft') saveWidth(Math.min(max, currentWidth + 24));
+    else if (event.key === 'ArrowRight') saveWidth(Math.max(min, currentWidth - 24));
+    else if (event.key === 'Home') saveWidth(undefined);
+    else if (event.key === 'End') saveWidth(max);
+    else return;
+    event.preventDefault();
+  });
+
   function render() {
     const visible = mode !== 'dictionary';
-    const overlay = visible && (mode === 'expanded' || narrow.matches);
+    const overlay = visible && (mode === 'expanded' || compact());
+    if (overlay || !visible) endDrag();
+    applyWidth();
+    divider.hidden = !visible || overlay;
     if (!wasOverlay) articleScroll = window.scrollY;
     workspace.dataset.profile = overlay ? 'expanded' : mode;
     panel.hidden = !visible;
@@ -24,9 +94,9 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     sidebar.inert = overlay;
     for (const handle of document.querySelectorAll<HTMLElement>('#resizer,.mrz')) handle.inert = overlay;
     trigger.setAttribute('aria-expanded', String(visible));
-    close.textContent = narrow.matches ? 'К словарям' : 'Закрыть';
+    close.textContent = compact() ? 'К словарям' : 'Закрыть';
     expand.textContent = mode === 'expanded' ? 'Рядом со статьёй' : 'Развернуть';
-    expand.hidden = narrow.matches;
+    expand.hidden = compact();
     document.documentElement.classList.toggle('profile-overlay', overlay);
     if (!overlay && window.scrollY !== articleScroll) window.scrollTo({top:articleScroll,behavior:'instant'});
     wasOverlay = overlay;
@@ -54,6 +124,16 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     }
   });
   narrow.addEventListener('change', render);
+  let lastWidth = -1;
+  const resize = () => {
+    const width = workspace.clientWidth;
+    if (mode !== 'dictionary' && (mode === 'expanded' || compact()) !== wasOverlay) render();
+    else if (width !== lastWidth && !drag) applyWidth();
+    lastWidth = width;
+  };
+  new ResizeObserver(resize).observe(workspace);
+  new ResizeObserver(resize).observe(sidebar);
+  window.addEventListener('resize', resize);
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || mode === 'dictionary' ||
         document.querySelector('dialog[open]') ||
@@ -63,7 +143,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
   });
   return {
     get visible() { return mode !== 'dictionary'; },
-    get overlay() { return mode === 'expanded' || narrow.matches; },
+    get overlay() { return mode === 'expanded' || compact(); },
     open() { mode = 'split'; render(); },
     hide,
   };
