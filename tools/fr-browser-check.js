@@ -138,7 +138,12 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if (process.env.SLOVAR_LOCAL_THESAURI) {
+  if (process.env.SLOVAR_READING_DEPTH_ONLY) {
+    const { checkReaderLibrary, checkThematicMentions } = await import('./reading-depth-check.js');
+    const harness = { send, evaluate, query, enter, click, profile };
+    await checkReaderLibrary(harness);
+    await checkThematicMentions(harness);
+  } else if (process.env.SLOVAR_LOCAL_THESAURI) {
     const {checkRealThesauri}=await import('./local-thesauri-check.js');
     await checkRealThesauri({send,evaluate,query,enter,key,click,profile,run,lookup});
   } else if (process.env.SLOVAR_NAV_ONLY) {
@@ -228,7 +233,13 @@ try{
   await click('.fr-conj > .fr-choice button:last-child');
   await query('document.querySelector(".fr-result").textContent.includes("s’être vu")');
   assert.match((await snapshot())[0].text,/en s’étant vu/);
-  console.log('Morphology and conjugation OK');
+  const fallback = await lookup('recataloguer','recataloguer');
+  assert.match(fallback.text,/Wiktionnaire/);
+  await click('.fr-sections [data-section=conjugation]');
+  await evaluate(()=>[...document.querySelectorAll('.fr-conj button')].find(x=>x.textContent==='Составные формы')?.click());
+  await query('Array.from(document.querySelectorAll(".fr-conj:not([hidden]) table")).some(t=>t.textContent.includes("recatalogué"))');
+  await lookup('j’ai recatalogué','recataloguer',/passé composé/);
+  console.log('Morphology and conjugation OK (Wiktionnaire fallback and compound analysis)');
 
   // New French modules: test the actual worker, UI, and bundled licensed data.
   const button = (label, group) => evaluate(({label,group}) => {

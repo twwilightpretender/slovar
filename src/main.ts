@@ -21,6 +21,8 @@ import { readerLemmas } from './linguistics/client';
 import { attachReader } from './ui/reader';
 import { roleOf, setRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
 import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
+import { isThematicSource } from './core/thematic-source';
+import { refreshThematicMentions, type ThematicLookup } from './ui/thematic-mentions';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const store = {
@@ -67,6 +69,7 @@ let sources: Source[] = [];
 let status: DictStatus[] = [];
 let enabled: boolean[] = [];
 let ready = false;
+let thematicGeneration: number | undefined;
 let folderName = '';
 const off = new Set<string>(JSON.parse(store.get('off', '[]')));
 const lay = loadLayout();
@@ -143,18 +146,26 @@ async function ingest(entries: Entry[], label: string) {
   status = sources.map(() => ({ s: 'queued' }) as DictStatus);
   enabled = sources.map((s) => !off.has(s.id));
   ready = false;
+  thematicGeneration = undefined;
+  refreshThematicMentions();
   q.disabled = true;
   q.placeholder = 'Идёт загрузка словарей…';
   out.innerHTML = '';
   renderDicts();
+  const snapshot = sources;
+  onDict = (i, s) => { status[i] = s; renderDicts(); };
+  const loading = call<Extract<Res, { t: 'loaded' }>>({ t: 'load', sources });
   if (!sources.length) {
     out.innerHTML = '<div class="empty">В этой папке не нашлось словарей (нужны файлы .mdx, .dsl, .ifo, .slob, .bgl, .gls).</div>';
     welcome();
-    return;
   }
-  onDict = (i, s) => { status[i] = s; renderDicts(); };
-  const r = await call<Extract<Res, { t: 'loaded' }>>({ t: 'load', sources });
+  const r = await loading.catch(error => {
+    if (snapshot === sources) throw error;
+  });
+  if (!r || snapshot !== sources || !sources.length) return;
   ready = true;
+  thematicGeneration = r.id;
+  refreshThematicMentions();
   lastPhases = (walkMs ? `обход папки ${fmtMs(walkMs)}, ` : '') + `открытие словарей/кэшей ${fmtMs(r.phases.readers)}, ` + (r.phases.merged !== undefined
     ? `готовый общий индекс из кэша ${fmtMs(r.phases.merged)}`
     : `нормализация ключей ${fmtMs(r.phases.keys)}, сортировка ${fmtMs(r.phases.sort)} (индекс собран заново и сохранён)`);
@@ -412,6 +423,34 @@ async function lookupThesauri(word: string): Promise<LocalThesaurusResult> {
       groups:style?structureThesaurus(entry.html,style):undefined,thematic:style==='pechoin'};
   }))};
 }
+function thematicSources() {
+  if (thematicGeneration === undefined) return [];
+  const mask = thesaurusMask();
+  return sources.filter((source, i) => mask[i] && status[i]?.s === 'ready' && isThematicSource(source));
+}
+const thematicName = (source: Source) => names[source.id] || source.main.name;
+const thematicLookup: ThematicLookup = {
+  available: () => thematicSources().length > 0,
+  async search(q) {
+    const generation = thematicGeneration;
+    const sourceIds = thematicSources().map(source => source.id);
+    if (generation === undefined || !sourceIds.length) return [];
+    const response = await call<Extract<Res, { t: 'thematic-search' }>>({ t: 'thematic-search', generation, q, sourceIds });
+    if (generation !== thematicGeneration) return [];
+    const active = new Map(thematicSources().map(source => [source.id, source]));
+    return response.hits.flatMap(hit => {
+      const source = active.get(hit.sourceId);
+      return source ? [{ ...hit, source: thematicName(source) }] : [];
+    });
+  },
+  async open({ generation, sourceId, entry }) {
+    const available = () => generation === thematicGeneration && thematicSources().find(source => source.id === sourceId);
+    if (!available()) return null;
+    const response = await call<Extract<Res, { t: 'thematic-article' }>>({ t: 'thematic-article', generation, sourceId, entry });
+    const source = available();
+    return source && response.article ? { ...response.article, source: thematicName(source) } : null;
+  },
+};
 async function lookupFromReader(word: string, french: boolean) {
   const id = ++readerSeq;
   articleSeq++;
@@ -1060,6 +1099,7 @@ $('#dictlist').addEventListener('change', (e) => {
   if (!(e.target as HTMLElement).matches('.sw input')) return;
   const i = +(e.target as HTMLInputElement).dataset.i!;
   enabled[i] = (e.target as HTMLInputElement).checked;
+  if (isThematicSource(sources[i])) refreshThematicMentions();
   if (enabled[i]) off.delete(sources[i].id); else off.add(sources[i].id);
   store.set('off', JSON.stringify([...off]));
   renderDicts();
@@ -1473,6 +1513,7 @@ function renderSourceRoles() {
     select.value=roleOf(source.id);
     select.onchange=()=>{
       const saved=setRole(source.id,select.value as SourceRole);
+      if (isThematicSource(source)) refreshThematicMentions();
       $('#source-role-status').textContent=saved?'Назначение сохранено.':'Не удалось сохранить назначение в браузере.';
       renderDicts();renderScope();
       if(q.value.trim())void renderSug();
@@ -1529,10 +1570,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 const frenchTrigger = $<HTMLButtonElement>('#fr-open');
-const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri);
+const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri,thematicLookup);
 frenchTrigger.onclick = () => frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery);
 attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup);
 
 renderRecent();
 start();
-(window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready }; } };
+(window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready, thematicGeneration }; } };

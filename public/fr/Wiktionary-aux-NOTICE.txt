@@ -1,0 +1,19 @@
+French Wiktionary contributors, category membership snapshot retrieved 2026-12-03.
+Source categories:
+https://fr.wiktionary.org/wiki/Cat%C3%A9gorie:Verbes_transitifs_en_fran%C3%A7ais
+https://fr.wiktionary.org/wiki/Cat%C3%A9gorie:Verbes_pronominaux_en_fran%C3%A7ais
+https://fr.wiktionary.org/wiki/Cat%C3%A9gorie:Verbes_en_fran%C3%A7ais_%C3%A0_auxiliaire_%C3%AAtre
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+The derived wiktionary-aux.json is licensed CC BY-SA 4.0. It intersects the
+transitive category with exact Morphalou spellings, excludes overlaps with the
+pronominal and être-only categories and existing Grammalecte/Lefff records,
+and retains the original page IDs for attribution and checking. Article text
+is not included. Individual page histories are linked by the page IDs via
+https://fr.wiktionary.org/?curid=PAGEID .
+The auxiliary choice for a transitive non-pronominal use is an inference from
+the grammatical rule documented by the Office québécois de la langue française:
+https://vitrinelinguistique.oqlf.gouv.qc.ca/24224/la-grammaire/le-verbe/auxiliaires/emploi-des-auxiliaires-avoir-et-etre
+Category membership does not prove a direct (rather than indirect) object,
+frequency, current usage, or other senses. The generator does not infer a
+preceding direct object, reflexive construction, or être from these records.

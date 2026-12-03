@@ -12,6 +12,7 @@ const tags = JSON.parse(read('frames.json'));
 const lefff = JSON.parse(read('lefff.json')).records;
 const lexical = JSON.parse(gunzipSync(read('lefff-frames.gz'))).records;
 const h = JSON.parse(read('elision.json'));
+const wiki = JSON.parse(read('wiktionary-aux.json')).records;
 const verbs = readdirSync(directory).filter(name=>name.startsWith('entries-')).flatMap(name=>
   Object.values(JSON.parse(gunzipSync(read(name)))).filter(([lemma])=>lemma[2]==='Verbe'));
 const auxiliaries = new Map(verbs.filter(([lemma])=>['67366','7569'].includes(lemma[1])).map(entry=>[entry[0][0],entry]));
@@ -24,7 +25,7 @@ const result={verbRecords:verbs.length, coveredRecords:0, coveredSpellings:0, no
 const spellings=new Set();
 for(const entry of verbs){
   const name=entry[0][0], data={tags:tags[name] || [],lefff:lefff[name] || [],
-    rows:lexical['v:'+name], initialH:h[name] && h[name]==='hm'};
+    rows:lexical['v:'+name], initialH:h[name] && h[name]==='hm',wiktionary:wiki[name]};
   const nonReflexive=constructions(entry,data,false).filter(frame=>hasFiniteCompound(entry,frame));
   const reflexive=constructions(entry,data,true,name==='rendre'?'compte':'').filter(frame=>hasFiniteCompound(entry,frame));
   if(nonReflexive.length)result.nonReflexiveRecords++;

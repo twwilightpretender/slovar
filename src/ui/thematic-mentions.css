@@ -1,0 +1,10 @@
+.fr-thematic-mentions[hidden] { display: none; }
+.fr-thematic-hit {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.fr-thematic-hit small { display: block; color: var(--muted); }
+.fr-thematic-hit p { margin: 6px 0; }
+.fr-thematic-hit mark { background: var(--accent-soft); color: inherit; }
+.fr-thematic-hit summary { color: var(--accent); cursor: pointer; }

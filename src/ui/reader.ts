@@ -1,7 +1,8 @@
 import './reader.css';
+import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textKey, viewKey,
+  type ReaderDocument, type ReaderLibrary } from './reader-files';
 
-const textKey = 'reader-text-v1';
-const viewKey = 'reader-view-v1';
+const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 
 export function attachReader(lookup: (word: string, french: boolean) => void, closeProfile: () => void,
@@ -12,36 +13,70 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
   const edit = get<HTMLButtonElement>('edit'), file = get<HTMLInputElement>('file');
   const clear = get<HTMLButtonElement>('clear'), download = get<HTMLButtonElement>('export');
   const french = get<HTMLInputElement>('french'), saveStatus = get('save'), error = get('error');
+  const documents = get<HTMLSelectElement>('document'), count = get('count');
+  const size = get<HTMLInputElement>('size'), width = get<HTMLInputElement>('width');
   const narrow = matchMedia('(max-width: 1030px)');
   const compact = () => narrow.matches || workspace.clientWidth < 740;
   let readingScroll = 0, editorScroll = 0, caret = 0, wordOffset = -1;
   let editing = true, opened = false, rendered: string | undefined;
   let textTimer = 0, positionTimer = 0, lookupTimer = 0, fileRequest = 0;
   let dirty = false, textError = '', viewError = '';
+  let savedText = '';
   let wordsOnPage: HTMLElement[] = [], active = -1;
+  let library = defaultLibrary, libraryRaw: string | null = null;
+  let libraryReadable = true;
+  const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
 
   function notice() {
     const text = textError || viewError || (dirty ? 'Сохранение…' : 'Текст хранится в этом браузере.');
     if (saveStatus.textContent !== text) saveStatus.textContent = text;
   }
-  try {
-    editor.value = localStorage.getItem(textKey) ?? '';
-    const state = JSON.parse(localStorage.getItem(viewKey) ?? '{}');
+  function readDocument(id: string) {
+    const text = localStorage.getItem(textKey(id)) ?? '';
+    let state: Record<string, unknown> = {};
+    try { state = JSON.parse(localStorage.getItem(viewKey(id)) ?? '{}') ?? {}; }
+    catch { viewError = 'Не удалось восстановить позицию чтения.'; }
+    return { text, state };
+  }
+  function applyDocument({ text, state }: ReturnType<typeof readDocument>) {
+    savedText = text;
+    editor.value = text;
+    rendered = undefined;
     readingScroll = Math.max(0, Number(state.readingScroll) || 0);
     editorScroll = Math.max(0, Number(state.editorScroll) || 0);
     caret = Math.max(0, Number(state.caret) || 0);
-    wordOffset = Number.isInteger(state.wordOffset) ? state.wordOffset : -1;
+    wordOffset = typeof state.wordOffset === 'number' && Number.isInteger(state.wordOffset) ? state.wordOffset : -1;
     editing = state.editing !== false || !editor.value;
     french.checked = state.french !== false;
+  }
+  try {
+    libraryRaw = localStorage.getItem(libraryKey);
+    library = parseReaderLibrary(libraryRaw);
+  } catch {
+    libraryReadable = false;
+    error.textContent = 'Не удалось восстановить список текстов.';
+    error.hidden = false;
+  }
+  try {
+    const { text, state } = readDocument(library.active);
+    applyDocument({ text, state });
     opened = state.opened === true;
   } catch {
     textError = 'Не удалось восстановить текст или позицию чтения.';
   }
   function saveText() {
     clearTimeout(textTimer);
-    if (!dirty) return;
+    if (!dirty) return true;
+    updateCount();
     try {
-      localStorage.setItem(textKey, editor.value);
+      const key = textKey(library.active);
+      if ((localStorage.getItem(key) ?? '') !== savedText) {
+        textError = 'Текст изменился в другой вкладке. Скачайте свои изменения перед перезагрузкой.';
+        notice();
+        return false;
+      }
+      localStorage.setItem(key, editor.value);
+      savedText = editor.value;
       dirty = false;
       textError = '';
     } catch (reason) {
@@ -50,11 +85,12 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
         : 'Не удалось сохранить текст. Скачайте TXT.';
     }
     notice();
+    return !dirty;
   }
   function saveView() {
     clearTimeout(positionTimer);
     try {
-      localStorage.setItem(viewKey, JSON.stringify({
+      localStorage.setItem(viewKey(library.active), JSON.stringify({
         opened, editing, readingScroll, editorScroll, caret, wordOffset, french:french.checked,
       }));
       viewError = '';
@@ -62,6 +98,7 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
       viewError = 'Не удалось сохранить позицию чтения.';
     }
     notice();
+    return !viewError;
   }
   function trackPosition() {
     if (opened && workspace.dataset.reader !== 'dictionary') {
@@ -115,6 +152,36 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
     download.disabled = clear.disabled = !editor.value;
     if (!editing) renderText();
   }
+  function renderDocuments() {
+    documents.replaceChildren(...library.documents.map(doc => new Option(doc.title, doc.id)));
+    documents.value = library.active;
+    documents.title = currentDocument().title;
+  }
+  function updateCount() {
+    let total = 0;
+    for (const _ of editor.value.matchAll(words)) total++;
+    count.textContent = 'Слов: ' + total.toLocaleString('ru');
+  }
+  function applyWidth() {
+    workspace.style.setProperty('--reader-width', width.value + '%');
+  }
+  size.value = getComputedStyle(panel).getPropertyValue('--fs').trim().replace(/px$/, '');
+  const applySize = () => panel.style.setProperty('--reader-size', size.value + 'px');
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferencesKey) ?? '{}');
+    if (Number.isFinite(saved?.size)) { size.value = String(saved.size); applySize(); }
+    if (Number.isFinite(saved?.width)) width.value = String(saved.width);
+  } catch { /* use the default controls */ }
+  applyWidth();
+  size.oninput = applySize;
+  width.oninput = applyWidth;
+  size.onchange = width.onchange = () => {
+    try { localStorage.setItem(preferencesKey, JSON.stringify({
+      size: panel.style.getPropertyValue('--reader-size') ? size.valueAsNumber : null,
+      width: width.valueAsNumber,
+    })); }
+    catch { showError('Не удалось сохранить настройки чтения.'); }
+  };
   function restorePosition() {
     if (editing) {
       editor.setSelectionRange(caret, caret);
@@ -133,6 +200,7 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
   }
   function close() {
     clearTimeout(lookupTimer);
+    fileRequest++;
     setView('off');
     resetLookup();
     trigger.focus({preventScroll:true});
@@ -205,6 +273,7 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
     editing = editMode || !editor.value;
     editorScroll = readingScroll = caret = 0;
     wordOffset = -1;
+    rendered = undefined;
     changed();
     renderMode();
     (editing ? editor : get('title')).focus({preventScroll:true});
@@ -212,23 +281,124 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
     saveText();
     saveView();
   }
+  function showError(message: string) {
+    error.textContent = message;
+    error.hidden = false;
+  }
+  function saveLibrary(next: ReaderLibrary) {
+    try {
+      if (!libraryReadable || localStorage.getItem(libraryKey) !== libraryRaw) {
+        showError('Список текстов изменился. Скачайте несохранённый текст и перезагрузите страницу.');
+        return false;
+      }
+      const raw = JSON.stringify(next);
+      localStorage.setItem(libraryKey, raw);
+      libraryRaw = raw;
+      library = next;
+      renderDocuments();
+      return true;
+    } catch {
+      showError('Не удалось сохранить список текстов. Проверьте свободное место в хранилище браузера.');
+      return false;
+    }
+  }
+  function flushDocument() {
+    trackPosition();
+    return saveText() && saveView();
+  }
+  function showDocument(data: ReturnType<typeof readDocument>) {
+    clearTimeout(textTimer);
+    clearTimeout(positionTimer);
+    clearTimeout(lookupTimer);
+    fileRequest++;
+    dirty = false;
+    textError = '';
+    error.hidden = true;
+    resetLookup();
+    applyDocument(data);
+    renderMode();
+    updateCount();
+    restorePosition();
+    saveView();
+  }
+  function removeDocumentFiles(id: string) {
+    try {
+      localStorage.removeItem(textKey(id));
+      localStorage.removeItem(viewKey(id));
+    } catch { showError('Не удалось удалить данные текста из хранилища.'); }
+  }
+  function newDocument(title: string): ReaderDocument {
+    return { id: crypto.randomUUID(), title };
+  }
+  function addDocument(title: string, text = '') {
+    if (!flushDocument()) return;
+    const doc = newDocument(title);
+    try {
+      if (text) localStorage.setItem(textKey(doc.id), text);
+    } catch {
+      showError('Не удалось сохранить новый текст. Проверьте свободное место в хранилище браузера.');
+      return;
+    }
+    if (!saveLibrary({ active: doc.id, documents: [...library.documents, doc] })) {
+      if (text) removeDocumentFiles(doc.id);
+      return;
+    }
+    showDocument({ text, state: { editing: !text, french: french.checked } });
+    (editing ? editor : get('title')).focus({preventScroll:true});
+  }
+  documents.onchange = () => {
+    const id = documents.value;
+    documents.value = library.active;
+    if (id === library.active || !library.documents.some(doc => doc.id === id) || !flushDocument()) return;
+    let data: ReturnType<typeof readDocument>;
+    try { data = readDocument(id); }
+    catch { showError('Не удалось открыть сохранённый текст.'); return; }
+    if (saveLibrary({ ...library, active: id })) showDocument(data);
+  };
+  get('add').onclick = () => {
+    const title = prompt('Название нового текста', 'Текст для чтения')?.trim().slice(0, 120);
+    if (title) addDocument(title);
+  };
+  function renameDocument(title: string) {
+    return saveLibrary({ ...library, documents: library.documents.map(doc =>
+      doc.id === library.active ? { ...doc, title } : doc) });
+  }
+  get('rename').onclick = () => {
+    const title = prompt('Название текста', currentDocument().title)?.trim().slice(0, 120);
+    if (title && title !== currentDocument().title && renameDocument(title)) error.hidden = true;
+  };
+  get('delete').onclick = () => {
+    if (!confirm('Удалить текст «' + currentDocument().title + '»?')) return;
+    const id = library.active;
+    const remaining = library.documents.filter(doc => doc.id !== id);
+    if (!remaining.length) remaining.push(newDocument('Текст для чтения'));
+    const next = remaining[0].id;
+    let data: ReturnType<typeof readDocument>;
+    try { data = readDocument(next); }
+    catch { showError('Не удалось открыть следующий текст.'); return; }
+    if (!saveLibrary({ active: next, documents: remaining })) return;
+    showDocument(data);
+    removeDocumentFiles(id);
+    documents.focus({preventScroll:true});
+  };
   get('import').onclick = () => file.click();
   file.onchange = async () => {
     const selected = file.files?.[0];
     file.value = '';
     if (!selected) return;
-    if (editor.value && !confirm('Заменить текущий текст содержимым файла?')) return;
-    const id = ++fileRequest, before = editor.value;
+    const id = ++fileRequest;
     error.hidden = true;
     try {
-      const text = new TextDecoder('utf-8', {fatal:true}).decode(await selected.arrayBuffer());
+      if (!/\.txt$/i.test(selected.name)) throw new Error('Unsupported file');
+      const text = decodeReaderText(await selected.arrayBuffer());
       if (id !== fileRequest || !opened) return;
-      if (editor.value !== before && !confirm('Текст изменился. Заменить его содержимым файла?')) return;
-      replace(text, false);
+      const title = selected.name.replace(/\.txt$/i, '').trim().slice(0, 120) || 'Текст для чтения';
+      if (!editor.value && libraryRaw === null && library.active === 'legacy') {
+        replace(text, false);
+        renameDocument(title);
+      } else addDocument(title, text);
     } catch {
-      if (id !== fileRequest) return;
-      error.textContent = 'Не удалось открыть файл. Выберите текстовый файл в UTF-8.';
-      error.hidden = false;
+      if (id === fileRequest && opened) showError('Не удалось открыть файл. Выберите TXT в UTF-8 или UTF-16.');
     }
   };
   clear.onclick = () => {
@@ -239,7 +409,8 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
   };
   download.onclick = () => {
     const url = URL.createObjectURL(new Blob([editor.value], {type:'text/plain;charset=utf-8'}));
-    Object.assign(document.createElement('a'), {href:url, download:'slovar-reader.txt'}).click();
+    const title = currentDocument().title.replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').replace(/[. ]+$/, '');
+    Object.assign(document.createElement('a'), {href:url, download:(title || 'slovar-reader') + '.txt'}).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -281,6 +452,8 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
     event.preventDefault();
   };
   notice();
+  renderDocuments();
+  updateCount();
   renderMode();
   workspace.dataset.reader = opened ? 'reading' : 'off';
   panel.hidden = !opened;

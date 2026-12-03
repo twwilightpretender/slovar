@@ -1,9 +1,11 @@
 import { buildSearchRegex, parseTerms, plainFast } from '../core/fold';
 import { key, spelling } from '../core/normalize';
-import type { ArticlePart, DictStatus, FtHit, FtSnippet, Hit, Req, Res, Source } from '../core/protocol';
+import type { ArticlePart, DictStatus, FtHit, FtSnippet, Hit, Req, Res, Source, ThematicEntry } from '../core/protocol';
+import { isThematicSource } from '../core/thematic-source';
 import { FORMATS } from '../readers/registry';
 import { NameIndex, mimeOf, type Resource } from '../readers/resources';
 import type { Reader } from '../readers/types';
+import { buildThematicIndex, findThematicMentions } from './thematic';
 
 const post = (m: Res) => (self as unknown as { postMessage(m: Res): void }).postMessage(m);
 
@@ -146,13 +148,19 @@ let order: Uint32Array = new Uint32Array(0); // записи по возраст
 let C: Uint32Array = new Uint32Array(0); // у формы слова (синоним StarDict) — запись главного заголовка, у остальных — своя
 
 let loadSeq = 0;
+let thematicGeneration: number | undefined;
+const thematicIndexes = new Map<string, ReturnType<typeof buildThematicIndex>>();
 async function load(id: number, sources: Source[]) {
   const t0 = performance.now();
   const mine = ++loadSeq;
+  thematicGeneration = undefined;
+  thematicIndexes.clear();
   dicts = sources.map((src) => ({ src, reader: null }));
   looseIdx.clear();
   articleOrders.clear();
-  const st = (idx: number, status: DictStatus) => post({ t: 'dict', idx, status });
+  const st = (idx: number, status: DictStatus) => {
+    if (mine === loadSeq) post({ t: 'dict', idx, status });
+  };
   sources.forEach((_, i) => st(i, { s: 'queued' }));
 
   const repack: { id: string; rec: CacheRec }[] = []; // кэши старого формата (массив строк): перепишем быстрым форматом после загрузки
@@ -167,6 +175,7 @@ async function load(id: number, sources: Source[]) {
     try {
       const sig = src.main.size + ':' + src.main.lastModified;
       const hit = await cacheGet(src.id);
+      if (mine !== loadSeq) return;
       const ok = hit && hit.rec.sig === sig && hit.rec.v === VERSION;
       const cached = ok ? hit.rec.cache : undefined;
       st(i, { s: 'indexing', done: 0, total: 1 });
@@ -178,8 +187,10 @@ async function load(id: number, sources: Source[]) {
           st(i, { s: 'indexing', done: d, total: t });
         }
       });
+      if (mine !== loadSeq) return;
       if (!cached) await cachePut(src.id, { sig, v: VERSION, cache });
       else if (!hit!.packed && reader.headwords.length > 1000) repack.push({ id: src.id, rec: { sig, v: VERSION, cache } });
+      if (mine !== loadSeq) return;
       dicts[i].reader = reader;
       st(i, {
         s: 'ready',
@@ -195,13 +206,17 @@ async function load(id: number, sources: Source[]) {
   };
   // несколько словарей открываются одновременно: чтение кэшей и файлов перекрываются
   let nextDict = 0;
-  await Promise.all(Array.from({ length: 3 }, async () => { while (nextDict < sources.length) await openOne(nextDict++); }));
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    while (mine === loadSeq && nextDict < sources.length) await openOne(nextDict++);
+  }));
+  if (mine !== loadSeq) throw new Error('Список словарей изменился.');
   const tReaders = performance.now() - t0;
 
   // готовый общий индекс: если словари не менялись, нормализация и сортировка миллионов ключей не нужны
   const sig = mergedSig();
   const tm = performance.now();
   const m = await mergedGet(sig);
+  if (mine !== loadSeq) throw new Error('Список словарей изменился.');
   let phases: { keys: number; sort: number; merged?: number };
   let fresh = false;
   if (m && m.o.length === m.d.length && m.e.length === m.d.length && m.c.length === m.d.length) {
@@ -211,6 +226,7 @@ async function load(id: number, sources: Source[]) {
       phases = { keys: 0, sort: 0, merged: Math.round(performance.now() - tm) };
     } else { phases = buildIndex(); fresh = true; }
   } else { phases = buildIndex(); fresh = true; }
+  thematicGeneration = id;
   post({ t: 'loaded', id, total: K.length, ms: Math.round(performance.now() - t0), phases: { readers: Math.round(tReaders), ...phases } });
 
   // сохраняем то, что пересчитано, уже после показа результата (один раз)
@@ -513,6 +529,34 @@ async function readPart(di: number, os: number[], want: string): Promise<Article
   return { dict: di, entries };
 }
 
+/* ---------- упоминания в тематических тезаурусах ---------- */
+async function thematicSearch({ generation, q, sourceIds }: Extract<Req, { t: 'thematic-search' }>) {
+  const current = () => generation === thematicGeneration;
+  if (!current() || !q.trim() || q.trim().length > 200) return [];
+  const enabled = new Set(sourceIds);
+  const hits = [];
+  for (const { src, reader } of dicts) {
+    if (!enabled.has(src.id) || !isThematicSource(src) || !reader?.text) continue;
+    let pending = thematicIndexes.get(src.id);
+    if (!pending) {
+      pending = buildThematicIndex(reader, current);
+      thematicIndexes.set(src.id, pending);
+    }
+    const index = await pending;
+    if (!current()) return [];
+    if (index) hits.push(...findThematicMentions(index, q, generation, src.id));
+    if (hits.length >= 8) break;
+  }
+  return hits.slice(0, 8);
+}
+
+async function thematicArticle({ generation, sourceId, entry }: ThematicEntry) {
+  if (generation !== thematicGeneration) return null;
+  const index = await thematicIndexes.get(sourceId);
+  const article = generation === thematicGeneration ? index?.articles.get(entry) : undefined;
+  return article ? { heading: article.heading, text: article.text.trim() } : null;
+}
+
 /* ---------- ресурсы статей ---------- */
 const looseIdx = new Map<number, NameIndex<File>>();
 /** Ресурс словаря: сначала внутри его контейнера (MDD, ZIP, Slob), затем файлы рядом с ним. */
@@ -629,6 +673,8 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
     if (m.t === 'load') await load(m.id, m.sources);
     else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
     else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact) });
+    else if (m.t === 'thematic-search') post({ t: 'thematic-search', id: m.id, hits: await thematicSearch(m) });
+    else if (m.t === 'thematic-article') post({ t: 'thematic-article', id: m.id, article: await thematicArticle(m) });
     else if (m.t === 'stats') post({ t: 'stats', id: m.id, ...stats() });
     else if (m.t === 'ftsearch') await ftsearch(m.id, m.q, m.all, m.enabled, m.order);
     else if (m.t === 'ftcancel') cancelled.add(m.id);

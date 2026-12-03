@@ -1,6 +1,6 @@
 .workspace[data-reader="reading"]:not([data-reader-compact]) {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, var(--reader-width, 45%)) minmax(0, 1fr);
   align-items: start;
 }
 .workspace[data-reader="reading"]:not([data-reader-compact]) > main {
@@ -33,6 +33,25 @@ body:has(.workspace[data-reader="reading"]) .mrz { display: none; }
 .reader-header p { color: var(--muted); font-size: .82rem; margin: 8px 0 0; }
 .reader-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .reader-tools button:disabled { opacity: .5; cursor: default; }
+.reader-library, .reader-preferences { margin-bottom: 6px; }
+.reader-library select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--rs);
+  color: var(--text);
+  background: var(--panel);
+  font: inherit;
+}
+.reader-preferences {
+  color: var(--muted);
+  font-size: .82rem;
+  margin: 8px 0 0;
+}
+.reader-preferences label { display: inline-flex; gap: 4px; align-items: center; }
+.reader-preferences input { width: 75px; accent-color: var(--accent); }
+.workspace[data-reader-compact] label:has(#reader-width) { display: none; }
 .reader-language { display: inline-flex; gap: 4px; align-items: center; font-size: .85rem; }
 .reader-language input { accent-color: var(--accent); }
 .workspace:not([data-reader-compact]) #reader-dictionary { display: none; }
@@ -45,7 +64,7 @@ body:has(.workspace[data-reader="reading"]) .mrz { display: none; }
   margin: 0;
   background: transparent;
   color: var(--text);
-  font: var(--fs)/var(--lh) var(--bodyfont);
+  font: var(--reader-size, var(--fs))/var(--lh) var(--bodyfont);
   white-space: pre-wrap;
   overflow: auto;
   overflow-wrap: anywhere;

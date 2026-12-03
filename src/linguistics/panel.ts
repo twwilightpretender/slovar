@@ -8,6 +8,7 @@ import { profileShell } from './profile-shell';
 import { associationPOS, dataSection, governmentPOS, showAssociations, showGovernment } from './profile-data';
 import { showSynonyms } from './profile-synonyms';
 import { localThesauri, type LocalThesaurusResult } from '../ui/thesaurus';
+import type { ThematicLookup } from '../ui/thematic-mentions';
 import './profile.css';
 import type { Analysis } from './fr';
 
@@ -307,7 +308,8 @@ const profileSections = [
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
-export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, openLemma:(lemma:string,query:string)=>void, lookupThesauri:(word:string)=>Promise<LocalThesaurusResult>) {
+export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, openLemma:(lemma:string,query:string)=>void,
+  lookupThesauri:(word:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup) {
   const input=panel.querySelector('input')!;
   const result=panel.querySelector<HTMLElement>('.fr-result')!;
   const navigation=panel.querySelector<HTMLElement>('.fr-sections')!;
@@ -429,7 +431,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
           input.value=lemma;
           void search('synonyms');
         });
-        localThesauri(element,word,lookupThesauri);
+        localThesauri(element,word,lookupThesauri,thematic);
       });
       part.element.classList.add('fr-synonyms');
       loaders.set(part.element,part.load);

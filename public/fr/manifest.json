@@ -132,5 +132,6 @@
   "lefff-frames.gz": "0428cb6dfd59a5c119c57a7e012f7d1468e0cc3062b5df6b2cf9f098d8af1539",
   "collocations.gz": "4f045b028a1ae09f66d4464747d15ffff57ff1af0211ad96a1bb2fbc8a8b74dd",
   "elision.json": "451d3fe40afcd841f6bb2eb7186db4210a2ab0e0a37e09db98d008d87c20844d",
-  "synonyms.gz": "eb27f40b80be6b946950fc7cae9d72537b4cbde880604a439e685bdbddd5287d"
+  "synonyms.gz": "eb27f40b80be6b946950fc7cae9d72537b4cbde880604a439e685bdbddd5287d",
+  "wiktionary-aux.json": "613d1559df68f522d3de39ad6f7ce0905b420bbaef4dc1384d39d954f9453dcd"
 }
