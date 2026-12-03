@@ -131,5 +131,6 @@
   "lefff.json": "3e5e3aa86d026854f85524f0223a0219c5cb51003fe630b28c33cbcf9ec1c974",
   "lefff-frames.gz": "0428cb6dfd59a5c119c57a7e012f7d1468e0cc3062b5df6b2cf9f098d8af1539",
   "collocations.gz": "4f045b028a1ae09f66d4464747d15ffff57ff1af0211ad96a1bb2fbc8a8b74dd",
-  "elision.json": "451d3fe40afcd841f6bb2eb7186db4210a2ab0e0a37e09db98d008d87c20844d"
+  "elision.json": "451d3fe40afcd841f6bb2eb7186db4210a2ab0e0a37e09db98d008d87c20844d",
+  "synonyms.gz": "eb27f40b80be6b946950fc7cae9d72537b4cbde880604a439e685bdbddd5287d"
 }

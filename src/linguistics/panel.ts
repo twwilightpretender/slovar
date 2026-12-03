@@ -6,6 +6,8 @@ import { simple, compose, describe, type Mode, type Row } from './conjugation';
 import { formUsage, usageLabel, person } from './grammar';
 import { profileShell } from './profile-shell';
 import { associationPOS, dataSection, governmentPOS, showAssociations, showGovernment } from './profile-data';
+import { showSynonyms } from './profile-synonyms';
+import { localThesauri, type LocalThesaurusResult } from '../ui/thesaurus';
 import './profile.css';
 import type { Analysis } from './fr';
 
@@ -301,14 +303,15 @@ const profileSections = [
   {id:'conjugation',label:'Спряжение'},
   {id:'government',label:'Управление'},
   {id:'collocations',label:'Сочетаемость'},
+  {id:'synonyms',label:'Синонимы'},
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
-export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, openLemma:(lemma:string,query:string)=>void) {
+export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, openLemma:(lemma:string,query:string)=>void, lookupThesauri:(word:string)=>Promise<LocalThesaurusResult>) {
   const input=panel.querySelector('input')!;
   const result=panel.querySelector<HTMLElement>('.fr-result')!;
   const navigation=panel.querySelector<HTMLElement>('.fr-sections')!;
-  const live=panel.querySelector<HTMLElement>('.fr-live')!;
+  const live=panel.querySelector<HTMLElement>('.fr-live[role="status"]')!;
   const content=panel.querySelector<HTMLElement>('.fr-content')!;
   const update=panel.querySelector<HTMLButtonElement>('.fr-update')!;
   const updateNeeded=panel.querySelector<HTMLButtonElement>('.fr-update-needed')!;
@@ -348,7 +351,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     selectSection(available.some(item=>item.id===active)?active:'morphology');
   }
   function message(text: string) {
-    result.innerHTML='<p class="fr-message">'+esc(text)+'</p>';
+    result.innerHTML='<p class="fr-message" data-profile-section="morphology">'+esc(text)+'</p>';
     live.textContent=text;
     navigationFor('morphology');
   }
@@ -372,7 +375,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
       if(id!==sequence)return;
       updateNeeded.hidden=!pack.installed || pack.current;
       if(!pack.installed) {
-        result.innerHTML='<div class="fr-install"><h3>Французский пакет</h3><p>Разбор, спряжение, управление и сочетаемость доступны без интернета после загрузки.</p><button class="btn">Подключить пакет</button></div>';
+        result.innerHTML='<div class="fr-install"><h3>Французский пакет</h3><p>Разбор, спряжение, управление, сочетаемость и синонимы доступны без интернета после загрузки.</p><button class="btn">Подключить пакет</button></div>';
         navigationFor('morphology');
         const button=result.querySelector('button')!;
         button.onclick=async()=>{button.disabled=true;await setup();button.disabled=false};
@@ -415,11 +418,25 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
         cards.push(card);
       }
       if(id!==sequence)return;
-      if(!cards.length) {message('Нет подтверждённого разбора для этой формы.');return;}
+      if(!cards.length) message('Нет подтверждённого разбора для этой формы.');
+      else result.replaceChildren(...cards);
+      const lemmas = [...new Set(analyses.filter(item=>!item.approximate).map(item=>item.entry[0][0]))].filter(lemma=>lemma!==word);
+      const part = dataSection('synonyms', async element=>{
+        await showSynonyms(element,word,lemmas,target=>{
+          if(shell.overlay)shell.hide(false);
+          openLemma(target,target);
+        }, lemma=>{
+          input.value=lemma;
+          void search('synonyms');
+        });
+        localThesauri(element,word,lookupThesauri);
+      });
+      part.element.classList.add('fr-synonyms');
+      loaders.set(part.element,part.load);
+      result.append(part.element);
       completedWord=word;
-      result.replaceChildren(...cards);
-      live.textContent='Разбор готов';
-      navigationFor(analyses.some(item=>item.compound?.length) ? 'conjugation' : target);
+      if(cards.length)live.textContent='Разбор готов';
+      navigationFor(target!=='synonyms' && analyses.some(item=>item.compound?.length) ? 'conjugation' : target);
     } catch(error) {
       if(id===sequence)message('Не удалось открыть французский пакет. '+String(error));
     }
@@ -428,6 +445,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   updateNeeded.onclick=update.onclick;
   panel.querySelector('form')!.onsubmit=event=>{event.preventDefault();void search(section)};
   return {
+    close: shell.hide,
     toggle(word: string) {
       if(shell.visible) {shell.hide();return;}
       shell.open();
@@ -443,7 +461,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
       dictionaryWord=word;
       if(input.value.trim()===word) return;
       input.value=word;
-      void search('morphology');
+      void search(section==='synonyms' ? 'synonyms' : 'morphology');
     },
   };
 }

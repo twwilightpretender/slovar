@@ -1,0 +1,89 @@
+// Local dictionaries retain their original format and storage. The role is
+// a user preference keyed by the existing stable Source.id.
+export type SourceRole = 'dictionary' | 'thesaurus' | 'both';
+const storageKey = 'source-roles-v1';
+const valid = (value: unknown): value is SourceRole =>
+  value === 'dictionary' || value === 'thesaurus' || value === 'both';
+const roles = new Map<string,SourceRole>();
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  for (const [id, role] of Object.entries(saved)) if (valid(role)) roles.set(id,role);
+} catch { /* a bad preference must not hide dictionaries */ }
+export const roleOf = (id: string): SourceRole => roles.get(id) || 'dictionary';
+export const roleLabels: Record<SourceRole,string> = {
+  dictionary:'Словарь', thesaurus:'Тезаурус', both:'Словарь и тезаурус',
+};
+export function setRole(id: string, role: SourceRole) {
+  if (role === 'dictionary') roles.delete(id);
+  else roles.set(id,role);
+  try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; }
+  catch { return false; }
+}
+
+export interface LocalThesaurusArticle {
+  source: string;
+  heading: string;
+  text: string;
+}
+export interface LocalThesaurusResult {
+  count: number;
+  articles: LocalThesaurusArticle[];
+  unavailable?: boolean;
+}
+// Use inert text, never arbitrary dictionary markup or remote resources in
+// this view. Preserve line and block breaks and the source's actual wording.
+export function articleText(html: string): string {
+  const doc = new DOMParser().parseFromString(html,'text/html');
+  doc.querySelectorAll('script,style,link,meta,base,iframe,object,embed,form,head,noscript,svg,audio,video').forEach(el=>el.remove());
+  doc.querySelectorAll('br').forEach(el=>el.replaceWith(doc.createTextNode('\n')));
+  doc.querySelectorAll('p,div,li,dt,dd,section,article,h1,h2,h3,h4,h5,h6,blockquote,tr,hr').forEach(el=>el.append(doc.createTextNode('\n')));
+  return (doc.body.textContent || '').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+
+export function localThesauri(element: HTMLElement, word: string, lookup: (word:string)=>Promise<LocalThesaurusResult>) {
+  const section = document.createElement('section');
+  section.className = 'card fr-local-thesauri';
+  const heading = document.createElement('h4');
+  heading.textContent = 'Мои тезаурусы';
+  const note = document.createElement('p');
+  note.className = 'fr-note';
+  note.textContent = 'Оригинальные статьи локальных источников. Их содержание не смешивается автоматически с данными myThes.';
+  const refresh = document.createElement('button');
+  refresh.type = 'button';
+  refresh.className = 'fr-action';
+  refresh.textContent = 'Обновить';
+  const status = document.createElement('p');
+  status.className = 'fr-note';
+  status.setAttribute('role','status');
+  const results = document.createElement('div');
+  section.append(heading,note,refresh,status,results);
+  element.append(section);
+  let sequence = 0;
+  async function load() {
+    const id=++sequence;
+    status.textContent='Поиск в локальных тезаурусах…';
+    results.replaceChildren();
+    try {
+      const result=await lookup(word);
+      if(id!==sequence) return;
+      if(result.unavailable) status.textContent='Локальные словари ещё не готовы. После загрузки нажмите «Обновить».';
+      else if(!result.count) status.textContent='Назначьте нужному словарю роль «Тезаурус» или «Словарь и тезаурус» в настройках.';
+      else if(!result.articles.length) status.textContent='В выбранных тезаурусах нет статьи для этого слова.';
+      else status.textContent='Найдено статей: '+result.articles.length;
+      for(const entry of result.articles) {
+        const card=document.createElement('details');
+        const title=document.createElement('summary');
+        title.textContent=entry.source+' · '+entry.heading;
+        const body=document.createElement('div');
+        body.className='fr-local-article';
+        body.textContent=entry.text || 'В статье нет извлекаемого текста.';
+        card.append(title,body);
+        results.append(card);
+      }
+    } catch (error) {
+      if(id===sequence)status.textContent='Не удалось прочитать локальные тезаурусы: '+String(error);
+    }
+  }
+  refresh.onclick=()=>void load();
+  void load();
+}

@@ -5,7 +5,7 @@ const required = [
   ...Array.from({ length: 64 }, (_, n) => ['forms-'+n+'.gz', 'entries-'+n+'.gz']).flat(),
   'frames.json',
 ];
-const optional = ['lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz'];
+const optional = ['lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz', 'synonyms.gz'];
 
 let folder = new URL('./fr/', globalThis.location.href);
 export function setFolder(base: string) { folder = new URL('./fr/', base); }
@@ -34,7 +34,7 @@ export async function packageStatus() {
   const release = await activeRelease();
   return {
     installed:!!release,
-    current:!!release && ['lefff-frames.gz', 'elision.json', 'collocations.gz'].every(name => Object.hasOwn(release.files, name)),
+    current:!!release && optional.every(name => Object.hasOwn(release.files, name)),
   };
 }
 

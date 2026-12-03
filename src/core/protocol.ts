@@ -41,7 +41,7 @@ export interface ArticlePart {
 export type Req =
   | { t: 'load'; id: number; sources: Source[] }
   | { t: 'search'; id: number; q: string; enabled: boolean[] }
-  | { t: 'article'; id: number; h: string; enabled: boolean[] }
+  | { t: 'article'; id: number; h: string; enabled: boolean[]; exact?: boolean }
   | { t: 'resource'; id: number; dict: number; name: string }
   | { t: 'stats'; id: number }
   | { t: 'clear'; id: number }

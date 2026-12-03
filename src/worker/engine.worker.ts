@@ -1,5 +1,5 @@
 import { buildSearchRegex, parseTerms, plainFast } from '../core/fold';
-import { key } from '../core/normalize';
+import { key, spelling } from '../core/normalize';
 import type { ArticlePart, DictStatus, FtHit, FtSnippet, Hit, Req, Res, Source } from '../core/protocol';
 import { FORMATS } from '../readers/registry';
 import { NameIndex, mimeOf, type Resource } from '../readers/resources';
@@ -476,23 +476,25 @@ async function readEntry(di: number, ei: number, depth = 0): Promise<string> {
   return html;
 }
 
-async function article(h: string, enabled: boolean[]): Promise<ArticlePart[]> {
-  const k = key(h),
-    want = h.toLowerCase();
+async function article(h: string, enabled: boolean[], exact = false): Promise<ArticlePart[]> {
+  const want = exact ? spelling(h) : h.toLowerCase();
+  const keys = new Set(exact ? [key(h), key(want)] : [key(h)]);
   const perDict = new Map<number, number[]>();
-  for (let p = lowerBound(k); p < order.length && K[order[p]] === k; p++) {
-    const o = order[p];
-    if (!enabled[D[o]]) continue;
-    const l = perDict.get(D[o]) ?? [];
-    l.push(o);
-    perDict.set(D[o], l);
+  for (const k of keys) {
+    for (let p = lowerBound(k); p < order.length && K[order[p]] === k; p++) {
+      const o = order[p];
+      if (!enabled[D[o]] || (exact && spelling(headword(o)) !== want)) continue;
+      const l = perDict.get(D[o]) ?? [];
+      l.push(o);
+      perDict.set(D[o], l);
+    }
   }
   return Promise.all(
     [...perDict.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(async ([di, os]): Promise<ArticlePart> => {
         try {
-          return await readPart(di, os, want);
+          return await readPart(di, os, h.toLowerCase());
         } catch (e) { // один неисправный словарь (файл удалён или изменился) не должен ронять остальные карточки
           const msg = (e instanceof Error ? e.message : String(e)).replace(/[<>&]/g, '');
           return { dict: di, entries: [{ h, html: '<p><i>Не удалось прочитать статью из этого словаря: ' + msg + '. Возможно, файл изменился или был перемещён: подключите папку заново.</i></p>' }] };
@@ -626,7 +628,7 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
   try {
     if (m.t === 'load') await load(m.id, m.sources);
     else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
-    else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled) });
+    else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact) });
     else if (m.t === 'stats') post({ t: 'stats', id: m.id, ...stats() });
     else if (m.t === 'ftsearch') await ftsearch(m.id, m.q, m.all, m.enabled, m.order);
     else if (m.t === 'ftcancel') cancelled.add(m.id);

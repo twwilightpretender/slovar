@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { checkArticleNavigation } from './article-navigation-check.js';
+import { checkOfflineReader, checkReader, checkSynonyms } from './reader-synonyms-check.js';
 
 const dist = fileURLToPath(new URL('../dist/',import.meta.url));
 const profile = await mkdtemp(path.join(tmpdir(),'slovar-test-'));
@@ -302,6 +303,27 @@ try{
   await query('document.querySelector("#out .card .body")?.shadowRoot?.textContent.includes("article resoudre")');
   console.log('GLS search and panel integration OK');
 
+  const featureHarness = {send, evaluate, query, enter, key, click, profile};
+  await evaluate(async () => {
+    // The prior release shipped the same parts except for myThes.
+    const cache = await caches.open('slovar-fr-pack-v2');
+    const marker = new URL('fr/.active-release',location.href);
+    const files = await (await cache.match(marker)).json();
+    delete files['synonyms.gz'];
+    await cache.put(marker, Response.json(files));
+  });
+  if (await run('document.querySelector("#fr-panel").hidden')) await click('#fr-open');
+  await enter('#fr-panel input', 'parler');
+  await query('!document.querySelector(".fr-update-needed").hidden && !!document.querySelector("[data-section=synonyms]")');
+  await click('[data-section=synonyms]');
+  await query('document.querySelector(".fr-synonyms").textContent.includes("Обновите французский пакет")');
+  await click('.fr-update-needed');
+  await query('document.querySelector(".fr-status").textContent === "Пакет готов" && document.querySelector(".fr-update-needed").hidden');
+  await checkSynonyms(featureHarness);
+  const {checkLocalThesauri}=await import('./thesaurus-check.js');
+  await checkLocalThesauri({evaluate,query,click,enter,lookup,run});
+  const savedReader = await checkReader(featureHarness);
+
   const active=()=>evaluate(async()=>{
     const cache=await caches.open('slovar-fr-pack-v2');
     return (await (await cache.match(new URL('fr/.active-release',location.href))).json())['lefff.json'];
@@ -346,6 +368,7 @@ try{
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await send('Page.reload');
   await query('document.title.includes("обновление")');
+  await checkOfflineReader(featureHarness, savedReader);
   await click('#fr-open');
   await lookup('chevaux','cheval');
   await lookup('parler','parler');
@@ -356,6 +379,10 @@ try{
   await click('.fr-sections [data-section=collocations]');
   await query('Array.from(document.querySelectorAll(".fr-associations li")).some(e=>e.getClientRects().length)');
   assert.match(await visibleText('.fr-associations'),/prendre · décision/);
+  await lookup('parler','parler');
+  await click('[data-section=synonyms]');
+  await query('document.querySelector(".fr-synonym-groups button")?.textContent === "bavarder"');
+  await click('.fr-sections [data-section=morphology]');
   console.log('Package recovery, PWA update and offline reload including new lexical modules OK');
   await query('document.fonts.ready.then(()=>true)');
   if(process.env.SLOVAR_SCREENSHOTS){
