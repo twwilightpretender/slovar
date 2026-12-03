@@ -1,5 +1,6 @@
 import './reader.css';
 import { attachResearch } from './reader-research';
+import { attachMobileReader } from './reader-mobile';
 import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textKey, viewKey,
   type ReaderDocument, type ReaderLibrary } from './reader-files';
 
@@ -34,11 +35,13 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     if(compact())setView('dictionary');
     lookup(phrase,french.checked,german.checked);
   },showError);
+  const mobile=attachMobileReader(panel,research.bar);
 
 
   function notice() {
     const text = textError || viewError || (dirty ? 'Сохранение…' : 'Текст хранится в этом браузере.');
     if (saveStatus.textContent !== text) saveStatus.textContent = text;
+    saveStatus.toggleAttribute("data-important",!!(textError||viewError||dirty));
   }
   function readDocument(id: string) {
     const text = localStorage.getItem(textKey(id)) ?? '';
@@ -248,6 +251,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   }
   function setView(view: 'off' | 'reading' | 'dictionary') {
     trackPosition();
+    mobile.closeSettings();
     opened = view !== 'off';
     workspace.dataset.reader = view;
     panel.hidden = !opened;
@@ -256,6 +260,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     trigger.setAttribute('aria-expanded', String(opened && (view === 'reading' || !compact())));
     trigger.textContent = view === 'dictionary' ? 'К тексту' : 'Чтение';
     if (view === 'reading') restorePosition();
+    else research.closeNotes();
     saveView();
   }
   function close() {

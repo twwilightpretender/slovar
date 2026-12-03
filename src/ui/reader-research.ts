@@ -5,7 +5,17 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>{id:
   const button=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const bar=document.createElement('div');bar.className='reader-tools reader-research';
   const find=button('Найти выделение'), save=button('Сохранить цитату'), toggle=button('Заметки'), exportBtn=button('Markdown');
-  const list=document.createElement('section');list.className='reader-notes';list.hidden=true;
+  const list=document.createElement('section');list.className='reader-notes';list.id='reader-notes';list.hidden=true;list.setAttribute('aria-label','Исследовательские заметки');
+  const notesHead=document.createElement('div');notesHead.className='reader-notes-head reader-mobile-only';
+  const notesTitle=document.createElement('strong');notesTitle.textContent='Заметки';
+  const notesClose=button('Закрыть'), notesExport=button('Markdown');
+  notesHead.append(notesTitle,notesExport,notesClose);
+  const notesBody=document.createElement('div');notesBody.className='reader-notes-body';
+  list.append(notesHead,notesBody);
+  const setNotes=(open:boolean)=>{list.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};
+  notesClose.onclick=()=>{setNotes(false);toggle.focus({preventScroll:true});};
+  notesExport.onclick=()=>exportBtn.click();
+  toggle.setAttribute('aria-controls',list.id);
   const status=document.createElement('p');status.setAttribute('role','status');status.hidden=true;
   bar.append(find,save,toggle,exportBtn);tools.append(bar,status);page.before(list);
   let notes:ReaderNote[]=[], serial=0;
@@ -43,8 +53,8 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>{id:
     if(ranges.length)registry.set('reader-citations',new HighlightClass(...ranges));
   }
   function render(){
-    list.replaceChildren();toggle.textContent='Заметки ('+notes.length+')';
-    if(!notes.length)list.textContent='Выдели фрагмент текста и сохрани цитату.';
+    notesBody.replaceChildren();toggle.textContent='Заметки ('+notes.length+')';
+    if(!notes.length)notesBody.textContent='Выдели фрагмент текста и сохрани цитату.';
     for(const n of notes){
       const card=document.createElement('article'),quote=document.createElement('blockquote'),comment=document.createElement('p'),actions=document.createElement('div');
       quote.textContent=n.quote;comment.textContent=n.comment;
@@ -53,13 +63,14 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>{id:
       jump.disabled=!anchored||Boolean(page.hidden);
       if(!anchored){const info=document.createElement('small');info.textContent='Текст изменён: цитата сохранена, привязка требует проверки.';card.append(info);}
       jump.onclick=()=>{const r=rangeFor(n.start,n.end);if(!r||!anchorMatches(text(),n))return;
+        if(page.closest('[data-reader-mobile]'))setNotes(false);
         const el=r.startContainer.parentElement;el?.scrollIntoView({block:'center'});
         const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);};
       edit.onclick=async()=>{const value=prompt('Комментарий',n.comment);if(value===null)return;
         try{await putNote({...n,comment:value,updated:new Date().toISOString()});await refresh();}catch{error('Не удалось сохранить комментарий.');}};
       remove.onclick=async()=>{if(!confirm('Удалить эту цитату?'))return;
         try{await deleteNote(n.id);await refresh();}catch{error('Не удалось удалить цитату.');}};
-      actions.append(jump,edit,remove);card.append(quote,comment,actions);list.append(card);
+      actions.append(jump,edit,remove);card.append(quote,comment,actions);notesBody.append(card);
     }
     highlights();
   }
@@ -76,14 +87,15 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>{id:
     const source=text(),now=new Date().toISOString();
     const n:ReaderNote={...s,id:crypto.randomUUID(),title:doc().title,author:doc().author,source:doc().source,language:page.lang,start:s.start,end:s.end,
       before:source.slice(Math.max(0,s.start-32),s.start),after:source.slice(s.end,s.end+32),comment:value,created:now,updated:now};
-    try{await putNote(n);await refresh();list.hidden=false;toggle.setAttribute('aria-expanded','true');}
+    try{await putNote(n);await refresh();setNotes(true);}
     catch{error('Не удалось сохранить цитату.');}
   };
   toggle.setAttribute('aria-expanded','false');
-  toggle.onclick=()=>{list.hidden=!list.hidden;toggle.setAttribute('aria-expanded',String(!list.hidden));if(!list.hidden)void refresh();};
+  toggle.onclick=()=>{setNotes(Boolean(list.hidden));if(!list.hidden)void refresh();};
+  list.addEventListener('keydown',event=>{if(event.key==='Escape'){setNotes(false);toggle.focus({preventScroll:true});}});
   exportBtn.onclick=async()=>{try{const url=URL.createObjectURL(new Blob([notesMarkdown(await allNotes())],{type:'text/markdown;charset=utf-8'}));
     Object.assign(document.createElement('a'),{href:url,download:'slovar-research.md'}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch{error('Не удалось экспортировать заметки.');}};
   updateSelection();
-  return {refresh:()=>{selected=undefined;find.disabled=save.disabled=true;notes=[];render();void refresh();}};
+  return {bar,closeNotes:()=>setNotes(false),refresh:()=>{selected=undefined;find.disabled=save.disabled=true;notes=[];render();void refresh();}};
 }

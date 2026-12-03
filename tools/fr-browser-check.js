@@ -148,7 +148,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_DORNSEIFF_ONLY){
+  if(process.env.SLOVAR_MOBILE_READER_ONLY){
+    const {checkMobileReader}=await import('./reader-mobile-check.js');
+    await checkMobileReader({send,evaluate,query,click});
+  } else if(process.env.SLOVAR_DORNSEIFF_ONLY){
     const {checkDornseiff}=await import('./dornseiff-check.js');
     await checkDornseiff({send,evaluate,query,click,enter,profile});
   } else if(process.env.SLOVAR_RESEARCH_ONLY){

@@ -76,7 +76,9 @@
 <div class="workspace" data-profile="dictionary">
 <section id="reader-panel" aria-labelledby="reader-title" hidden>
   <header class="reader-header">
-    <div class="reader-title-row"><button type="button" class="chip reader-menu" id="reader-menu" aria-label="Словари и настройки" aria-expanded="false" title="Показать список словарей"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 id="reader-title" tabindex="-1">Чтение</h2></div>
+    <div class="reader-title-row"><button type="button" class="chip reader-menu" id="reader-menu" aria-label="Словари и настройки" aria-expanded="false" title="Показать список словарей"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 id="reader-title" tabindex="-1">Чтение</h2><button type="button" class="chip reader-mobile-only" id="reader-settings-toggle" aria-controls="reader-settings" aria-expanded="false" aria-label="Настройки чтения">⋯</button></div>
+    <div class="reader-mobile-document reader-mobile-only"></div>
+    <div id="reader-settings">
     <nav class="workspace-tabs" aria-label="Рабочее пространство"><button class="chip" type="button" data-workspace-action="dictionary">Словари</button><button class="chip" type="button" data-workspace-action="fr">Fr</button><button class="chip" type="button" data-workspace-action="de">De</button><button class="chip" type="button" data-workspace-action="compare">Сравнение</button><button class="chip" type="button" data-workspace-action="library">Библиотека</button></nav>
     <div class="reader-tools reader-library">
       <select id="reader-document" aria-label="Сохранённые тексты"></select>
@@ -100,6 +102,7 @@
       <span id="reader-count"></span>
       <label>Шрифт <input type="range" id="reader-size" min="14" max="34" value="19"></label>
       <label>Ширина текста <input type="range" id="reader-width" min="30" max="65" value="45"></label>
+    </div>
     </div>
     <p id="reader-save" role="status"></p>
     <p id="reader-error" role="alert" hidden></p>
