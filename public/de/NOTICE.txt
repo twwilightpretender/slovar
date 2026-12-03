@@ -24,3 +24,26 @@ when genus is unambiguous. For Band replace inaccurate UniMorph gender rows
 with checked common paradigms; supplement missing sein. No definitions copied.
 Coverage and source labels do not imply editorial verification of all forms.
 No synthetic auxiliary choice or weak/mixed adjective declensions are inferred.
+
+German grammar extension (2026-12-03)
+German Wiktionary contributors, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+6,513 auxiliary+past-participle pairs from 6,018 exact lemma pages, obtained
+through the public MediaWiki API from Deutsch Verb Übersicht templates.
+The paired participle must also occur in UniMorph. Ambiguous multiple
+auxiliary/participle combinations are rejected. Each record retains pageid
+and revid; source revision link https://de.wiktionary.org/?oldid=REVID.
+No definitions or example sentences are copied. Source code tools/fetch-de-aux.py.
+
+UD German GSD r2.18: https://universaldependencies.org/treebanks/de_gsd/
+https://github.com/UniversalDependencies/UD_German-GSD/tree/r2.18
+CC BY-SA 4.0 annotations; underlying sentence text not included.
+Derived counts of annotated dependency patterns and auxiliary observations,
+not normative valency frames. See tools/build-grammar-evidence.py for pinned
+SHA256s and method; no automatic sein inference from the corpus. Cite McDonald
+et al., Universal Dependency Annotation for Multilingual Parsing, ACL 2013.
+Grammar rules and manually authored schematic examples: IDS Grammis,
+https://grammis.ids-mannheim.de/kontrastive-grammatik/4147
+https://grammis.ids-mannheim.de/kontrastive-grammatik/3500
+https://grammis.ids-mannheim.de/kontrastive-grammatik/3673
+https://grammis.ids-mannheim.de/kontrastive-grammatik/3608
+The derived data are CC BY-SA 4.0; no original prose from IDS is reproduced.

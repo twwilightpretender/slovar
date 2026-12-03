@@ -15,7 +15,16 @@ export async function germanRelease(base:string) {
   if(!validHash(hash))throw Error('Некорректный немецкий пакет');
   return {cache,hash};
 }
-export async function germanStatus(base:string){return !!await germanRelease(base)}
+let remoteHash:Promise<string|undefined>|undefined;
+export async function germanStatus(base:string){
+  const release=await germanRelease(base);
+  if(!release)return {installed:false,current:false};
+  remoteHash??=fetch(new URL('manifest.json',folder(base)),{cache:'no-store',signal:AbortSignal.timeout(2500)})
+    .then(async r=>{if(!r.ok)return;const m=await r.json();return validHash(m?.['paradigms.gz'])?m['paradigms.gz']:undefined})
+    .catch(()=>undefined);
+  const remote=await remoteHash;
+  return {installed:true,current:!remote||remote===release.hash};
+}
 async function fetchChecked(url:URL) {
   const r=await fetch(url,{cache:'no-store'});
   if(!r.ok)throw Error('Ошибка загрузки '+r.status);
@@ -37,6 +46,7 @@ export function installGerman(base:string,progress:(value:string)=>void) {
       await cache.put(key,response);
     }
     await cache.put(marker(base),new Response(hash));
+    remoteHash=Promise.resolve(hash);
   })().finally(()=>{installing=undefined});
   return installing;
 }

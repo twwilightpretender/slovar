@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1] / 'public/fr'
 manifest = json.loads((root / 'manifest.json').read_text(encoding='utf8'))
 expected_files = {f'{kind}-{n}.gz' for kind in ('entries', 'forms') for n in range(64)}
 expected_files.update(('frames.json', 'lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz'))
-expected_files.update(('synonyms.gz','wiktionary-aux.json'))
+expected_files.update(('synonyms.gz','wiktionary-aux.json','corpus-aux.json','wiki-conjugation-aux.json'))
 assert set(manifest) == expected_files
 for name, digest in manifest.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, name
@@ -159,3 +159,13 @@ assert not set(wiki['records']) & set(evidence)
 assert wiki['records']['recataloguer'] == 1310738
 assert 'aller' not in wiki['records'] and 'abstenir' not in wiki['records']
 print(len(wiki['records']), 'Wiktionnaire exact transitive spellings; fallback only')
+
+conjugation=json.loads((root/'wiki-conjugation-aux.json').read_text(encoding='utf8'))
+assert conjugation['license']=='CC BY-SA 4.0' and conjugation['candidates']==1402
+assert len(conjugation['records'])==348
+assert all(w.endswith('er') and row['pageid']>0 and row['revid']>0 for w,row in conjugation['records'].items())
+assert not set(conjugation['records']) & set(wiki['records'])
+assert conjugation['records']['bissecter']['revid']==28833562
+corpus_aux=json.loads((root/'corpus-aux.json').read_text(encoding='utf8'))
+assert corpus_aux['sentences']==16342 and len(corpus_aux['records'])==598
+print('348 pinned ordinary Wiktionnaire conjugation pages; 598 corpus avoir lemmas')
