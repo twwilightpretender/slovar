@@ -186,13 +186,15 @@ async function analyseWord(release: Release, word: string): Promise<Analysis[]> 
   return output.length ? output : whole;
 }
 export type Evidence = [id: string, paradigm: string, auxiliary: 'avoir' | 'être', directObject: boolean, arguments: string];
-export interface LexicalEvidence { tags: string[]; lefff: Evidence[]; rows?: LefffRow[]; initialH?: boolean; wiktionary?: number }
+export interface LexicalEvidence { tags: string[]; lefff: Evidence[]; rows?: LefffRow[]; initialH?: boolean; wiktionary?: number; corpusAvoir?: number; wikiConjugation?: {pageid:number;revid:number} }
 interface LexicalRelease {
   frames: Record<string,string[]>;
   lefff?: {records: Record<string,Evidence[]>};
   valency?: {records: Record<string,LefffRow[]>};
   elision?: Record<string,'hm'|'pel'>;
   wiktionary?: {records: Record<string,number>};
+  corpusAvoir?: {records: Record<string,number>};
+  wikiConjugation?: {records: Record<string,{pageid:number;revid:number}>};
 }
 let data: {version:string; value:Promise<LexicalRelease>} | undefined;
 async function optionalShard<T>(release: Release, name: string) {
@@ -202,7 +204,7 @@ async function packageJson<T>(release: Release, name: string): Promise<T | undef
   return (await readPart(release,name))?.json();
 }
 function lexicalRelease(release: Release) {
-  const version = ['frames.json','lefff.json','lefff-frames.gz','elision.json','wiktionary-aux.json'].map(name=>release.files[name]).join(':');
+  const version = ['frames.json','lefff.json','lefff-frames.gz','elision.json','wiktionary-aux.json','corpus-aux.json','wiki-conjugation-aux.json'].map(name=>release.files[name]).join(':');
   if (data?.version !== version) {
     const value = Promise.all([
       packageJson<LexicalRelease['frames']>(release,'frames.json'),
@@ -210,7 +212,9 @@ function lexicalRelease(release: Release) {
       optionalShard<LexicalRelease['valency']>(release,'lefff-frames'),
       packageJson<LexicalRelease['elision']>(release,'elision.json'),
       packageJson<LexicalRelease['wiktionary']>(release,'wiktionary-aux.json'),
-    ]).then(([frames,lefff,valency,elision,wiktionary])=>({frames:frames || {},lefff,valency,elision,wiktionary})).catch(error=>{
+      packageJson<LexicalRelease['corpusAvoir']>(release,'corpus-aux.json'),
+      packageJson<LexicalRelease['wikiConjugation']>(release,'wiki-conjugation-aux.json'),
+    ]).then(([frames,lefff,valency,elision,wiktionary,corpusAvoir,wikiConjugation])=>({frames:frames || {},lefff,valency,elision,wiktionary,corpusAvoir,wikiConjugation})).catch(error=>{
       if (data?.version === version) data = undefined;
       throw error;
     });
@@ -219,7 +223,7 @@ function lexicalRelease(release: Release) {
   return data.value;
 }
 async function evidence(release: Release, lemma: string): Promise<LexicalEvidence> {
-  const {frames,lefff,valency,elision,wiktionary} = await lexicalRelease(release);
+  const {frames,lefff,valency,elision,wiktionary,corpusAvoir,wikiConjugation} = await lexicalRelease(release);
   const h = elision?.[lemma];
   return {
     tags:Object.hasOwn(frames,lemma) ? frames[lemma] : [],
@@ -227,6 +231,8 @@ async function evidence(release: Release, lemma: string): Promise<LexicalEvidenc
     rows:valency?.records['v:'+lemma],
     initialH:h && h==='hm',
     wiktionary:wiktionary && Object.hasOwn(wiktionary.records,lemma) ? wiktionary.records[lemma] : undefined,
+    corpusAvoir:corpusAvoir && Object.hasOwn(corpusAvoir.records,lemma) ? corpusAvoir.records[lemma] : undefined,
+    wikiConjugation:wikiConjugation && Object.hasOwn(wikiConjugation.records,lemma) ? wikiConjugation.records[lemma] : undefined,
   };
 }
 export async function verbEvidence(lemma: string) { return evidence(await requireRelease(), lemma); }

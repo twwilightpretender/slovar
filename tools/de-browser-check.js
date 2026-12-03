@@ -37,9 +37,24 @@ export async function checkGerman({send,evaluate,query,click,enter,profile}){
     await writeFile(path.join(process.env.SLOVAR_SCREENSHOTS,'de-verb.png'),Buffer.from(data,'base64'));
     await click('.fr-expand');
   }
+  await lookup('Ich habe verstanden','verstehen');
+  await query('Array.from(document.querySelectorAll(".de-entry[data-lemma=verstehen] table")).some(t=>t.getAttribute("aria-label")==="Perfekt · haben"&&t.innerText.includes("habe verstanden"))');
+  await lookup('ich bin aufgestanden','aufstehen');
+  await query('Array.from(document.querySelectorAll(".de-entry[data-lemma=aufstehen] table")).some(t=>t.getAttribute("aria-label")==="Perfekt · sein"&&t.innerText.includes("bin aufgestanden"))');
+  await lookup('warten','warten');
+  await click('[data-section=government]');
+  await query('document.querySelector(".de-entry[data-lemma=warten] .de-government").innerText.includes("auf + Akkusativ")');
+  await query('document.querySelector(".de-entry[data-lemma=warten] .de-government").innerText.includes("UD German GSD")');
+  await lookup('ihm','er');
+  await click('[data-section=declension]');
+  await query('document.querySelector(".de-entry[data-lemma=er] .de-table").innerText.includes("ihm")');
+  await lookup('einem','ein');
+  await query('document.querySelector(".de-entry[data-lemma=ein] .fr-morph").textContent.includes("Dativ")');
   await lookup('besser','gut');
   await click('[data-section=declension]');
   await query('document.querySelector(".de-entry[data-lemma=gut] table[aria-label=Komparation]").innerText.includes("am besten")');
+  await query('Array.from(document.querySelectorAll(".de-entry[data-lemma=gut] table")).some(t=>t.getAttribute("aria-label").startsWith("Gemischt")&&t.innerText.includes("gutes"))');
+  await query('Array.from(document.querySelectorAll(".de-entry[data-lemma=gut] table")).some(t=>t.getAttribute("aria-label").startsWith("Schwach")&&t.innerText.includes("guten"))');
   if(process.env.SLOVAR_SCREENSHOTS){
     const {data}=await send('Page.captureScreenshot',{format:'png'});
     await writeFile(path.join(process.env.SLOVAR_SCREENSHOTS,'de-adjective.png'),Buffer.from(data,'base64'));

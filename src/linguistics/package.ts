@@ -5,7 +5,7 @@ const required = [
   ...Array.from({ length: 64 }, (_, n) => ['forms-'+n+'.gz', 'entries-'+n+'.gz']).flat(),
   'frames.json',
 ];
-const optional = ['lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz', 'synonyms.gz', 'wiktionary-aux.json'];
+const optional = ['lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz', 'synonyms.gz', 'wiktionary-aux.json', 'corpus-aux.json','wiki-conjugation-aux.json'];
 
 let folder = new URL('./fr/', globalThis.location.href);
 export function setFolder(base: string) { folder = new URL('./fr/', base); }

@@ -330,3 +330,10 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .de-paradigms>.fr-note { grid-column:1/-1; }
 .de-paradigm>summary { color:var(--text); }
 .de-table td { min-width:64px;overflow-wrap:anywhere; }
+
+.de-compound-heading { grid-column:1/-1;margin:18px 0 2px;font:600 1.2rem var(--bodyfont); }
+.de-evidence { padding:0 18px 12px;margin:0; }
+.de-government { display:grid;gap:12px;padding-top:12px; }
+.de-gov-pattern { padding:11px 6px;border-top:1px solid var(--line); }
+.de-gov-pattern strong { font:600 1rem/1.5 var(--bodyfont); }
+.de-gov-pattern p { margin:4px 0 0;color:var(--muted);font-size:.84rem; }

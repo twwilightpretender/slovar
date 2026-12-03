@@ -173,6 +173,20 @@ export function constructions(entry: Entry, data: LexicalEvidence, reflexive: bo
     title:'Emploi impersonnel · être', auxiliary:'être', agreement:'none', impersonal:true,
     source:lefffSource, evidenceIds:ids(impersonalFrames),
   });
+  // A pinned ordinary fr-conj-1 page without overrides uses avoir.
+  if (!result.length && !tags.length && !rows.length && !lefff.length &&
+      !impersonal && entry[0][3]!=='défectif' && Number.isSafeInteger(data.wikiConjugation?.revid)) {
+    result.push({title:'Avec avoir · conjugaison Wiktionnaire',auxiliary:'avoir',agreement:'none',
+      directObject:false,source:'https://fr.wiktionary.org/?oldid='+data.wikiConjugation!.revid});
+  }
+  // A non-passive avoir construction in the annotated corpus supports an
+  // active usage. Do not override contradictory or pronominal lexical evidence.
+  if (!result.length && !tags.length && !rows.length && !lefff.length &&
+      !impersonal && entry[0][3]!=='défectif' && (data.corpusAvoir ?? 0)>=2) {
+    result.push({title:'Avec avoir · attestations UD French GSD ('+data.corpusAvoir+')',
+      auxiliary:'avoir',agreement:'none',directObject:false,
+      source:'https://universaldependencies.org/treebanks/fr_gsd/'});
+  }
   // A positive transitive category membership supports avoir for that use
   // (not a universal rule for the lemma). Only use this fallback when older
   // lexical evidence is absent. Do not infer direct objects or reflexive agreement.

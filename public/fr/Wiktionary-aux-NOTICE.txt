@@ -17,3 +17,15 @@ https://vitrinelinguistique.oqlf.gouv.qc.ca/24224/la-grammaire/le-verbe/auxiliai
 Category membership does not prove a direct (rather than indirect) object,
 frequency, current usage, or other senses. The generator does not infer a
 preceding direct object, reflexive construction, or être from these records.
+
+2026-12-03 extension: wiki-conjugation-aux.json, CC BY-SA 4.0, French
+Wiktionnaire contributors. 348 of 1,402 previously uncovered ordinary
+-er verb candidates have a single fr-conj-1 page without auxiliary,
+pronominal or defective overrides. Template revisions 39845051 (fr-conj-1)
+and 39333984 (fr-conj), whose default auxiliary is avoir. Each record retains
+pageid/revid; https://fr.wiktionary.org/?oldid=REVID. No template or article
+text redistributed. Acquisition and strict filter in tools/fetch-fr-conjugation-evidence.py.
+corpus-aux.json: derived counts of 598 lemmas with active avoir+participle
+annotations in UD French GSD r2.18, CC BY-SA 4.0 annotations, no sentence text.
+https://universaldependencies.org/treebanks/fr_gsd/ ; source file hashes in
+tools/build-grammar-evidence.py. Only a fallback without conflicting lexical evidence.

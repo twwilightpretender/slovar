@@ -335,7 +335,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     input.setAttribute('aria-label',next==='de'?'Немецкое слово':'Французское слово');
     panel.querySelector<HTMLElement>('.fr-source-list')!.hidden=next==='de';
     panel.querySelector<HTMLElement>('.de-source-list')!.hidden=next==='fr';
-    updateNeeded.hidden=true;status.textContent='';
+    updateNeeded.hidden=true;updateNeeded.textContent=next==='de'?'Обновить немецкий пакет':'Обновить французский пакет';status.textContent='';
   }
   const loaders=new WeakMap<HTMLElement,()=>void>();
   function selectSection(next: Section) {
@@ -390,9 +390,10 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     if(language==='de'){
       try {
         updateNeeded.hidden=true;
-        const installed=await germanStatus(document.baseURI);
+        const pack=await germanStatus(document.baseURI);
         if(id!==sequence)return;
-        if(!installed){
+        updateNeeded.hidden=!pack.installed||pack.current;
+        if(!pack.installed){
           result.innerHTML='<div class="fr-install"><h3>Немецкий пакет</h3><p>Разбор, склонение и спряжение доступны офлайн после загрузки (около 4 МБ).</p><button class="btn">Подключить пакет</button></div>';
           navigationFor('morphology');
           const button=result.querySelector('button')!;
@@ -408,7 +409,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
           openLemma(a.lemma,word);
         }));
         result.replaceChildren(...cards);completedWord=word;
-        live.textContent='Разбор готов';navigationFor(target);
+        live.textContent='Разбор готов';navigationFor(analyses.some(a=>a.compoundMatches?.length)?'conjugation':target);
       }catch(error){if(id===sequence)message('Не удалось открыть немецкий пакет. '+String(error));}
       return;
     }

@@ -31,3 +31,19 @@ has('verstehen','verstand','IND','PST','1','SG')
 has('begreifen','begriffen','PTCP','PST')
 print('German package:',len(entries),'records',sum(len(r[-1]) for r in entries),'forms;',collections.Counter(r[1] for r in entries),';',collections.Counter(r[3] for r in entries))
 print('15 regression cases OK')
+
+# Grammar release: only counts and source-attributed auxiliary/participle pairs.
+grammar=p['grammar']
+assert grammar['sentences']==15589 and len(grammar['government'])==1827
+assert sum(len(rows) for rows in grammar['government'].values())==7204
+assert all(count>0 and kind in ('argument','oblique','clause') and case in ('Acc','Dat','Gen','') for rows in grammar['government'].values() for prep,case,kind,count in rows)
+assert grammar['wikiAuxMeta']['license']=='CC BY-SA 4.0'
+assert grammar['wikiAuxMeta']['candidates']==6612 and not grammar['wikiAuxMeta']['failed']
+assert len(grammar['wikiAux'])==6018 and sum(len(rows) for rows in grammar['wikiAux'].values())==6513
+parts={}
+for lemma,pos,gender,source,rows in entries:
+    if pos=='V':parts.setdefault(lemma,set()).update(f for f,i in rows if {'PTCP','PST'}<=set(tags[i].split(';')))
+assert all(aux in ('haben','sein') and pp in parts[lemma] and pageid>0 and revid>0 for lemma,rows in grammar['wikiAux'].items() for aux,pp,pageid,revid in rows)
+assert ('sein','umfahren') not in {(aux,pp) for aux,pp,*_ in grammar['wikiAux']['umfahren']}
+assert ('sein','umgefahren') in {(aux,pp) for aux,pp,*_ in grammar['wikiAux']['umfahren']}
+print('German evidence: 6,018 Wiktionary lemmas; 6,513 pairs; 1,827 corpus lemmas; 7,204 observed patterns')

@@ -133,5 +133,7 @@
   "collocations.gz": "4f045b028a1ae09f66d4464747d15ffff57ff1af0211ad96a1bb2fbc8a8b74dd",
   "elision.json": "451d3fe40afcd841f6bb2eb7186db4210a2ab0e0a37e09db98d008d87c20844d",
   "synonyms.gz": "eb27f40b80be6b946950fc7cae9d72537b4cbde880604a439e685bdbddd5287d",
-  "wiktionary-aux.json": "613d1559df68f522d3de39ad6f7ce0905b420bbaef4dc1384d39d954f9453dcd"
+  "wiktionary-aux.json": "613d1559df68f522d3de39ad6f7ce0905b420bbaef4dc1384d39d954f9453dcd",
+  "corpus-aux.json": "afa3f263fbbb3c75a43715b95d1471970f466730dfcbc79f3b1a0827b73212e4",
+  "wiki-conjugation-aux.json": "c5a98cf185fabff5d7a4726c6400dfc00d696efd873acd6265db37eaab588092"
 }

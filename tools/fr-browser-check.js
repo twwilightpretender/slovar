@@ -242,6 +242,9 @@ try{
   await evaluate(()=>[...document.querySelectorAll('.fr-conj button')].find(x=>x.textContent==='Составные формы')?.click());
   await query('Array.from(document.querySelectorAll(".fr-conj:not([hidden]) table")).some(t=>t.textContent.includes("recatalogué"))');
   await lookup('j’ai recatalogué','recataloguer',/passé composé/);
+  const extended=await lookup('bissecter','bissecter');
+  assert.match(extended.text,/Wiktionnaire/);
+  await lookup('j’ai bissecté','bissecter',/passé composé/);
   console.log('Morphology and conjugation OK (Wiktionnaire fallback and compound analysis)');
 
   // New French modules: test the actual worker, UI, and bundled licensed data.
