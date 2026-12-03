@@ -87,6 +87,7 @@
       <button type="button" class="chip" id="reader-export">Скачать TXT</button>
       <button type="button" class="chip" id="reader-clear">Очистить</button>
       <label class="reader-language"><input type="checkbox" id="reader-french" checked> Французский</label>
+      <label class="reader-language"><input type="checkbox" id="reader-german"> Немецкий</label>
       <button type="button" class="chip" id="reader-dictionary">К словарям</button>
       <button type="button" class="chip" id="reader-close">Закрыть</button>
     </div>
@@ -110,6 +111,7 @@
       <button type="button" id="modeAll" class="mode sub" hidden title="Фраза: слова рядом, как написано. Все слова: слова в любом порядке в одной статье (точную фразу заключите в «кавычки»)">Фраза</button>
       <button type="button" id="mode" class="mode" title="Переключить: поиск слов / поиск по тексту статей (быстро: Shift+Enter)">Слова</button>
       <button type="button" id="fr-open" class="mode" aria-label="Лингвистический профиль" aria-expanded="false" aria-controls="fr-panel" title="Французская морфология и спряжение">Fr</button>
+      <button type="button" id="de-open" class="mode" aria-label="Немецкий лингвистический профиль" aria-expanded="false" aria-controls="fr-panel" title="Немецкая морфология">De</button>
       <button type="button" id="reader-open" class="mode" aria-controls="reader-panel" aria-expanded="false">Чтение</button><kbd>/</kbd>
     </div>
     <div class="sug" id="sug"></div>
@@ -136,7 +138,7 @@
     <footer class="fr-footer">
       <details class="fr-sources">
         <summary>Источники и языковой пакет</summary>
-        <p>Morphalou 3.1 · ATILF / ORTOLANG · <a href="./fr/LICENSE.txt">LGPL-LR</a><br>
+        <p class="fr-source-list">Morphalou 3.1 · ATILF / ORTOLANG · <a href="./fr/LICENSE.txt">LGPL-LR</a><br>
           Grammalecte 7.7 · <a href="./fr/Grammalecte-NOTICE.txt">MPL 2.0</a><br>
           Lefff 3.4 · <a href="./fr/Lefff-LICENSE.txt">LGPL-LR</a><br>
           UD French GSD r2.18 · <a href="./fr/UD-French-GSD-NOTICE.txt">CC BY-SA 4.0</a><br>
@@ -144,6 +146,7 @@
           <a href="./fr/myThes-LGPL-2.1.txt">LGPL 2.1+</a> ·
           <a href="https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fr_FR">Исходные файлы</a>
           </p>
+        <p class="de-source-list" hidden>UniMorph · MucLex · Wiktionary<br><a href="./de/NOTICE.txt">Источники и лицензии CC BY-SA</a><br>Словоформы из открытых лексиконов; возможны пропуски и ошибки разметки.</p>
         <button type="button" class="fr-action fr-update">Обновить пакет</button>
       </details>
       <span class="fr-status" role="status"></span>

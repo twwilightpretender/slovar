@@ -1,0 +1,26 @@
+German lexical package, version 1 (2026-12-03).
+UniMorph German, English Wiktionary contributors:
+https://github.com/unimorph/deu/tree/d226d2112d3490d8f04ece10d4538123d4297a39
+https://en.wiktionary.org/
+Source SHA256: 8bc98487e3caf86188e2c072ebf2dc734f2ca35afef016bb399eb5a43e69d7c0
+License CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+
+MucLex: A German Lexicon for Surface Realisation (Klimt, Braun, Schneider, Matthes, LREC 2020).
+https://aclanthology.org/2020.lrec-1.572/
+https://github.com/sebischair/MucLex/tree/bbb184412804b7502c227d5c5d734033c07f9125
+Based on German Wiktionary contributors; lexicon licensed CC BY-SA 3.0 per README.
+Source SHA256: 0d8ef29b07e6093f70aa2267db08a599683f014c68baacaaf2421ced3498bf23
+The MPL software license in the MucLex repository is for the parser, not the lexicon.
+
+Manually checked standard forms for sein and three common Band senses:
+https://de.wiktionary.org/wiki/Flexion:sein
+https://de.wiktionary.org/wiki/Band
+German Wiktionary contributors, CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+The adapted combined data are made available under CC BY-SA 4.0 (with original source licenses above).
+Source code: tools/build-de.py. Changes: trim whitespace, NFC normalization,
+reject markup and unparseable non-letter forms, deduplicate identical forms/tags,
+group by lemma/POS/gender/source, supplement missing nouns from MucLex
+when genus is unambiguous. For Band replace inaccurate UniMorph gender rows
+with checked common paradigms; supplement missing sein. No definitions copied.
+Coverage and source labels do not imply editorial verification of all forms.
+No synthetic auxiliary choice or weak/mixed adjective declensions are inferred.

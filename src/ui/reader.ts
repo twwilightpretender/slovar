@@ -5,14 +5,14 @@ import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textK
 const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 
-export function attachReader(lookup: (word: string, french: boolean) => void, closeProfile: () => void,
+export function attachReader(lookup: (word: string, french: boolean, german: boolean) => void, closeProfile: () => void,
   resetLookup: () => void) {
   const get = <T extends HTMLElement>(id: string) => document.getElementById('reader-' + id) as T;
   const panel = get('panel'), workspace = panel.parentElement!;
   const trigger = get<HTMLButtonElement>('open'), editor = get<HTMLTextAreaElement>('text'), page = get('page');
   const edit = get<HTMLButtonElement>('edit'), file = get<HTMLInputElement>('file');
   const clear = get<HTMLButtonElement>('clear'), download = get<HTMLButtonElement>('export');
-  const french = get<HTMLInputElement>('french'), saveStatus = get('save'), error = get('error');
+  const french = get<HTMLInputElement>('french'), german=get<HTMLInputElement>('german'), saveStatus = get('save'), error = get('error');
   const documents = get<HTMLSelectElement>('document'), count = get('count');
   const size = get<HTMLInputElement>('size'), width = get<HTMLInputElement>('width');
   const narrow = matchMedia('(max-width: 1030px)');
@@ -47,7 +47,8 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
     caret = Math.max(0, Number(state.caret) || 0);
     wordOffset = typeof state.wordOffset === 'number' && Number.isInteger(state.wordOffset) ? state.wordOffset : -1;
     editing = state.editing !== false || !editor.value;
-    french.checked = state.french !== false;
+    german.checked=state.german===true;
+    french.checked = !german.checked && state.french !== false;
   }
   try {
     libraryRaw = localStorage.getItem(libraryKey);
@@ -91,7 +92,7 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
     clearTimeout(positionTimer);
     try {
       localStorage.setItem(viewKey(library.active), JSON.stringify({
-        opened, editing, readingScroll, editorScroll, caret, wordOffset, french:french.checked,
+        opened, editing, readingScroll, editorScroll, caret, wordOffset, french:french.checked,german:german.checked,
       }));
       viewError = '';
     } catch {
@@ -143,7 +144,7 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
     rendered = source;
   }
   function renderMode() {
-    editor.lang = french.checked ? 'fr' : '';
+    editor.lang = german.checked?'de':french.checked ? 'fr' : '';
     page.lang = editor.lang;
     editor.hidden = !editing;
     page.hidden = editing;
@@ -264,7 +265,12 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { saveText(); saveView(); }
   });
-  french.onchange = () => { clearTimeout(lookupTimer); resetLookup(); renderMode(); saveView(); };
+  function languageChanged(active:HTMLInputElement,other:HTMLInputElement){
+    if(active.checked)other.checked=false;
+    clearTimeout(lookupTimer);resetLookup();renderMode();saveView();
+  }
+  french.onchange=()=>languageChanged(french,german);
+  german.onchange=()=>languageChanged(german,french);
 
   function replace(text: string, editMode: boolean) {
     clearTimeout(lookupTimer);
@@ -343,7 +349,7 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
       if (text) removeDocumentFiles(doc.id);
       return;
     }
-    showDocument({ text, state: { editing: !text, french: french.checked } });
+    showDocument({ text, state: { editing: !text, french: french.checked,german:german.checked } });
     (editing ? editor : get('title')).focus({preventScroll:true});
   }
   documents.onchange = () => {
@@ -423,7 +429,7 @@ export function attachReader(lookup: (word: string, french: boolean) => void, cl
       setView('dictionary');
       trigger.focus({preventScroll:true});
     }
-    lookup(word.textContent ?? '', french.checked);
+    lookup(word.textContent ?? '', french.checked,german.checked);
   }
   function target(event: Event) { return (event.target as HTMLElement).closest<HTMLElement>('.reader-word'); }
   page.onclick = event => {

@@ -1,6 +1,7 @@
 import type { Analysis, Association, LexicalEvidence, SynonymEntry, readerLemmas as readLemmas } from './fr';
 import type { LefffRow } from './valency';
-export type RequestKind = 'analyse'|'evidence'|'government'|'associations'|'synonyms'|'readerLemmas';
+import type { GermanAnalysis, germanReaderLemmas as readGermanLemmas } from './de';
+export type RequestKind = 'analyse'|'evidence'|'government'|'associations'|'synonyms'|'readerLemmas'|'deAnalyse'|'deReaderLemmas';
 let worker: Worker | undefined;
 let serial = 0;
 const pending = new Map<number,{ok:(value:any)=>void; fail:(reason:Error)=>void}>();
@@ -30,3 +31,6 @@ export const government=(word:string,pos:string)=>query<LefffRow[] | undefined>(
 export const associations=(word:string,pos:string)=>query<Association[] | undefined>(word,'associations',pos);
 export const synonyms=(word:string)=>query<SynonymEntry[] | undefined>(word,'synonyms');
 export const readerLemmas=(word:string)=>query<Awaited<ReturnType<typeof readLemmas>>>(word,'readerLemmas');
+
+export const deAnalyse=(word:string)=>query<GermanAnalysis[]|undefined>(word,'deAnalyse');
+export const deReaderLemmas=(word:string)=>query<Awaited<ReturnType<typeof readGermanLemmas>>>(word,'deReaderLemmas');
