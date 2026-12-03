@@ -10,7 +10,9 @@ import zipfile
 
 root = Path(__file__).resolve().parents[1] / 'public/fr'
 manifest = json.loads((root / 'manifest.json').read_text(encoding='utf8'))
-assert len(manifest) == 130
+expected_files = {f'{kind}-{n}.gz' for kind in ('entries', 'forms') for n in range(64)}
+expected_files.update(('frames.json', 'lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz'))
+assert set(manifest) == expected_files
 for name, digest in manifest.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, name
 

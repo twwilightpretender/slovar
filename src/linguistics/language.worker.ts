@@ -1,9 +1,12 @@
-import { analyse, verbEvidence } from './fr';
+import { analyse, verbEvidence, government, associations } from './fr';
 import { setFolder } from './package';
-self.onmessage = async (e: MessageEvent<{id:number; base:string; query:string; tags:boolean}>) => {
-  const {id, base, query, tags} = e.data;
+import type { RequestKind } from './client';
+
+const operations = {analyse, evidence:verbEvidence, government, associations};
+self.onmessage = async (e: MessageEvent<{id:number; base:string; query:string; pos?:string; kind:RequestKind}>) => {
+  const {id, base, query, kind, pos = ''} = e.data;
   try {
     setFolder(base);
-    self.postMessage({id, value: tags ? await verbEvidence(query) : await analyse(query)});
+    self.postMessage({id, value:await operations[kind](query,pos)});
   } catch (error) { self.postMessage({id,error:String(error)}); }
 };

@@ -1,8 +1,10 @@
-import type { Analysis, LexicalEvidence } from './fr';
+import type { Analysis, Association, LexicalEvidence } from './fr';
+import type { LefffRow } from './valency';
+export type RequestKind = 'analyse'|'evidence'|'government'|'associations';
 let worker: Worker | undefined;
 let serial = 0;
 const pending = new Map<number,{ok:(value:any)=>void; fail:(reason:Error)=>void}>();
-function query<T>(word:string, tags:boolean):Promise<T> {
+function query<T>(word:string, kind:RequestKind, pos?:string):Promise<T> {
   if(!worker){
     worker = new Worker(new URL('./language.worker.ts',import.meta.url),{type:'module'});
     worker.onmessage = ({data})=>{
@@ -19,8 +21,10 @@ function query<T>(word:string, tags:boolean):Promise<T> {
   const id=++serial;
   return new Promise((ok,fail)=>{
     pending.set(id,{ok,fail});
-    worker!.postMessage({id,query:word,tags,base:document.baseURI});
+    worker!.postMessage({id,query:word,kind,pos,base:document.baseURI});
   });
 }
-export const analyse=(word:string)=>query<Analysis[]>(word,false);
-export const verbEvidence=(word:string)=>query<LexicalEvidence>(word,true);
+export const analyse=(word:string)=>query<Analysis[]>(word,'analyse');
+export const verbEvidence=(word:string)=>query<LexicalEvidence>(word,'evidence');
+export const government=(word:string,pos:string)=>query<LefffRow[] | undefined>(word,'government',pos);
+export const associations=(word:string,pos:string)=>query<Association[] | undefined>(word,'associations',pos);
