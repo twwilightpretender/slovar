@@ -1,4 +1,5 @@
 import './reader.css';
+import { attachResearch } from './reader-research';
 import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textKey, viewKey,
   type ReaderDocument, type ReaderLibrary } from './reader-files';
 
@@ -27,6 +28,13 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   let library = defaultLibrary, libraryRaw: string | null = null;
   let libraryReadable = true;
   const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
+  const research=attachResearch(page,panel.querySelector('.reader-header')!,currentDocument,()=>editor.value,phrase=>{
+    clearTimeout(lookupTimer);
+    trackPosition();
+    if(compact())setView('dictionary');
+    lookup(phrase,french.checked,german.checked);
+  },showError);
+
 
   function notice() {
     const text = textError || viewError || (dirty ? 'Сохранение…' : 'Текст хранится в этом браузере.');
@@ -153,11 +161,12 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     edit.disabled = editing && !editor.value;
     download.disabled = clear.disabled = !editor.value;
     if (!editing) renderText();
+    research.refresh();
   }
   function renderDocuments() {
     documents.replaceChildren(...library.documents.map(doc => new Option(doc.title, doc.id)));
     documents.value = library.active;
-    documents.title = currentDocument().title;
+    documents.title = [currentDocument().title,currentDocument().author,currentDocument().source].filter(Boolean).join(" · ");
   }
   function updateCount() {
     let total = 0;
@@ -423,6 +432,12 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   get('rename').onclick = () => {
     const title = prompt('Название текста', currentDocument().title)?.trim().slice(0, 120);
     if (title && title !== currentDocument().title && renameDocument(title)) error.hidden = true;
+  };
+  get('biblio').onclick = () => {
+    const doc=currentDocument();
+    const author=prompt('Автор',doc.author??'');if(author===null)return;
+    const source=prompt('Источник, издание или библиографическая ссылка',doc.source??'');if(source===null)return;
+    if(saveLibrary({...library,documents:library.documents.map(item=>item.id===doc.id?{...item,author:author.trim(),source:source.trim()}:item)}))research.refresh();
   };
   get('delete').onclick = () => {
     if (!confirm('Удалить текст «' + currentDocument().title + '»?')) return;

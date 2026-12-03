@@ -148,7 +148,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_WORKSPACE_ONLY){
+  if(process.env.SLOVAR_RESEARCH_ONLY){
+    const {checkResearch}=await import('./reader-research-check.js');
+    await checkResearch({send,evaluate,query,click,profile});
+  } else if(process.env.SLOVAR_WORKSPACE_ONLY){
     const {checkWorkspace}=await import('./workspace-check.js');
     await checkWorkspace({send,evaluate,query,click,enter,profile});
   } else if(process.env.SLOVAR_DE_ONLY){
