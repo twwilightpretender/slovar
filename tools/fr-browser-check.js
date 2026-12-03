@@ -96,7 +96,12 @@ try{
         element.scrollIntoView({block:'center'});
       }
       const r=element.getBoundingClientRect();
-      return {x:r.x+r.width/2,y:r.y+r.height/2};
+      const x=r.x+r.width/2,y=r.y+r.height/2;
+      if(!element.contains(document.elementFromPoint(x,y))){
+        element.scrollIntoView({block:'center',inline:'nearest'});
+        return null;
+      }
+      return {x,y};
     },selector),selector);
     for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...center});
   }
@@ -143,7 +148,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_DE_ONLY){
+  if(process.env.SLOVAR_WORKSPACE_ONLY){
+    const {checkWorkspace}=await import('./workspace-check.js');
+    await checkWorkspace({send,evaluate,query,click,enter,profile});
+  } else if(process.env.SLOVAR_DE_ONLY){
     const {checkGerman}=await import('./de-browser-check.js');
     await checkGerman({send,evaluate,query,click,enter,profile});
   } else if (process.env.SLOVAR_READING_DEPTH_ONLY) {

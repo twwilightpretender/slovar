@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {writeFile,mkdir} from 'node:fs/promises';
+export async function checkWorkspace({send,evaluate,query,click,enter,profile}){
+  await send('Emulation.setDeviceMetricsOverride',{width:1450,height:900,deviceScaleFactor:1,mobile:false});
+  const names=['de-de.gls','fr-fr.gls','en-en.gls','ru-ru.gls'];
+  const words=['Geist','esprit','mind','дух'];
+  const files=names.map(n=>path.join(profile,n));
+  for(let i=0;i<files.length;i++)await writeFile(files[i],'### Glossary section:\n'+words[i]+'\nsource '+names[i]+'\n\nGeist\nother language fixture\n');
+  const folder=path.join(profile,'Thesauri');await mkdir(folder,{recursive:true});
+  await writeFile(path.join(folder,'Dornseiff synthetic.dsl'),'#NAME "Dornseiff synthetic"\n#INDEX_LANGUAGE "German"\n#CONTENTS_LANGUAGE "German"\n\nFiktive Gruppe\n\tGeist und Vernunft\n');
+  const data={items:[],files:[...files,folder],dragOperationsMask:1};
+  for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data});
+  await query('window.__dbg?.state.ready && window.__dbg.state.sources.length===5');
+  await click('main [data-workspace-action=library]');
+  await query('document.querySelector("#library-dialog").open && document.querySelectorAll(".library-item").length===5');
+  await evaluate(()=>{const s=document.querySelector('.library-filters select[aria-label="Исходный язык"]');s.value='de';s.dispatchEvent(new Event('change'));});
+  await query('document.querySelectorAll(".library-item").length===2');
+  const meta=await evaluate(()=>{const r=[...document.querySelectorAll('.library-item')].find(x=>x.dataset.id==='de-de.gls');return [...r.querySelectorAll('select')].map(s=>s.value);});
+  assert.deepEqual(meta.slice(0,3),['de','de','definition']);
+  await evaluate(()=>{const r=[...document.querySelectorAll('.library-item')].find(x=>x.dataset.id==='de-de.gls');const s=r.querySelectorAll('select')[2];s.value='philosophy';s.dispatchEvent(new Event('change'));});
+  assert.equal(await evaluate(()=>JSON.parse(localStorage.getItem('library-meta-v1'))['de-de.gls'].type),'philosophy');
+  // Save the filtered German collection without touching any existing group.
+  await send('Page.enable');
+  await evaluate(()=>{setTimeout(()=>[...document.querySelectorAll('#library-dialog button')].find(x=>x.textContent==='Сохранить подборку').click(),0);});
+  for(let i=0;i<20;i++){try{await send('Page.handleJavaScriptDialog',{accept:true,promptText:'German test collection'});break;}catch(e){if(i===19)throw e;await new Promise(r=>setTimeout(r,50));}}
+  await query('JSON.parse(localStorage.getItem("library-collections-v1")||"[]").length===1');
+  const saved=await evaluate(()=>JSON.parse(localStorage.getItem('library-collections-v1'))[0]);
+  assert.equal(saved.members.length,2);
+  assert.ok(saved.members.includes('de-de.gls'));
+  await evaluate(()=>[...document.querySelectorAll('#library-dialog button')].find(x=>x.textContent==='Искать в коллекции').click());
+  await query('document.querySelector("#scope .on")?.textContent==="German test collection"');
+  await enter('#q','Geist');
+  await query('document.querySelector("#out h1")?.textContent==="Geist"');
+  assert.equal(await evaluate(()=>document.querySelectorAll('#out .card').length),1);
+  await click('main [data-workspace-action=compare]');
+  await evaluate(words=>{[...document.querySelectorAll('.concept-inputs input')].forEach((input,i)=>input.value=words[i]);},words);
+  await click('#concept-dialog button[type=submit]');
+  await query('document.querySelectorAll(".concept-column").length===4');
+  const results=await evaluate(()=>[...document.querySelectorAll('.concept-column')].map(x=>[x.querySelector('h3').textContent,x.textContent]));
+  for(let i=0;i<words.length;i++){assert.equal(results[i][0],words[i]);assert.match(results[i][1],new RegExp('source '+names[i]));for(let j=0;j<names.length;j++)if(j!==i)assert.ok(!results[i][1].includes('source '+names[j]));}
+  await click('.concept-close');
+  await click('#de-open');
+  await enter('#fr-panel input','Geist');
+  await query('document.querySelector(".fr-install button")');
+  await click('.fr-install button');
+  await query('document.querySelector("[data-section=synonyms]")');
+  await click('[data-section=synonyms]');
+  await query('document.querySelector(".fr-synonym-groups")?.textContent.includes("Vernunft")');
+  await query('document.querySelector(".fr-thematic-hit mark")?.textContent==="Geist"');
+  await enter('#fr-panel input','Entscheidung');
+  await query('document.querySelector(".de-entry[data-lemma=Entscheidung]")');
+  await click('[data-section=collocations]');
+  await query('document.querySelector(".fr-result").innerText.includes("treffen")');
+  await enter('#fr-panel input','Wirklichkeitsverständnis');
+  await query('document.querySelector(".de-compound-analysis")?.textContent.includes("Wirklichkeit") && document.querySelector(".de-compound-analysis")?.textContent.includes("Verständnis")');
+  await enter('#fr-panel input','wurde gebaut');
+  await query('document.querySelector(".de-entry[data-lemma=bauen] .fr-morph")?.textContent.includes("Vorgangspassiv")');
+  await click('[data-section=conjugation]');
+  await query('Array.from(document.querySelectorAll(".de-entry[data-lemma=bauen] table")).some(t=>t.getAttribute("aria-label")==="Vorgangspassiv · Perfekt"&&t.textContent.includes("ist gebaut worden"))');
+  await click('#fr-panel [data-workspace-action=dictionary]');
+  await query('document.querySelector("#fr-panel").hidden');
+  console.log('German lexicon, compound hypotheses, passive analysis, thematic routing, library classification and cross-language comparison OK');
+}

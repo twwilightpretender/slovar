@@ -1,4 +1,9 @@
 import './style.css';
+import './ui/workspace.css';
+import { attachLibrary,type LibraryRow } from './ui/library';
+import { attachConceptCompare,type ConceptResult } from './ui/concept-compare';
+import { inferredMetadata,metadata,setMetadata } from './ui/library-meta';
+import { collections,collection } from './ui/library-collections';
 import { key } from './core/normalize';
 import type { ArticlePart, DictStatus, FtHit, Hit, Req, Res, Source } from './core/protocol';
 import {
@@ -118,7 +123,7 @@ const FAV_SCOPE = '__fav';
 const fav = new Set<string>((() => { try { return JSON.parse(store.get('fav', '[]')); } catch { return []; } })());
 const saveFav = () => store.set('fav', JSON.stringify([...fav]));
 const favCount = () => sources.filter((s) => fav.has(s.id)).length;
-const inScope = (i: number) => !lay.scope || (lay.scope === FAV_SCOPE ? fav.has(sources[i].id) : lay.of[sources[i].id] === lay.scope);
+const inScope = (i: number) => !lay.scope || (lay.scope === FAV_SCOPE ? fav.has(sources[i].id) : lay.scope.startsWith('lib:') ? !!collection(lay.scope)?.members.includes(sources[i].id) : lay.of[sources[i].id] === lay.scope);
 const normalMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id)!=='thesaurus');
 const mask = () => normalMask().map((on, i) => on && inScope(i));
 const thesaurusMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id)!=='dictionary');
@@ -174,7 +179,7 @@ async function ingest(entries: Entry[], label: string) {
     const st = status[i];
     return { id: s.id, lang: guessLang(s.folder + '/' + s.main.name, st.s === 'ready' ? st.lang : undefined) };
   }));
-  if (lay.scope === FAV_SCOPE ? !favCount() : lay.scope && !lay.groups.some((g) => g.id === lay.scope)) lay.scope = '';
+  if (lay.scope === FAV_SCOPE ? !favCount() : lay.scope.startsWith('lib:') ? !collection(lay.scope) : lay.scope && !lay.groups.some((g) => g.id === lay.scope)) lay.scope = '';
   saveLayout(lay);
   const n = status.filter((s) => s.s === 'ready').length;
   $('#status').textContent = `Готово: ${n} из ${sources.length} словарей, ${r.total.toLocaleString('ru')} заголовков, ${(r.ms / 1000).toFixed(1)} с.`;
@@ -230,8 +235,9 @@ function renderScope() {
   const el = $('#scope');
   const have = lay.groups.filter((g) => Object.entries(lay.of).some(([id, gid]) => gid === g.id && sources.some((s) => s.id === id)));
   const favs = favCount() ? [{ id: FAV_SCOPE, name: '★ Избранные' }] : [];
-  if (have.length < 2 && !favs.length) { el.innerHTML = ''; return; }
-  el.innerHTML = 'Искать в:' + [{ id: '', name: 'Всех' }, ...favs, ...have].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}">${esc(g.name)}</button>`).join('');
+  const saved=collections().map(c=>({id:c.id,name:c.name}));
+  if (have.length < 2 && !favs.length&&!saved.length) { el.innerHTML = ''; return; }
+  el.innerHTML = 'Искать в:' + [{ id: '', name: 'Всех' }, ...favs, ...have,...saved].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}">${esc(g.name)}</button>`).join('');
 }
 
 /* ---------- поиск и подсказки ---------- */
@@ -409,8 +415,8 @@ async function article(h: string, enabled: boolean[], exact?: boolean) {
   return (await call<Extract<Res, {t: 'article'}>>({t:'article', h, enabled, exact})).parts;
 }
 
-async function lookupThesauri(word: string): Promise<LocalThesaurusResult> {
-  const available=thesaurusMask();
+async function lookupThesauri(word: string,language?:string): Promise<LocalThesaurusResult> {
+  const available=thesaurusMask().map((on,i)=>on&&(!language||['other',language].includes(sourceMeta(i).value.from)));
   const count=available.filter(Boolean).length;
   if(!ready)return {count,articles:[],unavailable:true};
   if(!count)return {count,articles:[]};
@@ -420,31 +426,31 @@ async function lookupThesauri(word: string): Promise<LocalThesaurusResult> {
   return {count,articles:found.flatMap(part=>part.entries.map(entry=>{
     const style=thesaurusStyle(snapshot[part.dict].id);
     return {source:dictName(part.dict),heading:entry.h,text:articleText(entry.html),
-      groups:style?structureThesaurus(entry.html,style):undefined,thematic:style==='pechoin'};
+      groups:style?structureThesaurus(entry.html,style):undefined,thematic:isThematicSource(snapshot[part.dict])};
   }))};
 }
-function thematicSources() {
+function thematicSources(language?:string) {
   if (thematicGeneration === undefined) return [];
   const mask = thesaurusMask();
-  return sources.filter((source, i) => mask[i] && status[i]?.s === 'ready' && isThematicSource(source));
+  return sources.filter((source, i) => mask[i] && status[i]?.s === 'ready' && isThematicSource(source) && (!language||['other',language].includes(sourceMeta(i).value.from)));
 }
 const thematicName = (source: Source) => names[source.id] || source.main.name;
 const thematicLookup: ThematicLookup = {
-  available: () => thematicSources().length > 0,
-  async search(q) {
+  available: language => thematicSources(language).length > 0,
+  async search(q,language) {
     const generation = thematicGeneration;
-    const sourceIds = thematicSources().map(source => source.id);
+    const sourceIds = thematicSources(language).map(source => source.id);
     if (generation === undefined || !sourceIds.length) return [];
     const response = await call<Extract<Res, { t: 'thematic-search' }>>({ t: 'thematic-search', generation, q, sourceIds });
     if (generation !== thematicGeneration) return [];
-    const active = new Map(thematicSources().map(source => [source.id, source]));
+    const active = new Map(thematicSources(language).map(source => [source.id, source]));
     return response.hits.flatMap(hit => {
       const source = active.get(hit.sourceId);
       return source ? [{ ...hit, source: thematicName(source) }] : [];
     });
   },
-  async open({ generation, sourceId, entry }) {
-    const available = () => generation === thematicGeneration && thematicSources().find(source => source.id === sourceId);
+  async open({ generation, sourceId, entry },language) {
+    const available = () => generation === thematicGeneration && thematicSources(language).find(source => source.id === sourceId);
     if (!available()) return null;
     const response = await call<Extract<Res, { t: 'thematic-article' }>>({ t: 'thematic-article', generation, sourceId, entry });
     const source = available();
@@ -1582,12 +1588,62 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+function sourceMeta(i:number){
+  const source=sources[i],st=status[i];
+  return metadata(source.id,inferredMetadata(source.id,origName(i),st?.s==='ready'?st.lang:undefined,roleOf(source.id)!=='dictionary'));
+}
+function libraryRows():LibraryRow[]{
+  return sources.map((s,i)=>{
+    const st=status[i],m=sourceMeta(i);
+    return {id:s.id,name:dictName(i),format:FMT[s.format]||s.format,folder:s.folder,count:st?.s==='ready'?st.count:undefined,bytes:s.main.size,status:st?.s||'queued',enabled:enabled[i],favorite:fav.has(s.id),role:roleOf(s.id),meta:m.value,manual:m.manual};
+  });
+}
+function applyLibraryChange(){
+  refreshThematicMentions();renderDicts();renderScope();
+  if(q.value.trim())void renderSug();else reshow();
+}
+const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,{
+  metadata:setMetadata,
+  role:(id,role)=>{const saved=setRole(id,role);applyLibraryChange();return saved;},
+  enabled:(id,on)=>{const i=sources.findIndex(s=>s.id===id);if(i<0)return;enabled[i]=on;if(on)off.delete(id);else off.add(id);store.set('off',JSON.stringify([...off]));applyLibraryChange();},
+  favorite:id=>{if(fav.has(id))fav.delete(id);else fav.add(id);saveFav();if(lay.scope===FAV_SCOPE&&!favCount())lay.scope='';saveLayout(lay);applyLibraryChange();},
+  duplicates:()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();showDups();},
+  activate:id=>{if(!collection(id))return;lay.scope=id;saveLayout(lay);renderScope();renderDicts();if(q.value.trim())void renderSug();},
+  collectionsChanged:()=>{if(lay.scope.startsWith('lib:')&&!collection(lay.scope)){lay.scope='';saveLayout(lay);}renderScope();}
+});
+async function compareLookup(word:string,language:string):Promise<ConceptResult>{
+  const snapshot=sources, available=normalMask().map((on,i)=>on&&status[i]?.s==='ready'&&sourceMeta(i).value.from===language);
+  const searched=available.filter(Boolean).length;
+  if(!ready)return {articles:[],searched,unavailable:true};
+  if(!searched)return {articles:[],searched};
+  const found=await article(word,available,true);
+  if(snapshot!==sources)return {articles:[],searched,unavailable:true};
+  return {searched,articles:found.flatMap(part=>part.entries.map(e=>({source:dictName(part.dict),heading:e.h,text:articleText(e.html)})))};
+}
+const concept=attachConceptCompare($<HTMLDialogElement>('#concept-dialog'),compareLookup,w=>{frenchProfile.close(false);void show(w);});
 const frenchTrigger = $<HTMLButtonElement>('#fr-open');
 const germanTrigger=$<HTMLButtonElement>('#de-open');
 const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri,thematicLookup,germanTrigger);
 germanTrigger.onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,'de');
 frenchTrigger.onclick = () => frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery);
 attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup);
+const workspace=document.querySelector<HTMLElement>('.workspace')!;
+for(const button of document.querySelectorAll<HTMLButtonElement>('[data-workspace-action]')){
+  button.onclick=()=>{
+    switch(button.dataset.workspaceAction){
+      case 'dictionary':frenchProfile.close(false);$('#reader-close').click();closeDrawer();if(!q.disabled)q.focus();break;
+      case 'reader':frenchProfile.close(false);if(workspace.dataset.reader!=='reading')$('#reader-open').click();break;
+      case 'fr':case 'de':frenchProfile.toggle(readerWord||q.value.trim()||morphologyQuery,button.dataset.workspaceAction);break;
+      case 'library':closeDrawer();library.open();break;
+      case 'compare':closeDrawer();concept.open();break;
+    }
+  };
+}
+const syncWorkspace=()=>{
+  const active=workspace.dataset.reader!=='reading'&&workspace.dataset.profile==='dictionary';
+  for(const button of document.querySelectorAll('[data-workspace-action=dictionary]'))button.setAttribute('aria-pressed',String(active));
+};
+new MutationObserver(syncWorkspace).observe(workspace,{attributes:true,attributeFilter:['data-reader','data-profile']});syncWorkspace();
 
 renderRecent();
 start();

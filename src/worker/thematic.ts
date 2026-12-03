@@ -1,5 +1,6 @@
 import type { ThematicHit } from '../core/protocol';
 import type { Reader } from '../readers/types';
+import { plainFast } from '../core/fold';
 
 const ENTRY_LIMIT = 1500;
 const HIT_LIMIT = 8;
@@ -13,7 +14,6 @@ type Article = { entry: number; heading: string; text: string };
 type Posting = { article: Article; start: number; end: number };
 
 export async function buildThematicIndex(reader: Reader, current: () => boolean) {
-  if (!reader.text) return;
   const postings = new Map<string, Posting[]>();
   const articles = new Map<number, Article>();
   const bodies = new Set<number>();
@@ -25,7 +25,8 @@ export async function buildThematicIndex(reader: Reader, current: () => boolean)
     if (bodies.has(body)) continue;
     bodies.add(body);
     let text: string;
-    try { text = await reader.text(entry); } catch { continue; }
+    try { text = reader.text ? await reader.text(entry) : plainFast(await reader.read(entry)); } catch { continue; }
+    if(text.startsWith('@@@LINK='))continue;
     if (!current()) return;
     totalLength += text.length;
     if (totalLength > TEXT_LIMIT) break;

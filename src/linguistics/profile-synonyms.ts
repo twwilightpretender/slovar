@@ -16,21 +16,22 @@ const paragraph = (text: string) => Object.assign(document.createElement('p'), {
 const button = (text: string, action: () => void) => Object.assign(document.createElement('button'), {
   type:'button', className:'fr-action', textContent:text, onclick:action,
 });
-const missing = 'В myThes нет списка синонимов для этого слова.';
-const update = 'Обновите французский пакет, чтобы открыть синонимы.';
 
 export async function showSynonyms(
   element: HTMLElement, word: string, lemmas: string[], open: (word: string) => void,
   selectLemma: (word: string) => void,
+  lookup= synonyms, language='fr', source='myThes 2.3',
 ) {
-  const entries = await synonyms(word);
+  const entries = await lookup(word);
+  const missing='В '+source+' нет списка синонимов для этого слова.';
+  const update='Обновите '+(language==='de'?'немецкий':'французский')+' пакет, чтобы открыть синонимы.';
   if (!entries) { element.textContent = update; return; }
   const label = (tag: 'h3' | 'h4' | 'summary', value: string) =>
     Object.assign(document.createElement(tag), {textContent:value});
   function links(words: Iterable<string>) {
     const list = document.createElement('div');
     list.className = 'fr-synonym-words';
-    list.lang = 'fr';
+    list.lang = language;
     for (const word of words) list.append(button(word, () => open(word)));
     if (!list.childElementCount) list.textContent = '—';
     return list;
@@ -42,7 +43,7 @@ export async function showSynonyms(
       for (const [sourceLabel, words] of groups) {
         if (pos && !parts(sourceLabel).includes(pos)) continue;
         const heading = label('h4', entries.length > 1 ? head + ' · ' + sourceLabel : sourceLabel);
-        heading.lang = 'fr';
+        heading.lang = language;
         const values = words.filter(word => key(word));
         list.append(heading, values.length ? links(values) : paragraph('В этой группе нет слов.'));
       }
@@ -50,7 +51,7 @@ export async function showSynonyms(
     return list;
   }
 
-  element.replaceChildren(paragraph('myThes 2.3 · группы и пометы источника'));
+  element.replaceChildren(paragraph(source+' · группы и пометы источника'));
   if (entries.length) {
     const groups = document.createElement('div');
     const poses = [...new Set(entries.flatMap(([, rows]) => rows.flatMap(([label]) => parts(label))))];
@@ -79,7 +80,7 @@ export async function showSynonyms(
     input.placeholder = name;
     input.required = i < 2;
     input.value = i === 0 ? word : '';
-    input.lang = 'fr';
+    input.lang = language;
     return input;
   });
   const submit = Object.assign(document.createElement('button'), {type:'submit', className:'fr-action', textContent:'Сравнить'});
@@ -101,7 +102,7 @@ export async function showSynonyms(
     }
     status.textContent = 'Чтение пакета…';
     try {
-      const results = await Promise.all(queries.map(synonyms));
+      const results = await Promise.all(queries.map(lookup));
       if (id !== sequence) return;
       if (results.some(result => !result)) { status.textContent = update; return; }
       const sets = results.map(result => listed(result ?? []));
@@ -109,12 +110,12 @@ export async function showSynonyms(
       for (const set of sets) for (const value of set.keys()) counts.set(value, (counts.get(value) ?? 0) + 1);
       const comparable = sets.filter(set => set.size).length >= 2;
       status.textContent = comparable
-        ? 'Общие встречаются хотя бы в двух найденных списках. «Только в этом списке» относится к найденным записям myThes.'
+        ? 'Общие встречаются хотя бы в двух найденных списках. «Только в этом списке» относится к найденным записям '+source+'.'
         : 'Для сравнения нужны как минимум два найденных списка.';
       output.replaceChildren(...queries.map((query, i) => {
         const column = document.createElement('div');
         const title = label('h3', query);
-        title.lang = 'fr';
+        title.lang = language;
         column.append(title);
         const set = sets[i];
         if (!set.size) column.append(paragraph(missing));

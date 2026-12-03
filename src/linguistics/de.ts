@@ -1,6 +1,7 @@
 import { germanRelease, readGerman } from './de-package';
 import { compounds, dePersons, type GermanGrammar, type Auxiliary, type GovernmentRow, type WikiAuxRow } from './de-grammar';
 import { functionWordAnalyses } from './de-function-words';
+import { lexicalKey,synonymIndex,splitCompound,type GermanLexicon,type Collocation } from './de-lexicon';
 export type GermanPos='N'|'V'|'ADJ'|'PRON'|'DET';
 export type GermanForm=[form:string,tags:string[]];
 export interface GermanAnalysis {
@@ -9,12 +10,13 @@ export interface GermanAnalysis {
   aux?:Partial<Record<Auxiliary,number>>; government?:GovernmentRow[];wikiAux?:WikiAuxRow[];
   compoundMatches?:{title:string;person:string;form:string;aux?:Auxiliary}[];
   grammaticalLabel?:string;
+  passive?:Record<string,number>;
 }
 type RecordRow=[string,GermanPos,string,string,[string,number][]];
-interface Payload {version:number;tags:string[];records:RecordRow[];grammar?:GermanGrammar}
+interface Payload {version:number;tags:string[];records:RecordRow[];grammar?:GermanGrammar;lexicon?:GermanLexicon}
 const norm=(s:string)=>s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[’‘ʼ]/gu,"'");
 const lower=(s:string)=>norm(s).toLocaleLowerCase('de');
-let loaded:{hash:string;value:Promise<{payload:Payload;index:Map<string,number[]>}>}|undefined;
+let loaded:{hash:string;value:Promise<{payload:Payload;index:Map<string,number[]>;nouns:Map<string,string>;synIndex?:Map<string,number[]>}>}|undefined;
 async function data(base:string){
   const release=await germanRelease(base);
   if(!release)return;
@@ -30,7 +32,9 @@ async function data(base:string){
           if(ids)ids.push(i);else index.set(key,[i]);
         }
       });
-      return {payload,index};
+      const nouns=new Map<string,string>();
+      for(const [lemma,pos] of payload.records)if(pos==='N'&&/^\p{Lu}[\p{L}\p{M}]+$/u.test(lemma))nouns.set(lower(lemma),lemma);
+      return {payload,index,nouns,synIndex:payload.lexicon?synonymIndex(payload.lexicon.groups):undefined};
     })().catch(error=>{if(loaded?.hash===release.hash)loaded=undefined;throw error});
     loaded={hash:release.hash,value};
   }
@@ -46,7 +50,7 @@ export async function analyseGerman(base:string,word:string):Promise<GermanAnaly
     const exact=forms.filter(([form])=>norm(form)===q);
     const lemmaMatch=norm(lemma)===q;
     const matches=exact.length?exact:lemmaMatch?[]:forms.filter(([form])=>lower(form)===key);
-    return {lemma,pos,gender,source,forms,matches,lemmaMatch:lemmaMatch||lower(lemma)===key,approximate:!exact.length&&!lemmaMatch,aux:pos==='V'&&Object.hasOwn(db.payload.grammar?.aux||{},lemma)?db.payload.grammar!.aux[lemma]:undefined,government:pos==='V'&&Object.hasOwn(db.payload.grammar?.government||{},lemma)?db.payload.grammar!.government[lemma]:undefined,wikiAux:pos==='V'&&Object.hasOwn(db.payload.grammar?.wikiAux||{},lemma)?db.payload.grammar!.wikiAux![lemma]:undefined};
+    return {lemma,pos,gender,source,forms,matches,lemmaMatch:lemmaMatch||lower(lemma)===key,approximate:!exact.length&&!lemmaMatch,aux:pos==='V'&&Object.hasOwn(db.payload.grammar?.aux||{},lemma)?db.payload.grammar!.aux[lemma]:undefined,government:pos==='V'&&Object.hasOwn(db.payload.grammar?.government||{},lemma)?db.payload.grammar!.government[lemma]:undefined,wikiAux:pos==='V'&&Object.hasOwn(db.payload.grammar?.wikiAux||{},lemma)?db.payload.grammar!.wikiAux![lemma]:undefined,passive:pos==='V'&&Object.hasOwn(db.payload.lexicon?.passive||{},lemma)?db.payload.lexicon!.passive[lemma]:undefined};
   };
   for(const i of db.index.get(key)||[])out.push(record(i));
   const tokens=q.split(' ');
@@ -83,4 +87,20 @@ export async function germanReaderLemmas(base:string,word:string){
     categories.add(pos);found.set(row.lemma,categories);
   }
   return [...found].map(([lemma,categories])=>({lemma,categories:[...categories]}));
+}
+
+export async function germanLexicon(base:string,word:string){
+ const db=await data(base);if(!db)return;
+ const q=norm(word),lex=db.payload.lexicon;
+ const analyses=await analyseGerman(base,q)||[];
+ const lemmas=[...new Set(analyses.filter(a=>!a.approximate).map(a=>a.lemma))];
+ const groups=db.synIndex&&lex?(db.synIndex.get(lexicalKey(q))||[]).map(i=>lex.groups[i]):undefined;
+ const collocations:{lemma:string;pos:string;rows:Collocation[]}[]=[];
+ if(lex){
+   const keys=new Set([q,...lemmas].flatMap(l=>['NOUN','VERB','ADJ','ADV'].map(p=>l+'|'+p)));
+   for(const k of keys)if(Object.hasOwn(lex.collocations,k)){
+     const [lemma,pos]=k.split('|');collocations.push({lemma,pos,rows:lex.collocations[k].slice(0,100)});
+   }
+ }
+ return {groups,lemmas,collocations,hasLexicon:!!lex,compounds:splitCompound(q,db.nouns)};
 }

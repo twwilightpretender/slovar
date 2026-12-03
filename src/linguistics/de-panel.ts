@@ -77,6 +77,7 @@ export function germanCard(a:GermanAnalysis,word:string,open:()=>void){
         const title=item.title+(item.choice?' · '+item.choice.aux:'');
         const rows=subjects.map((s,i)=>[s,cell(item.forms[i],matches)]);
         const card=block(title,table(['Лицо','Форма'],rows,title));
+        if(item.passive){const note=document.createElement('p');note.className='fr-note de-evidence';note.textContent='Расчёт werden-пассива по корпусно засвидетельствованному причастию; не все значения допускают пассив с подлежащим.';card.append(note);}
         if(item.choice){
           const note=document.createElement('p');note.className='fr-note de-evidence';
           note.textContent=item.choice.label+' · ';

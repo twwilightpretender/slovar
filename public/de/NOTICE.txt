@@ -47,3 +47,21 @@ https://grammis.ids-mannheim.de/kontrastive-grammatik/3500
 https://grammis.ids-mannheim.de/kontrastive-grammatik/3673
 https://grammis.ids-mannheim.de/kontrastive-grammatik/3608
 The derived data are CC BY-SA 4.0; no original prose from IDS is reproduced.
+
+German lexical extension (2026-12-03).
+OpenThesaurus, Daniel Naber and contributors, data export dated 2026-12-02 23:20.
+https://www.openthesaurus.de/ ; https://www.openthesaurus.de/about/download
+Source: https://www.openthesaurus.de/export/OpenThesaurus-Textversion.zip
+SHA256 021b435b40ea68db8ee4a4235af12c734e256dcb787f02220de8104361672576.
+OpenThesaurus explicitly offers CC BY-SA 4.0 or LGPL; the combined derived
+package uses CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+The original archive also includes LGPL 2.1+; its text is preserved separately.
+Changes: NFC and trimming, removal of duplicate members within a group.
+48,613 groups / 202,241 group memberships, with original register labels.
+Groups are synonyms and associations, not a normative synonym or antonym list.
+UD German GSD r2.18: 106,902 directed lemma dependency counts for 21,972 lemma/POS
+keys; no underlying corpus sentences are included. 933 verb lemmas with
+subject-bearing werden passive annotations; paradigms are generated only for
+matching UniMorph participles with at least two observations.
+Source code: tools/build-de-lexicon.py. The optional source archive can be
+obtained at the URL above; the mutable export must match the pinned hash.
