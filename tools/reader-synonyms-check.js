@@ -149,7 +149,9 @@ export async function checkReader({click, evaluate, key, query, send, profile}) 
   await click('#reader-page [data-index="2"]');
   await query(exactArticle('Größe'));
   await click('#reader-french');
+  if(!await evaluate(()=>document.body.classList.contains('drawer')))await click('#reader-menu');
   await click('#favmode');
+  if(await evaluate(()=>document.body.classList.contains('drawer')))await click('#scrim');
 
   await send('Emulation.setDeviceMetricsOverride', {width:390, height:844, deviceScaleFactor:1, mobile:true});
   await query("getComputedStyle(document.querySelector('main')).display === 'none'");

@@ -39,22 +39,23 @@ export interface LocalThesaurusResult {
 // Use inert text, never arbitrary dictionary markup or remote resources in
 // this view. Preserve line and block breaks and the source's actual wording.
 export function articleText(html: string): string {
-  const doc = new DOMParser().parseFromString(html,'text/html');
+  // Template content is inert, including images and other remote resources.
+  const template=document.createElement('template');template.innerHTML=html;const doc=template.content;
   doc.querySelectorAll('script,style,link,meta,base,iframe,object,embed,form,head,noscript,svg,audio,video').forEach(el=>el.remove());
-  doc.querySelectorAll('br').forEach(el=>el.replaceWith(doc.createTextNode('\n')));
-  doc.querySelectorAll('p,div,li,dt,dd,section,article,h1,h2,h3,h4,h5,h6,blockquote,tr,hr').forEach(el=>el.append(doc.createTextNode('\n')));
-  return (doc.body.textContent || '').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+  doc.querySelectorAll('br').forEach(el=>el.replaceWith(document.createTextNode('\n')));
+  doc.querySelectorAll('p,div,li,dt,dd,section,article,h1,h2,h3,h4,h5,h6,blockquote,tr,hr').forEach(el=>el.append(document.createTextNode('\n')));
+  return (doc.textContent || '').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 
-export function localThesauri(element: HTMLElement, word: string, lookup: (word:string)=>Promise<LocalThesaurusResult>,
-  thematic: ThematicLookup) {
+export function localThesauri(element: HTMLElement, word: string, lookup: (word:string,language?:string)=>Promise<LocalThesaurusResult>,
+  thematic: ThematicLookup, language='fr') {
   const section = document.createElement('section');
   section.className = 'card fr-local-thesauri';
   const heading = document.createElement('h4');
   heading.textContent = 'Мои тезаурусы';
   const note = document.createElement('p');
   note.className = 'fr-note';
-  note.textContent = 'Оригинальные статьи локальных источников. Их содержание не смешивается автоматически с данными myThes.';
+  note.textContent = 'Оригинальные статьи локальных источников. Их содержание не смешивается автоматически с данными открытого тезауруса.';
   const refresh = document.createElement('button');
   refresh.type = 'button';
   refresh.className = 'fr-action';
@@ -64,14 +65,14 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
   status.setAttribute('role','status');
   const results = document.createElement('div');
   section.append(heading,note,refresh,status,results);
-  element.prepend(section, thematicMentions(word, thematic));
+  element.prepend(section, thematicMentions(word, thematic,language));
   let sequence = 0;
   async function load() {
     const id=++sequence;
     status.textContent='Поиск в локальных тезаурусах…';
     results.replaceChildren();
     try {
-      const result=await lookup(word);
+      const result=await lookup(word,language);
       if(id!==sequence) return;
       if(result.unavailable) status.textContent='Локальные словари ещё не готовы. После загрузки нажмите «Обновить».';
       else if(!result.count) status.textContent='Назначьте нужному словарю роль «Тезаурус» или «Словарь и тезаурус» в настройках.';
@@ -92,12 +93,12 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
         for(const entry of entries){
           const body=document.createElement('div');
           body.className='fr-local-article';
-          body.lang='fr';
+          body.lang=language;
           body.textContent=entry.text || 'В статье нет извлекаемого текста.';
           if(entry.groups?.length){
             const structured=document.createElement('div');
             structured.className='fr-thesaurus-structured';
-            structured.lang='fr';
+            structured.lang=language;
             for(const group of entry.groups){
               const sense=document.createElement('div');sense.className='fr-thesaurus-sense';
               for(let i=0;i<group.rows.length;i++){

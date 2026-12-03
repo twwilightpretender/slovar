@@ -11,7 +11,7 @@ export function thesaurusStyle(id:string):ThesaurusStyle|undefined {
   const name=id.normalize('NFC').toLowerCase();
   if(name.endsWith('fr-fr larousse synonymes et contraires 1.0.dsl'))return 'larousse-dsl';
   const thematic=thematicStyle(id);
-  if(thematic)return thematic;
+  if(thematic==='pechoin')return thematic;
   if(name.endsWith('larousse multidico synonymes.ifo'))return 'larousse-stardict';
   if(name.endsWith('larousse synonymes.mdx'))return 'larousse-mdx';
 }
@@ -21,7 +21,7 @@ const pos=/^(?:nom\b|verbe\b|adjectif\b|adverbe\b|locution\b|pronom\b|prépositi
 const relation=/^(Syn\.|Ant\.|Synonymes|Contraires|Antonymes)\s*[:|]?\s*(.*)$/i;
 const kindOf=(label:string):RowKind=>/^syn/i.test(label)?'synonym':'antonym';
 export function structureThesaurus(html:string,style:ThesaurusStyle):LexicalGroup[] {
-  const doc=new DOMParser().parseFromString(html,'text/html');
+  const template=document.createElement('template');template.innerHTML=html;const doc=template.content;
   doc.querySelectorAll('script,style,link,meta,base,iframe,object,embed,form,noscript,svg,audio,video').forEach(el=>el.remove());
   const groups:LexicalGroup[]=[];
   let current:LexicalGroup={rows:[]};
@@ -29,7 +29,7 @@ export function structureThesaurus(html:string,style:ThesaurusStyle):LexicalGrou
   const add=(kind:RowKind,text:string)=>{if(text.trim())current.rows.push({kind,text:clean(text)})};
   const has=(kind:RowKind)=>current.rows.some(row=>row.kind===kind);
   if(style==='larousse-dsl'||style==='pechoin'){
-    for(const node of [...doc.body.childNodes]){
+    for(const node of [...doc.childNodes]){
       const row=clean(node.textContent||'');
       if(!row)continue;
       if(!(node instanceof HTMLElement)){add('text',row);continue;}
@@ -51,9 +51,9 @@ export function structureThesaurus(html:string,style:ThesaurusStyle):LexicalGrou
     }
   }else{
     // BR boundaries are source-defined. Keep blank lines as sense boundaries.
-    doc.querySelectorAll('br').forEach(el=>el.replaceWith(doc.createTextNode('\n')));
+    doc.querySelectorAll('br').forEach(el=>el.replaceWith(document.createTextNode('\n')));
     let pending:RowKind|undefined;
-    for(const sourceLine of (doc.body.textContent||'').replace(/\r/g,'').split('\n')){
+    for(const sourceLine of (doc.textContent||'').replace(/\r/g,'').split('\n')){
       const row=clean(sourceLine);
       if(!row){pending=undefined;continue;}
       if(/\(synonymes\)\s*$/i.test(row)){flush();pending=undefined;add('heading',row);continue;}

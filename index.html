@@ -31,6 +31,7 @@
 <div id="scrim"></div>
 <aside>
   <div class="brand"><img src="app-icon-192.png" alt="" width="30" height="30"> Словарь</div>
+  <button type="button" class="chip" data-workspace-action="library">Библиотека словарей</button>
   <div id="dictlist"></div>
   <div class="status" id="status"></div>
   <div class="side-foot">
@@ -67,6 +68,8 @@
     <div class="srow"><span>Диагностика <small>время загрузки, память, кэш, проблемные словари</small></span><button class="chip" id="diag">🩺 Открыть</button></div>
   </section>
 </dialog>
+<dialog id="library-dialog" aria-labelledby="library-title"><div class="workspace-dialog-head"><h2 id="library-title">Библиотека словарей</h2><button class="chip library-close" type="button">Закрыть</button></div><p class="fr-note">Классификация по языкам и типу не перемещает файлы и не меняет твои группы. Автоматические предположения можно уточнить.</p><div class="library-filters"><input class="library-search" type="search" placeholder="Название или путь…" aria-label="Поиск по библиотеке"><button class="chip library-duplicates" type="button">Дубли и скрытые</button></div><p class="library-status" role="status"></p><div class="library-results"></div></dialog>
+<dialog id="concept-dialog" aria-labelledby="concept-title"><div class="workspace-dialog-head"><h2 id="concept-title">Сравнение понятий</h2><button class="chip concept-close" type="button">Закрыть</button></div><form><div class="concept-inputs"></div><p><button class="btn" type="submit">Сопоставить статьи</button></p></form><p class="concept-status" role="status"></p><div class="concept-results"></div></dialog>
 <div id="resizer" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину панели. Двойной щелчок — вернуть как было"></div>
 <div class="mrz" id="mrzL" data-side="-1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
 <div class="mrz" id="mrzR" data-side="1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
@@ -74,6 +77,7 @@
 <section id="reader-panel" aria-labelledby="reader-title" hidden>
   <header class="reader-header">
     <div class="reader-title-row"><button type="button" class="chip reader-menu" id="reader-menu" aria-label="Словари и настройки" aria-expanded="false" title="Показать список словарей"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 id="reader-title" tabindex="-1">Чтение</h2></div>
+    <nav class="workspace-tabs" aria-label="Рабочее пространство"><button class="chip" type="button" data-workspace-action="dictionary">Словари</button><button class="chip" type="button" data-workspace-action="fr">Fr</button><button class="chip" type="button" data-workspace-action="de">De</button><button class="chip" type="button" data-workspace-action="compare">Сравнение</button><button class="chip" type="button" data-workspace-action="library">Библиотека</button></nav>
     <div class="reader-tools reader-library">
       <select id="reader-document" aria-label="Сохранённые тексты"></select>
       <button type="button" class="chip" id="reader-add">Добавить</button>
@@ -105,15 +109,21 @@
 </section>
 <main>
   <div class="search">
+    <nav class="workspace-tabs" aria-label="Рабочее пространство">
+      <button type="button" class="chip" data-workspace-action="dictionary" aria-pressed="true">Словари</button>
+      <button type="button" id="reader-open" class="mode" aria-controls="reader-panel" aria-expanded="false">Чтение</button>
+      <span class="workspace-label">Лингвистика</span>
+      <button type="button" id="fr-open" class="mode" aria-label="Французский лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">Fr</button>
+      <button type="button" id="de-open" class="mode" aria-label="Немецкий лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">De</button>
+      <span class="workspace-spacer"></span><button type="button" class="chip" data-workspace-action="compare">Сравнение</button><button type="button" class="chip" data-workspace-action="library">Библиотека</button>
+    </nav>
     <div class="sbox">
       <button type="button" class="menubtn" id="menubtn" aria-label="Словари и настройки" title="Словари"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" autocomplete="off" spellcheck="false" placeholder="Слово…" disabled>
       <button type="button" id="modeAll" class="mode sub" hidden title="Фраза: слова рядом, как написано. Все слова: слова в любом порядке в одной статье (точную фразу заключите в «кавычки»)">Фраза</button>
       <button type="button" id="mode" class="mode" title="Переключить: поиск слов / поиск по тексту статей (быстро: Shift+Enter)">Слова</button>
-      <button type="button" id="fr-open" class="mode" aria-label="Лингвистический профиль" aria-expanded="false" aria-controls="fr-panel" title="Французская морфология и спряжение">Fr</button>
-      <button type="button" id="de-open" class="mode" aria-label="Немецкий лингвистический профиль" aria-expanded="false" aria-controls="fr-panel" title="Немецкая морфология">De</button>
-      <button type="button" id="reader-open" class="mode" aria-controls="reader-panel" aria-expanded="false">Чтение</button><kbd>/</kbd>
+      <kbd>/</kbd>
     </div>
     <div class="sug" id="sug"></div>
   </div>
@@ -129,6 +139,7 @@
       <h2 id="fr-title" class="fr-live" tabindex="-1">Французская морфология и спряжение</h2>
       <div class="fr-actions"><button type="button" class="fr-action fr-expand">Развернуть</button><button type="button" class="fr-action fr-close">Закрыть</button></div>
     </header>
+    <nav class="workspace-tabs" aria-label="Рабочее пространство"><button class="chip" type="button" data-workspace-action="dictionary">Словари</button><button class="chip" type="button" data-workspace-action="reader">Чтение</button><button class="chip" type="button" data-workspace-action="compare">Сравнение</button><button class="chip" type="button" data-workspace-action="library">Библиотека</button></nav>
     <nav class="fr-languages" aria-label="Язык лингвистического профиля"><button type="button" data-profile-language="fr" aria-pressed="true">Fr · Français</button><button type="button" data-profile-language="de" aria-pressed="false">De · Deutsch</button></nav>
     <form class="fr-search sbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input aria-label="Французское слово" placeholder="Слово или форма…" required><button type="submit">Разобрать</button></form>
     <nav class="fr-sections" aria-label="Разделы профиля" hidden></nav>

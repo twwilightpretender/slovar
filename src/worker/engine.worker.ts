@@ -536,7 +536,7 @@ async function thematicSearch({ generation, q, sourceIds }: Extract<Req, { t: 't
   const enabled = new Set(sourceIds);
   const hits = [];
   for (const { src, reader } of dicts) {
-    if (!enabled.has(src.id) || !isThematicSource(src) || !reader?.text) continue;
+    if (!enabled.has(src.id) || !isThematicSource(src) || !reader) continue;
     let pending = thematicIndexes.get(src.id);
     if (!pending) {
       pending = buildThematicIndex(reader, current);

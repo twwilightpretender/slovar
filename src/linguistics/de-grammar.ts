@@ -40,7 +40,7 @@ const auxForms:Record<Auxiliary,{present:string[];past:string[];ki:string[];kii:
  sein:{present:'bin bist ist sind seid sind'.split(' '),past:'war warst war waren wart waren'.split(' '),ki:'sei seist sei seien seiet seien'.split(' '),kii:'wäre wärest wäre wären wäret wären'.split(' ')}
 };
 const future='werde wirst wird werden werdet werden'.split(' ');
-export interface CompoundTable {title:string;forms:string[][];choice?:AuxChoice}
+export interface CompoundTable {title:string;forms:string[][];choice?:AuxChoice;passive?:boolean}
 export function compounds(a:GermanAnalysis):CompoundTable[]{
  if(a.pos!=='V')return [];
  const rows:CompoundTable[]=[];
@@ -50,6 +50,16 @@ export function compounds(a:GermanAnalysis):CompoundTable[]{
  const generate=(title:string,first:string[],tails:string[],choice?:AuxChoice)=>rows.push({title,choice,forms:first.map((f,i)=>enabled[i]?tails.map(t=>f+' '+t):[])});
  if(infinitives.length)generate('Futur I',future,infinitives);
  if(!parts.length)return rows;
+ // Subject-bearing werden-passive patterns only for corpus-attested participles.
+ const attested=parts.filter(p=>(a.passive?.[p.toLocaleLowerCase('de')]||0)>=2);
+ if(attested.length){
+   const pass=(title:string,first:string[],tails:string[])=>rows.push({title,passive:true,forms:first.map(f=>tails.map(t=>f+' '+t))});
+   pass('Vorgangspassiv · Präsens',future,attested);
+   pass('Vorgangspassiv · Präteritum','wurde wurdest wurde wurden wurdet wurden'.split(' '),attested);
+   pass('Vorgangspassiv · Perfekt',auxForms.sein.present,attested.map(p=>p+' worden'));
+   pass('Vorgangspassiv · Plusquamperfekt',auxForms.sein.past,attested.map(p=>p+' worden'));
+   pass('Vorgangspassiv · Futur I',future,attested.map(p=>p+' werden'));
+ }
  for(const choice of auxiliaries(a)){
    const aux=choice.aux,forms=auxForms[aux];
    const accepted=choice.participles?parts.filter(p=>choice.participles!.includes(p)):parts;

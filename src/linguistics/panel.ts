@@ -1,4 +1,5 @@
-import { analyse, verbEvidence,deAnalyse } from './client';
+import { analyse, verbEvidence,deAnalyse,deLexicon } from './client';
+import { showGermanSynonyms,showGermanCollocations,showGermanCompound } from './de-lexicon-panel';
 import { germanStatus,installGerman } from './de-package';
 import { germanCard } from './de-panel';
 import { install, packageStatus } from './package';
@@ -312,7 +313,7 @@ const profileSections = [
 type Section = typeof profileSections[number]['id'];
 
 export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, openLemma:(lemma:string,query:string)=>void,
-  lookupThesauri:(word:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, germanTrigger: HTMLButtonElement) {
+  lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, germanTrigger: HTMLButtonElement) {
   const input=panel.querySelector('input')!;
   const result=panel.querySelector<HTMLElement>('.fr-result')!;
   const navigation=panel.querySelector<HTMLElement>('.fr-sections')!;
@@ -395,22 +396,32 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
         if(id!==sequence)return;
         updateNeeded.hidden=!pack.installed||pack.current;
         if(!pack.installed){
-          result.innerHTML='<div class="fr-install"><h3>Немецкий пакет</h3><p>Разбор, склонение и спряжение доступны офлайн после загрузки (около 4 МБ).</p><button class="btn">Подключить пакет</button></div>';
+          result.innerHTML='<div class="fr-install"><h3>Немецкий пакет</h3><p>Разбор, склонение и спряжение доступны офлайн после загрузки (около 6 МБ).</p><button class="btn">Подключить пакет</button></div>';
           navigationFor('morphology');
           const button=result.querySelector('button')!;
           button.onclick=async()=>{if(update.disabled)return;button.disabled=true;await setup();button.disabled=false};
           return;
         }
         message('Разбор…');
-        const analyses=await deAnalyse(word);
+        const [analyses,lex]=await Promise.all([deAnalyse(word),deLexicon(word)]);
         if(id!==sequence)return;
-        if(!analyses?.length){message('Нет подтверждённого разбора для этой формы.');completedWord=word;return;}
-        const cards=analyses.map(a=>germanCard(a,word,()=>{
-          if(shell.overlay)shell.hide(false);
-          openLemma(a.lemma,word);
-        }));
-        result.replaceChildren(...cards);completedWord=word;
-        live.textContent='Разбор готов';navigationFor(analyses.some(a=>a.compoundMatches?.length)?'conjugation':target);
+        const openWord=(w:string)=>{if(shell.overlay)shell.hide(false);openLemma(w,w);};
+        const cards=(analyses||[]).map(a=>germanCard(a,word,()=>openWord(a.lemma)));
+        result.replaceChildren(...cards);
+        if(!cards.length)message('Нет подтверждённого разбора для этой формы.');
+        if(lex){
+          const morph=document.createElement('div');morph.dataset.profileSection='morphology';
+          showGermanCompound(morph,lex,openWord);if(morph.childElementCount)result.prepend(morph);
+          const coll=dataSection('collocations',async element=>showGermanCollocations(element,lex,openWord));
+          loaders.set(coll.element,coll.load);result.append(coll.element);
+          const syn=dataSection('synonyms',async element=>{
+            await showGermanSynonyms(element,word,lex,openWord,w=>{input.value=w;void search('synonyms');});
+            localThesauri(element,word,lookupThesauri,thematic,'de');
+          });
+          syn.element.classList.add('fr-synonyms');loaders.set(syn.element,syn.load);result.append(syn.element);
+        }
+        completedWord=word;
+        live.textContent='Разбор готов';navigationFor(analyses?.some(a=>a.compoundMatches?.length)?'conjugation':target);
       }catch(error){if(id===sequence)message('Не удалось открыть немецкий пакет. '+String(error));}
       return;
     }

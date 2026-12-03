@@ -1,0 +1,35 @@
+/* Shared workspaces use the existing dictionary design tokens. */
+.workspace-tabs { display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px; }
+.workspace-tabs .mode,.workspace-tabs .chip { font-size:.86rem;border-radius:var(--pill);padding:5px 12px;border:1px solid var(--line);background:var(--panel);color:var(--muted);white-space:nowrap; }
+.workspace-tabs .mode[aria-expanded=true],.workspace-tabs [aria-pressed=true] { color:var(--accent);background:var(--accent-soft);border-color:transparent; }
+.workspace-tabs .workspace-spacer { flex:1; }
+.workspace-tabs .workspace-label { font-size:.75rem;color:var(--muted);padding-inline:3px; }
+#library-dialog,#concept-dialog { width:min(1250px,96vw);max-width:96vw;max-height:92dvh;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;overflow:auto; }
+#library-dialog::backdrop,#concept-dialog::backdrop { background:rgba(15,18,24,.4); }
+.workspace-dialog-head { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+.workspace-dialog-head h2 { font:600 1.65rem var(--h1font);margin:0; }
+.library-filters,.library-controls,.concept-inputs { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+.library-filters { position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:1; }
+.library-filters input,.library-filters select,.library-controls select,.concept-inputs input { background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--rs);padding:7px;min-width:0;max-width:100%;font:inherit; }
+.library-search { flex:1 1 200px; }
+.library-status,.concept-status { color:var(--muted);font-size:.86rem; }
+.library-results { display:grid;gap:10px; }
+.library-item { padding:14px 18px; }
+.library-item h3,.concept-column h3 { font:600 1.2rem var(--h1font);margin:0;overflow-wrap:anywhere; }
+.library-item p { margin:3px 0; }
+.library-path,.library-item>small { color:var(--muted);overflow-wrap:anywhere; }
+.library-controls { margin:10px 0 4px; }
+.library-controls label { display:flex;align-items:center;gap:5px; }
+.library-controls input { accent-color:var(--accent); }
+.concept-inputs label { flex:1 1 140px;display:grid;gap:4px;color:var(--muted);font-size:.85rem; }
+.concept-inputs input { font:1.15rem var(--bodyfont); }
+.concept-results { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;align-items:start; }
+.concept-column { min-width:0;display:grid;gap:8px; }
+.concept-source { padding:12px; }
+.concept-source summary { font-size:.86rem;font-weight:600;cursor:pointer;overflow-wrap:anywhere; }
+.concept-text { white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;margin-top:8px;font:1rem/1.6 var(--bodyfont); }
+.fr-bar .workspace-tabs,.reader-header .workspace-tabs { margin:8px 0; }
+@media(max-width:600px){#library-dialog,#concept-dialog{padding:12px;width:98vw;max-width:98vw}.workspace-tabs{gap:4px}.workspace-tabs .mode,.workspace-tabs .chip{padding:5px 8px}.library-controls select{flex:1 1 130px}.concept-results{grid-template-columns:1fr}}
+
+/* Position suggestions below the whole sticky search area, including wrapped tabs. */
+:root .search .sug { top:calc(100% - 4px); }
