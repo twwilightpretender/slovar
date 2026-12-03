@@ -20,6 +20,7 @@ import { attachFrench } from './linguistics/panel';
 import { readerLemmas } from './linguistics/client';
 import { attachReader } from './ui/reader';
 import { roleOf, setRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
+import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const store = {
@@ -405,9 +406,11 @@ async function lookupThesauri(word: string): Promise<LocalThesaurusResult> {
   const snapshot=sources;
   const found=await article(word,available,true);
   if(snapshot!==sources)return {count,articles:[],unavailable:true};
-  return {count,articles:found.flatMap(part=>part.entries.map(entry=>({
-    source:dictName(part.dict),heading:entry.h,text:articleText(entry.html),
-  })))};
+  return {count,articles:found.flatMap(part=>part.entries.map(entry=>{
+    const style=thesaurusStyle(snapshot[part.dict].id);
+    return {source:dictName(part.dict),heading:entry.h,text:articleText(entry.html),
+      groups:style?structureThesaurus(entry.html,style):undefined,thematic:style==='pechoin'};
+  }))};
 }
 async function lookupFromReader(word: string, french: boolean) {
   const id = ++readerSeq;

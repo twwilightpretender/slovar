@@ -294,3 +294,20 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .source-role-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; padding: 8px 0; border-top: 1px solid var(--line); }
 .source-role-row span { flex: 1; min-width: 90px; overflow-wrap: anywhere; }
 .source-role-row select { max-width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: var(--rs); font: inherit; padding: 4px; }
+
+/* Presentation adapters for locally owned thesauri. */
+.fr-local-thesauri { margin: 0 0 18px; }
+.fr-local-thesauri .fr-thesaurus-source { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r); padding: 12px 14px; margin: 9px 0; }
+.fr-thesaurus-source > summary { color: var(--accent); line-height: 1.45; }
+.fr-thesaurus-structured { display: grid; gap: 8px; padding-top: 12px; }
+.fr-thesaurus-sense { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--rs); padding: 12px 14px; display: grid; gap: 9px; }
+.fr-thesaurus-row { overflow-wrap: anywhere; font: 400 1rem/1.5 var(--bodyfont); }
+.fr-thesaurus-heading { font: 600 1.16rem/1.4 var(--h1font); }
+.fr-thesaurus-definition { font-weight: 600; }
+.fr-thesaurus-meta, .fr-thesaurus-theme { color: var(--muted); font: 500 .82rem/1.5 system-ui,sans-serif; }
+.fr-thesaurus-theme { border-left: 2px solid var(--accent); padding-inline-start: 9px; }
+.fr-thesaurus-label { display: block; font: 550 .75rem/1.4 system-ui,sans-serif; color: var(--muted); margin-bottom: 4px; }
+.fr-thesaurus-synonym { border-inline-start: 2px solid #66958d; padding-inline-start: 10px; }
+.fr-thesaurus-antonym { border-inline-start: 2px solid #b37b77; padding-inline-start: 10px; }
+.fr-thesaurus-row p { margin: 0; }
+.fr-local-thesauri .fr-thesaurus-original { margin: 10px 0 0; padding: 8px 0 0; color: var(--muted); font-size: .82rem; }

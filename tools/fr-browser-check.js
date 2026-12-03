@@ -138,7 +138,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if (process.env.SLOVAR_NAV_ONLY) {
+  if (process.env.SLOVAR_LOCAL_THESAURI) {
+    const {checkRealThesauri}=await import('./local-thesauri-check.js');
+    await checkRealThesauri({send,evaluate,query,enter,key,click,profile,run,lookup});
+  } else if (process.env.SLOVAR_NAV_ONLY) {
     await checkArticleNavigation({ send, evaluate, query, enter, key, click, profile });
   } else {
   await click('#fr-open');

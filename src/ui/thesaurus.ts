@@ -1,3 +1,5 @@
+import type { LexicalGroup } from './thesaurus-format';
+
 // Local dictionaries retain their original format and storage. The role is
 // a user preference keyed by the existing stable Source.id.
 export type SourceRole = 'dictionary' | 'thesaurus' | 'both';
@@ -9,12 +11,13 @@ try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
   for (const [id, role] of Object.entries(saved)) if (valid(role)) roles.set(id,role);
 } catch { /* a bad preference must not hide dictionaries */ }
-export const roleOf = (id: string): SourceRole => roles.get(id) || 'dictionary';
+const defaultRole = (id: string): SourceRole => /(?:^|[\\/])thesauri[\\/]/i.test(id) ? 'thesaurus' : 'dictionary';
+export const roleOf = (id: string): SourceRole => roles.get(id) || defaultRole(id);
 export const roleLabels: Record<SourceRole,string> = {
   dictionary:'Словарь', thesaurus:'Тезаурус', both:'Словарь и тезаурус',
 };
 export function setRole(id: string, role: SourceRole) {
-  if (role === 'dictionary') roles.delete(id);
+  if (role === defaultRole(id)) roles.delete(id);
   else roles.set(id,role);
   try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; }
   catch { return false; }
@@ -24,6 +27,8 @@ export interface LocalThesaurusArticle {
   source: string;
   heading: string;
   text: string;
+  groups?: LexicalGroup[];
+  thematic?: boolean;
 }
 export interface LocalThesaurusResult {
   count: number;
@@ -57,7 +62,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
   status.setAttribute('role','status');
   const results = document.createElement('div');
   section.append(heading,note,refresh,status,results);
-  element.append(section);
+  element.prepend(section);
   let sequence = 0;
   async function load() {
     const id=++sequence;
@@ -70,14 +75,51 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
       else if(!result.count) status.textContent='Назначьте нужному словарю роль «Тезаурус» или «Словарь и тезаурус» в настройках.';
       else if(!result.articles.length) status.textContent='В выбранных тезаурусах нет статьи для этого слова.';
       else status.textContent='Найдено статей: '+result.articles.length;
+      const sources=new Map<string,LocalThesaurusArticle[]>();
       for(const entry of result.articles) {
+        const entries=sources.get(entry.source) || [];
+        entries.push(entry);sources.set(entry.source,entries);
+      }
+      const ordered=[...sources.values()].sort((a,b)=>Number(!!a[0].thematic)-Number(!!b[0].thematic));
+      for(const entries of ordered) {
         const card=document.createElement('details');
+        card.className='fr-thesaurus-source';
         const title=document.createElement('summary');
-        title.textContent=entry.source+' · '+entry.heading;
-        const body=document.createElement('div');
-        body.className='fr-local-article';
-        body.textContent=entry.text || 'В статье нет извлекаемого текста.';
-        card.append(title,body);
+        title.textContent=entries[0].source+(entries[0].thematic?' · Тематический тезаурус':'');
+        card.append(title);
+        for(const entry of entries){
+          const body=document.createElement('div');
+          body.className='fr-local-article';
+          body.lang='fr';
+          body.textContent=entry.text || 'В статье нет извлекаемого текста.';
+          if(entry.groups?.length){
+            const structured=document.createElement('div');
+            structured.className='fr-thesaurus-structured';
+            structured.lang='fr';
+            for(const group of entry.groups){
+              const sense=document.createElement('div');sense.className='fr-thesaurus-sense';
+              for(let i=0;i<group.rows.length;i++){
+                const row=group.rows[i];
+                const line=document.createElement('div');line.className='fr-thesaurus-row fr-thesaurus-'+row.kind;
+                if(row.kind==='synonym'||row.kind==='antonym'){
+                  const tag=document.createElement('span');tag.className='fr-thesaurus-label';
+                  tag.lang='ru';tag.textContent=row.kind==='synonym'?'Синонимы':'Антонимы';line.append(tag);
+                  const text=document.createElement('p');
+                  const words=[row.text];
+                  while(group.rows[i+1]?.kind===row.kind)words.push(group.rows[++i].text);
+                  text.textContent=words.join(' · ');line.append(text);
+                }else{line.textContent=row.text;}
+                sense.append(line);
+              }
+              structured.append(sense);
+            }
+            const original=document.createElement('details');
+            original.className='fr-thesaurus-original';
+            const label=document.createElement('summary');label.textContent='Исходная статья · '+entry.heading;
+            original.append(label,body);
+            card.append(structured,original);
+          }else{card.append(body);}
+        }
         results.append(card);
       }
     } catch (error) {

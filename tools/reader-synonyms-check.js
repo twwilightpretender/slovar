@@ -17,7 +17,7 @@ export async function checkSynonyms({click, enter, evaluate, key, query, send}) 
   await query('!!document.querySelector("[data-section=synonyms]")');
   await click('[data-section=synonyms]');
   await query(`document.querySelector('${comparison}') && !document.querySelector('${syn}').hidden`);
-  assert.deepEqual(await evaluate(s => [...document.querySelectorAll(s + ' h4')].slice(0, 2).map(h => h.textContent), syn),
+  assert.deepEqual(await evaluate(s => [...document.querySelectorAll(s + ' .fr-synonym-groups h4')].slice(0, 2).map(h => h.textContent), syn),
     ['(Verbe)', '(Nom)']);
   await evaluate(s => {
     const select = document.querySelector(s + ' select');
