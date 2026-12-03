@@ -151,6 +151,9 @@ try{
   if(process.env.SLOVAR_DORNSEIFF_ONLY){
     const {checkDornseiff}=await import('./dornseiff-check.js');
     await checkDornseiff({send,evaluate,query,click,enter,profile});
+  } else if(process.env.SLOVAR_RESEARCH_ONLY){
+    const {checkResearch}=await import('./reader-research-check.js');
+    await checkResearch({send,evaluate,query,click,profile});
   } else if(process.env.SLOVAR_WORKSPACE_ONLY){
     const {checkWorkspace}=await import('./workspace-check.js');
     await checkWorkspace({send,evaluate,query,click,enter,profile});

@@ -121,3 +121,12 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 @media (prefers-reduced-motion:reduce) {
   body:has(.workspace[data-reader="reading"]) > aside { transition:none; }
 }
+
+.reader-research { margin-top:8px; }
+.reader-notes { max-height:35dvh; overflow:auto; flex:none; padding:8px 16px; border-bottom:1px solid var(--line); }
+.reader-notes article { padding:8px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.reader-notes blockquote { margin:0 0 6px; padding-left:10px; border-left:2px solid var(--accent); white-space:pre-wrap; }
+.reader-notes p { white-space:pre-wrap; margin:4px 0 8px; }
+.reader-notes small { display:block; color:var(--muted); margin-bottom:6px; }
+.reader-notes article div { display:flex; flex-wrap:wrap; gap:5px; }
+::highlight(reader-citations) { background:#e8c65c66; }

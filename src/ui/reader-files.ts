@@ -23,7 +23,7 @@ export function decodeReaderText(buffer: ArrayBuffer): string {
   return text;
 }
 
-export interface ReaderDocument { id: string; title: string }
+export interface ReaderDocument { id: string; title: string; author?:string; source?:string }
 export interface ReaderLibrary { active: string; documents: ReaderDocument[] }
 
 export const libraryKey = 'reader-library-v1';
@@ -36,6 +36,8 @@ export function parseReaderLibrary(raw: string | null): ReaderLibrary {
   const value = JSON.parse(raw) as ReaderLibrary;
   if (!Array.isArray(value?.documents) || !value.documents.every(doc =>
     typeof doc?.title === 'string' && typeof doc?.id === 'string' &&
+    (doc.author === undefined || typeof doc.author === 'string') &&
+    (doc.source === undefined || typeof doc.source === 'string') &&
     /^(?:legacy|[0-9a-f-]{36})$/.test(doc.id)) ||
     new Set(value.documents.map(doc => doc.id)).size !== value.documents.length ||
     !value.documents.some(doc => doc.id === value.active)) throw new Error('Invalid reader library');
