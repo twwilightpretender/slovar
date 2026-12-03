@@ -38,10 +38,22 @@ export interface ArticlePart {
   entries: { h: string; html: string }[];
 }
 
+export interface ThematicEntry {
+  generation: number;
+  sourceId: string;
+  entry: number;
+}
+export interface ThematicHit extends ThematicEntry {
+  heading: string;
+  snippet: { before: string; match: string; after: string };
+}
+
 export type Req =
   | { t: 'load'; id: number; sources: Source[] }
   | { t: 'search'; id: number; q: string; enabled: boolean[] }
   | { t: 'article'; id: number; h: string; enabled: boolean[]; exact?: boolean }
+  | { t: 'thematic-search'; id: number; generation: number; q: string; sourceIds: string[] }
+  | ({ t: 'thematic-article'; id: number } & ThematicEntry)
   | { t: 'resource'; id: number; dict: number; name: string }
   | { t: 'stats'; id: number }
   | { t: 'clear'; id: number }
@@ -53,6 +65,8 @@ export type Res =
   | { t: 'loaded'; id: number; total: number; ms: number; phases: { readers: number; keys: number; sort: number; merged?: number } }
   | { t: 'search'; id: number; items: Hit[]; fuzzy: boolean }
   | { t: 'article'; id: number; parts: ArticlePart[] }
+  | { t: 'thematic-search'; id: number; hits: ThematicHit[] }
+  | { t: 'thematic-article'; id: number; article: { heading: string; text: string } | null }
   | { t: 'resource'; id: number; mime: string; data: ArrayBuffer | null }
   | { t: 'stats'; id: number; heapMB: number; entries: number; dicts: number }
   | { t: 'cleared'; id: number }

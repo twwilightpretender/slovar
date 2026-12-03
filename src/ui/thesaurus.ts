@@ -1,4 +1,5 @@
 import type { LexicalGroup } from './thesaurus-format';
+import { thematicMentions, type ThematicLookup } from './thematic-mentions';
 
 // Local dictionaries retain their original format and storage. The role is
 // a user preference keyed by the existing stable Source.id.
@@ -45,7 +46,8 @@ export function articleText(html: string): string {
   return (doc.body.textContent || '').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 
-export function localThesauri(element: HTMLElement, word: string, lookup: (word:string)=>Promise<LocalThesaurusResult>) {
+export function localThesauri(element: HTMLElement, word: string, lookup: (word:string)=>Promise<LocalThesaurusResult>,
+  thematic: ThematicLookup) {
   const section = document.createElement('section');
   section.className = 'card fr-local-thesauri';
   const heading = document.createElement('h4');
@@ -62,7 +64,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
   status.setAttribute('role','status');
   const results = document.createElement('div');
   section.append(heading,note,refresh,status,results);
-  element.prepend(section);
+  element.prepend(section, thematicMentions(word, thematic));
   let sequence = 0;
   async function load() {
     const id=++sequence;

@@ -1,3 +1,5 @@
+import { thematicStyle } from '../core/thematic-source';
+
 // Source-specific presentation only. No article data is stored in this code.
 // Preserve source order and wording; never infer lexical relations from commas.
 export type RowKind = 'heading'|'definition'|'meta'|'synonym'|'antonym'|'theme'|'text';
@@ -8,7 +10,8 @@ export type ThesaurusStyle = 'larousse-dsl'|'larousse-mdx'|'larousse-stardict'|'
 export function thesaurusStyle(id:string):ThesaurusStyle|undefined {
   const name=id.normalize('NFC').toLowerCase();
   if(name.endsWith('fr-fr larousse synonymes et contraires 1.0.dsl'))return 'larousse-dsl';
-  if(name.endsWith('fr-fr thesaurus larousse 1.2.dsl'))return 'pechoin';
+  const thematic=thematicStyle(id);
+  if(thematic)return thematic;
   if(name.endsWith('larousse multidico synonymes.ifo'))return 'larousse-stardict';
   if(name.endsWith('larousse synonymes.mdx'))return 'larousse-mdx';
 }

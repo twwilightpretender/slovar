@@ -74,6 +74,12 @@
 <section id="reader-panel" aria-labelledby="reader-title" hidden>
   <header class="reader-header">
     <h2 id="reader-title" tabindex="-1">Чтение</h2>
+    <div class="reader-tools reader-library">
+      <select id="reader-document" aria-label="Сохранённые тексты"></select>
+      <button type="button" class="chip" id="reader-add">Добавить</button>
+      <button type="button" class="chip" id="reader-rename">Переименовать</button>
+      <button type="button" class="chip" id="reader-delete">Удалить</button>
+    </div>
     <div class="reader-tools">
       <button type="button" class="chip" id="reader-edit">Редактировать</button>
       <button type="button" class="chip" id="reader-import">Открыть TXT</button>
@@ -83,6 +89,11 @@
       <label class="reader-language"><input type="checkbox" id="reader-french" checked> Французский</label>
       <button type="button" class="chip" id="reader-dictionary">К словарям</button>
       <button type="button" class="chip" id="reader-close">Закрыть</button>
+    </div>
+    <div class="reader-tools reader-preferences">
+      <span id="reader-count"></span>
+      <label>Шрифт <input type="range" id="reader-size" min="14" max="34" value="19"></label>
+      <label>Ширина текста <input type="range" id="reader-width" min="30" max="65" value="45"></label>
     </div>
     <p id="reader-save" role="status"></p>
     <p id="reader-error" role="alert" hidden></p>
