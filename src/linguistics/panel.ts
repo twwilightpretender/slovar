@@ -31,7 +31,7 @@ function formMarkup(word: string) {
 function table(groups: Map<string,Row[]>) {
   return ordered(groups).map(([title,rows])=>{
     const [mood,tense]=title.split(' · ');
-    const heading=tense ? '<span>'+esc(mood)+' · </span><b>'+esc(tense)+'</b>' : '<b>'+esc(mood)+'</b>';
+    const heading='<b>'+esc(tense || mood)+'</b>';
     return '<section class="fr-tense"><h4>'+heading+'</h4><table aria-label="'+esc(title)+'"><tbody>'+
       [...rows].sort((a,b)=>a.order-b.order).map(r=>
         '<tr'+(r.selected?' class="fr-match"':'')+'><th scope="row">'+esc(r.label)+'</th><td lang="fr">'+formMarkup(r.word)+'</td></tr>',
@@ -68,12 +68,24 @@ function tables(target: HTMLElement, groups: Map<string,Row[]>) {
   const moods=[all,...orders.filter(name=>[...groups.keys()].some(title=>title.startsWith(name)))];
   if(!moods.includes(filter))filter=all;
   const grid=document.createElement('div');
-  grid.className='fr-grid';
+  grid.className='fr-moods';
   const visible=()=>new Map([...groups].filter(([title])=>filter===all || title.startsWith(filter)));
+  const collapsed=new Set<string>();
+  function renderMoods() {
+    grid.replaceChildren(...orders.filter(mood=>[...visible().keys()].some(title=>title.startsWith(mood))).map(mood=>{
+      const card=document.createElement('details');
+      card.className='card fr-mood';
+      card.open=!collapsed.has(mood);
+      card.innerHTML='<summary><span class="dot" aria-hidden="true"></span><b lang="fr">'+esc(mood)+'</b><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="fr-grid">'+table(new Map([...visible()].filter(([title])=>title.startsWith(mood))))+'</div>';
+      card.ontoggle=()=>{if(card.open)collapsed.delete(mood);else collapsed.add(mood)};
+      return card;
+    }));
+  }
+
   const filters=choice('Наклонение',moods,filter,value=>{
     filter=value;
     target.dataset.mood=value;
-    grid.innerHTML=table(visible());
+    renderMoods();
   });
   const copy=document.createElement('button');
   copy.type='button';
@@ -88,7 +100,7 @@ function tables(target: HTMLElement, groups: Map<string,Row[]>) {
     } catch {copy.textContent='Не удалось скопировать';}
   };
   controls.append(filters,copy);
-  grid.innerHTML=table(visible());
+  renderMoods();
   target.replaceChildren(controls,grid);
 }
 

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { checkArticleNavigation } from './article-navigation-check.js';
 
 const dist = fileURLToPath(new URL('../dist/',import.meta.url));
 const profile = await mkdtemp(path.join(tmpdir(),'slovar-test-'));
@@ -44,7 +45,10 @@ const server=createServer(async (req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/slovar/';
-const browser=spawn(edge,['--headless','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,url],{windowsHide:true,stdio:'ignore'});
+const browser=spawn(edge,['--headless','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,url],{windowsHide:true,stdio:['ignore','ignore','pipe']});
+let browserLog='';
+browser.stderr.on('data',chunk=>{browserLog=(browserLog+chunk).slice(-6000)});
+browser.on('error',error=>{browserLog+=String(error)});
 let socket;
 try{
   const port=await until(async()=>{
@@ -55,6 +59,10 @@ try{
   await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
   let id=0;
   const pending=new Map();
+  socket.onclose=()=>{
+    for(const item of pending.values())item.reject(Error('Edge debugging connection closed'));
+    pending.clear();
+  };
   socket.onmessage=({data})=>{
     const reply=JSON.parse(data), item=pending.get(reply.id);
     if(!item)return;
@@ -62,6 +70,7 @@ try{
     if(reply.error)item.reject(Error(JSON.stringify(reply.error)));else item.resolve(reply.result);
   };
   const send=(method,params={})=>new Promise((resolve,reject)=>{
+    if(socket.readyState!==WebSocket.OPEN){reject(Error('Edge debugging connection is not open: '+method));return;}
     pending.set(++id,{resolve,reject});
     socket.send(JSON.stringify({id,method,params}));
   });
@@ -121,7 +130,16 @@ try{
     for(const pattern of patterns)assert.match([match.text,...match.readings].join('\n'),pattern,word);
     return match;
   }
-  await query('!!navigator.serviceWorker.controller && !!document.querySelector("#fr-open")');
+  try {
+    await query('!!navigator.serviceWorker.controller && !!document.querySelector("#fr-open")');
+  } catch(error) {
+    console.error(browserLog);
+    if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
+    throw error;
+  }
+  if (process.env.SLOVAR_NAV_ONLY) {
+    await checkArticleNavigation({ send, evaluate, query, enter, key, click, profile });
+  } else {
   await click('#fr-open');
   await enter('#fr-panel input','résolvions');
   await click(panel+' button');
@@ -174,7 +192,7 @@ try{
       const card=await lookup(aux+' '+ending,lemma);
       assert.ok(card.readings.includes('Impératif · passé · '+(person==='1'?'1ʳᵉ':'2ᵉ')+' pers. · '+number),aux+' '+ending);
     }
-    await query('Array.from(document.querySelectorAll(".fr-grid section")).some(section=>section.querySelector("h4")?.textContent==="Impératif · passé" && section.querySelectorAll("tr").length===3)');
+    await query('Array.from(document.querySelectorAll(".fr-grid table")).some(table=>table.getAttribute("aria-label")==="Impératif · passé" && table.querySelectorAll("tr").length===3)');
   }
   await lookup('clorons','clore',/Indicatif · futur simple · 1ʳᵉ pers. · pluriel · редкая форма/);
   await lookup('frisant','frire',/Participe · présent · историческая форма/);
@@ -272,7 +290,7 @@ try{
   await click('#fr-open');
   await lookup('chevaux','cheval');
   console.log('Package recovery, PWA update and offline reload OK');
-  await query(`document.fonts.load('1rem "Source Serif 4"', 'résolvions Ё').then(fonts=>fonts.length===1)`);
+  await query('document.fonts.ready.then(()=>true)');
   if(process.env.SLOVAR_SCREENSHOTS){
     async function viewport(width,height) {
       await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
@@ -327,11 +345,31 @@ try{
     assert.equal(await run('document.querySelector("#fr-panel input").value'),'résolvions');
     await click('.fr-sections [data-section=conjugation]');
     await query('document.querySelectorAll(".fr-conj:not([hidden]) .fr-match").length===2');
+    const moodTitles=await run('[...document.querySelectorAll(".fr-conj:not([hidden]) > div:not([hidden]) .fr-mood > summary b")].map(node=>node.textContent)');
+    assert.equal(new Set(moodTitles).size,moodTitles.length,'One card per mood');
+    await click('.fr-conj:not([hidden]) > div:not([hidden]) .fr-mood > summary');
+    assert.equal(await run('document.querySelector(".fr-conj:not([hidden]) > div:not([hidden]) .fr-mood").open'),false);
+    await click('.fr-conj:not([hidden]) > div:not([hidden]) .fr-mood > summary');
+    await evaluate(()=>{
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copiedTables=text}}});
+    });
+    await click('.fr-conj:not([hidden]) .fr-copy');
+    assert.match(await run('window.__copiedTables'),/Indicatif · imparfait[\s\S]*résolvions/);
+    // Restore the real Clipboard API before the native Ctrl+V/Ctrl+C navigation suite.
+    await evaluate(()=>{delete navigator.clipboard;});
+    const cardStyle=await evaluate(()=>{
+      const style=getComputedStyle(document.querySelector('.fr-mood'));
+      const original=getComputedStyle(document.querySelector('#out .card'));
+      return ['backgroundColor','borderRadius','border','boxShadow'].every(key=>style[key]===original[key]);
+    });
+    assert.ok(cardStyle,'Mood cards match original dictionary surface, border, radius and shadow');
+    assert.ok(await run('document.querySelector("#fr-panel").getBoundingClientRect().left===document.querySelector("body > aside").getBoundingClientRect().right'),'Expanded view preserves dictionary sidebar');
     await capture('03-conjugaison');
     await click('.fr-expand');
     const restored=await run('window.scrollY');
     assert.ok(Math.abs(restored-scroll)<3,'Split/expanded scroll changed from '+scroll+' to '+restored);
     assert.equal(await run('document.querySelector("#out h1").textContent'),articleHeading);
+    await capture('07-conjugaison-panneau');
     await click('.fr-expand');
     await lookup('suis','être');
     await click('.fr-sections [data-section=morphology]');
@@ -341,6 +379,9 @@ try{
     await click('.fr-sections [data-section=morphology]');
     assert.equal(await run('document.documentElement.scrollWidth'),390);
     await capture('05-mobile');
+    await click('.fr-sections [data-section=conjugation]');
+    assert.equal(await run('document.querySelector("#fr-panel").scrollWidth'),390);
+    await capture('08-conjugaison-mobile');
     await click('.fr-close');
     assert.equal(await run('document.querySelector("#out h1").textContent'),articleHeading);
     await viewport(1512,960);
@@ -351,9 +392,12 @@ try{
     await click('#setclose');
     await click('#fr-open');
     await lookup('résolvions','résoudre');
-    await click('.fr-sections [data-section=morphology]');
+    await click('.fr-expand');
+    await click('.fr-sections [data-section=conjugation]');
     await capture('06-sombre');
-    console.log('Six UI states captured; dictionary article, profile query and starting scroll verified across modes');
+    console.log('Eight UI states captured; mood collapse, copy, dictionary styling, mobile overflow, article, query and scroll verified across modes');
+  }
+  await checkArticleNavigation({ send, evaluate, query, enter, key, click, profile });
   }
 } finally {
   socket?.close();

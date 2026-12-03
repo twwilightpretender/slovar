@@ -233,11 +233,13 @@ function renderSug(): Promise<void> {
 }
 let sugExact = false; // последний поиск нашёл слово как есть (а не «возможно, вы имели в виду»)
 async function doSug() {
+  const mine = ++qSeq;
+  articleSeq++; // новый ввод отменяет ещё не отрисованную статью
+  stopAnchor();
   sugExact = false;
   if (textMode) { cur = []; sel = -1; sug.classList.remove('open'); return; }
   const v = q.value.trim();
   if (!v || !ready) { cur = []; sel = -1; sug.classList.remove('open'); return; }
-  const mine = ++qSeq;
   const r = await call<Extract<Res, { t: 'search' }>>({ t: 'search', q: v, enabled: mask() });
   if (mine !== qSeq) return;
   cur = r.items;
@@ -269,7 +271,48 @@ function adaptAll() {
 
 let shownWord = '';
 let morphologyQuery = '';
-async function show(h: string, original = h) {
+let articleSeq = 0;
+let stopAnchor = () => {};
+let clickedCard: HTMLElement | null = null;
+const articleLine = () => Math.max(0, document.querySelector('.search')!.getBoundingClientRect().bottom) + 18;
+const sourceOf = (card?: HTMLElement) => sources[+(card?.querySelector<HTMLElement>('.body')?.dataset.dict ?? -1)]?.id;
+function viewedSource(): string | undefined {
+  const line = articleLine();
+  const visible = (card: HTMLElement) => {
+    const r = card.getBoundingClientRect();
+    return card.isConnected && r.bottom > line && r.top < innerHeight;
+  };
+  if (clickedCard && visible(clickedCard)) return sourceOf(clickedCard);
+  const cards = [...out.querySelectorAll<HTMLElement>('.card')];
+  return sourceOf(cards.find(card => {
+    const r = card.getBoundingClientRect();
+    return r.top <= line && r.bottom > line;
+  }) ?? cards.find(visible));
+}
+function anchorArticle(source: string | undefined) {
+  stopAnchor();
+  const card = [...out.querySelectorAll<HTMLElement>('.card')].find(card => sourceOf(card) === source);
+  if (!source || !card) { window.scrollTo({ top: 0 }); return; }
+  card.classList.remove('closed');
+  const align = () => window.scrollBy({ top: card.getBoundingClientRect().top - articleLine() });
+  align();
+  // Ресурсы и шрифты словарей могут изменить высоту предыдущих карточек.
+  const observer = new ResizeObserver(align);
+  out.querySelectorAll('.card').forEach(el => observer.observe(el));
+  const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    events.forEach(event => document.removeEventListener(event, stop, true));
+    stopAnchor = () => {};
+  };
+  const timer = window.setTimeout(stop, 5000);
+  events.forEach(event => document.addEventListener(event, stop, { capture: true, passive: true }));
+  stopAnchor = stop;
+}
+async function show(h: string, original = h, source?: string) {
+  const mine = ++articleSeq;
+  stopAnchor();
   morphologyQuery = original;
   frenchProfile.follow(original);
   shownWord = h;
@@ -285,7 +328,8 @@ async function show(h: string, original = h) {
   renderRecent();
   let parts: ArticlePart[] = [];
   try { parts = (await call<Extract<Res, { t: 'article' }>>({ t: 'article', h, enabled: mask() })).parts; }
-  catch (e) { out.innerHTML = `<div class="empty">Не удалось прочитать статью: ${esc(String(e))}</div>`; return; }
+  catch (e) { if (mine === articleSeq) out.innerHTML = `<div class="empty">Не удалось прочитать статью: ${esc(String(e))}</div>`; return; }
+  if (mine !== articleSeq) return;
   usedInView.clear();
   const pos = new Map(displayOrder().map((d, n) => [d, n]));
   parts.sort((a, b) => pos.get(a.dict)! - pos.get(b.dict)!);
@@ -304,6 +348,8 @@ async function show(h: string, original = h) {
     if (uniFont || uniColor) { const faces = fontFaceNames(css.join('\n')); css.forEach((c, i) => (css[i] = unifyCss(c, faces, { font: uniFont, color: uniColor }))); }
     return { dict: p.dict, css, styled: css.length > 0, html: bodies.join('') };
   }));
+  if (mine !== articleSeq) return;
+  clickedCard = null;
 
   const cards = built.map((p) => `<section class="card"><header><span class="dot" style="background:${color(p.dict)}"></span><b>${esc(dictName(p.dict))}</b><small>${esc(sources[p.dict].folder)}</small><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></header><div class="body" data-dict="${p.dict}"></div></section>`).join('');
   out.innerHTML = `<div class="result"><h1>${esc(h)}</h1><p class="sub">${parts.length ? `Найдено в словарях: ${parts.length}` : 'В выбранных словарях такого слова нет.'}</p>${cards}</div>`;
@@ -322,7 +368,7 @@ async function show(h: string, original = h) {
   have.clear();
   built.forEach((p) => have.add(p.dict));
   renderDicts();
-  window.scrollTo({ top: 0 });
+  anchorArticle(source);
 }
 function renderRecent() {
   $('#recent').innerHTML = recent.length ? 'Недавнее:' + recent.map((w) => `<button data-w="${esc(w)}">${esc(w)}</button>`).join('') : '';
@@ -670,6 +716,51 @@ function highlightTerms(dict: number): Range | null {
   return first;
 }
 
+const ARTICLE_CONTROL = 'a,button,input,textarea,select,label,summary,img,svg,video,audio,[data-w],[data-snd],[role="button"],[contenteditable]:not([contenteditable="false"])';
+function articleSelection(root: ShadowRoot): Selection | null {
+  return (root as ShadowRoot & { getSelection?: () => Selection | null }).getSelection?.() ?? window.getSelection();
+}
+// Native selection can omit apostrophes/hyphens. Expand the actual text caret.
+function clickedWord(e: MouseEvent, root: ShadowRoot): string | undefined {
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number, options: { shadowRoots: ShadowRoot[] }) => { offsetNode: Node; offset: number } | null;
+  };
+  const caret = doc.caretPositionFromPoint?.(e.clientX, e.clientY, { shadowRoots: [root] });
+  const selection = articleSelection(root);
+  let node = caret?.offsetNode, offset = caret?.offset;
+  if (!node || node.getRootNode() !== root) {
+    node = selection?.focusNode ?? undefined;
+    offset = selection?.focusOffset;
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || node.getRootNode() !== root || offset === undefined) return;
+  if (node.parentElement?.closest(ARTICLE_CONTROL)) return;
+  for (const match of (node.textContent ?? '').matchAll(/[\p{L}\p{M}]+(?:['’‘ʼ\u1fbd\u1fbf\-‐‑][\p{L}\p{M}]+)*/gu)) {
+    if (offset < match.index || offset > match.index + match[0].length) continue;
+    const range = document.createRange();
+    range.setStart(node, match.index);
+    range.setEnd(node, match.index + match[0].length);
+    // Never use stale selection, or selection retargeted to the shadow host.
+    if ([...range.getClientRects()].some(r => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom)) return match[0];
+  }
+}
+let articlePointerType = '';
+out.addEventListener('pointerdown', e => { articlePointerType = e.pointerType; });
+out.addEventListener('dblclick', (e) => {
+  if (e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || articlePointerType === 'touch') return;
+  const target = e.composedPath()[0];
+  if (!(target instanceof Element) || target.closest(ARTICLE_CONTROL) || (target as HTMLElement).isContentEditable) return;
+  const root = target.getRootNode();
+  if (!(root instanceof ShadowRoot) || !root.host.matches('.card .body')) return;
+  const word = clickedWord(e, root);
+  if (!word) return;
+  const source = sourceOf(root.host.closest<HTMLElement>('.card')!);
+  // Focus the existing search without moving the viewport; keep suggestions available on a miss.
+  focusSearch();
+  q.value = word;
+  void renderSug();
+  openPasted(word, source);
+});
+
 document.addEventListener('click', (e) => {
   const t = (e.composedPath()[0] ?? e.target) as HTMLElement;
   const hit = t.closest?.<HTMLElement>('.fthit');
@@ -795,23 +886,30 @@ document.addEventListener('keydown', (e) => {
 });
 /* вставка слова (Ctrl+V) сразу открывает статью: ни щелчка в строку поиска, ни Enter не нужно.
    Открываем, только если слово найдено как есть: догадку «возможно, вы имели в виду» молча не открываем. Длинный текст и несколько строк — это не слово, они просто попадают в строку. */
-function openPasted(text: string) {
+function openPasted(text: string, source?: string) {
   const v = text.trim();
   if (!v || v.length > 60 || /[\r\n]/.test(v) || textMode || !ready) return;
-  pending.then(() => { if (q.value.trim() === v && sugExact && cur[0]) void show(cur[0].h, v); });
+  const mine = qSeq;
+  pending.then(() => { if (mine === qSeq && q.value.trim() === v && sugExact && cur[0]) void show(cur[0].h, v, source); });
 }
-q.addEventListener('paste', () => setTimeout(() => openPasted(q.value), 0)); // к этому времени сработал input и запущен поиск
+q.addEventListener('paste', () => {
+  const source = viewedSource(); // до асинхронного поиска и изменения фокуса
+  const before = qSeq;
+  setTimeout(() => { if (qSeq === before + 1) openPasted(q.value, source); }, 0);
+});
 document.addEventListener('paste', (e) => { // вставка, когда курсор не в строке поиска
   const a = document.activeElement as HTMLElement | null;
   if (q.disabled || a === q || a?.closest('#fr-panel') || document.querySelector('dialog[open]')) return;
   if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+  if (e.composedPath().some(node => node instanceof HTMLElement && (node.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)))) return;
   const t = e.clipboardData?.getData('text') ?? '';
   if (!t.trim()) return;
+  const source = viewedSource();
   e.preventDefault();
   if (!touchUI) focusSearch(); // сначала фокус (его обработчик запускает поиск), потом текст
   q.value = t.trim();
   void renderSug();
-  openPasted(q.value);
+  openPasted(q.value, source);
 });
 /* курсор сам возвращается в строку поиска: не надо листать наверх */
 const focusSearch = () => { if (!q.disabled && document.activeElement !== q) q.focus({ preventScroll: true }); };
@@ -820,12 +918,16 @@ document.addEventListener('click', (e) => {
   if ((e as PointerEvent).pointerType === 'touch') return; // на сенсорном экране не вызываем клавиатуру
   if (window.getSelection()?.toString()) return; // человек выделяет текст
   const t = (e.composedPath()[0] ?? e.target) as Element;
+  // Keep the native caret during the first click of a double click or drag.
+  // Starting to type still focuses search via the keydown handler.
+  if (t.getRootNode() instanceof ShadowRoot) return;
   if (t.closest?.(INTERACTIVE)) return;
   focusSearch();
 });
 document.addEventListener('keydown', (e) => { // начал печатать, не глядя, куда сфокусирован курсор
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ' || e.key === '/') return;
   const a = document.activeElement as HTMLElement | null;
+  if (e.composedPath().some(node => node instanceof HTMLElement && node.isContentEditable)) return;
   if (a && (a.closest('#fr-panel') || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
   focusSearch();
 });
@@ -835,10 +937,12 @@ sug.addEventListener('mousedown', (e) => {
   if (r) { e.preventDefault(); show(cur[+r.dataset.i!].h, q.value.trim()); }
 });
 q.addEventListener('focus', () => { if (q.value.trim()) renderSug(); });
-q.addEventListener('blur', () => setTimeout(() => sug.classList.remove('open'), 120));
+q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) sug.classList.remove('open'); }, 120));
 document.addEventListener('click', (e) => {
   const t = (e.composedPath()[0] ?? e.target) as HTMLElement; // клики внутри Shadow DOM карточек
   const inHost = (t.getRootNode() as ShadowRoot).host as HTMLElement | undefined;
+  const card = inHost?.closest<HTMLElement>('.card') ?? t.closest<HTMLElement>('.card');
+  if (card) clickedCard = card;
   if (inHost?.dataset?.dict !== undefined && !window.getSelection()?.toString()) useDict(+inHost.dataset.dict, true); // щелчок внутри статьи словаря
   const sn = t.closest?.<HTMLElement>('[data-snd]');
   if (sn) {
