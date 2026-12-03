@@ -1,7 +1,8 @@
 import { buildSearchRegex, parseTerms, plainFast } from '../core/fold';
 import { key, spelling } from '../core/normalize';
 import type { ArticlePart, DictStatus, FtHit, FtSnippet, Hit, Req, Res, Source, ThematicEntry } from '../core/protocol';
-import { isThematicSource } from '../core/thematic-source';
+import { isThematicSource, thematicStyle } from '../core/thematic-source';
+import { dornseiffCatalog, searchDornseiff, openDornseiff, type DornseiffCatalog } from './dornseiff';
 import { FORMATS } from '../readers/registry';
 import { NameIndex, mimeOf, type Resource } from '../readers/resources';
 import type { Reader } from '../readers/types';
@@ -150,11 +151,13 @@ let C: Uint32Array = new Uint32Array(0); // у формы слова (синон
 let loadSeq = 0;
 let thematicGeneration: number | undefined;
 const thematicIndexes = new Map<string, ReturnType<typeof buildThematicIndex>>();
+const dornseiffCatalogs=new Map<string,DornseiffCatalog|undefined>();
 async function load(id: number, sources: Source[]) {
   const t0 = performance.now();
   const mine = ++loadSeq;
   thematicGeneration = undefined;
   thematicIndexes.clear();
+  dornseiffCatalogs.clear();
   dicts = sources.map((src) => ({ src, reader: null }));
   looseIdx.clear();
   articleOrders.clear();
@@ -537,6 +540,15 @@ async function thematicSearch({ generation, q, sourceIds }: Extract<Req, { t: 't
   const hits = [];
   for (const { src, reader } of dicts) {
     if (!enabled.has(src.id) || !isThematicSource(src) || !reader) continue;
+    if(thematicStyle(src.id)==='dornseiff'&&src.format==='dsl'){
+      if(!dornseiffCatalogs.has(src.id))dornseiffCatalogs.set(src.id,dornseiffCatalog(reader));
+      const catalog=dornseiffCatalogs.get(src.id);
+      if(catalog){
+        hits.push(...await searchDornseiff(catalog,q,generation,src.id,current));
+        if(!current())return [];
+        continue;
+      }
+    }
     let pending = thematicIndexes.get(src.id);
     if (!pending) {
       pending = buildThematicIndex(reader, current);
@@ -545,13 +557,14 @@ async function thematicSearch({ generation, q, sourceIds }: Extract<Req, { t: 't
     const index = await pending;
     if (!current()) return [];
     if (index) hits.push(...findThematicMentions(index, q, generation, src.id));
-    if (hits.length >= 8) break;
   }
-  return hits.slice(0, 8);
+  return hits.filter(h=>h.kind==='dornseiff').concat(hits.filter(h=>!h.kind).slice(0,8));
 }
 
 async function thematicArticle({ generation, sourceId, entry }: ThematicEntry) {
   if (generation !== thematicGeneration) return null;
+  const catalog=dornseiffCatalogs.get(sourceId);
+  if(catalog){const result=await openDornseiff(catalog,entry);return generation===thematicGeneration?result:null;}
   const index = await thematicIndexes.get(sourceId);
   const article = generation === thematicGeneration ? index?.articles.get(entry) : undefined;
   return article ? { heading: article.heading, text: article.text.trim() } : null;

@@ -1,3 +1,4 @@
+import { thematicStyle } from '../core/thematic-source';
 import type { LexicalGroup } from './thesaurus-format';
 import { thematicMentions, type ThematicLookup } from './thematic-mentions';
 
@@ -12,7 +13,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
   for (const [id, role] of Object.entries(saved)) if (valid(role)) roles.set(id,role);
 } catch { /* a bad preference must not hide dictionaries */ }
-const defaultRole = (id: string): SourceRole => /(?:^|[\\/])thesauri[\\/]/i.test(id) ? 'thesaurus' : 'dictionary';
+const defaultRole = (id: string): SourceRole => thematicStyle(id)==='dornseiff' || /(?:^|[\\/])thesauri[\\/]/i.test(id) ? 'thesaurus' : 'dictionary';
 export const roleOf = (id: string): SourceRole => roles.get(id) || defaultRole(id);
 export const roleLabels: Record<SourceRole,string> = {
   dictionary:'Словарь', thesaurus:'Тезаурус', both:'Словарь и тезаурус',
@@ -48,7 +49,7 @@ export function articleText(html: string): string {
 }
 
 export function localThesauri(element: HTMLElement, word: string, lookup: (word:string,language?:string)=>Promise<LocalThesaurusResult>,
-  thematic: ThematicLookup, language='fr') {
+  thematic: ThematicLookup, language='fr', selectWord?:(word:string)=>void) {
   const section = document.createElement('section');
   section.className = 'card fr-local-thesauri';
   const heading = document.createElement('h4');
@@ -65,7 +66,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
   status.setAttribute('role','status');
   const results = document.createElement('div');
   section.append(heading,note,refresh,status,results);
-  element.prepend(section, thematicMentions(word, thematic,language));
+  element.prepend(section, thematicMentions(word, thematic,language,selectWord));
   let sequence = 0;
   async function load() {
     const id=++sequence;

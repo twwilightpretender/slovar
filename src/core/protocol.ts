@@ -44,6 +44,7 @@ export interface ThematicEntry {
   entry: number;
 }
 export interface ThematicHit extends ThematicEntry {
+  kind?: 'dornseiff';
   heading: string;
   snippet: { before: string; match: string; after: string };
 }
@@ -66,7 +67,7 @@ export type Res =
   | { t: 'search'; id: number; items: Hit[]; fuzzy: boolean }
   | { t: 'article'; id: number; parts: ArticlePart[] }
   | { t: 'thematic-search'; id: number; hits: ThematicHit[] }
-  | { t: 'thematic-article'; id: number; article: { heading: string; text: string } | null }
+  | { t: 'thematic-article'; id: number; article: { heading: string; text: string; kind?: 'dornseiff' } | null }
   | { t: 'resource'; id: number; mime: string; data: ArrayBuffer | null }
   | { t: 'stats'; id: number; heapMB: number; entries: number; dicts: number }
   | { t: 'cleared'; id: number }

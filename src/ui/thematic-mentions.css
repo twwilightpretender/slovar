@@ -8,3 +8,10 @@
 .fr-thematic-hit p { margin: 6px 0; }
 .fr-thematic-hit mark { background: var(--accent-soft); color: inherit; }
 .fr-thematic-hit summary { color: var(--accent); cursor: pointer; }
+
+.dornseiff-topic { display:grid; gap:12px; }
+.dornseiff-references, .dornseiff-cluster { display:flex; flex-wrap:wrap; gap:5px; align-items:baseline; }
+.dornseiff-references strong { width:100%; font-size:.85em; }
+.dornseiff-cluster { padding:8px 0; border-top:1px solid var(--line); }
+.dornseiff-link { text-align:left; white-space:normal; overflow-wrap:anywhere; }
+.dornseiff-row + .dornseiff-row { border-top:2px solid var(--line); }

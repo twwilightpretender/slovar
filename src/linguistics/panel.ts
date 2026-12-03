@@ -416,7 +416,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
           loaders.set(coll.element,coll.load);result.append(coll.element);
           const syn=dataSection('synonyms',async element=>{
             await showGermanSynonyms(element,word,lex,openWord,w=>{input.value=w;void search('synonyms');});
-            localThesauri(element,word,lookupThesauri,thematic,'de');
+            localThesauri(element,word,lookupThesauri,thematic,'de',w=>{input.value=w;void search('synonyms');});
           });
           syn.element.classList.add('fr-synonyms');loaders.set(syn.element,syn.load);result.append(syn.element);
         }
