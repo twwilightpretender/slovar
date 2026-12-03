@@ -1,4 +1,6 @@
-import { analyse, verbEvidence } from './client';
+import { analyse, verbEvidence,deAnalyse } from './client';
+import { germanStatus,installGerman } from './de-package';
+import { germanCard } from './de-panel';
 import { install, packageStatus } from './package';
 import { constructions, elision, reflexiveLemma, reflexiveUses, type Frame } from './constructions';
 import { esc } from '../ui/render';
@@ -301,6 +303,7 @@ function readingList(analysis: Analysis, initialH?:boolean): Reading[] {
 
 const profileSections = [
   {id:'morphology',label:'Морфология'},
+  {id:'declension',label:'Склонение'},
   {id:'conjugation',label:'Спряжение'},
   {id:'government',label:'Управление'},
   {id:'collocations',label:'Сочетаемость'},
@@ -309,7 +312,7 @@ const profileSections = [
 type Section = typeof profileSections[number]['id'];
 
 export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, openLemma:(lemma:string,query:string)=>void,
-  lookupThesauri:(word:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup) {
+  lookupThesauri:(word:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, germanTrigger: HTMLButtonElement) {
   const input=panel.querySelector('input')!;
   const result=panel.querySelector<HTMLElement>('.fr-result')!;
   const navigation=panel.querySelector<HTMLElement>('.fr-sections')!;
@@ -322,7 +325,18 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   let section: Section='morphology';
   let dictionaryWord='';
   let completedWord='';
-  const shell=profileShell(panel,trigger,()=>sequence++);
+  let language:'fr'|'de'='fr';
+  const shell=profileShell(panel,trigger,()=>sequence++,germanTrigger,()=>language==='de'?germanTrigger:trigger);
+  function setLanguage(next:'fr'|'de') {
+    if(language===next)return;
+    sequence++; completedWord='';language=next;section='morphology';
+    panel.dataset.language=next;
+    panel.querySelector<HTMLElement>('#fr-title')!.textContent=next==='de'?'Немецкая морфология и спряжение':'Французская морфология и спряжение';
+    input.setAttribute('aria-label',next==='de'?'Немецкое слово':'Французское слово');
+    panel.querySelector<HTMLElement>('.fr-source-list')!.hidden=next==='de';
+    panel.querySelector<HTMLElement>('.de-source-list')!.hidden=next==='fr';
+    updateNeeded.hidden=true;status.textContent='';
+  }
   const loaders=new WeakMap<HTMLElement,()=>void>();
   function selectSection(next: Section) {
     section=next;
@@ -358,20 +372,46 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     navigationFor('morphology');
   }
   async function setup() {
+    const targetLanguage=language;
     update.disabled=true;
     updateNeeded.disabled=true;
     try {
-      await install((n,total)=>{status.textContent='Загрузка '+Math.round(n/total*100)+' %'});
-      status.textContent='Пакет готов';
-      if(shell.visible)await search(section);
+      if(targetLanguage==='de')await installGerman(document.baseURI,text=>{if(language===targetLanguage)status.textContent=text;});
+      else await install((n,total)=>{if(language===targetLanguage)status.textContent='Загрузка '+Math.round(n/total*100)+' %'});
+      if(language===targetLanguage){status.textContent='Пакет готов';if(shell.visible)await search(section);}
     } catch(error) {
-      status.textContent='Не удалось обновить пакет. '+String(error);
+      if(language===targetLanguage)status.textContent='Не удалось обновить пакет. '+String(error);
     } finally { update.disabled=false; updateNeeded.disabled=false; }
   }
   async function search(target: Section) {
     const id=++sequence, word=input.value.trim();
     completedWord='';
-    if(!word) {message('Введи французское слово или словоформу.');return;}
+    if(!word) {message(language==='de'?'Введи немецкое слово или словоформу.':'Введи французское слово или словоформу.');return;}
+    if(language==='de'){
+      try {
+        updateNeeded.hidden=true;
+        const installed=await germanStatus(document.baseURI);
+        if(id!==sequence)return;
+        if(!installed){
+          result.innerHTML='<div class="fr-install"><h3>Немецкий пакет</h3><p>Разбор, склонение и спряжение доступны офлайн после загрузки (около 4 МБ).</p><button class="btn">Подключить пакет</button></div>';
+          navigationFor('morphology');
+          const button=result.querySelector('button')!;
+          button.onclick=async()=>{if(update.disabled)return;button.disabled=true;await setup();button.disabled=false};
+          return;
+        }
+        message('Разбор…');
+        const analyses=await deAnalyse(word);
+        if(id!==sequence)return;
+        if(!analyses?.length){message('Нет подтверждённого разбора для этой формы.');completedWord=word;return;}
+        const cards=analyses.map(a=>germanCard(a,word,()=>{
+          if(shell.overlay)shell.hide(false);
+          openLemma(a.lemma,word);
+        }));
+        result.replaceChildren(...cards);completedWord=word;
+        live.textContent='Разбор готов';navigationFor(target);
+      }catch(error){if(id===sequence)message('Не удалось открыть немецкий пакет. '+String(error));}
+      return;
+    }
     try {
       const pack=await packageStatus();
       if(id!==sequence)return;
@@ -448,10 +488,12 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   panel.querySelector('form')!.onsubmit=event=>{event.preventDefault();void search(section)};
   return {
     close: shell.hide,
-    toggle(word: string) {
-      if(shell.visible) {shell.hide();return;}
-      shell.open();
-      const next=word && word!==dictionaryWord ? word : input.value || word;
+    toggle(word: string, nextLanguage:'fr'|'de'='fr') {
+      if(shell.visible && language===nextLanguage) {shell.hide();return;}
+      const changed=language!==nextLanguage;
+      setLanguage(nextLanguage);
+      if(shell.visible)shell.refresh();else shell.open();
+      const next=changed?(word || input.value):word && word!==dictionaryWord ? word : input.value || word;
       dictionaryWord=word;
       input.value=next;
       if(shell.overlay && next)panel.querySelector<HTMLElement>('#fr-title')?.focus({preventScroll:true});

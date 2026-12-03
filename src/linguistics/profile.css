@@ -311,3 +311,22 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .fr-thesaurus-antonym { border-inline-start: 2px solid #b37b77; padding-inline-start: 10px; }
 .fr-thesaurus-row p { margin: 0; }
 .fr-local-thesauri .fr-thesaurus-original { margin: 10px 0 0; padding: 8px 0 0; color: var(--muted); font-size: .82rem; }
+
+/* German profile reuses the shared profile shell and dictionary card surfaces. */
+#de-open[aria-expanded="true"] { color: var(--profile-accent); background: var(--profile-selected); }
+.de-entry .fr-entry-header h3 small { font-size:.65em;color:var(--muted);font-weight:500; }
+.de-paradigms { display:grid;gap:12px;padding-top:12px; }
+.de-paradigm { background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden; }
+.de-paradigm>summary { padding:14px 18px;font:600 1.08rem var(--bodyfont);cursor:pointer; }
+.de-table-wrap { padding:0 12px 12px;overflow-x:auto; }
+.de-table { width:100%;border-collapse:collapse;font:400 1rem/1.5 var(--bodyfont);text-align:left; }
+.de-table th,.de-table td { padding:9px 10px;border-top:1px solid var(--line);vertical-align:top; }
+.de-table thead th,.de-table tbody th { color:var(--muted);font:500 .8rem/1.5 system-ui,sans-serif; }
+.de-table small { color:var(--muted);font-size:.8em; }
+.de-match { background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 3px; }
+.de-missing,.de-sep { color:var(--muted); }
+
+.de-paradigms[data-profile-section="conjugation"] { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start; }
+.de-paradigms>.fr-note { grid-column:1/-1; }
+.de-paradigm>summary { color:var(--text); }
+.de-table td { min-width:64px;overflow-wrap:anywhere; }

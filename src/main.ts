@@ -17,7 +17,7 @@ import { adaptColors, esc, prepare } from './ui/render';
 import { fontFaceNames, unifyCss } from './ui/unify';
 import { Resources } from './ui/resources';
 import { attachFrench } from './linguistics/panel';
-import { readerLemmas } from './linguistics/client';
+import { readerLemmas,deReaderLemmas } from './linguistics/client';
 import { attachReader } from './ui/reader';
 import { roleOf, setRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
 import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
@@ -451,7 +451,7 @@ const thematicLookup: ThematicLookup = {
     return source && response.article ? { ...response.article, source: thematicName(source) } : null;
   },
 };
-async function lookupFromReader(word: string, french: boolean) {
+async function lookupFromReader(word: string, french: boolean,german:boolean) {
   const id = ++readerSeq;
   articleSeq++;
   qSeq++;
@@ -476,11 +476,11 @@ async function lookupFromReader(word: string, french: boolean) {
     const parts = searchable ? await article(word, available, true) : [];
     if (id !== readerSeq) return;
     if (parts.length) { await show(word, word, undefined, {exact:true, parts}); return; }
-    if (!french) { message.textContent = lead; return; }
-    const candidates = await readerLemmas(word);
+    if (!french && !german) { message.textContent = lead; return; }
+    const candidates = await (german?deReaderLemmas(word):readerLemmas(word));
     if (id !== readerSeq) return;
     if (!candidates) {
-      message.textContent = lead + ' Для поиска начальных форм подключите пакет через Fr.';
+      message.textContent = lead + ' Для поиска начальных форм подключите пакет через '+(german?'De.':'Fr.');
       return;
     }
     if (!candidates.length) { message.textContent = lead + ' Начальные формы не найдены.'; return; }
@@ -489,7 +489,7 @@ async function lookupFromReader(word: string, french: boolean) {
       const option = document.createElement('button');
       option.type = 'button';
       option.className = 'chip';
-      option.lang = 'fr';
+      option.lang = german?'de':'fr';
       option.textContent = lemma + ' · ' + categories.join(', ');
       option.disabled = !searchable;
       option.onclick = () => void show(lemma, word, undefined, {});
@@ -1570,7 +1570,9 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 const frenchTrigger = $<HTMLButtonElement>('#fr-open');
-const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri,thematicLookup);
+const germanTrigger=$<HTMLButtonElement>('#de-open');
+const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri,thematicLookup,germanTrigger);
+germanTrigger.onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,'de');
 frenchTrigger.onclick = () => frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery);
 attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup);
 

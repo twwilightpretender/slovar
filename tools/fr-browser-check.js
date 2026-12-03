@@ -138,7 +138,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if (process.env.SLOVAR_READING_DEPTH_ONLY) {
+  if(process.env.SLOVAR_DE_ONLY){
+    const {checkGerman}=await import('./de-browser-check.js');
+    await checkGerman({send,evaluate,query,click,enter,profile});
+  } else if (process.env.SLOVAR_READING_DEPTH_ONLY) {
     const { checkReaderLibrary, checkThematicMentions } = await import('./reading-depth-check.js');
     const harness = { send, evaluate, query, enter, click, profile };
     await checkReaderLibrary(harness);
