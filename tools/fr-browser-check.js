@@ -336,6 +336,47 @@ try{
     await click('.fr-sections [data-section=morphology]');
     await query('document.querySelector(".fr-example").textContent==="nous résolvions" && !document.querySelector("main").inert');
     await capture('02-article-et-morphologie');
+    const profileWidth = () => run('Math.round(document.querySelector("#fr-panel").getBoundingClientRect().width)');
+    const initialWidth = await profileWidth();
+    const dragDivider = async dx => {
+      const start = await evaluate(() => {
+        const r = document.querySelector('#fr-resizer').getBoundingClientRect();
+        return {x:r.x+r.width/2,y:r.y+200};
+      });
+      assert.equal(await evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,start),'fr-resizer');
+      await send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'none',buttons:0,...start});
+      await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...start});
+      for (const fraction of [.25,.5,.75,1]) {
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',button:'none',buttons:1,x:start.x+dx*fraction,y:start.y});
+        await wait(35);
+      }
+      await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',buttons:0,clickCount:1,x:start.x+dx,y:start.y});
+
+    };
+    await dragDivider(-130);
+    assert.ok(Math.abs(await profileWidth()-initialWidth-130)<3, 'Dragging left widens the profile: '+initialWidth+' -> '+await profileWidth());
+    await dragDivider(90);
+    const resizedWidth = await profileWidth();
+    assert.ok(Math.abs(resizedWidth-initialWidth-40)<3, 'Dragging right narrows the profile');
+    assert.equal(await run('Number(localStorage.getItem("fr-split-width"))'),resizedWidth);
+    await click('.fr-close');
+    assert.ok(await run('document.querySelector("#fr-resizer").hidden'));
+    await click('#fr-open');
+    assert.equal(await profileWidth(),resizedWidth,'Width restored on reopen');
+    await evaluate(()=>document.querySelector('#fr-resizer').focus());
+    await key('ArrowLeft','ArrowLeft');
+    assert.equal(await profileWidth(),resizedWidth+24,'Keyboard resizes profile');
+    await key('End','End');
+    assert.equal(await profileWidth(),await run('Number(document.querySelector("#fr-resizer").getAttribute("aria-valuemax"))'),'Maximum width is clamped');
+    assert.ok(await run('document.querySelector("main").getBoundingClientRect().width >= 359'),'Article retains usable width');
+    await dragDivider(700);
+    assert.equal(await profileWidth(),340,'Minimum width is clamped');
+    assert.ok(await run('document.querySelector("#fr-panel").scrollWidth <= document.querySelector("#fr-panel").clientWidth+1'),'Narrow profile does not overflow');
+    await evaluate(()=>document.querySelector('#fr-resizer').focus());
+    await key('Home','Home');
+    assert.equal(await profileWidth(),initialWidth,'Home resets width');
+    assert.equal(await run('localStorage.getItem("fr-split-width")'),null);
+    console.log('Profile divider: pointer drag both directions, saved width, reopen, keyboard reset OK');
     await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:536,y:745,deltaX:0,deltaY:480});
     await wait(350);
     const scroll=await query('window.scrollY > 200 && window.scrollY');
@@ -375,6 +416,7 @@ try{
     await click('.fr-sections [data-section=morphology]');
     await capture('04-ambiguite');
     await viewport(390,844);
+    assert.ok(await run('document.querySelector("#fr-resizer").hidden'), 'No divider in mobile mode');
     await lookup('résolvions','résoudre');
     await click('.fr-sections [data-section=morphology]');
     assert.equal(await run('document.documentElement.scrollWidth'),390);
