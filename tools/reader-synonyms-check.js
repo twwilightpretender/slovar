@@ -159,6 +159,10 @@ export async function checkReader({click, evaluate, key, query, send, profile}) 
     const r=node.getBoundingClientRect();
     return {x:r.x+r.width/2,y:r.y+r.height/2};
   });
+  // A desktop-to-mobile viewport change animates the dictionary drawer out.
+  // Wait for the word to receive pointer events before dispatching a real tap.
+  await query(`document.elementFromPoint(${touch.x},${touch.y})?.closest('.reader-word')?.dataset.index === '0'`);
+  await capture(send,'14-reader-mobile-before');
   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});
   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   try { await query(exactArticle('résolvions')); } catch(error) {
