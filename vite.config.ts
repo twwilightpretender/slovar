@@ -59,7 +59,7 @@ function offlineShell(): Plugin {
     configResolved(config) { output = path.resolve(config.root, config.build.outDir); },
     closeBundle() {
       const shell = ['index.html', 'manifest.webmanifest', 'help.html', 'icon.svg',
-        'app-icon-192.png', 'app-icon-512.png', 'app-icon-maskable-512.png',
+        'app-icon-192.png', 'app-icon-512.png', 'app-icon-maskable-512.png', 'fonts/SourceSerif4-OFL.txt',
         ...walkAssets(path.join(output, 'assets')).map(file => 'assets/'+file)];
       const serviceWorker = path.join(output, 'sw.js');
       const source = fs.readFileSync(serviceWorker, 'utf8');
