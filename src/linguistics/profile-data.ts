@@ -1,5 +1,5 @@
 import { associations, government } from './client';
-import { corpusPOS, describeSlot, lefffPOS, lefffSource, predicate } from './valency';
+import { corpusPOS, describeSlot, practicalSlot, lefffPOS, lefffSource, predicate } from './valency';
 import { esc } from '../ui/render';
 
 export const governmentPOS = new Set(Object.keys(lefffPOS));
@@ -52,26 +52,35 @@ export async function showGovernment(element:HTMLElement, lemma:string, pos:stri
     const [id,paradigm,voice,raw]=row;
     const frame=predicate(row);
     if (!frame.slots.length && !frame.head) continue;
-    const title=(frame.lightVerb ? frame.lightVerb+' ' : frame.middle ? 'se · ' : '')+(frame.head || lemma);
+    const head=(frame.head || lemma).replaceAll('_',' ');
+    const title=(frame.lightVerb ? frame.lightVerb+' ' : frame.middle ? 'se · ' : '')+head;
     const complements=frame.slots.filter(slot=>slot.role!=='Suj');
     const subject=frame.slots.filter(slot=>slot.role==='Suj');
-    const pattern=complements.map(describeSlot).map(slot=>
-      '<li><b>'+esc(slot.role)+'</b><span>'+esc(slot.choices.join(' / '))+'</span></li>').join('');
+    const pattern=complements.map(slot=>practicalSlot(slot,frame.lightVerb ? frame.lightVerb+' '+head : head,pos==='Verbe' || !!frame.lightVerb)).map(slot=>
+      '<li><b>'+esc(slot.role)+'</b>'+ (slot.choices.length ? slot.choices.map(([example,explanation])=>
+        '<div class="fr-pattern"><span lang="fr">'+esc(example)+'</span><small>'+esc(explanation)+'</small></div>').join('') :
+        '<small>Специальная конструкция — см. подробности.</small>')+'</li>').join('');
+    const technical=complements.map(describeSlot).map(slot=>'<li>'+esc(slot.role+' · '+slot.choices.join(' / '))+'</li>').join('');
     const subjectLine=subject.map(describeSlot).map(slot=>esc(slot.choices.join(' / '))).join(' · ');
-    const key=[title,pattern,subjectLine,frame.impersonal,frame.middle].join('|');
+    const key=[title,pattern,technical,subjectLine,frame.impersonal,frame.middle].join('|');
     let group=groups.get(key);
     if (!group) {
-      group={title,pattern:(frame.impersonal?'<p class="fr-note">Безличная рамка</p>':'')+
-        (pattern?'<ul class="fr-valency">'+pattern+'</ul>':'<p class="fr-note">В этой рамке не указаны дополнения.</p>')+
-        (subjectLine?'<p class="fr-note fr-frame-subject">Подлежащее: '+subjectLine+'</p>':''),evidence:[]};
+      group={title,pattern:(frame.impersonal?'<p class="fr-note">Безличное употребление</p>':'')+
+        (pattern?'<ul class="fr-valency">'+pattern+'</ul>':'<p class="fr-note">В этой конструкции дополнения не указаны.</p>')+
+        '<details class="fr-technical"><summary>Грамматические подробности</summary>'+
+        (technical?'<ul>'+technical+'</ul>':'')+
+        (subjectLine?'<p class="fr-note fr-frame-subject">Подлежащее: '+subjectLine+'</p>':'')+'</details>',evidence:[]};
       groups.set(key,group);
     }
     group.evidence.push([id,paradigm,voice,raw].join('\t'));
   }
-  element.innerHTML='<p class="fr-note">Лексические рамки '+source(lefffSource,'Lefff 3.4')+
-    ' · LGPL-LR. Знак / разделяет реализации одной позиции. Для этих рамок обязательность не указана отдельно. '+
-    'Идентификаторы Lefff доступны в исходных записях.</p>'+
-    ([...groups.values()].map(({title,pattern,evidence})=>
+  if (!groups.size) {
+    element.innerHTML='<p class="fr-note">Для этой части речи в '+source(lefffSource,'Lefff')+' нет данных об управлении.</p>';
+    return;
+  }
+  element.innerHTML='<p class="fr-note">Как употребляется слово: схемы дополнений по '+source(lefffSource,'Lefff 3.4')+
+    '. Это модели конструкций, а не цитаты. Варианты внутри группы альтернативны; обязательность дополнений не установлена.</p>'+
+    ([...groups.values()].sort((a,b)=>Number(b.pattern.includes('fr-pattern'))-Number(a.pattern.includes('fr-pattern'))).map(({title,pattern,evidence})=>
       '<section class="card fr-evidence-card"><h4 class="fr-evidence-heading" lang="fr"><span class="dot" aria-hidden="true"></span>'+esc(title)+'</h4>'+pattern+
       '<details><summary>Исходные записи Lefff ('+evidence.length+')</summary>'+
       evidence.map(raw=>'<pre lang="fr">'+esc(raw)+'</pre>').join('')+'</details></section>').join('') ||

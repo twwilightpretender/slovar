@@ -39,6 +39,57 @@ const types: Readonly<Record<string,string>> = {
   cll:'местный клитик', seréc:'взаимное se', seréfl:'возвратное se',
   en:'en', y:'y', tps:'время', loc:'место',
 };
+// The short patterns are pedagogical templates, not attested sentences or
+// semantic restrictions. All source flags remain in the technical details.
+export function practicalSlot(slot: ReturnType<typeof predicate>['slots'][number], head: string, verbal: boolean) {
+  const roleNames: Record<string,string> = {
+    Obj:'Прямое дополнение', Objà:'Дополнение с предлогом или местоимением',
+    Objde:'Дополнение с предлогом или местоимением', Obl:'Дополнительная конструкция',
+    Obl2:'Дополнительная конструкция', Loc:'Место или направление',
+    Dloc:'Откуда', Att:'Характеристика или состояние',
+  };
+  const noun='quelqu’un / quelque chose';
+  const after = (suffix:string) => head+' '+suffix;
+  const before = (prefix:string) => verbal ? prefix+' '+head : prefix;
+  const forms: Record<string,[string,string]> = {
+    sn:[after(noun),'существительное или группа слов с существительным'],
+    sinf:[after('+ infinitif'),'другой глагол в инфинитиве'],
+    scompl:[after('+ proposition'),'придаточное предложение'],
+    qcompl:[after('+ question indirecte'),'косвенный вопрос'],
+    sa:[after('+ adjectif'),'прилагательное или группа прилагательного'],
+    cla:[before('le / la / les'),'прямое дополнение заменяется местоимением (le, la, les)'],
+    cld:[before('lui / leur'),'косвенное дополнение заменяется местоимением (lui, leur)'],
+    cll:[before('y'),'местоимение со значением места'],
+    clg:[before('en'),'местоименная замена дополнения'],
+    en:[before('en'),'дополнение заменяется местоимением en'],
+    y:[before('y'),'дополнение или место заменяется местоимением y'],
+    seréc:[before('se / s’ +'),'взаимное действие: друг друга'],
+    seréfl:[before('se / s’ +'),'возвратное действие: себя'],
+    serefl:[before('se / s’ +'),'возвратное действие: себя'],
+    loc:[after('+ lieu'),'место или направление'],
+    tps:[after('+ temps'),'указание времени'],
+  };
+  const choices = slot.forms.flatMap(code => {
+    const form=code.split('__',1)[0].replace(/^\(|\)$/g,'');
+    if (forms[form]) return [forms[form]];
+    const match=form.match(/^(.+)-(sn|sinf|scompl|qcompl|sa)$/);
+    if (!match) return [];
+    const prep=match[1].replaceAll('_',' ');
+    if (prep==='loc') return [[after('+ lieu'),'место или направление']];
+    if (prep==='tps') return [[after('+ temps'),'указание времени']];
+    const suffix: Record<string,[string,string]> = {
+      sn:[noun,'существительное после предлога'],
+      sinf:['+ infinitif','инфинитив после предлога'],
+      scompl:['+ proposition','придаточное предложение'],
+      qcompl:['+ question indirecte','косвенный вопрос'],
+      sa:['+ adjectif','прилагательное'],
+    };
+    const [pattern,explanation]=suffix[match[2]];
+    return [[after(prep+(prep.endsWith("'")?'':' ')+pattern),explanation]];
+  });
+  return {role:roleNames[slot.role] || 'Дополнительная конструкция', choices:[...new Map(choices.map(choice=>[choice[0],choice])).values()]};
+}
+
 export function describeSlot({role, forms}: ReturnType<typeof predicate>['slots'][number]) {
   return {
     role:roles[role] || role,

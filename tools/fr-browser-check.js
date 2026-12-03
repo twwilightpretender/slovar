@@ -257,9 +257,14 @@ try{
   await lookup('parler','parler');
   await click('.fr-sections [data-section=government]');
   await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
-  assert.match(await visibleText('[data-profile-section=government]'),/à \+ именная группа/);
-  assert.match(await visibleText('[data-profile-section=government]'),/de \+ инфинитив/);
+  assert.match(await visibleText('[data-profile-section=government]'),/parler à quelqu’un \/ quelque chose/);
+  assert.match(await visibleText('[data-profile-section=government]'),/de \+ infinitif/);
   assert.match(await visibleText('[data-profile-section=government]'),/Lefff 3\.4/);
+  assert.match(await visibleText('[data-profile-section=government]'),/en parler/);
+  assert.doesNotMatch(await visibleText('[data-profile-section=government]'),/клитик/);
+  await click('[data-profile-section=government]:not([hidden]) .fr-technical summary');
+  assert.match(await visibleText('.fr-technical[open]'),/Подлежащее/);
+  await click('[data-profile-section=government]:not([hidden]) .fr-technical summary');
   await lookup('besoin','besoin');
   await click('.fr-sections [data-section=government]');
   await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
@@ -267,7 +272,7 @@ try{
   await lookup('fier','fier');
   await click('.fr-sections [data-section=government]');
   await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
-  assert.match(await visibleText('[data-profile-section=government]'),/de \+ инфинитив/);
+  assert.match(await visibleText('[data-profile-section=government]'),/de \+ infinitif/);
   await lookup('décision','décision');
   await click('.fr-sections [data-section=collocations]');
   await query('Array.from(document.querySelectorAll(".fr-associations li")).some(e=>e.getClientRects().length)');
@@ -346,7 +351,7 @@ try{
   await lookup('parler','parler');
   await click('.fr-sections [data-section=government]');
   await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
-  assert.match(await visibleText('[data-profile-section=government]'),/à \+ именная группа/);
+  assert.match(await visibleText('[data-profile-section=government]'),/parler à quelqu’un \/ quelque chose/);
   await lookup('décision','décision');
   await click('.fr-sections [data-section=collocations]');
   await query('Array.from(document.querySelectorAll(".fr-associations li")).some(e=>e.getClientRects().length)');
