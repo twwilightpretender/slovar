@@ -220,6 +220,7 @@ async function conjugation(analysis: Analysis) {
       }));
     }
     function explainMode() {
+      container.dataset.mode=mode;
       modeNote.textContent=mode==='question' ? 'Вопрос с est-ce que для изъявительного и условного наклонений.' :
         mode==='negative' ? 'Отрицание ne / n’ … pas. Отдельное причастие прошедшего времени здесь не образует отрицательной конструкции.' : '';
       modeNote.hidden=!modeNote.textContent;

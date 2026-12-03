@@ -79,3 +79,38 @@ evidence = json.loads((root / 'lefff.json').read_text(encoding='utf8'))['records
 for lemma in ['accourir', 'descendre', 'monter', 'rentrer', 'sortir']:
     assert any(aux == 'être' and not direct for _, _, aux, direct, _ in evidence[lemma]), lemma
 print(len(found), 'grammatical cases; phonetics:', phon_lemmas, phon_forms, '; Lefff:', len(evidence), 'spellings')
+
+# Cross-check structural integrity of the new source-backed datasets.
+with gzip.open(root / 'lefff-frames.gz', 'rt', encoding='utf8') as stream:
+    lexical = json.load(stream)
+records = lexical['records']
+assert len(records) == 8212
+assert all(key.split(':', 1)[0] in ('v', 'nc', 'adj') and rows for key, rows in records.items())
+assert all(len(row) == 4 and all(isinstance(field, str) for field in row)
+           for rows in records.values() for row in rows)
+assert any('Objà:' in row[3] and 'à-sn' in row[3] for row in records['v:parler'])
+assert any('Objde:' in row[3] and 'de-sinf' in row[3] for row in records['v:parler'])
+assert any('lightverb=avoir' in row[3] for row in records['nc:besoin'])
+assert any('de-sinf' in row[3] for row in records['adj:fier'])
+print(len(records), 'Lefff lemma-POS keys;', sum(map(len, records.values())), 'raw frames')
+
+with gzip.open(root / 'collocations.gz', 'rt', encoding='utf8') as stream:
+    corpus = json.load(stream)
+assert corpus['license'] == 'https://creativecommons.org/licenses/by-sa/4.0/'
+assert corpus['sentenceCounts'] == {'train': 14450, 'dev': 1476, 'test': 416}
+pairs, examples, index = corpus['pairs'], corpus['examples'], corpus['index']
+assert len(pairs) == 59649 and len(examples) == 14746 and len(index) == 13546
+assert len({tuple(pair[:4]) for pair in pairs}) == len(pairs)
+assert sum(pair[4] for pair in pairs) == 71497
+assert sum(pair[4] >= 2 for pair in pairs) == 5544
+for i, (kind, head, dep, prep, count, example) in enumerate(pairs):
+    assert isinstance(count, int) and count > 0
+    assert 0 <= example < len(examples)
+    assert i in index[head] and i in index[dep]
+for key, ids in index.items():
+    assert len(set(ids)) == len(ids)
+    assert all(0 <= i < len(pairs) and key in pairs[i][1:3] for i in ids)
+for split, sent_id, original in examples:
+    assert 0 <= split < len(corpus['splits']) and sent_id and original
+assert any(pairs[i][:5] == ['obj', 'VERB:prendre', 'NOUN:décision', '', 3] for i in index['NOUN:décision'])
+print(len(pairs), 'corpus pairs;', len(examples), 'source examples;', len(index), 'lemma-POS keys')

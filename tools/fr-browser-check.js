@@ -226,6 +226,60 @@ try{
   assert.match((await snapshot())[0].text,/en s’étant vu/);
   console.log('Morphology and conjugation OK');
 
+  // New French modules: test the actual worker, UI, and bundled licensed data.
+  const button = (label, group) => evaluate(({label,group}) => {
+    const node=[...document.querySelectorAll(group+' button')].find(e=>e.getClientRects().length && e.textContent===label);
+    if(!node)throw Error('Missing button '+label);
+    node.click();
+  },{label,group});
+  const visibleText = selector => run('Array.from(document.querySelectorAll('+JSON.stringify(selector)+')).filter(e=>e.getClientRects().length).map(e=>e.innerText).join("\\n")');
+  const simplePresent = '.fr-conj:not([hidden]) table[aria-label="Indicatif · présent"]';
+  const modeGroup = '[aria-label="Утверждение, отрицание или вопрос"]';
+  await lookup('parler','parler');
+  await click('.fr-sections [data-section=conjugation]');
+  await button('Отрицание',modeGroup);
+  assert.match(await visibleText(simplePresent),/je ne parle pas/);
+  await button('Вопрос',modeGroup);
+  assert.match(await visibleText(simplePresent),/est-ce que tu parles \?/);
+  await button('Утверждение',modeGroup);
+  await click('.fr-phonetics');
+  assert.ok(await run('!!document.querySelector(".fr-phonetic")'),'Original Morphalou phonetics');
+  await lookup('s’habiller','s’habiller');
+  await click('.fr-sections [data-section=conjugation]');
+  await button('Отрицание',modeGroup);
+  assert.match(await visibleText(simplePresent),/je ne m’habille pas/);
+  await button('Составные формы','[aria-label="Тип формы"]');
+  await query('Array.from(document.querySelectorAll(".fr-conj:not([hidden]) table[aria-label=\\"Indicatif · passé composé\\"]")).some(e=>e.getClientRects().length)');
+  assert.match(await visibleText('.fr-conj:not([hidden]) table[aria-label="Indicatif · passé composé"]'),/je ne me suis pas habill/);
+  await lookup('je ne parle pas','parler',/Indicatif · présent/);
+  await lookup('est-ce que tu parles ?','parler',/Indicatif · présent/);
+  await lookup('elles ne se sont pas lavées','se laver',/passé composé/);
+  await lookup('parler','parler');
+  await click('.fr-sections [data-section=government]');
+  await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
+  assert.match(await visibleText('[data-profile-section=government]'),/à \+ именная группа/);
+  assert.match(await visibleText('[data-profile-section=government]'),/de \+ инфинитив/);
+  assert.match(await visibleText('[data-profile-section=government]'),/Lefff 3\.4/);
+  await lookup('besoin','besoin');
+  await click('.fr-sections [data-section=government]');
+  await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
+  assert.match(await visibleText('[data-profile-section=government]'),/avoir besoin/);
+  await lookup('fier','fier');
+  await click('.fr-sections [data-section=government]');
+  await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
+  assert.match(await visibleText('[data-profile-section=government]'),/de \+ инфинитив/);
+  await lookup('décision','décision');
+  await click('.fr-sections [data-section=collocations]');
+  await query('Array.from(document.querySelectorAll(".fr-associations li")).some(e=>e.getClientRects().length)');
+  assert.match(await visibleText('.fr-associations'),/prendre · décision[\s\S]*3/);
+  const initialAssociations=await run('Array.from(document.querySelectorAll(".fr-associations li")).filter(e=>e.getClientRects().length).length');
+  await click('.fr-singletons input');
+  assert.ok(await run('Array.from(document.querySelectorAll(".fr-associations li")).filter(e=>e.getClientRects().length).length')>initialAssociations);
+  await click('.fr-associations li details summary');
+  assert.match(await visibleText('.fr-associations li details[open]'),/UD French GSD r2\.18/);
+  assert.ok(await run('document.querySelector(".fr-associations li details[open] blockquote").textContent.length>10'),'Attested corpus example');
+  console.log('New French modules: negative/interrogative and reflexive forms, phonetics, Lefff government, corpus evidence OK');
+
   await click('.fr-close');
   const dictionary=path.join(profile,'test.gls');
   await writeFile(dictionary,'### Glossary section:\nêtre\narticle etre\n\nété\nsaison\n\nrésoudre\narticle resoudre\n\nrésolvions\nforme source\n');
@@ -289,7 +343,15 @@ try{
   await query('document.title.includes("обновление")');
   await click('#fr-open');
   await lookup('chevaux','cheval');
-  console.log('Package recovery, PWA update and offline reload OK');
+  await lookup('parler','parler');
+  await click('.fr-sections [data-section=government]');
+  await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
+  assert.match(await visibleText('[data-profile-section=government]'),/à \+ именная группа/);
+  await lookup('décision','décision');
+  await click('.fr-sections [data-section=collocations]');
+  await query('Array.from(document.querySelectorAll(".fr-associations li")).some(e=>e.getClientRects().length)');
+  assert.match(await visibleText('.fr-associations'),/prendre · décision/);
+  console.log('Package recovery, PWA update and offline reload including new lexical modules OK');
   await query('document.fonts.ready.then(()=>true)');
   if(process.env.SLOVAR_SCREENSHOTS){
     async function viewport(width,height) {
@@ -437,7 +499,20 @@ try{
     await click('.fr-expand');
     await click('.fr-sections [data-section=conjugation]');
     await capture('06-sombre');
-    console.log('Eight UI states captured; mood collapse, copy, dictionary styling, mobile overflow, article, query and scroll verified across modes');
+    await lookup('parler','parler');
+    await click('.fr-sections [data-section=government]');
+    await query('Array.from(document.querySelectorAll("[data-profile-section=government] .fr-evidence-card")).some(e=>e.getClientRects().length)');
+    await capture('09-government');
+    await lookup('décision','décision');
+    await click('.fr-sections [data-section=collocations]');
+    await query('Array.from(document.querySelectorAll(".fr-associations li")).some(e=>e.getClientRects().length)');
+    await click('.fr-associations li details summary');
+    await capture('10-collocations');
+    await lookup('s’habiller','s’habiller');
+    await click('.fr-sections [data-section=conjugation]');
+    await button('Отрицание',modeGroup);
+    await capture('11-negative');
+    console.log('Eleven UI states captured; mood collapse, copy, dictionary styling, mobile overflow, article, query and scroll verified across modes');
   }
   await checkArticleNavigation({ send, evaluate, query, enter, key, click, profile });
   }

@@ -53,13 +53,17 @@ export async function showGovernment(element:HTMLElement, lemma:string, pos:stri
     const frame=predicate(row);
     if (!frame.slots.length && !frame.head) continue;
     const title=(frame.lightVerb ? frame.lightVerb+' ' : frame.middle ? 'se · ' : '')+(frame.head || lemma);
-    const pattern=frame.slots.map(describeSlot).map(slot=>
-      '<li><b>'+esc(slot.role)+'</b> · '+esc(slot.choices.join(' / '))+'</li>').join('');
-    const key=[title,pattern,frame.impersonal,frame.middle].join('|');
+    const complements=frame.slots.filter(slot=>slot.role!=='Suj');
+    const subject=frame.slots.filter(slot=>slot.role==='Suj');
+    const pattern=complements.map(describeSlot).map(slot=>
+      '<li><b>'+esc(slot.role)+'</b><span>'+esc(slot.choices.join(' / '))+'</span></li>').join('');
+    const subjectLine=subject.map(describeSlot).map(slot=>esc(slot.choices.join(' / '))).join(' · ');
+    const key=[title,pattern,subjectLine,frame.impersonal,frame.middle].join('|');
     let group=groups.get(key);
     if (!group) {
       group={title,pattern:(frame.impersonal?'<p class="fr-note">Безличная рамка</p>':'')+
-        (pattern?'<ul>'+pattern+'</ul>':'<p class="fr-note">В записи нет расшифрованных позиций.</p>'),evidence:[]};
+        (pattern?'<ul class="fr-valency">'+pattern+'</ul>':'<p class="fr-note">В этой рамке не указаны дополнения.</p>')+
+        (subjectLine?'<p class="fr-note fr-frame-subject">Подлежащее: '+subjectLine+'</p>':''),evidence:[]};
       groups.set(key,group);
     }
     group.evidence.push([id,paradigm,voice,raw].join('\t'));
@@ -68,7 +72,7 @@ export async function showGovernment(element:HTMLElement, lemma:string, pos:stri
     ' · LGPL-LR. Знак / разделяет реализации одной позиции. Для этих рамок обязательность не указана отдельно. '+
     'Идентификаторы Lefff доступны в исходных записях.</p>'+
     ([...groups.values()].map(({title,pattern,evidence})=>
-      '<section class="card fr-evidence-card"><h4 lang="fr">'+esc(title)+'</h4>'+pattern+
+      '<section class="card fr-evidence-card"><h4 class="fr-evidence-heading" lang="fr"><span class="dot" aria-hidden="true"></span>'+esc(title)+'</h4>'+pattern+
       '<details><summary>Исходные записи Lefff ('+evidence.length+')</summary>'+
       evidence.map(raw=>'<pre lang="fr">'+esc(raw)+'</pre>').join('')+'</details></section>').join('') ||
       '<p class="fr-note">В выбранных данных Lefff нет лексических рамок для этой леммы и части речи.</p>');
@@ -124,7 +128,11 @@ export async function showAssociations(element:HTMLElement, lemma:string, pos:st
       const card=document.createElement('section');
       card.className='card fr-evidence-card';
       const heading=document.createElement('h4');
-      heading.textContent=labels[kind] || kind;
+      heading.className='fr-evidence-heading';
+      const dot=document.createElement('span');
+      dot.className='dot';
+      dot.setAttribute('aria-hidden','true');
+      heading.append(dot,labels[kind] || kind);
       const list=document.createElement('ul');
       list.className='fr-associations';
       for (const pair of group) {
