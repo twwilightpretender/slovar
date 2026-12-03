@@ -207,6 +207,10 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .fr-valency li { display: grid; gap: 3px; border-top: 1px solid var(--line); padding: 9px 0; }
 .fr-valency li b { font-size: .77rem; color: var(--muted); font-weight: 550; }
 .fr-valency li span { font-size: .94rem; line-height: 1.5; }
+.fr-pattern { display: grid; gap: 2px; padding: 5px 0; }
+.fr-pattern span[lang="fr"] { font: 500 1.12rem/1.35 var(--bodyfont); }
+.fr-pattern small { color: var(--profile-secondary); font-size: .78rem; }
+.fr-evidence-card .fr-technical { margin: 10px 0 7px; }
 .fr-frame-subject { margin: 8px 0; }
 .fr-evidence-card .fr-pair { font: 500 1.06rem/1.35 var(--bodyfont); }
 .fr-evidence-card .fr-associations blockquote { font: 400 .96rem/1.5 var(--bodyfont); }
