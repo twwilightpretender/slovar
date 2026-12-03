@@ -4,6 +4,7 @@ import { phrase, acceptsPerson, type VerbPhrase } from './phrase';
 import { activeRelease, readPart } from './package';
 import type { Mode } from './conjugation';
 import { corpusPOS, lefffPOS, type LefffRow } from './valency';
+import { spelling } from '../core/normalize';
 export type Entry = [string[], string[][]];
 type Release = NonNullable<Awaited<ReturnType<typeof activeRelease>>>;
 async function requireRelease() {
@@ -63,6 +64,20 @@ function best(results: Analysis[]) {
   return results.some(result => !result.approximate) ? results.filter(result => !result.approximate) : results;
 }
 
+export async function readerLemmas(word: string) {
+  const release = await activeRelease();
+  if (!release) return undefined;
+  const lemmas = new Map<string, Set<string>>();
+  const normalized = spelling(word);
+  for (const {entry: [[lemma, , pos]], approximate} of await analyseWord(release, normalized)) {
+    if (approximate || spelling(lemma) === normalized) continue;
+    const categories = lemmas.get(lemma) ?? new Set<string>();
+    categories.add(pos);
+    lemmas.set(lemma, categories);
+  }
+  return [...lemmas].map(([lemma, categories]) => ({lemma, categories: [...categories]}));
+}
+
 function validElisions(group: VerbPhrase, lemma: string, initialH?:boolean) {
   const short = ["j'", "qu'", "m'", "t'", "s'", "l'", "n'"];
   const full = ['je','que','me','te','se','le','la','ne'];
@@ -74,8 +89,10 @@ function validElisions(group: VerbPhrase, lemma: string, initialH?:boolean) {
 }
 
 export async function analyse(text: string): Promise<Analysis[]> {
-  const release = await requireRelease();
-  const word = text.trim();
+  return analyseWord(await requireRelease(), text.trim());
+}
+
+async function analyseWord(release: Release, word: string): Promise<Analysis[]> {
   const whole = best(await lookup(release, word));
   if (whole.some(result => !result.approximate && (result.entry[0][2] === 'Verbe' || !word.includes(' ')))) return whole;
   const normalized = exact(word);
@@ -243,4 +260,25 @@ export async function associations(lemma:string, pos:string): Promise<Associatio
     const [split,id,text] = corpus.examples[example];
     return {kind,head,dependent,prep,count,example:[corpus.splits[split],id,text]};
   });
+}
+
+export type SynonymGroup = [label: string, words: string[]];
+export type SynonymEntry = [headword: string, groups: SynonymGroup[]];
+export const synonymKey = (word: string) => exact(word.trim());
+interface Thesaurus { entries: Record<string, SynonymEntry[]> }
+let thesaurusData: {hash: string; value: Promise<Thesaurus>} | undefined;
+export async function synonyms(word: string): Promise<SynonymEntry[] | undefined> {
+  const release = await requireRelease();
+  const hash = release.files['synonyms.gz'];
+  if (!hash) return undefined;
+  if (thesaurusData?.hash !== hash) {
+    const value = shard<Thesaurus>(release, 'synonyms').catch(error => {
+      if (thesaurusData?.hash === hash) thesaurusData = undefined;
+      throw error;
+    });
+    thesaurusData = {hash, value};
+  }
+  const {entries} = await thesaurusData.value;
+  const key = synonymKey(word);
+  return key && Object.hasOwn(entries, key) ? entries[key] : [];
 }

@@ -19,3 +19,8 @@ export function key(s: string): string {
   s = s.normalize('NFD').replace(IGNORABLE, '').replace(/\uE000/g, 'й').normalize('NFC');
   return s.replace(/[-'’‘`\s.\u1FBD\u1FBF\u02BC]/g, '');
 }
+
+/** Literal word lookup tolerates case and typographic variants of apostrophes/hyphens. */
+export function spelling(word: string): string {
+  return word.trim().normalize('NFC').toLowerCase().replace(/[’‘ʼ]/gu, "'").replace(/[‐‑]/gu, '-');
+}

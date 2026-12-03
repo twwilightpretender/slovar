@@ -16,6 +16,11 @@ import { groupDuplicates } from './core/dups';
 import { adaptColors, esc, prepare } from './ui/render';
 import { fontFaceNames, unifyCss } from './ui/unify';
 import { Resources } from './ui/resources';
+import { attachFrench } from './linguistics/panel';
+import { readerLemmas } from './linguistics/client';
+import { attachReader } from './ui/reader';
+import { roleOf, setRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
+import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const store = {
@@ -111,7 +116,9 @@ const fav = new Set<string>((() => { try { return JSON.parse(store.get('fav', '[
 const saveFav = () => store.set('fav', JSON.stringify([...fav]));
 const favCount = () => sources.filter((s) => fav.has(s.id)).length;
 const inScope = (i: number) => !lay.scope || (lay.scope === FAV_SCOPE ? fav.has(sources[i].id) : lay.of[sources[i].id] === lay.scope);
-const mask = () => enabled.map((on, i) => on && inScope(i));
+const normalMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id)!=='thesaurus');
+const mask = () => normalMask().map((on, i) => on && inScope(i));
+const thesaurusMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id)!=='dictionary');
 /** Порядок показа словарей: по группам, внутри группы — как расставил пользователь. */
 function displayOrder(): number[] {
   const idx = new Map(sources.map((s, i) => [s.id, i]));
@@ -127,6 +134,8 @@ function displayOrder(): number[] {
 
 /* ---------- загрузка словарей ---------- */
 async function ingest(entries: Entry[], label: string) {
+  resetReaderLookup();
+  articleSeq++;
   lastEntries = entries;
   lastLabel = label;
   folderName = label;
@@ -179,6 +188,7 @@ function dictRow(i: number): string {
   if (st.s === 'ready') sub = `${st.count.toLocaleString('ru')} слов · ${FMT[s.format]}${st.fromCache ? ' · из кэша' : ''}`;
   if (st.s === 'skipped') { sub = st.reason; cls = ' skip'; }
   if (st.s === 'error') { sub = `<span class="err">${esc(st.reason)}</span>`; cls = ' skip'; }
+  if (roleOf(s.id)!=='dictionary') sub += ' · '+roleLabels[roleOf(s.id)];
   const has = have.has(i) ? ' has' : '';
   const tip = have.size ? (have.has(i) ? 'Перейти к статье в этом словаре' : 'В этом словаре нет статьи для текущего слова') : 'Перетащите, чтобы переставить';
   return `<div class="dict${enabled[i] && !cls ? '' : ' off'}${cls}${has}" draggable="${editingId === s.id ? 'false' : 'true'}" data-id="${esc(s.id)}" data-i="${i}" title="${tip}"><span class="dot" style="background:${color(i)}"></span><span class="nm">${editingId === s.id ? `<input class="rename" value="${esc(editValue)}" maxlength="80" spellcheck="false" aria-label="Название словаря">` : esc(dictName(i))}<small>${sub}</small>${bar}</span><button type="button" class="star${fav.has(s.id) ? ' on' : ''}" data-star="${i}" title="${fav.has(s.id) ? 'Убрать из избранного' : 'В избранное'}" aria-label="Избранное" aria-pressed="${fav.has(s.id)}">${fav.has(s.id) ? '★' : '☆'}</button><button type="button" class="pen" data-pen="${i}" title="Переименовать" aria-label="Переименовать словарь">✎</button><label class="sw" title="Включить или выключить словарь"><input type="checkbox" data-i="${i}" ${enabled[i] ? 'checked' : ''}><span></span></label></div>`;
@@ -215,6 +225,16 @@ function renderScope() {
 
 /* ---------- поиск и подсказки ---------- */
 const q = $<HTMLInputElement>('#q'), sug = $('#sug'), out = $('#out');
+const readerResult = $('#reader-lookup');
+let readerSeq = 0, readerWord = '';
+function resetReaderLookup() {
+  readerSeq++;
+  readerWord = '';
+  readerResult.hidden = true;
+  readerResult.querySelector('p')!.textContent = '';
+  readerResult.querySelector('div')!.replaceChildren();
+  out.hidden = false;
+}
 const touchUI = matchMedia('(hover: none) and (pointer: coarse)').matches; // телефон или планшет без мыши
 let cur: Hit[] = [], sel = -1, qSeq = 0;
 let recent: string[] = JSON.parse(store.get('recent', '[]'));
@@ -270,6 +290,7 @@ function adaptAll() {
 }
 
 let shownWord = '';
+let shownFromReader: {exact?: boolean} | undefined;
 let morphologyQuery = '';
 let articleSeq = 0;
 let stopAnchor = () => {};
@@ -310,12 +331,14 @@ function anchorArticle(source: string | undefined) {
   events.forEach(event => document.addEventListener(event, stop, { capture: true, passive: true }));
   stopAnchor = stop;
 }
-async function show(h: string, original = h, source?: string) {
+async function show(h: string, original = h, source?: string, lookup?: {exact?: boolean; parts?: ArticlePart[]}) {
   const mine = ++articleSeq;
+  resetReaderLookup();
   stopAnchor();
   morphologyQuery = original;
   frenchProfile.follow(original);
   shownWord = h;
+  shownFromReader = lookup && {exact:lookup.exact};
   cancelFt();
   clearHighlights();
   q.value = ''; // слово найдено — строка поиска готова к следующему вводу (само слово видно в заголовке статьи)
@@ -327,7 +350,7 @@ async function show(h: string, original = h, source?: string) {
   store.set('recent', JSON.stringify(recent));
   renderRecent();
   let parts: ArticlePart[] = [];
-  try { parts = (await call<Extract<Res, { t: 'article' }>>({ t: 'article', h, enabled: mask() })).parts; }
+  try { parts = lookup?.parts ?? await article(h, lookup ? normalMask() : mask(), lookup?.exact); }
   catch (e) { if (mine === articleSeq) out.innerHTML = `<div class="empty">Не удалось прочитать статью: ${esc(String(e))}</div>`; return; }
   if (mine !== articleSeq) return;
   usedInView.clear();
@@ -369,6 +392,73 @@ async function show(h: string, original = h, source?: string) {
   built.forEach((p) => have.add(p.dict));
   renderDicts();
   anchorArticle(source);
+}
+
+async function article(h: string, enabled: boolean[], exact?: boolean) {
+  return (await call<Extract<Res, {t: 'article'}>>({t:'article', h, enabled, exact})).parts;
+}
+
+async function lookupThesauri(word: string): Promise<LocalThesaurusResult> {
+  const available=thesaurusMask();
+  const count=available.filter(Boolean).length;
+  if(!ready)return {count,articles:[],unavailable:true};
+  if(!count)return {count,articles:[]};
+  const snapshot=sources;
+  const found=await article(word,available,true);
+  if(snapshot!==sources)return {count,articles:[],unavailable:true};
+  return {count,articles:found.flatMap(part=>part.entries.map(entry=>{
+    const style=thesaurusStyle(snapshot[part.dict].id);
+    return {source:dictName(part.dict),heading:entry.h,text:articleText(entry.html),
+      groups:style?structureThesaurus(entry.html,style):undefined,thematic:style==='pechoin'};
+  }))};
+}
+async function lookupFromReader(word: string, french: boolean) {
+  const id = ++readerSeq;
+  articleSeq++;
+  qSeq++;
+  cur = [];
+  sel = -1;
+  stopAnchor();
+  cancelFt();
+  sug.classList.remove('open');
+  readerWord = word;
+  const message = readerResult.querySelector('p')!;
+  const choices = readerResult.querySelector('div')!;
+  choices.replaceChildren();
+  readerResult.hidden = false;
+  out.hidden = ready;
+  window.scrollTo({top:0, behavior:'instant'});
+  const available = normalMask();
+  const searchable = ready && available.some((on, i) => on && status[i]?.s === 'ready');
+  const lead = searchable ? '«' + word + '». Точного совпадения нет.' :
+    '«' + word + '». Для поиска подключите или включите словари.';
+  message.textContent = 'Поиск «' + word + '»…';
+  try {
+    const parts = searchable ? await article(word, available, true) : [];
+    if (id !== readerSeq) return;
+    if (parts.length) { await show(word, word, undefined, {exact:true, parts}); return; }
+    if (!french) { message.textContent = lead; return; }
+    const candidates = await readerLemmas(word);
+    if (id !== readerSeq) return;
+    if (!candidates) {
+      message.textContent = lead + ' Для поиска начальных форм подключите пакет через Fr.';
+      return;
+    }
+    if (!candidates.length) { message.textContent = lead + ' Начальные формы не найдены.'; return; }
+    message.textContent = lead + ' Выберите начальную форму.';
+    for (const {lemma, categories} of candidates) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'chip';
+      option.lang = 'fr';
+      option.textContent = lemma + ' · ' + categories.join(', ');
+      option.disabled = !searchable;
+      option.onclick = () => void show(lemma, word, undefined, {});
+      choices.append(option);
+    }
+  } catch (error) {
+    if (id === readerSeq) message.textContent = 'Не удалось найти «' + word + '». ' + String(error);
+  }
 }
 function renderRecent() {
   $('#recent').innerHTML = recent.length ? 'Недавнее:' + recent.map((w) => `<button data-w="${esc(w)}">${esc(w)}</button>`).join('') : '';
@@ -595,6 +685,7 @@ function hitHtml(h: FtHit): string {
 
 function startTextSearch(raw: string) {
   if (!ready) return;
+  resetReaderLookup();
   const text = raw.trim();
   cancelFt();
   sug.classList.remove('open');
@@ -871,7 +962,7 @@ async function showDiag() {
 }
 
 /* ---------- события ---------- */
-q.addEventListener('input', renderSug);
+q.addEventListener('input', () => { resetReaderLookup(); void renderSug(); });
 q.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (textMode || e.shiftKey)) { e.preventDefault(); startTextSearch(q.value); return; }
   if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, cur.length - 1); markSel(); e.preventDefault(); }
@@ -882,7 +973,8 @@ q.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') sug.classList.remove('open');
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === '/' && document.activeElement !== q && !document.activeElement?.closest('#fr-panel') && !q.disabled) { e.preventDefault(); q.focus(); q.select(); }
+  if (e.key === '/' && document.activeElement !== q && !document.activeElement?.closest('#fr-panel,#reader-panel') &&
+    !q.disabled && q.getClientRects().length) { e.preventDefault(); q.focus(); q.select(); }
 });
 /* вставка слова (Ctrl+V) сразу открывает статью: ни щелчка в строку поиска, ни Enter не нужно.
    Открываем, только если слово найдено как есть: догадку «возможно, вы имели в виду» молча не открываем. Длинный текст и несколько строк — это не слово, они просто попадают в строку. */
@@ -899,13 +991,15 @@ q.addEventListener('paste', () => {
 });
 document.addEventListener('paste', (e) => { // вставка, когда курсор не в строке поиска
   const a = document.activeElement as HTMLElement | null;
-  if (q.disabled || a === q || a?.closest('#fr-panel') || document.querySelector('dialog[open]')) return;
+  if (q.disabled || !q.getClientRects().length || a === q || a?.closest('#fr-panel,#reader-panel') ||
+    (e.target as HTMLElement)?.closest?.('#reader-panel') || document.querySelector('dialog[open]')) return;
   if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
   if (e.composedPath().some(node => node instanceof HTMLElement && (node.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(node.tagName)))) return;
   const t = e.clipboardData?.getData('text') ?? '';
   if (!t.trim()) return;
   const source = viewedSource();
   e.preventDefault();
+  resetReaderLookup();
   if (!touchUI) focusSearch(); // сначала фокус (его обработчик запускает поиск), потом текст
   q.value = t.trim();
   void renderSug();
@@ -913,7 +1007,7 @@ document.addEventListener('paste', (e) => { // вставка, когда кур
 });
 /* курсор сам возвращается в строку поиска: не надо листать наверх */
 const focusSearch = () => { if (!q.disabled && document.activeElement !== q) q.focus({ preventScroll: true }); };
-const INTERACTIVE = '#fr-panel,#scrim,a,button,input,textarea,select,label,summary,[data-w],[data-snd],[data-scope],[data-del],[data-back],.fthit,.mode,#modeAll,#dictlist .dict,.ghead,.card>header,.sw,.btn,.chip,#resizer,.mrz,.sug,.tips,.recent button';
+const INTERACTIVE = '#fr-panel,#reader-panel,#scrim,a,button,input,textarea,select,label,summary,[data-w],[data-snd],[data-scope],[data-del],[data-back],.fthit,.mode,#modeAll,#dictlist .dict,.ghead,.card>header,.sw,.btn,.chip,#resizer,.mrz,.sug,.tips,.recent button';
 document.addEventListener('click', (e) => {
   if ((e as PointerEvent).pointerType === 'touch') return; // на сенсорном экране не вызываем клавиатуру
   if (window.getSelection()?.toString()) return; // человек выделяет текст
@@ -928,7 +1022,7 @@ document.addEventListener('keydown', (e) => { // начал печатать, н
   if (e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ' || e.key === '/') return;
   const a = document.activeElement as HTMLElement | null;
   if (e.composedPath().some(node => node instanceof HTMLElement && node.isContentEditable)) return;
-  if (a && (a.closest('#fr-panel') || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
+  if (a && (a.closest('#fr-panel,#reader-panel') || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return;
   focusSearch();
 });
 
@@ -1363,15 +1457,40 @@ addEventListener('resize', () => { if (innerWidth > 820) closeDrawer(); });
 
 /* ---------- окно настроек ---------- */
 const settings = $<HTMLDialogElement>('#settings');
+function renderSourceRoles() {
+  const root=$('#source-roles');
+  root.replaceChildren();
+  if(!sources.length) {root.textContent='Сначала подключите папку со словарями.';return;}
+  for(const [i,source] of sources.entries()) {
+    const row=document.createElement('label');
+    row.className='source-role-row';
+    const name=document.createElement('span');
+    name.textContent=dictName(i);
+    const select=document.createElement('select');
+    select.dataset.sourceRole=source.id;
+    select.setAttribute('aria-label','Назначение: '+name.textContent);
+    for(const [role,label] of Object.entries(roleLabels))select.add(new Option(label,role));
+    select.value=roleOf(source.id);
+    select.onchange=()=>{
+      const saved=setRole(source.id,select.value as SourceRole);
+      $('#source-role-status').textContent=saved?'Назначение сохранено.':'Не удалось сохранить назначение в браузере.';
+      renderDicts();renderScope();
+      if(q.value.trim())void renderSug();
+      else reshow();
+    };
+    row.append(name,select);root.append(row);
+  }
+}
 function usageNote() {
   const n = Object.values(usage).reduce((s, v) => s + v, 0);
   $('#usagenote').textContent = n ? `Учтено обращений: ${n}` : 'Пока пусто. Считаются раскрытия карточек, переходы из списка слева и щелчки внутри статей.';
 }
 /** Перестраивает открытую статью, чтобы новый порядок карточек был виден сразу. */
-function reshow() { if (shownWord && out.querySelector('.result')) void show(shownWord); }
+function reshow() { if (!out.hidden && shownWord && out.querySelector('.result')) void show(shownWord, shownFromReader ? morphologyQuery : shownWord, undefined, shownFromReader); }
 $('#settingsbtn').onclick = () => {
   closeDrawer();
   usageNote();
+  renderSourceRoles();
   $<HTMLInputElement>('#rank').checked = rankOn;
   $<HTMLInputElement>('#unifont').checked = uniFont;
   $<HTMLInputElement>('#unicolor').checked = uniColor;
@@ -1409,11 +1528,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+const frenchTrigger = $<HTMLButtonElement>('#fr-open');
+const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri);
+frenchTrigger.onclick = () => frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery);
+attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup);
+
 renderRecent();
 start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready }; } };
-
-import { attachFrench } from './linguistics/panel';
-const frenchTrigger = $<HTMLButtonElement>('#fr-open');
-const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); });
-frenchTrigger.onclick = () => frenchProfile.toggle(q.value.trim() || morphologyQuery);

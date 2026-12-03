@@ -7,11 +7,13 @@ import json
 from pathlib import Path
 import sys
 import zipfile
+from fr_data import MYTHES_DATA_SHA, MYTHES_LICENSE_SHA, MYTHES_NOTICE_SHA, MYTHES_SOURCE, thesaurus_key, verify
 
 root = Path(__file__).resolve().parents[1] / 'public/fr'
 manifest = json.loads((root / 'manifest.json').read_text(encoding='utf8'))
 expected_files = {f'{kind}-{n}.gz' for kind in ('entries', 'forms') for n in range(64)}
 expected_files.update(('frames.json', 'lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz'))
+expected_files.add('synonyms.gz')
 assert set(manifest) == expected_files
 for name, digest in manifest.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, name
@@ -114,3 +116,32 @@ for split, sent_id, original in examples:
     assert 0 <= split < len(corpus['splits']) and sent_id and original
 assert any(pairs[i][:5] == ['obj', 'VERB:prendre', 'NOUN:décision', '', 3] for i in index['NOUN:décision'])
 print(len(pairs), 'corpus pairs;', len(examples), 'source examples;', len(index), 'lemma-POS keys')
+
+verify(root / 'myThes-NOTICE.txt', MYTHES_NOTICE_SHA)
+verify(root / 'myThes-LGPL-2.1.txt', MYTHES_LICENSE_SHA)
+with gzip.open(root / 'synonyms.gz', 'rt', encoding='utf8') as stream:
+    thesaurus = json.load(stream)
+entries = thesaurus.pop('entries')
+assert thesaurus == {
+    'version': '2.3', 'source': MYTHES_SOURCE, 'sha256': MYTHES_DATA_SHA,
+    'license': 'LGPL-2.1-or-later',
+}
+assert len(entries) == 36227
+heads = groups = words = empty_fields = 0
+for key, records in entries.items():
+    assert records
+    for head, rows in records:
+        assert thesaurus_key(head) == key and rows
+        heads += 1
+        for label, synonyms in rows:
+            assert isinstance(label, str) and label and isinstance(synonyms, list)
+            assert all(isinstance(word, str) for word in synonyms)
+            groups += 1
+            words += len(synonyms)
+            empty_fields += synonyms.count('')
+assert (heads, groups, words, empty_fields) == (36241, 37220, 428209, 19)
+assert {head for head, _ in entries['église']} == {'Église', 'église'}
+assert entries['à'] == [['à', [['(Preposition)', ['chez', 'dans', 'parmi']]]]]
+assert [label for label, _ in entries['fin'][0][1]] == ['(Adverbe Adjectif Nom)', '(nom)', '(nom)']
+assert [label for label, _ in entries['parler'][0][1]] == ['(Verbe)', '(Nom)']
+print(heads, 'myThes headwords;', groups, 'original groups;', words, 'source word fields')

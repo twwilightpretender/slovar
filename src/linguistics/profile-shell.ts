@@ -18,7 +18,8 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     const value = Number(localStorage.getItem(storageKey));
     if (Number.isFinite(value) && value > 0) preferred = value;
   } catch { /* storage unavailable */ }
-  const compact = () => narrow.matches || innerWidth - sidebar.getBoundingClientRect().width < 720;
+  const reader = workspace.querySelector<HTMLElement>('#reader-panel')!;
+  const compact = () => workspace.dataset.reader === 'reading' || narrow.matches || innerWidth - sidebar.getBoundingClientRect().width < 720;
   const defaultWidth = () => Math.min(550, Math.max(340, innerWidth * .33));
   const bounds = () => ({ min: 340, max: Math.max(340, workspace.clientWidth - 360) });
   let currentWidth = defaultWidth();
@@ -91,6 +92,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     if (overlay) panel.setAttribute('aria-modal','true');
     else panel.removeAttribute('aria-modal');
     main.inert = overlay;
+    reader.inert = overlay;
     sidebar.inert = overlay;
     for (const handle of document.querySelectorAll<HTMLElement>('#resizer,.mrz')) handle.inert = overlay;
     trigger.setAttribute('aria-expanded', String(visible));

@@ -55,6 +55,7 @@
   </section>
   <section>
     <h3>Словари</h3>
+    <details class="source-role-settings"><summary>Назначение словарей и тезаурусов</summary><p>Тезаурусы читаются из той же папки. Выберите, где показывать каждый источник.</p><div id="source-roles"></div><small id="source-role-status" role="status"></small></details>
     <div class="srow"><span>Папка на компьютере <small>выбрать другую папку со словарями</small></span><button class="chip" id="folder">📁 Выбрать</button></div>
     <div class="srow"><span>Облако <small>Яндекс.Диск или Google Диск по ссылке</small></span><button class="chip" id="cloud">☁ Подключить</button></div>
     <div class="srow"><span>Дубли и скрытые словари <small>найти одинаковые словари и скрыть лишние; вернуть скрытые</small></span><button class="chip" id="dups">Открыть</button></div>
@@ -70,6 +71,25 @@
 <div class="mrz" id="mrzL" data-side="-1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
 <div class="mrz" id="mrzR" data-side="1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
 <div class="workspace" data-profile="dictionary">
+<section id="reader-panel" aria-labelledby="reader-title" hidden>
+  <header class="reader-header">
+    <h2 id="reader-title" tabindex="-1">Чтение</h2>
+    <div class="reader-tools">
+      <button type="button" class="chip" id="reader-edit">Редактировать</button>
+      <button type="button" class="chip" id="reader-import">Открыть TXT</button>
+      <input type="file" id="reader-file" accept=".txt,text/plain" hidden>
+      <button type="button" class="chip" id="reader-export">Скачать TXT</button>
+      <button type="button" class="chip" id="reader-clear">Очистить</button>
+      <label class="reader-language"><input type="checkbox" id="reader-french" checked> Французский</label>
+      <button type="button" class="chip" id="reader-dictionary">К словарям</button>
+      <button type="button" class="chip" id="reader-close">Закрыть</button>
+    </div>
+    <p id="reader-save" role="status"></p>
+    <p id="reader-error" role="alert" hidden></p>
+  </header>
+  <textarea id="reader-text" aria-label="Текст для чтения" placeholder="Вставьте текст или откройте файл TXT…" spellcheck="false"></textarea>
+  <div id="reader-page" aria-label="Текст для чтения" hidden></div>
+</section>
 <main>
   <div class="search">
     <div class="sbox">
@@ -78,12 +98,14 @@
       <input id="q" autocomplete="off" spellcheck="false" placeholder="Слово…" disabled>
       <button type="button" id="modeAll" class="mode sub" hidden title="Фраза: слова рядом, как написано. Все слова: слова в любом порядке в одной статье (точную фразу заключите в «кавычки»)">Фраза</button>
       <button type="button" id="mode" class="mode" title="Переключить: поиск слов / поиск по тексту статей (быстро: Shift+Enter)">Слова</button>
-      <button type="button" id="fr-open" class="mode" aria-label="Лингвистический профиль" aria-expanded="false" aria-controls="fr-panel" title="Французская морфология и спряжение">Fr</button><kbd>/</kbd>
+      <button type="button" id="fr-open" class="mode" aria-label="Лингвистический профиль" aria-expanded="false" aria-controls="fr-panel" title="Французская морфология и спряжение">Fr</button>
+      <button type="button" id="reader-open" class="mode" aria-controls="reader-panel" aria-expanded="false">Чтение</button><kbd>/</kbd>
     </div>
     <div class="sug" id="sug"></div>
   </div>
   <div class="scope" id="scope"></div>
   <div class="recent" id="recent"></div>
+  <section id="reader-lookup" aria-label="Поиск по тексту чтения" hidden><p role="status"></p><div></div></section>
   <div id="out"></div>
 </main>
 <section id="fr-panel" hidden aria-labelledby="fr-title">
@@ -95,7 +117,7 @@
     </header>
     <form class="fr-search sbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input aria-label="Французское слово" placeholder="Слово или форма…" required><button type="submit">Разобрать</button></form>
     <nav class="fr-sections" aria-label="Разделы профиля" hidden></nav>
-      <button type="button" class="fr-action fr-update-needed" hidden>Обновить пакет для управления и сочетаемости</button>
+      <button type="button" class="fr-action fr-update-needed" hidden>Обновить французский пакет</button>
   </div>
   <div class="fr-content">
     <p class="fr-live" role="status"></p>
@@ -107,6 +129,9 @@
           Grammalecte 7.7 · <a href="./fr/Grammalecte-NOTICE.txt">MPL 2.0</a><br>
           Lefff 3.4 · <a href="./fr/Lefff-LICENSE.txt">LGPL-LR</a><br>
           UD French GSD r2.18 · <a href="./fr/UD-French-GSD-NOTICE.txt">CC BY-SA 4.0</a><br>
+          myThes 2.3 · Frédéric Labbé / Dicollecte · <a href="./fr/myThes-NOTICE.txt">Уведомление</a> ·
+          <a href="./fr/myThes-LGPL-2.1.txt">LGPL 2.1+</a> ·
+          <a href="https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fr_FR">Исходные файлы</a>
           </p>
         <button type="button" class="fr-action fr-update">Обновить пакет</button>
       </details>
