@@ -173,5 +173,16 @@ export function constructions(entry: Entry, data: LexicalEvidence, reflexive: bo
     title:'Emploi impersonnel · être', auxiliary:'être', agreement:'none', impersonal:true,
     source:lefffSource, evidenceIds:ids(impersonalFrames),
   });
+  // A positive transitive category membership supports avoir for that use
+  // (not a universal rule for the lemma). Only use this fallback when older
+  // lexical evidence is absent. Do not infer direct objects or reflexive agreement.
+  if (!result.length && !tags.length && !rows.length && !lefff.length &&
+      !impersonal && entry[0][3]!=='défectif' && Number.isSafeInteger(data.wiktionary)) {
+    result.push({
+      title:'Emploi transitif · avoir (Wiktionnaire)',
+      auxiliary:'avoir', agreement:'none', directObject:false,
+      source:'https://fr.wiktionary.org/?curid='+data.wiktionary,
+    });
+  }
   return result;
 }

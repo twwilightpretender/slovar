@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1] / 'public/fr'
 manifest = json.loads((root / 'manifest.json').read_text(encoding='utf8'))
 expected_files = {f'{kind}-{n}.gz' for kind in ('entries', 'forms') for n in range(64)}
 expected_files.update(('frames.json', 'lefff.json', 'lefff-frames.gz', 'elision.json', 'collocations.gz'))
-expected_files.add('synonyms.gz')
+expected_files.update(('synonyms.gz','wiktionary-aux.json'))
 assert set(manifest) == expected_files
 for name, digest in manifest.items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, name
@@ -145,3 +145,17 @@ assert entries['à'] == [['à', [['(Preposition)', ['chez', 'dans', 'parmi']]]]]
 assert [label for label, _ in entries['fin'][0][1]] == ['(Adverbe Adjectif Nom)', '(nom)', '(nom)']
 assert [label for label, _ in entries['parler'][0][1]] == ['(Verbe)', '(Nom)']
 print(heads, 'myThes headwords;', groups, 'original groups;', words, 'source word fields')
+
+# Additional exact-spelling category evidence is not a direct-object dictionary.
+wiki = json.loads((root / 'wiktionary-aux.json').read_text(encoding='utf8'))
+assert wiki['license'] == 'CC BY-SA 4.0'
+assert wiki['retrieved'] == '2026-12-03'
+assert {k: v['count'] for k, v in wiki['snapshots'].items()} == {'transitive':25952,'pronominal':7748,'etre':34}
+assert len(wiki['records']) == 2554
+assert all(isinstance(v,int) and v > 0 for v in wiki['records'].values())
+assert not set(wiki['records']) & set(json.loads((root/'frames.json').read_text(encoding='utf8')))
+assert not set(wiki['records']) & {k[2:] for k in lexical['records'] if k.startswith('v:')}
+assert not set(wiki['records']) & set(evidence)
+assert wiki['records']['recataloguer'] == 1310738
+assert 'aller' not in wiki['records'] and 'abstenir' not in wiki['records']
+print(len(wiki['records']), 'Wiktionnaire exact transitive spellings; fallback only')
