@@ -1,6 +1,7 @@
 // Reader annotations are separate from dictionary caches and legacy reader text.
 export interface ReaderNote {
   id:string; documentId:string; title:string; language:string; author?:string; source?:string;
+  bookId?:string; chapter?:string; path?:string; page?:number; pageLabel?:string; part?:number;
   start:number; end:number; quote:string; before:string; after:string;
   comment:string; created:string; updated:string;
 }
@@ -47,6 +48,11 @@ export function notesMarkdown(notes:ReaderNote[]){
     +(n.comment?n.comment+'\n\n':'')
     +(n.author?'- Автор: '+n.author.replace(/[\r\n]/g,' ')+'\n':'')
     +(n.source?'- Источник: '+n.source.replace(/[\r\n]/g,' ')+'\n':'')
+    +(n.page!==undefined?'- Физическая страница PDF: '+n.page+'\n':'')
+    +(n.pageLabel&&n.pageLabel!==String(n.page)?'- Метка страницы PDF: '+n.pageLabel.replace(/[\r\n]/g,' ')+'\n':'')
+    +(n.chapter?'- Раздел: '+n.chapter.replace(/[\r\n]/g,' ')+'\n':'')
+    +(n.path&&n.page===undefined?'- Путь XHTML: '+n.path.replace(/[\r\n]/g,' ')+'\n':'')
+    +(n.part!==undefined?'- Часть раздела: '+n.part+'\n':'')
     +'- Язык: '+(n.language||'не указан')+'\n- Позиция в исходном тексте (UTF-16): '+n.start+'–'+n.end
     +'\n- ID текста: '+n.documentId+'\n- Создано: '+n.created+'\n'
   ).join('\n---\n\n');

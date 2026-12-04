@@ -185,3 +185,20 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 .reader-book-nav > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:.84rem; color:var(--muted); }
 .reader-book-nav > button { flex:none; min-width:34px; min-height:32px; font-size:1.15rem; line-height:1; }
 #reader-panel[data-reader-mobile] .reader-book-nav > button { min-width:40px; min-height:36px; }
+
+#reader-page[data-empty-pdf]::before { content: "На этой странице нет извлекаемого текста. Возможно, это иллюстрация или скан."; color:var(--muted); font-size:.9em; }
+
+.reader-book-dialog { width:min(640px, calc(100vw - 22px)); max-height:85dvh; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; padding:16px; overflow:auto; }
+.reader-book-dialog::backdrop { background:#15192688; }
+.reader-book-dialog header { display:flex; align-items:start; gap:12px; justify-content:space-between; }
+.reader-book-dialog header h3 { margin:0; font-size:1.15rem; overflow-wrap:anywhere; }
+.reader-book-dialog .reader-book-tabs { margin:12px 0; }
+.reader-book-dialog .reader-book-tabs [aria-pressed=true] { color:var(--accent); background:var(--accent-soft); }
+.reader-book-dialog-body input { width:100%; min-width:0; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:9px; font:inherit; }
+.reader-book-search input { flex:1; width:0; }
+.reader-book-result { display:flex; flex-direction:column; text-align:start; gap:3px; width:100%; min-width:0; background:transparent; color:var(--text); border:0; border-bottom:1px solid var(--line); padding:10px 6px; cursor:pointer; font:inherit; overflow-wrap:anywhere; }
+.reader-book-result:hover,.reader-book-result[aria-current] { background:var(--accent-soft); }
+.reader-book-result small { color:var(--muted); line-height:1.45; }
+.reader-book-mark { display:flex; align-items:center; gap:6px; }
+.reader-book-mark .reader-book-result { flex:1; }
+#reader-panel[data-reader-mobile] .reader-book-nav #reader-book-tools { font-size:.8rem; }

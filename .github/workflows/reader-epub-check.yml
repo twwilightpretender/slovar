@@ -22,6 +22,11 @@ jobs:
           SLOVAR_BROWSER: /usr/bin/google-chrome
           SLOVAR_EPUB_ONLY: '1'
         run: node tools/fr-browser-check.js
+      - name: Test PDF and book tools
+        env:
+          SLOVAR_BROWSER: /usr/bin/google-chrome
+          SLOVAR_PDF_ONLY: '1'
+        run: node tools/fr-browser-check.js
       - name: Test old reader and thematic search
         env:
           SLOVAR_BROWSER: /usr/bin/google-chrome

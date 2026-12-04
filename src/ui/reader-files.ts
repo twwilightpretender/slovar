@@ -23,14 +23,19 @@ export function decodeReaderText(buffer: ArrayBuffer): string {
   return text;
 }
 
-export interface ReaderBookRef { id:string; title:string; chapter:string; path:string; part:number; totalParts:number; number:number; total:number; language?:string }
+export interface ReaderBookRef { id:string; title:string; chapter:string; path:string; part:number; totalParts:number; number:number; total:number; language?:string; format?:'epub'|'pdf'; page?:number; pageLabel?:string; sourceName?:string; publication?:string }
 export interface ReaderDocument { id: string; title: string; author?:string; source?:string; book?:ReaderBookRef }
 function validBook(value:ReaderBookRef|undefined){
   return value===undefined||!!value&&typeof value.id==='string'&&/^[0-9a-f-]{36}$/.test(value.id)&&
     typeof value.title==='string'&&typeof value.chapter==='string'&&typeof value.path==='string'&&
     Number.isInteger(value.part)&&Number.isInteger(value.totalParts)&&value.part>=1&&value.part<=value.totalParts&&
     Number.isInteger(value.number)&&Number.isInteger(value.total)&&value.number>=1&&value.number<=value.total&&
-    (value.language===undefined||typeof value.language==='string');
+    (value.language===undefined||typeof value.language==='string') &&
+    (value.format===undefined||value.format==='epub'||value.format==='pdf') &&
+    (value.format!=='pdf'||Number.isInteger(value.page)&&value.page!>0) &&
+    (value.pageLabel===undefined||typeof value.pageLabel==='string') &&
+    (value.sourceName===undefined||typeof value.sourceName==='string') &&
+    (value.publication===undefined||typeof value.publication==='string');
 }
 export interface ReaderLibrary { active: string; documents: ReaderDocument[] }
 

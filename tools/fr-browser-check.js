@@ -27,7 +27,7 @@ const sw = await readFile(path.join(dist,'sw.js'),'utf8');
 const manifest = JSON.parse(await readFile(path.join(dist,'fr/manifest.json'),'utf8'));
 const lefff = await readFile(path.join(dist,'fr/lefff.json'),'utf8')+'\n';
 const digest = createHash('sha256').update(lefff).digest('hex');
-const contentType={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'};
+const contentType={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'};
 let newShell=false, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
 const server=createServer(async (req,res)=>{
   const relative=new URL(req.url,'http://localhost').pathname.slice('/slovar/'.length)||'index.html';
@@ -148,7 +148,13 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_EPUB_ONLY){
+  if(process.env.SLOVAR_REAL_BOOKS){
+    const {checkRealBooks}=await import('./reader-real-books-check.js');
+    await checkRealBooks({send,evaluate,query,click});
+  } else if(process.env.SLOVAR_PDF_ONLY){
+    const {checkPdf}=await import('./reader-pdf-check.js');
+    await checkPdf({send,evaluate,query,click,profile});
+  } else if(process.env.SLOVAR_EPUB_ONLY){
     const {checkEpub}=await import('./reader-epub-check.js');
     await checkEpub({send,evaluate,query,click,profile});
   } else if(process.env.SLOVAR_HELP_ONLY){

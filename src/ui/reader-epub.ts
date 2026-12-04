@@ -2,8 +2,8 @@
 const MAX_FILE=100*1024*1024, MAX_MEMBER=8*1024*1024, MAX_TEXT=20*1024*1024;
 const PART_LENGTH=60000, MAX_PARTS=1200;
 type Member={offset:number;packed:number;size:number;method:number;crc:number;flags:number};
-export interface BookPart { title:string; chapter:string; path:string; part:number; totalParts:number; text:string }
-export interface ImportedBook { title:string; author?:string; language?:string; parts:BookPart[] }
+export interface BookPart { title:string; chapter:string; path:string; part:number; totalParts:number; text:string; page?:number; pageLabel?:string }
+export interface ImportedBook { title:string; author?:string; language?:string; parts:BookPart[]; format?:'epub'|'pdf' }
 function fail(s:string):never{throw new Error(s)}
 const view=(b:Uint8Array)=>new DataView(b.buffer,b.byteOffset,b.byteLength);
 const utf8=new TextDecoder('utf-8',{fatal:true});
@@ -96,6 +96,17 @@ function xml(data:Uint8Array):Document{
   else s=utf8.decode(data);
   if(/<!ENTITY/i.test(s)||/<!DOCTYPE[^>]*\[/i.test(s))fail('XML с объявлениями сущностей не поддерживается.');
   s=s.replace(/<!DOCTYPE[^>]*>/gi,'');
+  // EPUB 2 often uses XHTML named entities from its external DTD. Resolve
+  // only isolated HTML entity names, never load the DTD or parse book HTML.
+  const decoder=document.createElement('textarea'),entities=new Map<string,string>();
+  s=s.replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|&[A-Za-z][A-Za-z0-9]{1,39};/g,entity=>{
+    if(!entity.startsWith('&')||['&amp;','&lt;','&gt;','&quot;','&apos;'].includes(entity))return entity;
+    if(entities.has(entity))return entities.get(entity)!;
+    decoder.innerHTML=entity;
+    const value=decoder.value;
+    const encoded=value===entity||value.endsWith(';')?entity:Array.from(value,c=>'&#'+c.codePointAt(0)+';').join('');
+    entities.set(entity,encoded);return encoded;
+  });
   const doc=new DOMParser().parseFromString(s,'application/xml');
   if(doc.getElementsByTagNameNS('*','parsererror').length)fail('Не удалось прочитать XML/XHTML EPUB.');
   return doc;

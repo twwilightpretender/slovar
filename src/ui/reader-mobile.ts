@@ -20,7 +20,7 @@ export function attachMobileReader(panel:HTMLElement,bar:HTMLElement){
   settings.addEventListener('click',event=>{
     if(!media.matches)return;
     const target=(event.target as Element).closest('button');
-    if(target&&target.matches('#reader-import,#reader-add,#reader-rename,#reader-biblio,#reader-clear,#reader-delete,[data-workspace-action]'))setOpen(false);
+    if(target&&target.matches('#reader-all-books,#reader-import,#reader-add,#reader-rename,#reader-biblio,#reader-clear,#reader-delete,[data-workspace-action]'))setOpen(false);
   });
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&panel.hasAttribute('data-reader-settings-open')){setOpen(false);toggle.focus();}

@@ -1,7 +1,8 @@
 import {anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type ReaderNote} from './reader-research-store';
+import type {ReaderDocument} from './reader-files';
 
-export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>{id:string;title:string;author?:string;source?:string}, text:()=>string,
-  search:(phrase:string)=>void, error:(message:string)=>void){
+export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>ReaderDocument, text:()=>string,
+  search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>){
   const button=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const bar=document.createElement('div');bar.className='reader-tools reader-research';
   const find=button('Найти выделение'), save=button('Сохранить цитату'), toggle=button('Заметки'), exportBtn=button('Markdown');
@@ -49,23 +50,30 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>{id:
   function highlights(){
     registry?.delete('reader-citations');
     if(!registry||!HighlightClass||page.hidden)return;
-    const ranges=notes.filter(n=>anchorMatches(text(),n)).map(n=>rangeFor(n.start,n.end)).filter((r):r is Range=>!!r);
+    const ranges=notes.filter(n=>n.documentId===doc().id&&anchorMatches(text(),n)).map(n=>rangeFor(n.start,n.end)).filter((r):r is Range=>!!r);
     if(ranges.length)registry.set('reader-citations',new HighlightClass(...ranges));
   }
   function render(){
     notesBody.replaceChildren();toggle.textContent='Заметки ('+notes.length+')';
     if(!notes.length)notesBody.textContent='Выдели фрагмент текста и сохрани цитату.';
+    const current=doc();
+    const sectionMap=new Map(library().map(d=>[d.id,d]));
     for(const n of notes){
       const card=document.createElement('article'),quote=document.createElement('blockquote'),comment=document.createElement('p'),actions=document.createElement('div');
       quote.textContent=n.quote;comment.textContent=n.comment;
       const jump=button('К тексту'),edit=button('Комментарий'),remove=button('Удалить');
-      const anchored=anchorMatches(text(),n);
+      const same=n.documentId===current.id,section=sectionMap.get(n.documentId);
+      const anchored=same?anchorMatches(text(),n):!!section?.book;
+      if(current.book){const info=document.createElement('small');info.textContent=section?.book?.chapter??n.chapter??n.title;card.append(info);}
       jump.disabled=!anchored||Boolean(page.hidden);
       if(!anchored){const info=document.createElement('small');info.textContent='Текст изменён: цитата сохранена, привязка требует проверки.';card.append(info);}
-      jump.onclick=()=>{const r=rangeFor(n.start,n.end);if(!r||!anchorMatches(text(),n))return;
+      jump.onclick=async()=>{
+        if(n.documentId!==doc().id&&!await navigate(n.documentId)){error('Не удалось открыть раздел цитаты.');return;}
+        const r=rangeFor(n.start,n.end);if(!r||!anchorMatches(text(),n)){error('Привязка цитаты требует проверки.');return;}
         if(page.closest('[data-reader-mobile]'))setNotes(false);
         const el=r.startContainer.parentElement;el?.scrollIntoView({block:'center'});
-        const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);};
+        const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);
+      };
       edit.onclick=async()=>{const value=prompt('Комментарий',n.comment);if(value===null)return;
         try{await putNote({...n,comment:value,updated:new Date().toISOString()});await refresh();}catch{error('Не удалось сохранить комментарий.');}};
       remove.onclick=async()=>{if(!confirm('Удалить эту цитату?'))return;
@@ -75,17 +83,21 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>{id:
     highlights();
   }
   async function refresh(){
-    const id=++serial,current=doc().id;
-    try{const next=await readNotes(current);if(id!==serial||doc().id!==current)return;
-      notes=next.sort((a,b)=>a.start-b.start||a.created.localeCompare(b.created));render();status.textContent='';status.hidden=true;
+    const id=++serial,current=doc();
+    try{
+      const positions=new Map(library().filter(d=>current.book&&d.book?.id===current.book.id).map(d=>[d.id,d.book!.number]));
+      const next=current.book?(await allNotes()).filter(n=>positions.has(n.documentId)):await readNotes(current.id);
+      if(id!==serial||doc().id!==current.id)return;
+      notes=next.sort((a,b)=>(positions.get(a.documentId)??0)-(positions.get(b.documentId)??0)||a.start-b.start||a.created.localeCompare(b.created));render();status.textContent='';status.hidden=true;
     }catch{if(id===serial){status.textContent='Хранилище заметок недоступно.';status.hidden=false;}}
   }
   find.onclick=()=>{const s=selection()??selected;if(s&&s.documentId===doc().id&&text().slice(s.start,s.end)===s.quote)search(s.quote.trim());};
   save.onclick=async()=>{
     const s=selection()??selected;if(!s||s.documentId!==doc().id||text().slice(s.start,s.end)!==s.quote)return;
     const value=prompt('Комментарий к цитате (можно оставить пустым)','');if(value===null)return;
-    const source=text(),now=new Date().toISOString();
+    const source=text(),now=new Date().toISOString(),book=doc().book;
     const n:ReaderNote={...s,id:crypto.randomUUID(),title:doc().title,author:doc().author,source:doc().source,language:page.lang,start:s.start,end:s.end,
+      ...(book?{bookId:book.id,chapter:book.chapter,path:book.path,page:book.page,pageLabel:book.pageLabel,part:book.totalParts>1?book.part:undefined}:{}),
       before:source.slice(Math.max(0,s.start-32),s.start),after:source.slice(s.end,s.end+32),comment:value,created:now,updated:now};
     try{await putNote(n);await refresh();setNotes(true);}
     catch{error('Не удалось сохранить цитату.');}
