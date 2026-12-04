@@ -148,7 +148,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_HELP_ONLY){
+  if(process.env.SLOVAR_EPUB_ONLY){
+    const {checkEpub}=await import('./reader-epub-check.js');
+    await checkEpub({send,evaluate,query,click,profile});
+  } else if(process.env.SLOVAR_HELP_ONLY){
     const {checkHelp}=await import('./help-browser-check.js');
     await checkHelp({send,evaluate,query,click});
   } else if(process.env.SLOVAR_MOBILE_READER_ONLY){
