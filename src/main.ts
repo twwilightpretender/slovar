@@ -26,8 +26,8 @@ import { readerLemmas,deReaderLemmas } from './linguistics/client';
 import { attachReader } from './ui/reader';
 import { roleOf, setRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
 import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
-import { isThematicSource } from './core/thematic-source';
-import { refreshThematicMentions, type ThematicLookup } from './ui/thematic-mentions';
+import { isThematicSource, thematicStyle } from './core/thematic-source';
+import { refreshThematicMentions, type ThematicLookup, type ThematicScope } from './ui/thematic-mentions';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const store = {
@@ -416,7 +416,7 @@ async function article(h: string, enabled: boolean[], exact?: boolean) {
 }
 
 async function lookupThesauri(word: string,language?:string): Promise<LocalThesaurusResult> {
-  const available=thesaurusMask().map((on,i)=>on&&(!language||['other',language].includes(sourceMeta(i).value.from)));
+  const available=thesaurusMask().map((on,i)=>on&&!(status[i]?.s==='ready'&&isThematicSource(sources[i])&&thematicStyle(sources[i].id)==='dornseiff'&&sources[i].format==='dsl')&&(!language||['other',language].includes(sourceMeta(i).value.from)));
   const count=available.filter(Boolean).length;
   if(!ready)return {count,articles:[],unavailable:true};
   if(!count)return {count,articles:[]};
@@ -429,21 +429,21 @@ async function lookupThesauri(word: string,language?:string): Promise<LocalThesa
       groups:style?structureThesaurus(entry.html,style):undefined,thematic:isThematicSource(snapshot[part.dict])};
   }))};
 }
-function thematicSources(language?:string) {
+function thematicSources(language?:string,scope?:ThematicScope) {
   if (thematicGeneration === undefined) return [];
   const mask = thesaurusMask();
-  return sources.filter((source, i) => mask[i] && status[i]?.s === 'ready' && isThematicSource(source) && (!language||['other',language].includes(sourceMeta(i).value.from)));
+  return sources.filter((source, i) => mask[i] && status[i]?.s === 'ready' && isThematicSource(source) && (!scope||(thematicStyle(source.id)==='dornseiff')===(scope==='dornseiff')) && (!language||['other',language].includes(sourceMeta(i).value.from)));
 }
 const thematicName = (source: Source) => names[source.id] || source.main.name;
 const thematicLookup: ThematicLookup = {
-  available: language => thematicSources(language).length > 0,
-  async search(q,language) {
+  available: (language,scope) => thematicSources(language,scope).length > 0,
+  async search(q,language,scope) {
     const generation = thematicGeneration;
-    const sourceIds = thematicSources(language).map(source => source.id);
+    const sourceIds = thematicSources(language,scope).map(source => source.id);
     if (generation === undefined || !sourceIds.length) return [];
     const response = await call<Extract<Res, { t: 'thematic-search' }>>({ t: 'thematic-search', generation, q, sourceIds });
     if (generation !== thematicGeneration) return [];
-    const active = new Map(thematicSources(language).map(source => [source.id, source]));
+    const active = new Map(thematicSources(language,scope).map(source => [source.id, source]));
     return response.hits.flatMap(hit => {
       const source = active.get(hit.sourceId);
       return source ? [{ ...hit, source: thematicName(source) }] : [];

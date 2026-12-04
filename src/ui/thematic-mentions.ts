@@ -3,95 +3,112 @@ import './thematic-mentions.css';
 import { renderDornseiffTopic } from './dornseiff-topic';
 
 type Named<T> = T & { source: string };
+export type ThematicScope = 'dornseiff' | 'other';
 export interface ThematicLookup {
-  available(language?:string): boolean;
-  search(word: string,language?:string): Promise<Named<ThematicHit>[]>;
+  available(language?:string,scope?:ThematicScope): boolean;
+  search(word: string,language?:string,scope?:ThematicScope): Promise<Named<ThematicHit>[]>;
   open(entry: ThematicEntry,language?:string): Promise<Named<{ heading: string; text: string; kind?: 'dornseiff' }> | null>;
 }
 
 const refreshers = new WeakMap<Element, () => void>();
-
+export function registerThesaurusRefresh(section:HTMLElement,refresh:()=>void){
+  refreshers.set(section,refresh);
+}
 export function refreshThematicMentions() {
-  for (const section of document.querySelectorAll('.fr-thematic-mentions')) refreshers.get(section)?.();
+  for (const section of document.querySelectorAll('.fr-local-thesauri')) refreshers.get(section)?.();
 }
 
-export function thematicMentions(word: string, lookup: ThematicLookup,language='fr', selectWord?:(word:string)=>void) {
+export function thematicMentions(word: string, lookup: ThematicLookup,language='fr', selectWord?:(word:string)=>void,scope:ThematicScope='other') {
+  const dedicated=scope==='dornseiff';
   const section = document.createElement('section');
   section.className = 'card fr-local-thesauri fr-thematic-mentions';
+  if(dedicated)section.classList.add('dornseiff-panel');
   const heading = document.createElement('h4');
-  heading.textContent = 'Упоминания в тематических тезаурусах';
+  heading.textContent = dedicated?'Dornseiff':'Упоминания в тематических тезаурусах';
   const explanation = document.createElement('p');
   explanation.className = 'fr-note';
-  explanation.textContent = 'Совпадения в тексте статей сами по себе не указывают на синонимию.';
+  explanation.textContent = dedicated?'Der deutsche Wortschatz nach Sachgruppen · тематические рубрики из вашего локального словаря. Тематическая близость не означает взаимозаменяемость.':'Совпадения в тексте статей сами по себе не указывают на синонимию.';
   const status = document.createElement('p');
   status.className = 'fr-note';
   status.setAttribute('role', 'status');
   const results = document.createElement('div');
-  section.append(heading, explanation, status, results);
-
+  const queryLabel=document.createElement('p');queryLabel.className='dornseiff-query';
+  const back=document.createElement('button');back.type='button';back.className='fr-action';back.textContent='К исходному запросу';back.hidden=true;
+  const refresh=document.createElement('button');refresh.type='button';refresh.className='fr-action dornseiff-refresh';refresh.textContent='Обновить';
+  section.append(heading,explanation);
+  if(dedicated)section.append(queryLabel);
+  section.append(back,refresh,status,results);
   let sequence = 0;
   let queryWord=word;
-  const back=document.createElement('button');back.type='button';back.className='fr-action';back.textContent='К исходному запросу';back.hidden=true;
-  back.onclick=()=>{queryWord=word;void load();};
-  section.insertBefore(back,status);
+  let topicSource:string|undefined;
+  back.onclick=()=>{queryWord=word;topicSource=undefined;void load();};
+  refresh.onclick=()=>void load();
   async function load() {
     const id = ++sequence;
-    section.hidden = !lookup.available(language);
+    section.hidden = !lookup.available(language,scope);
     results.replaceChildren();
-    back.hidden=queryWord===word;
+    back.hidden=queryWord===word&&!topicSource;
+    queryLabel.textContent=(topicSource?'Тема: ':'Запрос: ')+queryWord;
     if (section.hidden) return;
     status.textContent = 'Поиск упоминаний…';
     const current = () => id === sequence && section.isConnected;
     try {
-      const hits = await lookup.search(queryWord,language);
+      const all = await lookup.search(queryWord,language,scope);
       if (!current()) return;
-      status.textContent = hits.length ? (hits.some(h=>h.kind==='dornseiff')?'Тематических групп: '+hits.filter(h=>h.kind==='dornseiff').length:'') : 'Упоминаний не найдено.';
+      const hits=topicSource?all.filter(h=>h.sourceId===topicSource):all;
+      const direct=hits.filter(h=>h.kind==='dornseiff');
+      status.textContent = hits.length ? (direct.length?'Тематических рубрик: '+direct.length+(direct.length!==hits.length?' · Других упоминаний: '+(hits.length-direct.length):''):'Найдено упоминаний: '+hits.length) : 'Упоминаний не найдено.';
       for (const hit of hits) {
         const card = document.createElement('div');
         card.className = 'fr-thematic-hit';
-        const title = document.createElement('strong');
-        title.lang = language;
-        title.textContent = hit.heading;
-        if(hit.kind==='dornseiff')card.classList.add('dornseiff-hit');
-        const source = document.createElement('small');
-        source.textContent = hit.source;
-        const snippet = document.createElement('p');
-        snippet.lang = language;
-        const match = document.createElement('mark');
-        match.textContent = hit.snippet.match;
-        snippet.append(hit.snippet.before, match, hit.snippet.after);
+        const structured=hit.kind==='dornseiff';
+        if(structured)card.classList.add('dornseiff-hit');
         const original = document.createElement('details');
         const link = document.createElement('summary');
-        link.textContent = 'Открыть тему';
+        link.textContent = structured?hit.heading:'Открыть тему';
+        link.lang=structured?language:'ru';
         link.setAttribute('aria-label', 'Открыть тему: ' + hit.heading + ' · ' + hit.source);
         const body = document.createElement('div');
         body.className = 'fr-local-article';
         body.lang = language;
-        original.append(link, body);
+        const source = document.createElement('small');source.textContent=hit.source;
+        if(!structured){
+          const title = document.createElement('strong');title.lang=language;title.textContent=hit.heading;
+          const snippet=document.createElement('p');snippet.lang=language;
+          const match=document.createElement('mark');match.textContent=hit.snippet.match;
+          snippet.append(hit.snippet.before,match,hit.snippet.after);
+          card.append(title,source,snippet);
+        }
+        original.append(link);
+        if(structured)original.append(source);
+        original.append(body);
         let opened = false;
-        original.ontoggle = async () => {
+        async function openTopic(){
           if (!original.open || opened || !current()) return;
           opened = true;
           body.textContent = 'Чтение статьи…';
           try {
             const article = await lookup.open(hit,language);
             if(current()){
-              if(article?.kind==='dornseiff')renderDornseiffTopic(body,article.heading,article.text,number=>{queryWord=number;void load();},selectWord);
+              if(article?.kind==='dornseiff')renderDornseiffTopic(body,article.heading,article.text,number=>{queryWord=number;topicSource=hit.sourceId;void load();},selectWord);
               else body.textContent=article?.text||'Статья недоступна.';
+              if(!article)opened=false;
             }
           } catch {
-            if (current()) body.textContent = 'Не удалось прочитать статью.';
+            if (current()) {body.textContent = 'Не удалось прочитать статью. Закройте и откройте тему повторно.';opened=false;}
           }
-        };
-        card.append(title, source, snippet, original);
+        }
+        original.ontoggle=()=>void openTopic();
+        card.append(original);
         results.append(card);
+        if(structured&&hits.length===1){original.open=true;void openTopic();}
       }
     } catch {
       if (current()) status.textContent = 'Не удалось найти упоминания.';
     }
   }
-  const refresh = () => void load();
-  refreshers.set(section, refresh);
-  refresh();
+  const reload = () => void load();
+  registerThesaurusRefresh(section,reload);
+  reload();
   return section;
 }

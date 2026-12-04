@@ -7,6 +7,7 @@ export function renderDornseiffTopic(target:HTMLElement,heading:string,text:stri
     b.textContent=label;b.onclick=action;return b;
   };
   const structured=document.createElement('div');structured.className='dornseiff-topic';
+  let lexicalHeading=false;
   for(const raw of text.split(/\r?\n/u)){
     const line=raw.trim();
     if(!line||line===heading)continue;
@@ -20,6 +21,7 @@ export function renderDornseiffTopic(target:HTMLElement,heading:string,text:stri
       }
       structured.append(refs);continue;
     }
+    if(!lexicalHeading){const label=document.createElement('h5');label.className='dornseiff-field-title';label.textContent='Лексическое поле';structured.append(label);lexicalHeading=true;}
     const row=document.createElement('div');row.className='dornseiff-row';
     for(const group of line.split('■')){
       const words=group.split('·').map(w=>w.trim()).filter(Boolean);
@@ -34,6 +36,6 @@ export function renderDornseiffTopic(target:HTMLElement,heading:string,text:stri
     structured.append(row);
   }
   const original=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
-  summary.textContent='Исходный текст';body.className='fr-local-article';body.textContent=text;
+  summary.textContent='Показать исходную статью';body.className='fr-local-article';body.textContent=text;
   original.append(summary,body);target.replaceChildren(structured,original);
 }

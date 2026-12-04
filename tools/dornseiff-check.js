@@ -12,7 +12,7 @@ export async function checkDornseiff({send,evaluate,query,click,enter,profile}){
     // Aliases and topics beyond the old heading limit, plus more than eight explicit references.
     for(let i=0;i<1600;i++)rows.push('A'+i,'\tUnused fixture','');
     for(let i=1;i<=10;i++)rows.push('link-'+i,'3.'+i+' Testthema '+i,'\t3.'+i+' Testthema '+i,'\t➔ 3.2 Testthema 2','\tTestwort · Testphrase ■ Andere Wörter','');
-    rows.push('Testwort',...Array.from({length:10},(_,i)=>'\t<<link-'+(i+1)+'>> 3.'+(i+1)+' Testthema '+(i+1)),'\t<<link-1>> 3.9 Falsche Zuordnung','');
+    rows.push('Testwort',...Array.from({length:10},(_,i)=>'\t<<link-'+(i+1)+'>> 3.'+(i+1)+' Testthema '+(i+1)),'\t<<link-1>> 3.9 Falsche Zuordnung','','Einzelwort','\t<<link-1>> 3.1 Testthema 1','');
     await writeFile(path.join(folder,'Dornseiff.dsl'),rows.join('\n'));
   }
   const data={items:[],files:[folder],dragOperationsMask:1};
@@ -54,7 +54,18 @@ export async function checkDornseiff({send,evaluate,query,click,enter,profile}){
   await query('document.querySelector(".dornseiff-references button")');
   await click('.dornseiff-references button');
   await query('document.querySelectorAll(".dornseiff-hit").length===1');
-  await click('.fr-thematic-mentions > button');
+  await query('document.querySelector(".dornseiff-hit details").open && document.querySelector(".dornseiff-cluster button")');
+  await click('.dornseiff-panel > button:not([hidden]):not(.dornseiff-refresh)');
   await query('document.querySelectorAll(".dornseiff-hit").length==='+results.hits.length);
-  console.log('Dornseiff: exact reverse references, full list, structured topics, related topic navigation and return OK');
+  await query('document.querySelector(".dornseiff-panel:not([hidden]) h4").textContent==="Dornseiff"');
+  assert.equal(await evaluate(()=>[...document.querySelectorAll('.fr-local-thesauri:not(.fr-thematic-mentions) .fr-thesaurus-source')].some(x=>/Dornseiff/i.test(x.textContent))),false);
+  await enter('#fr-panel input',real?'Krankheit':'Einzelwort');
+  await query('document.querySelectorAll(".dornseiff-hit").length===1 && document.querySelector(".dornseiff-hit details").open && document.querySelector(".dornseiff-cluster button")');
+  assert.equal(await evaluate(()=>document.querySelector('.dornseiff-panel').textContent.includes('link-87')),false);
+  for(const [width,height] of [[320,568],[390,844],[844,390]]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+    await query('innerWidth==='+width);
+    assert.ok(await evaluate(()=>{const e=document.querySelector('.dornseiff-panel');return e.scrollWidth<=e.clientWidth+1&&document.documentElement.scrollWidth<=document.documentElement.clientWidth+1;}));
+  }
+  console.log('Dornseiff: dedicated view, no duplicate index entries, single topic auto-open, full list, related topic navigation, mobile layout and return OK');
 }

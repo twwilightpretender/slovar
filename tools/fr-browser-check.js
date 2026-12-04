@@ -377,7 +377,9 @@ try{
   futurePack=true;
   failPart=true;
   if(await run('document.querySelector("#fr-panel").hidden'))await click('#fr-open');
-  await click('.fr-sources summary');
+  if (!await run('document.querySelector(".fr-sources").open')) await click('.fr-sources summary');
+  await query('document.querySelector(".fr-sources").open && !document.querySelector(".fr-update").disabled');
+  await wait(300);
   await click('.fr-update');
   try { await query('document.querySelector(".fr-status").textContent.startsWith("Не удалось")'); }
   catch(e) { console.error('Package test diagnostics',await evaluate(()=>({status:document.querySelector('.fr-status').textContent,reader:document.querySelector('.workspace').dataset.reader,profile:document.querySelector('.workspace').dataset.profile,dialog:document.querySelector('.fr-sources').open,rect:document.querySelector('.fr-update').getBoundingClientRect().toJSON(),top:(()=>{const r=document.querySelector('.fr-update').getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,200)})()})),{refetches,unexpectedParts});throw e;}

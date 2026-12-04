@@ -1,6 +1,6 @@
 import { thematicStyle } from '../core/thematic-source';
 import type { LexicalGroup } from './thesaurus-format';
-import { thematicMentions, type ThematicLookup } from './thematic-mentions';
+import { thematicMentions, registerThesaurusRefresh, type ThematicLookup } from './thematic-mentions';
 
 // Local dictionaries retain their original format and storage. The role is
 // a user preference keyed by the existing stable Source.id.
@@ -66,7 +66,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
   status.setAttribute('role','status');
   const results = document.createElement('div');
   section.append(heading,note,refresh,status,results);
-  element.prepend(section, thematicMentions(word, thematic,language,selectWord));
+  element.prepend(section, thematicMentions(word, thematic,language,selectWord), thematicMentions(word, thematic,language,selectWord,'dornseiff'));
   let sequence = 0;
   async function load() {
     const id=++sequence;
@@ -75,6 +75,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
     try {
       const result=await lookup(word,language);
       if(id!==sequence) return;
+      section.hidden=!result.unavailable&&!result.count&&thematic.available(language,'dornseiff');
       if(result.unavailable) status.textContent='Локальные словари ещё не готовы. После загрузки нажмите «Обновить».';
       else if(!result.count) status.textContent='Назначьте нужному словарю роль «Тезаурус» или «Словарь и тезаурус» в настройках.';
       else if(!result.articles.length) status.textContent='В выбранных тезаурусах нет статьи для этого слова.';
@@ -131,5 +132,6 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
     }
   }
   refresh.onclick=()=>void load();
+  registerThesaurusRefresh(section,()=>void load());
   void load();
 }
