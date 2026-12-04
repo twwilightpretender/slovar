@@ -4,7 +4,7 @@ const PART_LENGTH=60000, MAX_PARTS=1200;
 type Member={offset:number;packed:number;size:number;method:number;crc:number;flags:number};
 export interface BookPart { title:string; chapter:string; path:string; part:number; totalParts:number; text:string }
 export interface ImportedBook { title:string; author?:string; language?:string; parts:BookPart[] }
-const fail=(s:string):never=>{throw new Error(s)};
+function fail(s:string):never{throw new Error(s)}
 const view=(b:Uint8Array)=>new DataView(b.buffer,b.byteOffset,b.byteLength);
 const utf8=new TextDecoder('utf-8',{fatal:true});
 const bytes=async(f:Blob,a:number,b:number)=>{
@@ -195,7 +195,8 @@ export async function importEpub(file:File):Promise<ImportedBook>{
     if(!text)continue;
     total+=text.length;
     if(total>MAX_TEXT)fail('Превышен лимит текста EPUB (20 млн символов).');
-    const chapter=toc.get(path)||label(first(body,'h1')?.textContent)||label(first(body,'h2')?.textContent)||'Раздел '+(++number);
+    number++;
+    const chapter=toc.get(path)||label(first(body,'h1')?.textContent)||label(first(body,'h2')?.textContent)||'Раздел '+number;
     const chunks=splitBookText(text);
     for(let i=0;i<chunks.length;i++)parts.push({title:chapter+(chunks.length>1?' · '+(i+1)+'/'+chunks.length:''),chapter,path,part:i+1,totalParts:chunks.length,text:chunks[i]});
     if(parts.length>MAX_PARTS)fail('Слишком много разделов EPUB.');
