@@ -87,9 +87,65 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   await query('document.querySelector("#reader-page").textContent.includes("Another sentence on page three.") && !document.querySelector("#reader-document").disabled');
   await send('Page.reload');
   await query('document.querySelector("#reader-page").textContent.includes("Another sentence on page three.")');
+  // Simulate a book imported before PDF originals were stored.
+  await evaluate(bookId=>new Promise((resolve,reject)=>{const r=indexedDB.open('slovar-reader-books-v1',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,tx=db.transaction('sections','readwrite');tx.objectStore('sections').delete('pdf:'+bookId);tx.oncomplete=()=>{db.close();resolve(true);};tx.onerror=()=>reject(tx.error);};}),docs[2].book.id);
+  await click('#reader-pdf-mode');
+  await query('document.querySelector("#reader-pdf-attach")');
+  await click('#reader-pdf-attach');
+  const root2=(await send('DOM.getDocument')).root;
+  const attached=(await send('DOM.querySelector',{nodeId:root2.nodeId,selector:'.reader-pdf-bar input[type=file]'})).nodeId;
+  await send('DOM.setFileInputFiles',{nodeId:attached,files:[original]});
+  for(let i=0;i<60;i++){try{await send('Page.handleJavaScriptDialog',{accept:true});break;}catch(e){if(i===59)throw e;await new Promise(r=>setTimeout(r,80));}}
+  await query('!document.querySelector("#reader-document").disabled && document.querySelector("#reader-document").value==='+JSON.stringify(docs[2].id));
+  try{await query('document.querySelector("#reader-pdf-original [data-pdf-item]") && document.querySelector("#reader-pdf-original .reader-pdf-status").hidden');}
+  catch(e){console.error(await evaluate(()=>({status:document.querySelector('#reader-pdf-original').textContent,error:document.querySelector('#reader-error').textContent,html:document.querySelector('#reader-pdf-original').innerHTML.slice(0,2000)})));throw e;}
+  assert.ok(await evaluate(()=>{const c=document.querySelector('#reader-pdf-original canvas'),a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let dark=0;for(let i=0;i<a.length;i+=4)if(a[i]<128&&a[i+3])dark++;return dark>20;}),'Rendered original contains dark glyphs');
+  await new Promise(r=>setTimeout(r,700));
+  const point=await evaluate(()=>{
+    const spans=[...document.querySelectorAll('#reader-pdf-original [data-pdf-item]')],el=spans.find(s=>s.textContent.includes('sentence'));
+    const t=el.firstChild,start=t.textContent.indexOf('sentence'),r=document.createRange();r.setStart(t,start+2);r.setEnd(t,start+3);const b=r.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};
+  });
+  for(const type of ['mousePressed','mouseReleased'])await send('Input.dispatchMouseEvent',{type,button:'left',clickCount:1,...point});
+  try{await query('!document.querySelector("#reader-lookup").hidden && document.querySelector("#reader-lookup").textContent.includes("sentence")');}catch(e){console.error(await evaluate(({x,y})=>{const el=document.elementFromPoint(x,y),c=document.caretPositionFromPoint?.(x,y);return {x,y,target:el?.outerHTML,caret:c&&[c.offsetNode.textContent,c.offset],q:document.querySelector('#q')?.value,lookup:document.querySelector('#reader-lookup')?.textContent,selection:getSelection()?.toString(),pdf:document.querySelector('#reader-pdf-original').textContent};},point));throw e;}
+  await evaluate(()=>{const el=[...document.querySelectorAll('#reader-pdf-original [data-pdf-item]')].find(s=>s.textContent.includes('Another sentence'));const t=el.firstChild,r=document.createRange();r.setStart(t,0);r.setEnd(t,'Another sentence'.length);getSelection().removeAllRanges();getSelection().addRange(r);});
+  await query('!document.querySelector(".reader-research button:nth-child(2)").disabled');
+  await evaluate(()=>setTimeout(()=>document.querySelector('.reader-research button:nth-child(2)').click(),0));
+  for(let i=0;i<20;i++){try{await send('Page.handleJavaScriptDialog',{accept:true,promptText:'Original citation'});break;}catch(e){if(i===19)throw e;await new Promise(r=>setTimeout(r,50));}}
+  await query('document.querySelector("#reader-notes").textContent.includes("Original citation")');
+  const originalNote=await evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('slovar-reader-research-v1',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;const r=db.transaction('notes').objectStore('notes').getAll();r.onsuccess=()=>{db.close();resolve(r.result.find(x=>x.comment==='Original citation'));};};}));
+  assert.deepEqual([originalNote.quote,originalNote.page,originalNote.start],['Another sentence',3,0]);
+  await click('#reader-pdf-plus');
+  await query('document.querySelector("#reader-pdf-fit").textContent==="125%" && document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  await click('#reader-pdf-text');
+  await query('!document.querySelector("#reader-page").hidden && document.querySelector("#reader-pdf-original").hidden');
+  await click('#reader-pdf-mode');
+  await query('document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  await send('Page.reload');
+  await query('!document.querySelector("#reader-pdf-original").hidden && document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});
+  await query('innerWidth===320 && document.querySelector("#reader-panel").hasAttribute("data-reader-mobile")');
+  assert.ok(await evaluate(()=>document.querySelector('#reader-panel').scrollWidth<=document.querySelector('#reader-panel').clientWidth+1&&document.querySelector('#reader-pdf-original').clientHeight>220));
+  await new Promise(r=>setTimeout(r,500));
+  await click('#reader-pdf-fit');
+  await query('document.querySelector("#reader-pdf-fit").textContent==="100%" && document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  await new Promise(r=>setTimeout(r,400));
+  const touch=await evaluate(()=>{
+    const el=[...document.querySelectorAll('#reader-pdf-original [data-pdf-item]')].find(x=>x.textContent.includes('sentence'));
+    const t=el.firstChild,r=document.createRange(),start=t.textContent.indexOf('sentence');r.setStart(t,start+2);r.setEnd(t,start+3);
+    const b=r.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};
+  });
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch]});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await query('document.querySelector(".workspace").dataset.reader==="dictionary" && document.querySelector("#reader-lookup").textContent.includes("sentence")');
+  await click('#reader-open');
+  await query('document.querySelector(".workspace").dataset.reader==="reading" && !document.querySelector("#reader-pdf-original").hidden');
+  await send('Emulation.setTouchEmulationEnabled',{enabled:false});
+  await send('Emulation.setDeviceMetricsOverride',{width:1450,height:950,deviceScaleFactor:1,mobile:false});
   await importFile(empty);
-  await query('!document.querySelector("#reader-error").hidden && document.querySelector("#reader-error").textContent.includes("текстового слоя") && !document.querySelector("#reader-document").disabled');
-  assert.equal(await evaluate(()=>document.querySelector('#reader-document').value),docs[2].id);
+  await query('document.querySelector("#reader-pdf-original canvas") && document.querySelector("#reader-pdf-original .reader-pdf-status").textContent.includes("нет текстового слоя") && !document.querySelector("#reader-document").disabled');
+  assert.notEqual(await evaluate(()=>document.querySelector('#reader-document').value),docs[2].id);
+  assert.equal(await evaluate(()=>document.querySelector('.reader-research button:nth-child(2)').disabled),true);
   await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
-  console.log('PDF: offline import, page labels, citations, book-wide search, bookmarks, resume, cross-page notes, offline reload and image-only rejection OK');
+  console.log('PDF: offline import, page labels, citations, book-wide search, bookmarks, resume, cross-page notes, offline reload and original canvas, real word click, page citation, zoom, mobile, offline reload and image-only mode OK');
 }

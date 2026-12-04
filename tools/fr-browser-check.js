@@ -27,7 +27,7 @@ const sw = await readFile(path.join(dist,'sw.js'),'utf8');
 const manifest = JSON.parse(await readFile(path.join(dist,'fr/manifest.json'),'utf8'));
 const lefff = await readFile(path.join(dist,'fr/lefff.json'),'utf8')+'\n';
 const digest = createHash('sha256').update(lefff).digest('hex');
-const contentType={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json'};
+const contentType={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json'};
 let newShell=false, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
 const server=createServer(async (req,res)=>{
   const relative=new URL(req.url,'http://localhost').pathname.slice('/slovar/'.length)||'index.html';

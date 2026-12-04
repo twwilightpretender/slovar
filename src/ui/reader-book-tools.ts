@@ -7,7 +7,7 @@ type Position={documentId:string;fraction:number};
 const button=(text:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:text});
 function read<T>(key:string,fallback:T):T{try{return JSON.parse(localStorage.getItem(key)??'null')??fallback;}catch{return fallback;}}
 export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLElement,current:()=>ReaderDocument,
-  documents:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,jump:(offset:number,length?:number)=>boolean,report:(s:string)=>void){
+  documents:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,jump:(offset:number,length?:number)=>boolean|Promise<boolean>,report:(s:string)=>void,originalOffset?:()=>number|undefined){
   const open=button('Книга');open.id='reader-book-tools';nav.insertBefore(open,nav.lastElementChild);
   const allBooks=button('Книги');allBooks.id='reader-all-books';
   panel.querySelector('.reader-library')?.append(allBooks);
@@ -39,7 +39,7 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
   }
   async function go(id:string,offset?:number,length?:number){
     generation++;dialog.close();
-    if(await navigate(id)){if(offset!==undefined&&!jump(offset,length))report('Не удалось перейти к выбранному фрагменту.');}
+    if(await navigate(id)){if(offset!==undefined&&!await jump(offset,length))report('Не удалось перейти к выбранному фрагменту.');}
     else report('Не удалось открыть выбранный раздел.');
   }
   function showContents(){
@@ -95,6 +95,7 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
   }
   function writeMarks(id:string,value:Mark[]){try{localStorage.setItem(marksKey+id,JSON.stringify(value));return true;}catch{report('Не удалось сохранить закладки.');return false;}}
   function visibleOffset(){
+    const original=originalOffset?.();if(original!==undefined)return original;
     const bounds=page.getBoundingClientRect();
     for(const w of page.querySelectorAll<HTMLElement>('.reader-word')){
       const r=w.getBoundingClientRect();if(r.bottom>bounds.top+5&&r.top<bounds.bottom)return Number(w.dataset.offset)||0;

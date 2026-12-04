@@ -59,7 +59,7 @@ function offlineShell(): Plugin {
     configResolved(config) { output = path.resolve(config.root, config.build.outDir); },
     closeBundle() {
       // Include local PDF.js text extraction resources in the offline shell.
-      for(const folder of ['cmaps','standard_fonts']){
+      for(const folder of ['cmaps','standard_fonts','wasm','iccs']){
         fs.cpSync(path.resolve('node_modules/pdfjs-dist',folder),path.join(output,'assets/pdf-support',folder),{recursive:true});
       }
       fs.copyFileSync(path.resolve('node_modules/pdfjs-dist/LICENSE'),path.join(output,'assets/pdf-support/LICENSE'));

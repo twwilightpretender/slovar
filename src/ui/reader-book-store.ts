@@ -22,9 +22,9 @@ async function transaction<T>(mode:IDBTransactionMode,run:(s:IDBObjectStore)=>()
     tx.oncomplete=()=>{try{resolve(result());}catch(e){reject(e);}};
   });
 }
-export async function putBookSections(sections:StoredBookSection[]){
+export async function putBookSections(sections:StoredBookSection[],original?:Blob){
   if(!sections.length||new Set(sections.map(s=>s.id)).size!==sections.length)throw new Error('Некорректные разделы книги.');
-  await transaction('readwrite',s=>{for(const section of sections)s.add(section);return ()=>undefined;});
+  await transaction('readwrite',s=>{for(const section of sections)s.add(section);if(original)s.add({id:'pdf:'+sections[0].bookId,bookId:sections[0].bookId,blob:original});return ()=>undefined;});
 }
 export async function readBookSection(id:string,bookId:string):Promise<string>{
   return transaction('readonly',s=>{
@@ -36,6 +36,13 @@ export async function readBookSection(id:string,bookId:string):Promise<string>{
     };
   });
 }
-export async function removeBookSections(ids:string[]){
-  await transaction('readwrite',s=>{for(const id of ids)s.delete(id);return ()=>undefined;});
+export async function removeBookSections(ids:string[],bookId?:string){
+  await transaction('readwrite',s=>{for(const id of ids)s.delete(id);if(bookId)s.delete('pdf:'+bookId);return ()=>undefined;});
+}
+
+export async function readPdfOriginal(bookId:string):Promise<Blob|undefined>{
+  return transaction('readonly',s=>{const req=s.get('pdf:'+bookId);return ()=>{const v=req.result;return v?.bookId===bookId&&v.blob instanceof Blob?v.blob:undefined;};});
+}
+export async function putPdfOriginal(bookId:string,blob:Blob){
+  await transaction('readwrite',s=>{s.put({id:'pdf:'+bookId,bookId,blob});return ()=>undefined;});
 }

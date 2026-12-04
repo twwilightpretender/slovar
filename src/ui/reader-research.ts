@@ -2,7 +2,7 @@ import {anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type R
 import type {ReaderDocument} from './reader-files';
 
 export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>ReaderDocument, text:()=>string,
-  search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>){
+  search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,original?:{selection:()=>{start:number;end:number;quote:string;documentId:string}|undefined;visible:()=>boolean;range:(start:number,end:number)=>Range|undefined;toText:()=>void;wait:()=>Promise<void>}){
   const button=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const bar=document.createElement('div');bar.className='reader-tools reader-research';
   const find=button('Найти выделение'), save=button('Сохранить цитату'), toggle=button('Заметки'), exportBtn=button('Markdown');
@@ -24,6 +24,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   const registry=(CSS as typeof CSS & {highlights?:Map<string,unknown>}).highlights;
   const HighlightClass=(window as Window & {Highlight?:new (...ranges:Range[])=>unknown}).Highlight;
   function selection(){
+    if(original?.visible())return original.selection();
     if(page.hidden)return;
     const s=window.getSelection();
     if(!s||s.rangeCount!==1||s.isCollapsed)return;
@@ -37,6 +38,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   document.addEventListener('selectionchange',updateSelection);
   for(const b of [find,save])b.addEventListener('pointerdown',e=>e.preventDefault());
   function rangeFor(start:number,end:number){
+    if(original?.visible())return original.range(start,end);
     const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);let offset=0,a:Node|undefined,b:Node|undefined,ao=0,bo=0;
     for(let n=walker.nextNode();n;n=walker.nextNode()){
       const len=n.textContent?.length??0;
@@ -49,7 +51,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   }
   function highlights(){
     registry?.delete('reader-citations');
-    if(!registry||!HighlightClass||page.hidden)return;
+    if(!registry||!HighlightClass||(page.hidden&&!original?.visible()))return;
     const ranges=notes.filter(n=>n.documentId===doc().id&&anchorMatches(text(),n)).map(n=>rangeFor(n.start,n.end)).filter((r):r is Range=>!!r);
     if(ranges.length)registry.set('reader-citations',new HighlightClass(...ranges));
   }
@@ -65,11 +67,13 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
       const same=n.documentId===current.id,section=sectionMap.get(n.documentId);
       const anchored=same?anchorMatches(text(),n):!!section?.book;
       if(current.book){const info=document.createElement('small');info.textContent=section?.book?.chapter??n.chapter??n.title;card.append(info);}
-      jump.disabled=!anchored||Boolean(page.hidden);
+      jump.disabled=!anchored||(Boolean(page.hidden)&&!original?.visible());
       if(!anchored){const info=document.createElement('small');info.textContent='Текст изменён: цитата сохранена, привязка требует проверки.';card.append(info);}
       jump.onclick=async()=>{
         if(n.documentId!==doc().id&&!await navigate(n.documentId)){error('Не удалось открыть раздел цитаты.');return;}
-        const r=rangeFor(n.start,n.end);if(!r||!anchorMatches(text(),n)){error('Привязка цитаты требует проверки.');return;}
+        if(original?.visible())await original.wait();
+        let r=rangeFor(n.start,n.end);if(!r&&original?.visible()){original.toText();r=rangeFor(n.start,n.end);}
+        if(!r||!anchorMatches(text(),n)){error('Привязка цитаты требует проверки.');return;}
         if(page.closest('[data-reader-mobile]'))setNotes(false);
         const el=r.startContainer.parentElement;el?.scrollIntoView({block:'center'});
         const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);

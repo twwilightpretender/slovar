@@ -202,3 +202,20 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 .reader-book-mark { display:flex; align-items:center; gap:6px; }
 .reader-book-mark .reader-book-result { flex:1; }
 #reader-panel[data-reader-mobile] .reader-book-nav #reader-book-tools { font-size:.8rem; }
+
+.reader-pdf-bar { margin-top:5px; flex-wrap:nowrap; gap:4px; }
+.reader-pdf-bar .chip { font-size:.8rem; padding:5px 7px; }
+.reader-pdf-bar [aria-pressed=true] { color:var(--accent); background:var(--accent-soft); }
+#reader-pdf-original { flex:1; min-height:0; min-width:0; overflow:auto; scrollbar-gutter:stable; overscroll-behavior:contain; background:var(--bg); padding:8px; }
+.reader-pdf-sheet { position:relative; margin:0 auto; background:white; box-shadow:0 2px 8px #0003; overflow:hidden; }
+.reader-pdf-sheet canvas { display:block; position:absolute; inset:0; }
+.reader-pdf-status { padding:8px; color:var(--muted); font-size:.86rem; }
+.reader-pdf-sheet .textLayer { position:absolute; inset:0; overflow:clip; text-align:initial; line-height:1; letter-spacing:normal; word-spacing:normal; transform-origin:0 0; -webkit-text-size-adjust:none; text-size-adjust:none; forced-color-adjust:none; --min-font-size:1; --text-scale-factor:calc(var(--total-scale-factor)*var(--min-font-size)); --min-font-size-inv:calc(1 / var(--min-font-size)); }
+.reader-pdf-sheet .textLayer :is(span,br) { color:transparent; position:absolute; white-space:pre; cursor:text; transform-origin:0 0; user-select:text; }
+.reader-pdf-sheet .textLayer > :not(.markedContent), .reader-pdf-sheet .textLayer .markedContent span:not(.markedContent) { z-index:1; --font-height:0; font-size:calc(var(--text-scale-factor)*var(--font-height)); --scale-x:1; --rotate:0deg; transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.reader-pdf-sheet .textLayer .markedContent { display:contents; }
+.reader-pdf-sheet .textLayer ::selection { color:transparent; background:#e8c65c88; }
+.reader-pdf-sheet .textLayer br::selection { background:transparent; }
+#reader-panel[data-reader-mobile] .reader-pdf-bar .chip { min-height:34px; padding:4px 6px; }
+
+.reader-pdf-sheet .textLayer ::highlight(reader-citations) { color:transparent; background:#e8c65c66; }
