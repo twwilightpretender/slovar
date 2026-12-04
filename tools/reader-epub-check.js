@@ -61,11 +61,11 @@ export async function checkEpub({send,evaluate,query,click,profile}){
   await evaluate(()=>setTimeout(()=>document.querySelector('.reader-research button:nth-child(2)').click(),0));
   for(let i=0;i<20;i++){try{await send('Page.handleJavaScriptDialog',{accept:true,promptText:'Note EPUB'});break;}catch(e){if(i===19)throw e;await new Promise(r=>setTimeout(r,50));}}
   await query('document.querySelector("#reader-notes").textContent.includes("Note EPUB")');
-  await click('.reader-book-nav button:last-child');
+  await click('.reader-book-nav > button:last-child');
   await query('document.querySelector("#reader-page").textContent.startsWith("Suite") && !document.querySelector("#reader-document").disabled');
   const len=await evaluate(()=>document.querySelector('#reader-page').textContent.length);
   assert.ok(len<=60000&&len>50000);
-  await click('.reader-book-nav button:first-child');
+  await click('.reader-book-nav > button:first-child');
   await query('document.querySelector("#reader-document").value==='+JSON.stringify(info.active)+' && !document.querySelector("#reader-document").disabled && document.querySelector("#reader-notes").textContent.includes("Note EPUB")');
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});

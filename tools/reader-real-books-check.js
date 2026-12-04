@@ -23,6 +23,7 @@ export async function checkRealBooks({send,evaluate,query,click}){
     console.log('Real book',JSON.stringify(result??{error:'timeout'}));
     if(result&&!result.error){successes++;assert.ok(result.parts>0);
       if(result.format==='pdf'){
+        await click('#reader-pdf-text');
         const target=await evaluate(()=>{const l=JSON.parse(localStorage.getItem('reader-library-v1')),d=l.documents.find(x=>x.id===l.active),parts=l.documents.filter(x=>x.book?.id===d.book.id);return parts[Math.min(30,parts.length-1)].id;});
         await evaluate(id=>{const el=document.querySelector('#reader-document');el.value=id;el.dispatchEvent(new Event('change'));},target);
         await query('!document.querySelector("#reader-document").disabled && document.querySelector("#reader-document").value==='+JSON.stringify(target));

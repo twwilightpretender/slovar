@@ -143,12 +143,14 @@ export async function checkReader({click, evaluate, key, query, send, profile}) 
   assert.match(await evaluate(() => document.querySelector('#out .body').shadowRoot.textContent), /article suivre/);
 
   await click('#reader-french');
+  await click('#reader-settings-toggle');
   await click('#reader-page [data-index="1"]');
   await query("document.querySelector('#reader-lookup p').textContent.includes('Точного совпадения нет.')");
   assert.equal(await evaluate(() => document.querySelectorAll('#reader-lookup button').length), 0);
   await click('#reader-page [data-index="2"]');
   await query(exactArticle('Größe'));
   await click('#reader-french');
+  await click('#reader-settings-toggle');
   if(!await evaluate(()=>document.body.classList.contains('drawer')))await click('#reader-menu');
   await click('#favmode');
   if(await evaluate(()=>document.body.classList.contains('drawer')))await click('#scrim');

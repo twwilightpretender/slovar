@@ -33,7 +33,7 @@ export async function checkResearch({send,evaluate,query,click,profile}){
   assert.equal(await evaluate(()=>document.querySelector('.reader-notes p').textContent),'Begriff und Zusammenhang');
   assert.equal(await evaluate(()=>CSS.highlights.get('reader-citations')?.size),1);
   await send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:profile});
-  await click('.reader-research button:nth-child(4)');
+  await click('.reader-notes-head button:first-of-type');
   let markdown='';
   for(let i=0;i<60;i++){try{markdown=await readFile(path.join(profile,'slovar-research.md'),'utf8');break;}catch{await new Promise(r=>setTimeout(r,50));}}
   assert.match(markdown,/> Geist und Vernunft/);

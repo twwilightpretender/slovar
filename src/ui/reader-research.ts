@@ -2,23 +2,22 @@ import {anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type R
 import type {ReaderDocument} from './reader-files';
 
 export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>ReaderDocument, text:()=>string,
-  search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,original?:{selection:()=>{start:number;end:number;quote:string;documentId:string}|undefined;visible:()=>boolean;range:(start:number,end:number)=>Range|undefined;toText:()=>void;wait:()=>Promise<void>}){
+  search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,original?:{selection:()=>{start:number;end:number;quote:string;documentId:string}|undefined;visible:()=>boolean;range:(start:number,end:number)=>Range|undefined;wait:()=>Promise<void>}){
   const button=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const bar=document.createElement('div');bar.className='reader-tools reader-research';
   const find=button('Найти выделение'), save=button('Сохранить цитату'), toggle=button('Заметки'), exportBtn=button('Markdown');
   const list=document.createElement('section');list.className='reader-notes';list.id='reader-notes';list.hidden=true;list.setAttribute('aria-label','Исследовательские заметки');
-  const notesHead=document.createElement('div');notesHead.className='reader-notes-head reader-mobile-only';
+  const notesHead=document.createElement('div');notesHead.className='reader-notes-head';
   const notesTitle=document.createElement('strong');notesTitle.textContent='Заметки';
-  const notesClose=button('Закрыть'), notesExport=button('Markdown');
-  notesHead.append(notesTitle,notesExport,notesClose);
+  const notesClose=button('Закрыть');exportBtn.textContent='Экспорт Markdown';
+  notesHead.append(notesTitle,exportBtn,notesClose);
   const notesBody=document.createElement('div');notesBody.className='reader-notes-body';
   list.append(notesHead,notesBody);
   const setNotes=(open:boolean)=>{list.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};
   notesClose.onclick=()=>{setNotes(false);toggle.focus({preventScroll:true});};
-  notesExport.onclick=()=>exportBtn.click();
   toggle.setAttribute('aria-controls',list.id);
   const status=document.createElement('p');status.setAttribute('role','status');status.hidden=true;
-  bar.append(find,save,toggle,exportBtn);tools.append(bar,status);page.before(list);
+  bar.append(find,save,toggle);tools.append(bar,status);page.before(list);
   let notes:ReaderNote[]=[], serial=0;
   let selected:{start:number;end:number;quote:string;documentId:string}|undefined;
   const registry=(CSS as typeof CSS & {highlights?:Map<string,unknown>}).highlights;
@@ -72,8 +71,8 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
       jump.onclick=async()=>{
         if(n.documentId!==doc().id&&!await navigate(n.documentId)){error('Не удалось открыть раздел цитаты.');return;}
         if(original?.visible())await original.wait();
-        let r=rangeFor(n.start,n.end);if(!r&&original?.visible()){original.toText();r=rangeFor(n.start,n.end);}
-        if(!r||!anchorMatches(text(),n)){error('Привязка цитаты требует проверки.');return;}
+        const r=rangeFor(n.start,n.end);
+        if(!r||!anchorMatches(text(),n)){error(original?.visible()?'Страница цитаты открыта. Подсветка недоступна в оригинале; при необходимости выберите «Текст».':'Привязка цитаты требует проверки.');return;}
         if(page.closest('[data-reader-mobile]'))setNotes(false);
         const el=r.startContainer.parentElement;el?.scrollIntoView({block:'center'});
         const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);

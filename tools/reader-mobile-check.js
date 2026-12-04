@@ -52,7 +52,7 @@ export async function checkMobileReader({send,evaluate,query,click}){
  await tap('#reader-open');await query('document.querySelector(".workspace").dataset.reader==="reading"');
  await viewport(1450,950);
  assert.equal(await evaluate(()=>document.querySelector('#reader-panel').hasAttribute('data-reader-mobile')),false);
- assert.equal(await evaluate(()=>document.querySelector('.reader-header').contains(document.querySelector('.reader-research'))),true);
- assert.equal(await evaluate(()=>document.querySelector('.reader-library').contains(document.querySelector('#reader-document'))),true);
+ assert.equal(await evaluate(()=>document.querySelector('.reader-research').parentElement===document.querySelector('#reader-panel')),true);
+ assert.equal(await evaluate(()=>document.querySelector('.reader-mobile-document').contains(document.querySelector('#reader-document'))),true);
  console.log('Mobile reader: touch controls, settings, citation, notes overlay, dictionary return and desktop restoration OK');
 }

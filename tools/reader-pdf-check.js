@@ -32,6 +32,8 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await importFile(original);
+  await query('document.querySelector("#reader-pdf-text").getClientRects().length && !document.querySelector("#reader-document").disabled');
+  await click('#reader-pdf-text');
   try{await query('document.querySelector("#reader-document optgroup")?.label==="Synthetic book" && !document.querySelector("#reader-document").disabled && document.querySelector("#reader-page").textContent.includes("A synthetic philosophical sentence.")');}
   catch(e){console.error(await evaluate(()=>({error:document.querySelector('#reader-error').textContent,status:document.querySelector('#reader-save').textContent})));throw e;}
   const lib=await evaluate(()=>JSON.parse(localStorage.getItem('reader-library-v1')));
@@ -39,10 +41,10 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   assert.deepEqual(docs.map(d=>[d.book.page,d.book.pageLabel,d.book.format]),[[1,'i','pdf'],[2,'17','pdf'],[3,'18','pdf']]);
   assert.equal(docs[0].author,'Test author');
   assert.match(docs[0].source,/Страница 1/);
-  await click('.reader-book-nav button:last-child');
+  await click('.reader-book-nav > button:last-child');
   await query('document.querySelector("#reader-page").hasAttribute("data-empty-pdf") && !document.querySelector("#reader-document").disabled');
   assert.equal(await evaluate(()=>document.querySelector('#reader-page').textContent),'');
-  await click('.reader-book-nav button:last-child');
+  await click('.reader-book-nav > button:last-child');
   await query('document.querySelector("#reader-page").textContent.includes("Another sentence on page three.") && !document.querySelector("#reader-document").disabled');
   await send('Page.enable');
   await evaluate(()=>{const w=[...document.querySelectorAll('#reader-page .reader-word')].find(x=>x.textContent==='sentence');const r=document.createRange();r.selectNodeContents(w);getSelection().removeAllRanges();getSelection().addRange(r);});
@@ -93,7 +95,7 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   await query('document.querySelector("#reader-pdf-attach")');
   await click('#reader-pdf-attach');
   const root2=(await send('DOM.getDocument')).root;
-  const attached=(await send('DOM.querySelector',{nodeId:root2.nodeId,selector:'.reader-pdf-bar input[type=file]'})).nodeId;
+  const attached=(await send('DOM.querySelector',{nodeId:root2.nodeId,selector:'.reader-pdf-zoom input[type=file]'})).nodeId;
   await send('DOM.setFileInputFiles',{nodeId:attached,files:[original]});
   for(let i=0;i<60;i++){try{await send('Page.handleJavaScriptDialog',{accept:true});break;}catch(e){if(i===59)throw e;await new Promise(r=>setTimeout(r,80));}}
   await query('!document.querySelector("#reader-document").disabled && document.querySelector("#reader-document").value==='+JSON.stringify(docs[2].id));
@@ -115,11 +117,27 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   const originalNote=await evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.open('slovar-reader-research-v1',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;const r=db.transaction('notes').objectStore('notes').getAll();r.onsuccess=()=>{db.close();resolve(r.result.find(x=>x.comment==='Original citation'));};};}));
   assert.deepEqual([originalNote.quote,originalNote.page,originalNote.start],['Another sentence',3,0]);
   await click('#reader-pdf-plus');
+  await click('#reader-settings-toggle');
   await query('document.querySelector("#reader-pdf-fit").textContent==="125%" && document.querySelector("#reader-pdf-original [data-pdf-item]")');
   await click('#reader-pdf-text');
   await query('!document.querySelector("#reader-page").hidden && document.querySelector("#reader-pdf-original").hidden');
   await click('#reader-pdf-mode');
   await query('document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  // Regression: a second render must never reveal the extracted text above the canvas.
+  await evaluate(()=>{window.__pdfOverlap=false;const p=document.querySelector('#reader-page'),h=document.querySelector('#reader-pdf-original');new MutationObserver(()=>{if(!p.hidden&&!h.hidden)window.__pdfOverlap=true;}).observe(p,{attributes:true,attributeFilter:['hidden']});});
+  await click('.reader-book-nav > button:first-child');
+  await query('document.querySelector("#reader-document").value==='+JSON.stringify(docs[1].id)+' && !document.querySelector("#reader-document").disabled && document.querySelector("#reader-pdf-original .reader-pdf-status")?.textContent.includes("нет текстового слоя")');
+  assert.equal(await evaluate(()=>document.querySelector('#reader-page').hidden),true);
+  await click('.reader-book-nav > button:first-child');
+  await query('document.querySelector("#reader-document").value==='+JSON.stringify(docs[0].id)+' && !document.querySelector("#reader-document").disabled && document.querySelector("#reader-pdf-original .reader-pdf-status")?.hidden');
+  assert.equal(await evaluate(()=>document.querySelector('#reader-page').hidden),true);
+  await click('.reader-book-nav > button:last-child');
+  await query('document.querySelector("#reader-document").value==='+JSON.stringify(docs[1].id)+' && !document.querySelector("#reader-document").disabled');
+  await click('.reader-book-nav > button:last-child');
+  await query('document.querySelector("#reader-document").value==='+JSON.stringify(docs[2].id)+' && !document.querySelector("#reader-document").disabled && document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  assert.equal(await evaluate(()=>!window.__pdfOverlap&&document.querySelector('#reader-page').hidden&&!document.querySelector('#reader-pdf-original').hidden),true);
+  assert.equal(await evaluate(()=>document.querySelector('#reader-settings').getClientRects().length),0);
+  assert.equal(await evaluate(()=>document.querySelector('.reader-research').textContent.includes('Markdown')),false);
   await send('Page.reload');
   await query('!document.querySelector("#reader-pdf-original").hidden && document.querySelector("#reader-pdf-original [data-pdf-item]")');
   await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});
@@ -127,6 +145,7 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   assert.ok(await evaluate(()=>document.querySelector('#reader-panel').scrollWidth<=document.querySelector('#reader-panel').clientWidth+1&&document.querySelector('#reader-pdf-original').clientHeight>220));
   await new Promise(r=>setTimeout(r,500));
   await click('#reader-pdf-fit');
+  await click('#reader-settings-toggle');
   await query('document.querySelector("#reader-pdf-fit").textContent==="100%" && document.querySelector("#reader-pdf-original [data-pdf-item]")');
   await new Promise(r=>setTimeout(r,400));
   const touch=await evaluate(()=>{

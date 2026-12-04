@@ -88,6 +88,7 @@ try{
   const evaluate=(fn,...args)=>run('('+fn.toString()+')('+args.map(arg=>JSON.stringify(arg)).join(',')+')');
   const query=expression=>until(async()=>{try{return await run(expression);}catch{return false;}},expression);
   async function click(selector){
+    if(selector!=='#reader-settings-toggle'&&await evaluate(s=>{const el=document.querySelector(s),menu=document.querySelector('#reader-settings');return !!el&&!!menu&&menu.contains(el)&&!menu.getClientRects().length;},selector))await click('#reader-settings-toggle');
     const center=await until(()=>evaluate(s=>{
       const element=document.querySelector(s);
       if(!element || !element.getClientRects().length)return null;
