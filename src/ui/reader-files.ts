@@ -23,7 +23,15 @@ export function decodeReaderText(buffer: ArrayBuffer): string {
   return text;
 }
 
-export interface ReaderDocument { id: string; title: string; author?:string; source?:string }
+export interface ReaderBookRef { id:string; title:string; chapter:string; path:string; part:number; totalParts:number; number:number; total:number; language?:string }
+export interface ReaderDocument { id: string; title: string; author?:string; source?:string; book?:ReaderBookRef }
+function validBook(value:ReaderBookRef|undefined){
+  return value===undefined||!!value&&typeof value.id==='string'&&/^[0-9a-f-]{36}$/.test(value.id)&&
+    typeof value.title==='string'&&typeof value.chapter==='string'&&typeof value.path==='string'&&
+    Number.isInteger(value.part)&&Number.isInteger(value.totalParts)&&value.part>=1&&value.part<=value.totalParts&&
+    Number.isInteger(value.number)&&Number.isInteger(value.total)&&value.number>=1&&value.number<=value.total&&
+    (value.language===undefined||typeof value.language==='string');
+}
 export interface ReaderLibrary { active: string; documents: ReaderDocument[] }
 
 export const libraryKey = 'reader-library-v1';
@@ -37,7 +45,7 @@ export function parseReaderLibrary(raw: string | null): ReaderLibrary {
   if (!Array.isArray(value?.documents) || !value.documents.every(doc =>
     typeof doc?.title === 'string' && typeof doc?.id === 'string' &&
     (doc.author === undefined || typeof doc.author === 'string') &&
-    (doc.source === undefined || typeof doc.source === 'string') &&
+    (doc.source === undefined || typeof doc.source === 'string') && validBook(doc.book) &&
     /^(?:legacy|[0-9a-f-]{36})$/.test(doc.id)) ||
     new Set(value.documents.map(doc => doc.id)).size !== value.documents.length ||
     !value.documents.some(doc => doc.id === value.active)) throw new Error('Invalid reader library');
