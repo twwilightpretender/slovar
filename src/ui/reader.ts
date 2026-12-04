@@ -1,13 +1,15 @@
 import './reader.css';
 import { attachResearch } from './reader-research';
 import { attachMobileReader } from './reader-mobile';
+import { importEpub } from './reader-epub';
+import { putBookSections, readBookSection, removeBookSections } from './reader-book-store';
 import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textKey, viewKey,
   type ReaderDocument, type ReaderLibrary } from './reader-files';
 
 const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 
-export function attachReader(lookup: (word: string, french: boolean, german: boolean) => void, closeProfile: () => void,
+export async function attachReader(lookup: (word: string, french: boolean, german: boolean) => void, closeProfile: () => void,
   resetLookup: () => void) {
   const get = <T extends HTMLElement>(id: string) => document.getElementById('reader-' + id) as T;
   const panel = get('panel'), workspace = panel.parentElement!;
@@ -27,7 +29,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   let savedText = '';
   let wordsOnPage: HTMLElement[] = [], active = -1;
   let library = defaultLibrary, libraryRaw: string | null = null;
-  let libraryReadable = true;
+  let libraryReadable = true, busy = false;
   const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
   const research=attachResearch(page,panel.querySelector('.reader-header')!,currentDocument,()=>editor.value,phrase=>{
     clearTimeout(lookupTimer);
@@ -36,12 +38,42 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     lookup(phrase,french.checked,german.checked);
   },showError);
   const mobile=attachMobileReader(panel,research.bar);
+  const bookNav=document.createElement('div');bookNav.className='reader-tools reader-book-nav';bookNav.hidden=true;
+  const bookButton=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
+  const previous=bookButton('‹'),next=bookButton('›'),bookProgress=document.createElement('span');
+  previous.setAttribute('aria-label','Предыдущий раздел книги');next.setAttribute('aria-label','Следующий раздел книги');
+  bookProgress.setAttribute('aria-live','polite');bookNav.append(previous,bookProgress,next);
+  panel.querySelector('.reader-header')!.append(bookNav);
+  file.accept='.txt,.epub,text/plain,application/epub+zip';
+  get('import').textContent='Открыть TXT / EPUB';
+  function adjacent(delta:number){
+    const doc=currentDocument();if(!doc.book)return;
+    const target=library.documents.find(d=>d.book?.id===doc.book!.id&&d.book.number===doc.book!.number+delta);
+    if(target)switchDocument(target.id);
+  }
+  previous.onclick=()=>adjacent(-1);next.onclick=()=>adjacent(1);
+  function renderBookNav(){
+    const book=currentDocument().book;
+    bookNav.hidden=!book;
+    if(!book)return;
+    previous.disabled=busy||book.number<=1;next.disabled=busy||book.number>=book.total;
+    bookProgress.textContent=book.number+' / '+book.total+' · '+book.chapter+(book.totalParts>1?' · '+book.part+'/'+book.totalParts:'');
+    bookProgress.title=book.title+' · '+book.path;
+  }
+  function setBusy(value:boolean){
+    busy=value;
+    for(const id of ['document','add','delete','rename','biblio','import','clear','edit','export','file'])
+      get<HTMLButtonElement>(id).disabled=value;
+    editor.readOnly=value;
+    if(!value)renderMode();else renderBookNav();
+    notice();
+  }
 
 
   function notice() {
-    const text = textError || viewError || (dirty ? 'Сохранение…' : 'Текст хранится в этом браузере.');
+    const text = busy ? 'Загрузка книги…' : textError || viewError || (dirty ? 'Сохранение…' : currentDocument().book?'Раздел книги хранится в этом браузере.':'Текст хранится в этом браузере.');
     if (saveStatus.textContent !== text) saveStatus.textContent = text;
-    saveStatus.toggleAttribute("data-important",!!(textError||viewError||dirty));
+    saveStatus.toggleAttribute("data-important",!!(busy||textError||viewError||dirty));
   }
   function readDocument(id: string) {
     const text = localStorage.getItem(textKey(id)) ?? '';
@@ -49,6 +81,13 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     try { state = JSON.parse(localStorage.getItem(viewKey(id)) ?? '{}') ?? {}; }
     catch { viewError = 'Не удалось восстановить позицию чтения.'; }
     return { text, state };
+  }
+  async function readImportedDocument(doc:ReaderDocument){
+    if(!doc.book)return readDocument(doc.id);
+    const {state}=readDocument(doc.id);
+    const language=doc.book.language?.split('-')[0];
+    const text=await readBookSection(doc.id,doc.book.id);
+    return {text,state:{editing:false,french:language==='fr',german:language==='de',...state}};
   }
   function applyDocument({ text, state }: ReturnType<typeof readDocument>) {
     savedText = text;
@@ -58,7 +97,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     editorScroll = Math.max(0, Number(state.editorScroll) || 0);
     caret = Math.max(0, Number(state.caret) || 0);
     wordOffset = typeof state.wordOffset === 'number' && Number.isInteger(state.wordOffset) ? state.wordOffset : -1;
-    editing = state.editing !== false || !editor.value;
+    editing = !currentDocument().book && (state.editing !== false || !editor.value);
     german.checked=state.german===true;
     french.checked = !german.checked && state.french !== false;
   }
@@ -71,15 +110,17 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     error.hidden = false;
   }
   try {
-    const { text, state } = readDocument(library.active);
+    const { text, state } = currentDocument().book?await readImportedDocument(currentDocument()):readDocument(library.active);
     applyDocument({ text, state });
     opened = state.opened === true;
   } catch {
     textError = 'Не удалось восстановить текст или позицию чтения.';
+    if(currentDocument().book)editing=false;
   }
   function saveText() {
     clearTimeout(textTimer);
     if (!dirty) return true;
+    if(currentDocument().book){textError='Раздел EPUB доступен только для чтения.';notice();return false;}
     updateCount();
     try {
       const key = textKey(library.active);
@@ -161,13 +202,26 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     editor.hidden = !editing;
     page.hidden = editing;
     edit.textContent = editing ? 'Читать' : 'Редактировать';
-    edit.disabled = editing && !editor.value;
-    download.disabled = clear.disabled = !editor.value;
+    const book=currentDocument().book;
+    edit.textContent=book?'EPUB':editing?'Читать':'Редактировать';
+    edit.disabled=busy||!!book||(editing&&!editor.value);
+    download.textContent=book?'Скачать раздел TXT':'Скачать TXT';
+    download.disabled=busy||!editor.value;
+    clear.disabled=busy||!!book||!editor.value;
+    get<HTMLButtonElement>('rename').disabled=busy||!!book;
+    renderBookNav();
     if (!editing) renderText();
     research.refresh();
   }
   function renderDocuments() {
-    documents.replaceChildren(...library.documents.map(doc => new Option(doc.title, doc.id)));
+    const groups=new Map<string,HTMLOptGroupElement>();
+    documents.replaceChildren();
+    for(const doc of library.documents){
+      if(!doc.book){documents.add(new Option(doc.title,doc.id));continue;}
+      let group=groups.get(doc.book.id);
+      if(!group){group=document.createElement('optgroup');group.label=doc.book.title;groups.set(doc.book.id,group);documents.append(group);}
+      group.append(new Option(doc.book.number+'. '+doc.book.chapter+(doc.book.totalParts>1?' · '+doc.book.part+'/'+doc.book.totalParts:''),doc.id));
+    }
     documents.value = library.active;
     documents.title = [currentDocument().title,currentDocument().author,currentDocument().source].filter(Boolean).join(" · ");
   }
@@ -306,6 +360,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
   }).observe(workspace);
   resize();
   edit.onclick = () => {
+    if(busy||currentDocument().book)return;
     clearTimeout(lookupTimer);
     trackPosition();
     editing = !editing;
@@ -322,7 +377,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     textTimer = window.setTimeout(saveText, 250);
     notice();
   }
-  editor.oninput = () => { changed(); trackPosition(); };
+  editor.oninput = () => { if(!busy&&!currentDocument().book){changed();trackPosition();} };
   editor.addEventListener('select', trackPosition);
   editor.addEventListener('scroll', trackPosition);
   page.addEventListener('scroll', trackPosition);
@@ -402,7 +457,7 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     return { id: crypto.randomUUID(), title };
   }
   function addDocument(title: string, text = '') {
-    if (!flushDocument()) return;
+    if (busy||!flushDocument()) return;
     const doc = newDocument(title);
     try {
       if (text) localStorage.setItem(textKey(doc.id), text);
@@ -417,15 +472,25 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     showDocument({ text, state: { editing: !text, french: french.checked,german:german.checked } });
     (editing ? editor : get('title')).focus({preventScroll:true});
   }
-  documents.onchange = () => {
-    const id = documents.value;
-    documents.value = library.active;
-    if (id === library.active || !library.documents.some(doc => doc.id === id) || !flushDocument()) return;
-    let data: ReturnType<typeof readDocument>;
-    try { data = readDocument(id); }
-    catch { showError('Не удалось открыть сохранённый текст.'); return; }
-    if (saveLibrary({ ...library, active: id })) showDocument(data);
-  };
+  function switchDocument(id:string){
+    documents.value=library.active;
+    const doc=library.documents.find(d=>d.id===id);
+    if(busy||!doc||id===library.active||!flushDocument())return;
+    const apply=(data:ReturnType<typeof readDocument>)=>{
+      if(saveLibrary({...library,active:id}))showDocument(data);
+    };
+    if(!doc.book){
+      try{apply(readDocument(id));}catch{showError('Не удалось открыть сохранённый текст.');}
+      return;
+    }
+    setBusy(true);
+    void (async()=>{
+      try{apply(await readImportedDocument(doc));}
+      catch(e){showError('Не удалось открыть раздел книги: '+String(e));}
+      finally{setBusy(false);}
+    })();
+  }
+  documents.onchange=()=>switchDocument(documents.value);
   get('add').onclick = () => {
     const title = prompt('Название нового текста', 'Текст для чтения')?.trim().slice(0, 120);
     if (title) addDocument(title);
@@ -445,26 +510,65 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
     if(saveLibrary({...library,documents:library.documents.map(item=>item.id===doc.id?{...item,author:author.trim(),source:source.trim()}:item)}))research.refresh();
   };
   get('delete').onclick = () => {
-    if (!confirm('Удалить текст «' + currentDocument().title + '»?')) return;
-    const id = library.active;
-    const remaining = library.documents.filter(doc => doc.id !== id);
-    if (!remaining.length) remaining.push(newDocument('Текст для чтения'));
-    const next = remaining[0].id;
-    let data: ReturnType<typeof readDocument>;
-    try { data = readDocument(next); }
-    catch { showError('Не удалось открыть следующий текст.'); return; }
-    if (!saveLibrary({ active: next, documents: remaining })) return;
-    showDocument(data);
-    removeDocumentFiles(id);
-    documents.focus({preventScroll:true});
+    if(busy)return;
+    const doc=currentDocument(),book=doc.book;
+    if(!confirm(book?'Удалить книгу «'+book.title+'» со всеми разделами? Цитаты сохранятся.':'Удалить текст «'+doc.title+'»?'))return;
+    const removed=library.documents.filter(d=>book?d.book?.id===book.id:d.id===doc.id);
+    const ids=new Set(removed.map(d=>d.id));
+    const remaining=library.documents.filter(d=>!ids.has(d.id));
+    if(!remaining.length)remaining.push(newDocument('Текст для чтения'));
+    const target=remaining[0];
+    const apply=(data:ReturnType<typeof readDocument>)=>{
+      if(!saveLibrary({active:target.id,documents:remaining}))return;
+      showDocument(data);
+      for(const id of ids)removeDocumentFiles(id);
+      if(book)void removeBookSections([...ids]).catch(()=>showError('Книга удалена из списка, но очистить её хранилище не удалось.'));
+      documents.focus({preventScroll:true});
+    };
+    if(!target.book){
+      try{apply(readDocument(target.id));}catch{showError('Не удалось открыть следующий текст.');}
+      return;
+    }
+    setBusy(true);
+    void (async()=>{try{apply(await readImportedDocument(target));}
+      catch{showError('Не удалось открыть следующий раздел.');}finally{setBusy(false);}})();
   };
   get('import').onclick = () => file.click();
+  async function addBook(selected:File,request:number){
+    if(busy||!flushDocument())return;
+    setBusy(true);
+    let ids:string[]=[],stored=false,linked=false;
+    try{
+      const book=await importEpub(selected);
+      if(request!==fileRequest||!opened)return;
+      const bookId=crypto.randomUUID();
+      const docs:ReaderDocument[]=book.parts.map((p,i)=>({
+        id:crypto.randomUUID(),title:book.title+' — '+p.title,author:book.author,
+        source:selected.name+' · '+p.path+(p.totalParts>1?' · часть '+p.part+'/'+p.totalParts:''),
+        book:{id:bookId,title:book.title,chapter:p.chapter,path:p.path,part:p.part,totalParts:p.totalParts,number:i+1,total:book.parts.length,language:book.language}
+      }));
+      ids=docs.map(d=>d.id);
+      await putBookSections(docs.map((d,i)=>({id:d.id,bookId,text:book.parts[i].text})));
+      stored=true;
+      if(request!==fileRequest||!opened)return;
+      if(!saveLibrary({active:docs[0].id,documents:[...library.documents,...docs]}))return;
+      linked=true;
+      const lang=book.language?.split('-')[0];
+      showDocument({text:book.parts[0].text,state:{editing:false,french:lang==='fr',german:lang==='de'}});
+      get('title').focus({preventScroll:true});
+    }catch(e){if(request===fileRequest&&opened)showError('Не удалось открыть EPUB: '+(e instanceof Error?e.message:String(e)));}
+    finally{
+      if(stored&&!linked)try{await removeBookSections(ids);}catch{showError('Не удалось очистить незавершённый импорт.');}
+      setBusy(false);
+    }
+  }
   file.onchange = async () => {
     const selected = file.files?.[0];
     file.value = '';
-    if (!selected) return;
+    if (!selected||busy) return;
     const id = ++fileRequest;
     error.hidden = true;
+    if(/\.epub$/i.test(selected.name)){await addBook(selected,id);return;}
     try {
       if (!/\.txt$/i.test(selected.name)) throw new Error('Unsupported file');
       const text = decodeReaderText(await selected.arrayBuffer());
@@ -475,11 +579,11 @@ export function attachReader(lookup: (word: string, french: boolean, german: boo
         renameDocument(title);
       } else addDocument(title, text);
     } catch {
-      if (id === fileRequest && opened) showError('Не удалось открыть файл. Выберите TXT в UTF-8 или UTF-16.');
+      if (id === fileRequest && opened) showError('Не удалось открыть файл. Выберите EPUB без DRM или TXT в UTF-8/UTF-16.');
     }
   };
   clear.onclick = () => {
-    if (!confirm('Очистить сохранённый текст?')) return;
+    if (busy||currentDocument().book||!confirm('Очистить сохранённый текст?')) return;
     fileRequest++;
     error.hidden = true;
     replace('', true);
