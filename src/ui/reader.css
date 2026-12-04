@@ -179,3 +179,9 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 .reader-notes-head strong { flex:1; }
 #reader-panel[data-reader-mobile] .reader-notes-head button { min-height:40px; }
 #reader-panel[data-reader-mobile] .reader-notes-body { overflow:auto; min-height:0; overscroll-behavior:contain; }
+
+/* Book navigation is separate from the editable TXT toolbar. */
+.reader-book-nav { flex-wrap:nowrap; margin-top:6px; gap:6px; }
+.reader-book-nav > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:.84rem; color:var(--muted); }
+.reader-book-nav > button { flex:none; min-width:34px; min-height:32px; font-size:1.15rem; line-height:1; }
+#reader-panel[data-reader-mobile] .reader-book-nav > button { min-width:40px; min-height:36px; }
