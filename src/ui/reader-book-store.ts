@@ -1,0 +1,41 @@
+// Separate immutable book sections from legacy editable TXT and annotation storage.
+const DB='slovar-reader-books-v1', STORE='sections';
+export interface StoredBookSection { id:string; bookId:string; text:string }
+let connection:Promise<IDBDatabase>|undefined;
+function db(){
+  return connection??=new Promise<IDBDatabase>((resolve,reject)=>{
+    const req=indexedDB.open(DB,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});
+    req.onerror=()=>{connection=undefined;reject(req.error);};
+    req.onblocked=()=>{connection=undefined;reject(new Error('Хранилище книг заблокировано другой вкладкой.'));};
+    req.onsuccess=()=>{const value=req.result;value.onversionchange=()=>{value.close();connection=undefined;};resolve(value);};
+  });
+}
+async function transaction<T>(mode:IDBTransactionMode,run:(s:IDBObjectStore)=>()=>T):Promise<T>{
+  const database=await db();
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction(STORE,mode);
+    tx.onabort=()=>reject(tx.error??new Error('Операция с книгой отменена.'));
+    tx.onerror=()=>reject(tx.error??new Error('Не удалось записать книгу.'));
+    let result:()=>T;
+    try{result=run(tx.objectStore(STORE));}catch(e){tx.abort();reject(e);return;}
+    tx.oncomplete=()=>{try{resolve(result());}catch(e){reject(e);}};
+  });
+}
+export async function putBookSections(sections:StoredBookSection[]){
+  if(!sections.length||new Set(sections.map(s=>s.id)).size!==sections.length)throw new Error('Некорректные разделы книги.');
+  await transaction('readwrite',s=>{for(const section of sections)s.add(section);return ()=>undefined;});
+}
+export async function readBookSection(id:string,bookId:string):Promise<string>{
+  return transaction('readonly',s=>{
+    const req=s.get(id);
+    return ()=>{
+      const value=req.result as StoredBookSection|undefined;
+      if(!value||value.id!==id||value.bookId!==bookId||typeof value.text!=='string')throw new Error('Раздел книги не найден в локальном хранилище.');
+      return value.text;
+    };
+  });
+}
+export async function removeBookSections(ids:string[]){
+  await transaction('readwrite',s=>{for(const id of ids)s.delete(id);return ()=>undefined;});
+}
