@@ -1,0 +1,91 @@
+/* Only loaded for the CLE conversion; native colours, never pixel inversion. */
+.art.cle-native .robert {
+  --cle-example: #f3f5f9;
+  --cle-example-ink: #26354d;
+  --cle-label: #526179;
+  --cle-secondary: #46546a;
+  --cle-head: #173b7a;
+  --cle-gold-ink: #705017;
+  --cle-red-ink: #8b2930;
+  --cle-border: #d3dce8;
+  --cle-number-ink: #fff;
+  --cle-number-bg: #315aa8;
+  max-width: 100%; margin:0; border-radius:12px;
+  box-shadow:none; line-height:1.55;
+}
+:host([data-cle-theme="dark"]) .art.cle-native .robert {
+  --rb-ink:#e9edf5; --rb-muted:#b2bfd0; --rb-paper:#18202d; --rb-panel:#222c3c;
+  --rb-line:#344156; --rb-blue:#96b9ff; --rb-blue-soft:#253653;
+  --rb-red:#f5a19a; --rb-red-soft:#462b30; --rb-gold:#e9c477; --rb-gold-soft:#403722;
+  --rb-green:#8bd9b9; --rb-green-soft:#213b35;
+  --cle-example:#222d3e; --cle-example-ink:#e3eaf5; --cle-label:#b2bfd0;
+  --cle-secondary:#c0ccde; --cle-head:#bfd3ff; --cle-gold-ink:#f2d18a;
+  --cle-red-ink:#ffb5af; --cle-border:#40506a;
+  --cle-number-ink:#142139; --cle-number-bg:#a2bfff;
+}
+.art.cle-native .rb-card-header { padding:18px 22px 15px; }
+.art.cle-native .rb-body { padding:14px 22px 18px; }
+.art.cle-native .rb-sense { grid-template-columns:27px minmax(0,1fr); gap:9px; margin:9px 0 16px; }
+.art.cle-native .rb-sense.no-number { grid-template-columns:minmax(0,1fr); }
+.art.cle-native .rb-sense-number,.art.cle-native .rb-homograph {
+  background:var(--cle-number-bg); color:var(--cle-number-ink);
+  box-shadow:none;
+}
+.art.cle-native .rb-sense-important .rb-sense-number { background:var(--rb-red); color:var(--cle-number-ink); }
+.art.cle-native .rb-definition-block {
+  background:var(--rb-blue-soft); margin:0 0 8px; padding:8px 11px;
+  border-radius:0 7px 7px 0; border-left:3px solid var(--rb-blue);
+}
+.art.cle-native .rb-definition { color:var(--rb-ink); }
+.art.cle-native .rb-definition-label,.art.cle-native .rb-examples-label,
+.art.cle-native .rb-meta-label,.art.cle-native .rb-relation-label,
+.art.cle-native .rb-related-label,.art.cle-native .rb-see-also-label,
+.art.cle-native .rb-grammar-links-label,.art.cle-native .rb-source summary,
+.art.cle-native .rb-usage-note::before { color:var(--cle-label); }
+.art.cle-native .rb-definition-detail,.art.cle-native .rb-pronunciation,
+.art.cle-native .rb-restriction,.art.cle-native .rb-form-note-explanation,
+.art.cle-native .rb-morphology-text,.art.cle-native .rb-phrase-detail,
+.art.cle-native .rb-phrase-usage-note,.art.cle-native .rb-subhead-ipa,
+.art.cle-native .rb-phrase-pronunciation,.art.cle-native .rb-target-hint { color:var(--cle-secondary); }
+.art.cle-native .rb-examples { margin:8px 0 5px; }
+.art.cle-native .rb-example,.art.cle-native .rb-phrase .rb-example {
+  color:var(--cle-example-ink); background:var(--cle-example);
+  margin:4px 0; padding:5px 10px 6px;
+  border:0; border-left:2px solid var(--cle-border); border-radius:0 5px 5px 0; box-shadow:none;
+}
+.art.cle-native .rb-example-text { color:var(--cle-example-ink); }
+.art.cle-native .rb-example-text a[data-w] { color:var(--rb-blue); }
+.art.cle-native .rb-headword,.art.cle-native .rb-subhead-word,
+.art.cle-native .rb-presentation,.art.cle-native .rb-grammar-panel-title,
+.art.cle-native .rb-form-note-label,.art.cle-native .rb-morphology-label,
+.art.cle-native .rb-grammar-panel-kicker { color:var(--cle-head); }
+.art.cle-native .rb-phrase { background:var(--rb-gold-soft); border-color:var(--cle-border); }
+.art.cle-native .rb-phrase-form,.art.cle-native .rb-phrase-label,
+.art.cle-native .rb-phrase-pronunciation-item,.art.cle-native .rb-antonym-inline,
+.art.cle-native a.rb-antonym,.art.cle-native .rb-register.formal { color:var(--cle-gold-ink); }
+.art.cle-native .rb-phrase-pronunciation-item { background:var(--rb-gold-soft); border-color:var(--cle-border); }
+.art.cle-native .rb-register,.art.cle-native .rb-register.very-familiar,
+.art.cle-native .rb-register-badge,.art.cle-native .rb-phrase-pronunciation-register {
+  color:var(--cle-red-ink); background:var(--rb-red-soft); border-color:var(--cle-border);
+}
+.art.cle-native .rb-register.formal { background:var(--rb-gold-soft); }
+.art.cle-native .rb-note .rb-box-label { color:var(--cle-gold-ink); }
+.art.cle-native .rb-false-friend .rb-box-label,.art.cle-native .rb-note-number { color:var(--cle-red-ink); }
+.art.cle-native .rb-group-intro,.art.cle-native .rb-meta-only,
+.art.cle-native .rb-grammar-panel { background:var(--rb-panel); border-color:var(--rb-line); }
+.art.cle-native .rb-grammar-panel-header { background:var(--rb-blue-soft); border-color:var(--rb-line); }
+.art.cle-native .rb-grammar-label { color:var(--cle-head); background:var(--rb-blue-soft); border-color:var(--cle-border); }
+.art.cle-native .rb-sense-restriction,.art.cle-native .rb-example-restriction,.art.cle-native .rb-phrase-restriction {
+  color:var(--cle-secondary); background:var(--rb-panel); border-color:var(--cle-border);
+}
+.art.cle-native a[data-w],.art.cle-native .rb-xref { color:var(--rb-blue); }
+.art.cle-native a.rb-antonym { color:var(--cle-gold-ink); }
+.art.cle-native .rb-related a,.art.cle-native .rb-sense-relations a,.art.cle-native .rb-redirect-inline a,
+.art.cle-native .rb-see-also a,.art.cle-native .rb-grammar-links a { border-color:var(--cle-border); }
+@media(max-width:560px){
+  .art.cle-native .robert { border-radius:0; }
+  .art.cle-native .rb-card-header,.art.cle-native .rb-body { padding-inline:12px; }
+  .art.cle-native .rb-sense { grid-template-columns:24px minmax(0,1fr); gap:7px; }
+  .art.cle-native .rb-sense.no-number { grid-template-columns:minmax(0,1fr); }
+  .art.cle-native .rb-sense-number { width:24px;height:24px; }
+}

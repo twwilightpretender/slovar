@@ -17,6 +17,8 @@ import {
 import { assign, guessLang, loadLayout, move, moveGroup, newGroupId, saveLayout, shiftGroup } from './ui/layout';
 import { nameKey, readDisplayNames } from './storage/display-names';
 import ART_CSS from './ui/article.css?inline';
+import CLE_CSS from './ui/robert-cle.css?inline';
+import { isRobertCle, cleThemeCss } from './ui/robert-cle';
 import { buildSearchRegex, parseTerms } from './core/fold';
 import { groupDuplicates } from './core/dups';
 import { adaptColors, esc, prepare } from './ui/render';
@@ -310,6 +312,7 @@ const isDark = () => document.documentElement.dataset.theme === 'dark';
 /** Цвета статей без собственного CSS подстраиваются под тему (внутри Shadow DOM карточек). */
 function adaptAll() {
   out.querySelectorAll<HTMLElement>('.card .body').forEach((host) => {
+    if(host.classList.contains('cle-native')) { host.dataset.cleTheme=isDark()?'dark':'light'; return; }
     const art = host.shadowRoot?.querySelector('.art:not(.dict)');
     if (art) adaptColors(art, isDark(), uniColor);
     else if (uniColor) { const st = host.shadowRoot?.querySelector('.art.dict'); if (st) adaptColors(st, false, true, true); } // карточку со своим CSS инвертирует фильтр
@@ -395,8 +398,10 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
       for (const st of pr.styles) { const c = await res.inline(p.dict, st); if (c) css.push(c); }
       bodies.push(`<div class="entry">${pr.body}</div>`);
     }
-    if (uniFont || uniColor) { const faces = fontFaceNames(css.join('\n')); css.forEach((c, i) => (css[i] = unifyCss(c, faces, { font: uniFont, color: uniColor }))); }
-    return { dict: p.dict, css, styled: css.length > 0, html: bodies.join('') };
+    const cle = isRobertCle(sources[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
+    if (uniFont || uniColor) { const faces = fontFaceNames(css.join('\n')); css.forEach((c, i) => (css[i] = unifyCss(c, faces, { font: uniFont, color: uniColor && !cle }))); }
+    if(cle) css.forEach((c,i)=>css[i]=cleThemeCss(c));
+    return { dict: p.dict, css, styled: css.length > 0, cle, html: bodies.join('') };
   }));
   if (mine !== articleSeq) return;
   clickedCard = null;
@@ -406,7 +411,9 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
   out.querySelectorAll<HTMLElement>('.card .body').forEach((host, i) => {
     const p = built[i];
     const root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = `<style>${ART_CSS}</style>${p.css.map((c) => `<style>${c}</style>`).join('')}<div class="art${p.styled ? ' dict' : ''}">${p.html}</div>`;
+    if(p.cle)host.dataset.cleTheme=isDark()?'dark':'light';
+    root.innerHTML = `<style>${ART_CSS}</style>${p.css.map((c) => `<style>${c}</style>`).join('')}${p.cle?`<style>${CLE_CSS}</style>`:''}<div class="art${p.styled ? ' dict' : ''}${p.cle?' cle-native':''}">${p.html}</div>`;
+    host.classList.toggle('cle-native',p.cle);
     host.classList.toggle('styled', p.styled);
     root.querySelectorAll<HTMLImageElement>('img[data-res]').forEach(async (img) => {
       img.addEventListener('load', () => { if ((img.naturalWidth <= 48 && img.naturalHeight <= 48) || (img.naturalHeight <= 24 && img.naturalWidth <= 160)) img.classList.add('glyph'); }); // значки транскрипции

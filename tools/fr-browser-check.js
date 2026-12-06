@@ -149,7 +149,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_DISPLAY_NAMES_ONLY){
+  if(process.env.SLOVAR_CLE_FOLDER){
+    const {checkCle}=await import('./robert-cle-check.js');
+    await checkCle({send,evaluate,query,profile});
+  } else if(process.env.SLOVAR_DISPLAY_NAMES_ONLY){
     const {checkDisplayNames}=await import('./display-names-check.js');
     await checkDisplayNames({send,evaluate,query,click,enter,profile});
   } else if(process.env.SLOVAR_REAL_BOOKS){
