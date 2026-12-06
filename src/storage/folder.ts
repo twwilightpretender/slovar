@@ -1,4 +1,5 @@
 import type { Source } from '../core/protocol';
+import { DISPLAY_NAMES_FILE } from './display-names';
 
 export interface Entry {
   path: string; // относительно выбранной папки, через /
@@ -8,7 +9,7 @@ export interface Entry {
 const RES = /\.(css|png|jpe?g|gif|bmp|svg|webp|ico|ttf|otf|woff2?|mp3|wav|ogg|spx|opus)$/i; // ресурсы статей рядом со словарём
 const WANTED = new RegExp(/\.(mdx|mdd|dsl|dz|gz|ifo|idx|dict|syn|slob|bgl|gls|zip)$/i.source + '|' + RES.source, 'i');
 
-export const isWanted = (name: string) => WANTED.test(name);
+export const isWanted = (name: string) => name === DISPLAY_NAMES_FILE || WANTED.test(name);
 
 /* ---------- запомненная папка (только Chrome/Edge) ---------- */
 function kv(): Promise<IDBDatabase> {
@@ -67,7 +68,7 @@ export async function walkHandle(dir: FileSystemDirectoryHandle, rel = ''): Prom
   for await (const [name, h] of it) {
     const p = rel ? rel + '/' + name : name;
     if (h.kind === 'directory') out.push(...(await walkHandle(h as FileSystemDirectoryHandle, p)));
-    else if (WANTED.test(name)) out.push({ path: p, file: await (h as FileSystemFileHandle).getFile() });
+    else if (isWanted(name)) out.push({ path: p, file: await (h as FileSystemFileHandle).getFile() });
   }
   return out;
 }
@@ -78,7 +79,7 @@ export function fromFileList(files: FileList): Entry[] {
   for (const f of Array.from(files)) {
     const full = (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name;
     const path = full.includes('/') ? full.slice(full.indexOf('/') + 1) : full; // без имени корня
-    if (WANTED.test(f.name)) out.push({ path, file: f });
+    if (isWanted(f.name)) out.push({ path, file: f });
   }
   return out;
 }
@@ -88,7 +89,7 @@ export async function fromDrop(dt: DataTransfer): Promise<Entry[]> {
   const out: Entry[] = [];
   type FsEntry = { isFile: boolean; isDirectory: boolean; name: string; file?: (cb: (f: File) => void, e: (x: unknown) => void) => void; createReader?: () => { readEntries(cb: (e: FsEntry[]) => void, err: (x: unknown) => void): void } };
   const visit = async (e: FsEntry, rel: string): Promise<void> => {
-    if (e.isFile && WANTED.test(e.name)) {
+    if (e.isFile && isWanted(e.name)) {
       const f = await new Promise<File>((ok, no) => e.file!(ok, no));
       out.push({ path: rel + e.name, file: f });
     } else if (e.isDirectory) {

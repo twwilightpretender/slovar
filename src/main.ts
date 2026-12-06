@@ -15,6 +15,7 @@ import {
   type CloudItem,
 } from './storage/cloud';
 import { assign, guessLang, loadLayout, move, moveGroup, newGroupId, saveLayout, shiftGroup } from './ui/layout';
+import { nameKey, readDisplayNames } from './storage/display-names';
 import ART_CSS from './ui/article.css?inline';
 import { buildSearchRegex, parseTerms } from './core/fold';
 import { groupDuplicates } from './core/dups';
@@ -90,9 +91,14 @@ const hidden: Record<string, string> = (() => { try { return JSON.parse(store.ge
 /** Группы словарей, которые пользователь отметил как «не дубли» (ключ — отсортированные id через |). */
 const notDup = new Set<string>((() => { try { return JSON.parse(store.get('notdup', '[]')); } catch { return []; } })());
 let editingId = '', editValue = ''; // переименование строки списка на месте
+let folderNames = new Map<string, string>();
+let ingestGeneration = 0;
 
 function dictName(i: number): string {
-  return names[sources[i].id] || origName(i);
+  return names[sources[i].id] || defaultName(i);
+}
+function defaultName(i: number): string {
+  return folderNames.get(nameKey(sources[i].id)) || origName(i);
 }
 /** Название из самого словаря (или из имени файла). */
 function origName(i: number): string {
@@ -142,6 +148,10 @@ function displayOrder(): number[] {
 
 /* ---------- загрузка словарей ---------- */
 async function ingest(entries: Entry[], label: string) {
+  const generation = ++ingestGeneration;
+  const displayNames = await readDisplayNames(entries);
+  if (generation !== ingestGeneration) return;
+  folderNames = displayNames;
   resetReaderLookup();
   articleSeq++;
   lastEntries = entries;
@@ -434,7 +444,7 @@ function thematicSources(language?:string,scope?:ThematicScope) {
   const mask = thesaurusMask();
   return sources.filter((source, i) => mask[i] && status[i]?.s === 'ready' && isThematicSource(source) && (!scope||(thematicStyle(source.id)==='dornseiff')===(scope==='dornseiff')) && (!language||['other',language].includes(sourceMeta(i).value.from)));
 }
-const thematicName = (source: Source) => names[source.id] || source.main.name;
+const thematicName = (source: Source) => names[source.id] || folderNames.get(nameKey(source.id)) || source.main.name;
 const thematicLookup: ThematicLookup = {
   available: (language,scope) => thematicSources(language,scope).length > 0,
   async search(q,language,scope) {
@@ -1130,7 +1140,7 @@ function commitRename(save: boolean) {
   const i = sources.findIndex((x) => x.id === id);
   if (save && i >= 0) {
     const v = editValue.trim().replace(/\s+/g, ' ');
-    if (v && v !== origName(i)) names[id] = v; else delete names[id]; // пусто или как в словаре: вернуть исходное
+    if (v && v !== defaultName(i)) names[id] = v; else delete names[id]; // пусто: вернуть название из каталога или словаря
     store.set('dnames', JSON.stringify(names));
     // уже открытая статья: обновить заголовок карточки
     const card = out.querySelector<HTMLElement>(`.card .body[data-dict="${i}"]`)?.closest('.card');
