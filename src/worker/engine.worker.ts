@@ -1,3 +1,4 @@
+import { orderedArticles } from './article-order';
 import { SourceBrowse } from './source-browse';
 import { buildSearchRegex, parseTerms, plainFast } from '../core/fold';
 import { key, spelling } from '../core/normalize';
@@ -202,15 +203,35 @@ async function mergedPut(sig: string, data: ReadyMerged): Promise<void> {
     /* кэш необязателен */
   }
 }
-/** Подпись набора словарей: меняется, если изменился любой файл, число заголовков или состав. */
+const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
+async function indexFileDigest(f: File): Promise<string> {
+  const block = 4 * 1024 * 1024, parts: string[] = [];
+  for (let i = 0; i < f.size; i += block)
+    parts.push(hex(await crypto.subtle.digest('SHA-256', await f.slice(i, i + block).arrayBuffer())));
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(f.size + ':' + parts.join(''))));
+}
+async function sourceSignature(src: Source): Promise<string | undefined> {
+  const metadata = src.main.size + ':' + src.main.lastModified;
+  if (src.format !== 'stardict') return metadata;
+  const indexFiles = [['ifo', src.main], ['idx', src.aux['idx'] ?? src.aux['idx.gz'] ?? src.aux['idx.dz']],
+    ['syn', src.aux['syn'] ?? src.aux['syn.dz'] ?? src.aux['syn.gz']]] as const;
+  try {
+    if (!crypto.subtle) return undefined;
+    const signatures = await Promise.all(indexFiles.map(async ([name, f]) => [name, f ? await indexFileDigest(f) : null]));
+    const body = src.aux['dict'] ?? src.aux['dict.dz'];
+    return 'sd2:' + JSON.stringify([signatures, body ? [body.size, body.lastModified] : null]);
+  } catch { return undefined; } // no reliable signature: open without either cache
+}
+/** Non-StarDict signatures retain compatibility; StarDict invalidates both caches. */
 function mergedSig(): string {
-  return MERGED_VERSION + '|' + VERSION + '|' + dicts.map((d) => `${d.src.id}:${d.src.main.size}:${d.src.main.lastModified}:${d.reader ? d.reader.headwords.length : 'x'}`).join('|');
+  return MERGED_VERSION + '|' + VERSION + '|' + dicts.map(d => d.src.id + ':' + (d.sig ?? (d.src.main.size + ':' + d.src.main.lastModified)) + ':' + (d.reader ? d.reader.headwords.length : 'x')).join('|');
 }
 
 /* ---------- состояние ---------- */
 interface Loaded {
   src: Source;
   reader: Reader | null;
+  sig?: string;
 }
 let dicts: Loaded[] = [];
 let K: string[] = []; // ключ каждой записи
@@ -249,8 +270,10 @@ async function load(id: number, sources: Source[]) {
     }
     const t1 = performance.now();
     try {
-      const sig = src.main.size + ':' + src.main.lastModified;
-      const hit = await cacheGet(src.id);
+      const sig = await sourceSignature(src);
+      if (mine !== loadSeq) return;
+      dicts[i].sig = sig;
+      const hit = sig === undefined ? undefined : await cacheGet(src.id);
       if (mine !== loadSeq) return;
       const ok = hit && hit.rec.sig === sig && hit.rec.v === VERSION;
       const cached = ok ? hit.rec.cache : undefined;
@@ -264,8 +287,10 @@ async function load(id: number, sources: Source[]) {
         }
       });
       if (mine !== loadSeq) return;
-      if (!cached) await cachePut(src.id, { sig, v: VERSION, cache });
-      else if (!hit!.packed && reader.headwords.length > 1000) repack.push({ id: src.id, rec: { sig, v: VERSION, cache } });
+      if (sig !== undefined) {
+        if (!cached) await cachePut(src.id, { sig, v: VERSION, cache });
+        else if (!hit!.packed && reader.headwords.length > 1000) repack.push({ id: src.id, rec: { sig, v: VERSION, cache } });
+      }
       if (mine !== loadSeq) return;
       dicts[i].reader = reader;
       st(i, {
@@ -292,7 +317,8 @@ async function load(id: number, sources: Source[]) {
   const sig = mergedSig();
   const tm = performance.now();
   const count = dicts.reduce((sum, d) => sum + (d.reader?.headwords.length ?? 0), 0);
-  const m = await mergedGet(sig, count);
+  const cacheable = dicts.every(d => d.src.format !== 'stardict' || !d.reader || d.sig !== undefined);
+  const m = cacheable ? await mergedGet(sig, count) : null;
   if (mine !== loadSeq) throw new Error('Список словарей изменился.');
   let phases: { keys: number; sort: number; merged?: number };
   let fresh = false;
@@ -306,7 +332,7 @@ async function load(id: number, sources: Source[]) {
   // сохраняем то, что пересчитано, уже после показа результата (один раз)
   setTimeout(async () => {
     if (mine !== loadSeq) return; // тем временем началась новая загрузка
-    if (fresh) await mergedPut(sig, { keys: K, o: order, d: D, e: E, c: C });
+    if (fresh && cacheable) await mergedPut(sig, { keys: K, o: order, d: D, e: E, c: C });
     for (const r of repack) await cachePut(r.id, r.rec);
   }, 50);
 }
@@ -679,6 +705,7 @@ async function resource(di: number, name: string): Promise<Resource | null> {
 }
 /* ---------- поиск по тексту статей ---------- */
 const cancelled = new Set<number>();
+const activeScans = new Set<number>();
 const articleOrders = new Map<number, Uint32Array>();
 
 /** По одной записи на статью, в порядке расположения в файле (так читать быстрее всего). */
@@ -687,12 +714,7 @@ function articleOrder(di: number): Uint32Array {
   if (a) return a;
   const r = dicts[di].reader!;
   const n = r.headwords.length;
-  if (!r.bodyId) a = Uint32Array.from({ length: n }, (_, i) => i);
-  else {
-    const first = new Map<number, number>();
-    for (let i = 0; i < n; i++) { const b = r.bodyId(i); if (!first.has(b)) first.set(b, i); }
-    a = Uint32Array.from([...first.entries()].sort((x, y) => x[0] - y[0]).map((e) => e[1]));
-  }
+  a = orderedArticles(n, r.bodyId ? i => r.bodyId!(i) : undefined);
   articleOrders.set(di, a);
   return a;
 }
@@ -725,27 +747,32 @@ function snippets(text: string, res: RegExp[]): FtSnippet[] {
 const HIT_CAP = 300;
 async function ftsearch(id: number, q: string, all: boolean, enabled: boolean[], order_: number[]) {
   // части запроса; сначала самые длинные: они реже встречаются, и проверка отсекает статью раньше
+  const generation = loadSeq;
   const res = parseTerms(q, all).map((t) => buildSearchRegex(t)).filter((r): r is RegExp => !!r).sort((x, y) => y.source.length - x.source.length);
   const re = res.length ? res : null;
   const list = order_.filter((di) => enabled[di] && dicts[di]?.reader);
   let scanned = 0, found = 0;
   const send = (m: Omit<Extract<Res, { t: 'ft' }>, 't' | 'id' | 'dictCount'>) => post({ t: 'ft', id, dictCount: list.length, ...m });
   if (!re) { send({ hits: [], dict: -1, dictNo: 0, done: 0, total: 0, scanned: 0, finished: true }); return; }
+  activeScans.add(id);
   let batch: FtHit[] = [];
   let last = performance.now();
   try {
     for (let d = 0; d < list.length; d++) {
-      const di = list[d], r = dicts[di].reader!;
+      const di = list[d];
+      if (generation !== loadSeq || cancelled.has(id)) { send({ hits: batch, dict: di, dictNo: d, done: 0, total: 0, scanned, finished: true, stopped: true }); return; }
+      const r = dicts[di].reader!;
       const ids = articleOrder(di);
       r.scan?.(true); // читать файл крупными кусками
       try {
         for (let k = 0; k < ids.length; k++) {
-          if (cancelled.delete(id)) { send({ hits: batch, dict: di, dictNo: d, done: k, total: ids.length, scanned, finished: true, stopped: true }); return; }
+          if (generation !== loadSeq || cancelled.delete(id)) { send({ hits: batch, dict: di, dictNo: d, done: k, total: ids.length, scanned, finished: true, stopped: true }); return; }
           const i = ids[k];
-          let text: string;
-          try { text = r.text ? await r.text(i) : plainFast(await r.read(i)); } catch { continue; }
-          scanned++;
-          if (re.every((x) => x.test(text))) {
+          let text: string | undefined;
+          try { text = r.text ? await r.text(i) : plainFast(await r.read(i)); } catch { /* still yield and check cancellation */ }
+          if (generation !== loadSeq || cancelled.has(id)) { send({ hits: batch, dict: di, dictNo: d, done: k, total: ids.length, scanned, finished: true, stopped: true }); return; }
+          if (text !== undefined) scanned++;
+          if (text !== undefined && re.every((x) => x.test(text!))) {
             batch.push({ dict: di, i, h: r.headwords[i], sn: snippets(text, re) });
             if (++found >= HIT_CAP) { send({ hits: batch, dict: di, dictNo: d, done: k, total: ids.length, scanned, finished: true, capped: true }); return; }
           }
@@ -755,6 +782,7 @@ async function ftsearch(id: number, q: string, all: boolean, enabled: boolean[],
             send({ hits: batch, dict: di, dictNo: d, done: k + 1, total: ids.length, scanned });
             batch = [];
             await new Promise((ok) => setTimeout(ok));
+            if (generation !== loadSeq || cancelled.has(id)) { send({ hits: batch, dict: di, dictNo: d, done: k + 1, total: ids.length, scanned, finished: true, stopped: true }); return; }
           }
         }
       } finally { r.scan?.(false); }
@@ -762,7 +790,7 @@ async function ftsearch(id: number, q: string, all: boolean, enabled: boolean[],
     send({ hits: batch, dict: -1, dictNo: list.length, done: 0, total: 0, scanned, finished: true });
   } catch (e) {
     send({ hits: batch, dict: -1, dictNo: 0, done: 0, total: 0, scanned, finished: true, stopped: true });
-  }
+  } finally { activeScans.delete(id); cancelled.delete(id); }
 }
 
 function stats() {
@@ -802,7 +830,7 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
     else if (m.t === 'thematic-article') post({ t: 'thematic-article', id: m.id, article: await thematicArticle(m) });
     else if (m.t === 'stats') post({ t: 'stats', id: m.id, ...stats() });
     else if (m.t === 'ftsearch') await ftsearch(m.id, m.q, m.all, m.enabled, m.order);
-    else if (m.t === 'ftcancel') cancelled.add(m.id);
+    else if (m.t === 'ftcancel') { if (activeScans.has(m.id)) cancelled.add(m.id); }
     else if (m.t === 'clear') { await cacheClear(); post({ t: 'cleared', id: m.id }); }
     else if (m.t === 'resource') {
       const r = await resource(m.dict, m.name);

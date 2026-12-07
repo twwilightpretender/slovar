@@ -102,11 +102,24 @@ class DictZip implements Bytes {
     b = Math.min(b, this.size);
     if (b <= a) return new Uint8Array(0);
     const c0 = Math.floor(a / this.chlen), c1 = Math.floor((b - 1) / this.chlen);
-    const comp = await slice(this.f, this.dataStart + this.cum[c0], this.dataStart + this.cum[c1 + 1]);
     const parts: Uint8Array[] = [];
-    for (let c = c0; c <= c1; c++) {
-      const raw = comp.subarray(this.cum[c] - this.cum[c0], this.cum[c + 1] - this.cum[c0]);
-      parts.push(await this.chunk(c, raw));
+    // Most sequential articles stay within a cached dictzip chunk. Do not
+    // fetch its compressed bytes again just to find a cache hit.
+    if (c0 === c1) {
+      const hit = this.cache.get(c0);
+      if (hit) return hit.subarray(a - c0 * this.chlen, b - c0 * this.chlen);
+    }
+    let c = c0;
+    while (c <= c1) {
+      const hit = this.cache.get(c);
+      if (hit) { parts.push(hit); c++; continue; }
+      const start = c;
+      while (c <= c1 && !this.cache.has(c)) c++;
+      const comp = await slice(this.f, this.dataStart + this.cum[start], this.dataStart + this.cum[c]);
+      for (let i = start; i < c; i++) {
+        const raw = comp.subarray(this.cum[i] - this.cum[start], this.cum[i + 1] - this.cum[start]);
+        parts.push(await this.chunk(i, raw));
+      }
     }
     const all = parts.length === 1 ? parts[0] : concat(parts);
     return all.subarray(a - c0 * this.chlen, b - c0 * this.chlen);

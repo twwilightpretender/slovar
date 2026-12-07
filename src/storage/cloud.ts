@@ -364,14 +364,19 @@ export async function cloudEntries(link: string): Promise<{ name: string; entrie
   try { dir = await dirFor(link, false); } catch { return null; }
   const m = await readManifest(dir);
   if (!m) return null;
-  const entries: Entry[] = [];
-  for (const [path, it] of Object.entries(m.items)) {
-    try {
-      const f = await (await dir.getFileHandle(it.stored)).getFile();
-      const mt = Date.parse(it.modified) || f.lastModified;
-      entries.push({ path, file: new File([f], path.slice(path.lastIndexOf('/') + 1), { lastModified: mt }) });
-    } catch { /* файл пропал — пересинхронизация его скачает */ }
-  }
+  const items = Object.entries(m.items), result: (Entry | undefined)[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(8, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++, [path, it] = items[i];
+      try {
+        const f = await (await dir.getFileHandle(it.stored)).getFile();
+        const mt = Date.parse(it.modified) || f.lastModified;
+        result[i] = { path, file: new File([f], path.slice(path.lastIndexOf('/') + 1), { lastModified: mt }) };
+      } catch { /* файл пропал — пересинхронизация его скачает */ }
+    }
+  }));
+  const entries = result.filter((e): e is Entry => e !== undefined);
   return entries.length ? { name: m.name, entries } : null;
 }
 

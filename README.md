@@ -208,3 +208,40 @@ prefix and fuzzy worker-call timings, article retrieval, and local errors.
 Its worker-call timings exclude rendering; browser-process memory requires
 external measurement. Compare repeated runs on the same hardware, library,
 browser and query mix before making performance claims.
+
+### Extended local performance checks
+
+```powershell
+node tools/extended-unit-check.js
+node tools/dictzip-performance-check.js
+$env:SLOVAR_PERF_CACHE_ONLY='1'
+node tools/fr-browser-check.js
+Remove-Item Env:SLOVAR_PERF_CACHE_ONLY
+$env:SLOVAR_EXT_ROOT='C:\path\to\Dictionaries'
+$env:SLOVAR_EXT_MIN_READY='1' # replace with expected supported source count
+node tools/fr-browser-check.js
+Remove-Item Env:SLOVAR_EXT_ROOT,Env:SLOVAR_EXT_MIN_READY
+```
+
+The extended benchmark scans one large source per supported test format
+(MDX, StarDict, DSL and GLS) for a fixed query up to the normal result cap,
+measures cancellation of another query, copies only the files associated with
+recognized sources into an isolated temporary OPFS origin, measures enumeration
+three times and reopens the library through the dictionary worker. It needs
+free disk space for the local copy and caches; no external cloud or network
+is used. The copy duration is not a measure of the cloud download feature.
+The test removes its temporary browser profile on exit.
+
+StarDict now fingerprints the contents of IFO, selected IDX and selected SYN
+files (including supported compressed variants) in bounded chunks and includes
+dictionary body metadata. Existing StarDict caches are rebuilt once after
+upgrade; other per-source caches remain compatible. The combined index may
+be rebuilt once as well. If a trustworthy fingerprint cannot be computed,
+the source opens without relying on or writing its cached index.
+
+MDD loads volumes in order, stopping at an exact full-path hit; basename
+fallback still checks every volume for higher-priority exact matches.
+Full-text scans avoid per-entry object allocations for article ordering and
+unnecessary compressed DictZip reads. See the unit fixtures for equality of
+order/duplicate representatives, exact resource priority, cached byte reads,
+and same-size/same-mtime StarDict index replacement.

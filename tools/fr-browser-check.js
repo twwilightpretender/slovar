@@ -14,7 +14,7 @@ const profile = await mkdtemp(path.join(tmpdir(),'slovar-test-'));
 const edge = process.env.SLOVAR_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const wait = (ms=60) => new Promise(resolve=>setTimeout(resolve,ms));
 async function until(task, description){
-  const limit=Date.now()+((process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY)?240000:(process.env.SLOVAR_ARTICLE_OPENING_ONLY||process.env.SLOVAR_EN_LEX_ONLY||process.env.SLOVAR_EN_LEX_INSPECT)?90000:14000);
+  const limit=Date.now()+((process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY)?360000:(process.env.SLOVAR_ARTICLE_OPENING_ONLY||process.env.SLOVAR_EN_LEX_ONLY||process.env.SLOVAR_EN_LEX_INSPECT)?90000:14000);
   while(Date.now()<limit){
     const value=await task();
     if(value)return value;
@@ -28,6 +28,12 @@ const manifest = JSON.parse(await readFile(path.join(dist,'fr/manifest.json'),'u
 const lefff = await readFile(path.join(dist,'fr/lefff.json'),'utf8')+'\n';
 const digest = createHash('sha256').update(lefff).digest('hex');
 const contentType={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json'};
+let extendedFixture;
+if(process.env.SLOVAR_EXT_ROOT){
+  const {build}=await import('vite');
+  const result=await build({configFile:false,publicDir:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:fileURLToPath(new URL('./extended-fixture.js',import.meta.url)),formats:['es'],fileName:'extended-fixture'}}});
+  extendedFixture=(Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code;
+}
 let stabilizationFixture;
 if(process.env.SLOVAR_STABILIZATION_ONLY){
   const {build}=await import('vite');
@@ -44,6 +50,7 @@ const server=createServer(async (req,res)=>{
   res.setHeader('content-type',contentType[path.extname(file)] || 'application/octet-stream');
   res.setHeader('cache-control','no-store');
   try{
+    if(relative==='extended-fixture.js'&&extendedFixture){res.end(extendedFixture);return;}
     if(relative==='stabilization-fixture.js'&&stabilizationFixture){res.end(stabilizationFixture);return;}
     if(relative==='stabilization-frame.html'&&stabilizationFixture){res.end('<script type="module">import * as fixture from "./stabilization-fixture.js";window.fixture=fixture;</script>');return;}
     if(relative==='sw.js'){
@@ -104,7 +111,7 @@ try{
   const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
     if(socket.readyState!==WebSocket.OPEN){reject(Error('Edge debugging connection is not open: '+method));return;}
     const requestId=++id;
-    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY?240000:30000);
+    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY?360000:30000);
     pending.set(requestId,{resolve:value=>{clearTimeout(timeout);resolve(value);},reject:error=>{clearTimeout(timeout);reject(error);}});
     socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));
   });
@@ -205,10 +212,13 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_PERF_ROOT){
+  if(process.env.SLOVAR_EXT_ROOT){
+    const {extended}=await import('./extended-perf.js');await extended({send,evaluate,query});
+  } else if(process.env.SLOVAR_PERF_ROOT){
     const {perf}=await import('./perf-real-library.js'); await perf({send,evaluate,query,profile});
   } else if(process.env.SLOVAR_PERF_CACHE_ONLY){
     const {checkPerfCache}=await import('./perf-cache-check.js'); await checkPerfCache({evaluate});
+    const {starCacheCheck}=await import('./stardict-cache-check.js');await starCacheCheck({evaluate});
   } else if(process.env.SLOVAR_EN_PLUS_ONLY){
     const {checkEnglishPlus}=await import('./en-plus-browser-check.js');
     await checkEnglishPlus({send,evaluate,query,click,enter,failPlus:v=>plusFail=v});

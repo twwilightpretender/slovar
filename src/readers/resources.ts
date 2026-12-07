@@ -33,10 +33,9 @@ export class NameIndex<T> {
     const b = baseName(n);
     if (!this.base.has(b)) this.base.set(b, v);
   }
-  get(name: string): T | undefined {
-    const n = normName(name);
-    return this.full.get(n) ?? this.base.get(baseName(n));
-  }
+  exact(name: string): T | undefined { return this.full.get(normName(name)); }
+  fallback(name: string): T | undefined { return this.base.get(baseName(normName(name))); }
+  get(name: string): T | undefined { return this.exact(name) ?? this.fallback(name); }
   get size() { return this.full.size; }
 }
 

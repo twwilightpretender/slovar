@@ -191,32 +191,42 @@ class Records {
 }
 
 /** Ресурсы словаря из файлов .mdd: разбираются при первом обращении. */
+type MddEntry = { r: Records; off: number; end: number };
 class Mdd {
-  private ready?: Promise<{ idx: NameIndex<{ r: Records; off: number; end: number }> }>;
+  private volumes = new Map<number, Promise<NameIndex<MddEntry>>>();
   constructor(private files: File[]) {}
 
-  private load() {
-    return (this.ready ??= (async () => {
-      const idx = new NameIndex<{ r: Records; off: number; end: number }>();
-      for (const f of this.files) {
-        const c = await parse(f, () => {}, true);
-        const r = new Records(f, c);
+  private load(i: number): Promise<NameIndex<MddEntry>> {
+    let pending = this.volumes.get(i);
+    if (!pending) {
+      pending = (async () => {
+        const f = this.files[i], c = await parse(f, () => {}, true);
+        const idx = new NameIndex<MddEntry>(), r = new Records(f, c);
         const total = c.rDec[c.rDec.length - 1];
         const sorted = Float64Array.from(c.offsets).sort();
         c.headwords.forEach((name, i) => {
-          let lo = 0, hi = sorted.length; // первое смещение больше текущего
+          let lo = 0, hi = sorted.length;
           while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] <= c.offsets[i]) lo = m + 1; else hi = m; }
           idx.add(name, { r, off: c.offsets[i], end: lo < sorted.length ? sorted[lo] : total });
         });
-      }
-      return { idx };
-    })());
+        return idx;
+      })().catch(error => { this.volumes.delete(i); throw error; });
+      this.volumes.set(i, pending);
+    }
+    return pending;
   }
 
   async get(name: string): Promise<Resource | null> {
-    if (!this.files.length) return null;
-    const hit = (await this.load()).idx.get(name);
-    return hit ? { mime: mimeOf(name), data: await hit.r.range(hit.off, hit.end) } : null;
+    let fallback: MddEntry | undefined;
+    // Full paths win over basename matches across all volumes. First volume
+    // wins ties. A full-path hit can stop without opening subsequent volumes.
+    for (let i = 0; i < this.files.length; i++) {
+      const idx = await this.load(i);
+      const hit = idx.exact(name);
+      if (hit) return { mime: mimeOf(name), data: await hit.r.range(hit.off, hit.end) };
+      fallback ??= idx.fallback(name);
+    }
+    return fallback ? { mime: mimeOf(name), data: await fallback.r.range(fallback.off, fallback.end) } : null;
   }
 }
 
