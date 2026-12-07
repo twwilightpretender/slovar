@@ -346,6 +346,8 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 #en-open[aria-expanded="true"] { color:var(--profile-accent);background:var(--profile-selected); }
 .en-entry .en-source { display:block;color:var(--muted);font:500 .68rem/1.35 system-ui,sans-serif; }
 .en-entry .en-variant { font-size:.76em; color:var(--muted); }
+/* English has one paradigm per entry, not a grid of tense tables. */
+.en-entry .de-paradigms[data-profile-section="conjugation"] { grid-template-columns:minmax(0,1fr); }
 .en-entry .de-table td { min-width:90px; }
 .en-notice-text { max-height:400px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font: .76rem/1.5 system-ui,sans-serif;color:var(--muted);padding:10px;border:1px solid var(--line);border-radius:var(--rs); }
 

@@ -25,6 +25,23 @@ export async function checkEnglish({send,evaluate,query,click,enter,profile,url,
  assert.match(a.table,/understands/);assert.match(a.table,/understanding/);
  await click('[data-section=conjugation]');
  await query('document.querySelector(".en-entry[data-lemma=understand] table").getClientRects().length>0');
+ // A single English paradigm must span its entire grid, including when
+ // the note occupies a full-width grid row (which retains auto-fit tracks).
+ await click('.fr-expand');
+ await query('document.querySelector(".workspace").dataset.profile==="expanded"');
+ for(const width of [1450,1100,844,390,320]){
+   await send('Emulation.setDeviceMetricsOverride',{width,height:950,deviceScaleFactor:1,mobile:width<600});
+   const size=await evaluate(()=>{
+     const grid=document.querySelector('.en-entry[data-lemma=understand] .de-paradigms');
+     const detail=grid.querySelector('.de-paradigm'),wrap=detail.querySelector('.de-table-wrap'),table=detail.querySelector('table');
+     return {grid:grid.getBoundingClientRect().width,detail:detail.getBoundingClientRect().width,tracks:getComputedStyle(grid).gridTemplateColumns,table:table.getBoundingClientRect().width,wrap:wrap.clientWidth,scroll:wrap.scrollWidth};
+   });
+   console.log('English conjugation width',width,size);
+   assert.ok(size.grid>0&&Math.abs(size.grid-size.detail)<2,'English paradigm must fill available width: '+JSON.stringify(size));
+   assert.ok(size.scroll<=size.wrap+1,'English table must not overflow: '+JSON.stringify(size));
+ }
+ await send('Emulation.setDeviceMetricsOverride',{width:1450,height:950,deviceScaleFactor:1,mobile:false});
+ await click('.fr-expand');
  a=await lookup('went','go','V');assert.match(a.table,/gone/);assert.match(a.table,/going/);
  a=await lookup('ran','run','V');assert.match(a.table,/running/);assert.match(a.table,/ran/);
  a=await lookup('were','be','V');assert.match(a.reading,/Irrealis/);assert.match(a.table,/\bam\b/);assert.match(a.table,/\bare\b/);
