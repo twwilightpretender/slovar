@@ -1602,7 +1602,7 @@ $('#resetsizes').onclick = () => { setSide(SIDE.def); setMain(MAIN.def); };
 
 // служба кэширования только в собранной версии (в разработке мешает перезагрузке)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  void import('./ui/pwa-updates').then(m=>m.registerPwaUpdates()).catch(()=>{});
 }
 
 function sourceMeta(i:number){
