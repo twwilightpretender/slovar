@@ -179,3 +179,32 @@ En → «Подключить пакет» (около 3,7 МБ, скачива�
 В «Фонетике», «Словообразовании», «Управлении» и «Academic English» можно независимо подключить расширенный пакет (около 8,3 МБ), не заменяя морфологию или WordNet. CMUdict: 126 052 поисковых ключа, 135 164 транскрипции североамериканского английского, ARPAbet с оригинальными цифрами ударения, приближённая широкая IPA без придуманного слогоделения. MorphyNet: 225 131 направленная словообразовательная запись, исходные POS и аффиксы, интерактивный переход к исходным и производным словам; 157 038 сохранённых записей сегментации, где части точно образуют исходную словоформу. Остальные строки инфлексионного набора исключены (включая отсутствие сегментации и неаддитивные разборы). Это не этимологический анализ и не безошибочная база. VerbNet 3.4: 609 классов/подклассов, 4 580 поисковых ключей, 1 602 собственных модели; прямое членство, отдельно родительские классы, исходные синтаксические роли, ограничения, примеры класса, формальная семантика. Не все модели класса применимы к каждому значению глагола. AKL Магали Пако: 927 элементов в опубликованных списках вместо заявленных 930, исходные формулировки и POS-группы сохранены; не список академической сочетаемости. Уточнение account (for) имеет поисковые алиасы. Отдельная академическая база сочетаний не включена.
 
 Четыре части читаются лениво в worker, проверяются SHA-256 и ограничениями размера; атомарно переключается только активный манифест после проверки всех частей и уведомлений. Полные исходные лицензии и атрибуция public/en-plus/NOTICE.txt, доступно офлайн. Сборка python tools/build-en-plus.py PATH_TO_SOURCE_DIRECTORY; исходные хеши зафиксированы. Пакеты En и En-lex не изменены. Тест SLOVAR_EN_PLUS_ONLY=1 node tools/fr-browser-check.js; SLOVAR_ARTICLE_PLUS=1 вместе с SLOVAR_ARTICLE_LEXICON=1 и SLOVAR_ARTICLE_OPENING_ONLY=1 проверяет все лексические массивы одновременно с полной локальной библиотекой.
+
+## Performance regression and large-library benchmark
+
+The following checks are opt-in and use isolated temporary browser profiles. The
+large-library benchmark reads only the explicitly supplied local directory; it
+does not upload dictionary files or modify their contents. Logs stay local.
+
+PowerShell (after `npm run build`):
+
+```powershell
+node tools/mdx-performance-check.js
+$env:SLOVAR_PERF_CACHE_ONLY='1'
+node tools/fr-browser-check.js
+Remove-Item Env:SLOVAR_PERF_CACHE_ONLY
+$env:SLOVAR_PERF_ROOT='C:\path\to\Dictionaries'
+$env:SLOVAR_PERF_MIN_READY='1' # replace with expected supported source count
+node tools/fr-browser-check.js
+Remove-Item Env:SLOVAR_PERF_ROOT,Env:SLOVAR_PERF_MIN_READY
+```
+
+The cache test exercises multi-chunk persistence, legacy single-record restore,
+incomplete cache recovery, atomic rollback, duplicate fuzzy matches with masks
+and redirect cache invalidation. The MDX fixture tests key block ordering and
+shared in-flight record/resource reads, including retry on failure. The real
+library benchmark reports cold and warm load times, cache counts, exact,
+prefix and fuzzy worker-call timings, article retrieval, and local errors.
+Its worker-call timings exclude rendering; browser-process memory requires
+external measurement. Compare repeated runs on the same hardware, library,
+browser and query mix before making performance claims.

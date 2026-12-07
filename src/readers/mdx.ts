@@ -86,22 +86,33 @@ async function parse(f: File, onProgress: (d: number, t: number) => void, mdd = 
   const headwords: string[] = [];
   const offs: number[] = [];
   let q = 0;
-  for (let b = 0; b < blocks.length; b++) {
-    const [cs] = blocks[b];
-    const d = await unblock(kbRaw.subarray(q, q + cs));
-    q += cs;
-    const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
-    let i = 0;
-    while (i < d.length) {
-      offs.push(be64(dv, i));
-      i += 8;
-      let j = i;
-      if (utf16) while (j + 1 < d.length && (d[j] !== 0 || d[j + 1] !== 0)) j += 2;
-      else while (j < d.length && d[j] !== 0) j++;
-      headwords.push(text.decode(d.subarray(i, j)));
-      i = j + w;
+  // A bounded batch overlaps decompression of small independent key blocks.
+  // Decode and append in original file order; do not retain all decoded blocks.
+  for (let b = 0; b < blocks.length;) {
+    const batch: Promise<Uint8Array>[] = [];
+    let budget = 0;
+    while (b + batch.length < blocks.length && batch.length < 8) {
+      const [cs, ds] = blocks[b + batch.length];
+      if (batch.length && budget + ds > 4 * 1024 * 1024) break;
+      batch.push(unblock(kbRaw.subarray(q, q + cs)));
+      q += cs; budget += ds;
     }
-    if ((b & 15) === 0) onProgress(b, blocks.length);
+    const decoded = await Promise.all(batch);
+    for (const d of decoded) {
+      const dv = new DataView(d.buffer, d.byteOffset, d.byteLength);
+      let i = 0;
+      while (i < d.length) {
+        offs.push(be64(dv, i));
+        i += 8;
+        let j = i;
+        if (utf16) while (j + 1 < d.length && (d[j] !== 0 || d[j + 1] !== 0)) j += 2;
+        else while (j < d.length && d[j] !== 0) j++;
+        headwords.push(text.decode(d.subarray(i, j)));
+        i = j + w;
+      }
+      if ((b & 15) === 0) onProgress(b, blocks.length);
+      b++;
+    }
   }
 
   const rh = new DataView((await u8(f, pos, pos + 32)).buffer);
@@ -119,16 +130,23 @@ async function parse(f: File, onProgress: (d: number, t: number) => void, mdd = 
 /** Блоки записей MDX/MDD: распаковка с кэшем и чтение диапазонов. */
 class Records {
   private cache = new Map<number, Uint8Array>();
+  private pending = new Map<number, Promise<Uint8Array>>();
   constructor(private f: File, private c: MdxCache) {}
 
   private async block(i: number): Promise<Uint8Array> {
     const hit = this.cache.get(i);
     if (hit) { this.cache.delete(i); this.cache.set(i, hit); return hit; }
+    const inflight = this.pending.get(i);
+    if (inflight) return inflight;
     const { rComp, rstart } = this.c;
-    const d = await unblock(await u8(this.f, rstart + rComp[i], rstart + rComp[i + 1]));
-    this.cache.set(i, d);
-    if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value!);
-    return d;
+    const task = (async () => {
+      const d = await unblock(await u8(this.f, rstart + rComp[i], rstart + rComp[i + 1]));
+      this.cache.set(i, d);
+      if (this.cache.size > 24) this.cache.delete(this.cache.keys().next().value!);
+      return d;
+    })().finally(() => this.pending.delete(i));
+    this.pending.set(i, task);
+    return task;
   }
 
   private blockOf(off: number): number {

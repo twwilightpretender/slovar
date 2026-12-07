@@ -92,7 +92,11 @@ async function cachePut(id: string, val: CacheRec): Promise<void> {
 
 /* ---------- кэш готового общего индекса ---------- */
 const MERGED_VERSION = 2; // менять при изменении нормализации ключей (core/normalize.ts) или формата этого кэша
-interface Merged { k: string; o: Uint32Array; d: Uint16Array; e: Uint32Array; c: Uint32Array }
+interface MergedArrays { o: Uint32Array; d: Uint16Array; e: Uint32Array; c: Uint32Array }
+interface Merged extends MergedArrays { k: string }
+interface ReadyMerged extends MergedArrays { keys: string[] }
+interface MergedManifest { version: 1; sig: string; total: number; chunk: number }
+const MERGED_CHUNK = 250_000;
 let mdbp: Promise<IDBDatabase> | null = null;
 function mdb(): Promise<IDBDatabase> {
   return (mdbp ??= new Promise((ok, no) => {
@@ -102,31 +106,97 @@ function mdb(): Promise<IDBDatabase> {
     r.onerror = () => { mdbp = null; no(r.error); };
   }));
 }
-const idbGet = <T>(d: IDBDatabase, key: string) =>
-  new Promise<T | undefined>((ok) => {
-    const r = d.transaction('m').objectStore('m').get(key);
-    r.onsuccess = () => ok(r.result);
-    r.onerror = () => ok(undefined);
-  });
-async function mergedGet(sig: string): Promise<Merged | null> {
+function validMerged(m: Merged | undefined, count: number): m is Merged {
+  return !!m && typeof m.k === 'string' && m.o instanceof Uint32Array && m.d instanceof Uint16Array &&
+    m.e instanceof Uint32Array && m.c instanceof Uint32Array &&
+    m.o.length === count && m.d.length === count && m.e.length === count && m.c.length === count;
+}
+async function mergedGet(sig: string, count: number): Promise<ReadyMerged | null> {
   try {
     const d = await mdb();
-    if ((await idbGet<string>(d, 'sig')) !== sig) return null; // словари изменились: индекс устарел
-    return (await idbGet<Merged>(d, 'data')) ?? null;
+    // Read the signature, manifest and every chunk in the same snapshot.
+    return await new Promise<ReadyMerged | null>((ok) => {
+      const tx = d.transaction('m'), store = tx.objectStore('m');
+      tx.onerror = tx.onabort = () => ok(null);
+      const manifest = store.get('manifest');
+      manifest.onsuccess = () => {
+        const m = manifest.result as MergedManifest | undefined;
+        if (!m || m.sig !== sig) {
+          // Existing v2 caches are still readable: no forced reindex on update.
+          const legacySig = store.get('sig');
+          legacySig.onsuccess = () => {
+            if (legacySig.result !== sig) { ok(null); return; }
+            const legacy = store.get('data');
+            legacy.onsuccess = () => {
+              const data = legacy.result as Merged | undefined;
+              if (!validMerged(data, count)) { ok(null); return; }
+              const keys = count ? data.k.split(SEP) : [];
+              ok(keys.length === count ? { keys, o: data.o, d: data.d, e: data.e, c: data.c } : null);
+            };
+          };
+          return;
+        }
+        if (m.version !== 1 || m.total !== count || m.chunk !== MERGED_CHUNK) { ok(null); return; }
+        let data: ReadyMerged;
+        try {
+          data = { keys: new Array<string>(count), o: new Uint32Array(count), d: new Uint16Array(count), e: new Uint32Array(count), c: new Uint32Array(count) };
+        } catch { ok(null); return; }
+        let start = 0, index = 0;
+        const next = () => {
+          if (start === count) { ok(data); return; }
+          const end = Math.min(start + MERGED_CHUNK, count);
+          const req = store.get('data:' + index++);
+          req.onsuccess = () => {
+            try {
+              const part = req.result as Merged | undefined;
+              if (!validMerged(part, end - start)) { ok(null); return; }
+              const keys = part.k.split(SEP);
+              if (keys.length !== end - start) { ok(null); return; }
+              for (let i = 0; i < keys.length; i++) data.keys[start + i] = keys[i];
+              data.o.set(part.o, start); data.d.set(part.d, start); data.e.set(part.e, start); data.c.set(part.c, start);
+              start = end; next();
+            } catch { ok(null); }
+          };
+        };
+        next();
+      };
+    });
   } catch {
     return null;
   }
 }
-async function mergedPut(sig: string, data: Merged): Promise<void> {
+async function mergedPut(sig: string, data: ReadyMerged): Promise<void> {
   try {
     const d = await mdb();
     await new Promise<void>((ok) => {
-      const tx = d.transaction('m', 'readwrite');
-      tx.objectStore('m').put(data, 'data');
-      tx.objectStore('m').put(sig, 'sig'); // в одной транзакции: либо оба, либо ничего
-      tx.oncomplete = () => ok();
-      tx.onerror = () => ok();
-      tx.onabort = () => ok();
+      // Only the disposable merged-index cache is replaced. IndexedDB commits
+      // every chunk and the marker together, or preserves the previous cache.
+      const tx = d.transaction('m', 'readwrite'), store = tx.objectStore('m');
+      tx.oncomplete = tx.onabort = () => ok();
+      tx.onerror = () => { /* default action aborts the transaction */ };
+      let start = 0, index = 0;
+      const next = () => {
+        try {
+          if (start === data.keys.length) {
+            store.put({ version: 1, sig, total: start, chunk: MERGED_CHUNK } satisfies MergedManifest, 'manifest');
+            store.put(sig, 'sig');
+            return;
+          }
+          const end = Math.min(start + MERGED_CHUNK, data.keys.length);
+          const keys = data.keys.slice(start, end);
+          if (keys.some(k => k.includes(SEP))) { tx.abort(); return; }
+          const part: Merged = {
+            k: keys.join(SEP), o: data.o.slice(start, end), d: data.d.slice(start, end),
+            e: data.e.slice(start, end), c: data.c.slice(start, end),
+          };
+          // Await each IDB request via its event before allocating the next
+          // chunk. This yields the worker to searches between chunks.
+          const req = store.put(part, 'data:' + index++);
+          start = end;
+          req.onsuccess = next;
+        } catch { try { tx.abort(); } catch { ok(); } }
+      };
+      store.clear().onsuccess = next;
     });
   } catch {
     /* кэш необязателен */
@@ -160,6 +230,7 @@ async function load(id: number, sources: Source[]) {
   thematicIndexes.clear();
   dornseiffCatalogs.clear();
   dicts = sources.map((src) => ({ src, reader: null }));
+  redirectCache.clear();
   looseIdx.clear();
   articleOrders.clear();
   browseIndexes.clear();
@@ -220,16 +291,14 @@ async function load(id: number, sources: Source[]) {
   // готовый общий индекс: если словари не менялись, нормализация и сортировка миллионов ключей не нужны
   const sig = mergedSig();
   const tm = performance.now();
-  const m = await mergedGet(sig);
+  const count = dicts.reduce((sum, d) => sum + (d.reader?.headwords.length ?? 0), 0);
+  const m = await mergedGet(sig, count);
   if (mine !== loadSeq) throw new Error('Список словарей изменился.');
   let phases: { keys: number; sort: number; merged?: number };
   let fresh = false;
-  if (m && m.o.length === m.d.length && m.e.length === m.d.length && m.c.length === m.d.length) {
-    K = m.k.split(SEP);
-    if (K.length === m.d.length) {
-      D = m.d; E = m.e; C = m.c; order = m.o;
-      phases = { keys: 0, sort: 0, merged: Math.round(performance.now() - tm) };
-    } else { phases = buildIndex(); fresh = true; }
+  if (m) {
+    K = m.keys; D = m.d; E = m.e; C = m.c; order = m.o;
+    phases = { keys: 0, sort: 0, merged: Math.round(performance.now() - tm) };
   } else { phases = buildIndex(); fresh = true; }
   thematicGeneration = id;
   post({ t: 'loaded', id, total: K.length, ms: Math.round(performance.now() - t0), phases: { readers: Math.round(tReaders), ...phases } });
@@ -237,7 +306,7 @@ async function load(id: number, sources: Source[]) {
   // сохраняем то, что пересчитано, уже после показа результата (один раз)
   setTimeout(async () => {
     if (mine !== loadSeq) return; // тем временем началась новая загрузка
-    if (fresh && !K.some((k) => k.includes(SEP))) await mergedPut(sig, { k: K.join(SEP), o: order, d: D, e: E, c: C });
+    if (fresh) await mergedPut(sig, { keys: K, o: order, d: D, e: E, c: C });
     for (const r of repack) await cachePut(r.id, r.rec);
   }, 50);
 }
@@ -393,17 +462,35 @@ function score(base: number, pop: number): number {
 }
 
 /** MDX хранит формы слов как записи «@@@LINK=главное слово»: при точном вводе разворачиваем их, как синонимы StarDict. */
+// Only cache the redirect target (or a confirmed ordinary entry), never article HTML.
+const redirectCache = new Map<string, string | null>();
+const REDIRECT_CACHE_LIMIT = 8192;
 async function addRedirects(items: Hit[], used: string, enabled: boolean[]) {
+  const generation = loadSeq;
   let reads = 0;
   for (let p = lowerBound(used); p < order.length && K[order[p]] === used && reads < 24; p++) {
     const o = order[p], di = D[o];
     if (!enabled[di] || dicts[di].src.format !== 'mdx') continue;
     reads++;
-    let html: string;
-    try { html = await dicts[di].reader!.read(E[o]); } catch { continue; }
-    const m = /^@@@LINK=(.+)/.exec(html.trim());
-    if (!m) continue;
-    const target = m[1].trim(), tk = key(target);
+    const cacheKey = di + ':' + E[o];
+    let target = redirectCache.get(cacheKey);
+    if (target === undefined) {
+      let html: string;
+      try { html = await dicts[di].reader!.read(E[o]); } catch {
+        if (generation !== loadSeq) throw new Error('Список словарей изменился.');
+        continue;
+      }
+      if (generation !== loadSeq) throw new Error('Список словарей изменился.');
+      target = /^@@@LINK=(.+)/.exec(html.trim())?.[1].trim() ?? null;
+      if (target === null || target.length <= 512) {
+        redirectCache.set(cacheKey, target);
+        if (redirectCache.size > REDIRECT_CACHE_LIMIT) redirectCache.delete(redirectCache.keys().next().value!);
+      }
+    } else {
+      redirectCache.delete(cacheKey); redirectCache.set(cacheKey, target);
+    }
+    if (!target) continue;
+    const tk = key(target);
     if (!tk || tk === used) continue;
     const lk = target.toLowerCase();
     const hit = items.find((x) => x.h.toLowerCase() === lk);
@@ -445,12 +532,13 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
       kk = K[o];
     if (kk[0] !== k[0]) break;
     if (kk === prev || !enabled[D[o]]) continue;
+    // Every enabled occurrence of the same normalized key has the same distance.
+    prev = kk;
     const d = lev(k, kk, max);
     if (d <= max) {
       let cp = 0;
       while (cp < k.length && k[cp] === kk[cp]) cp++;
       near.push({ kk, d, cp });
-      prev = kk;
     }
   }
   near.sort((a, b) => a.d - b.d || b.cp - a.cp);
