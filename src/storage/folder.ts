@@ -4,6 +4,7 @@ import { DISPLAY_NAMES_FILE } from './display-names';
 export interface Entry {
   path: string; // относительно выбранной папки, через /
   file: File;
+  handle?: FileSystemFileHandle; // only an explicitly selected local directory
 }
 
 const RES = /\.(css|png|jpe?g|gif|bmp|svg|webp|ico|ttf|otf|woff2?|mp3|wav|ogg|spx|opus)$/i; // ресурсы статей рядом со словарём
@@ -68,7 +69,7 @@ export async function walkHandle(dir: FileSystemDirectoryHandle, rel = ''): Prom
   for await (const [name, h] of it) {
     const p = rel ? rel + '/' + name : name;
     if (h.kind === 'directory') out.push(...(await walkHandle(h as FileSystemDirectoryHandle, p)));
-    else if (isWanted(name)) out.push({ path: p, file: await (h as FileSystemFileHandle).getFile() });
+    else if (isWanted(name)) out.push({ path: p, file: await (h as FileSystemFileHandle).getFile(), handle: h as FileSystemFileHandle });
   }
   return out;
 }

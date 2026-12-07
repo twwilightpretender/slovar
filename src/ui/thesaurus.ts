@@ -13,14 +13,21 @@ try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
   for (const [id, role] of Object.entries(saved)) if (valid(role)) roles.set(id,role);
 } catch { /* a bad preference must not hide dictionaries */ }
-const defaultRole = (id: string): SourceRole => thematicStyle(id)==='dornseiff' || /(?:^|[\\/])thesauri[\\/]/i.test(id) ? 'thesaurus' : 'dictionary';
-export const roleOf = (id: string): SourceRole => roles.get(id) || defaultRole(id);
+export const defaultRole = (id: string,title=''): SourceRole => {
+ const name=(id.split(/[\\/]/).at(-1)+' '+title).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ if(/\blongman\s+activator\b/.test(name))return 'both';
+ return thematicStyle(id)==='dornseiff'||/(?:^|[\\/])thesauri[\\/]/i.test(id)||/\b(?:thesaurus|dornseiff|dictionnaire des synonymes|dictionary of synonyms|dictionary of synonyms and antonyms)\b/.test(name)?'thesaurus':'dictionary';
+};
+export const roleOf = (id: string,title=''): SourceRole => roles.get(id) || defaultRole(id,title);
 export const roleLabels: Record<SourceRole,string> = {
   dictionary:'Словарь', thesaurus:'Тезаурус', both:'Словарь и тезаурус',
 };
+export function resetRole(id:string){
+  roles.delete(id);
+  try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; } catch { return false; }
+}
 export function setRole(id: string, role: SourceRole) {
-  if (role === defaultRole(id)) roles.delete(id);
-  else roles.set(id,role);
+  roles.set(id,role); // An explicit choice remains explicit when inference improves.
   try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; }
   catch { return false; }
 }

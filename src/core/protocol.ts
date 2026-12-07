@@ -51,6 +51,8 @@ export interface ThematicHit extends ThematicEntry {
 
 export type Req =
   | { t: 'load'; id: number; sources: Source[] }
+  | { t: 'browse'; id: number; generation: number; sourceId: string; offset: number; prefix: string; locale: string }
+  | { t: 'source-entry'; id: number; generation: number; sourceId: string; entry: number }
   | { t: 'search'; id: number; q: string; enabled: boolean[] }
   | { t: 'article'; id: number; h: string; enabled: boolean[]; exact?: boolean }
   | { t: 'thematic-search'; id: number; generation: number; q: string; sourceIds: string[] }
@@ -64,6 +66,8 @@ export type Req =
 export type Res =
   | { t: 'dict'; idx: number; status: DictStatus }
   | { t: 'loaded'; id: number; total: number; ms: number; phases: { readers: number; keys: number; sort: number; merged?: number } }
+  | { t: 'browse'; id: number; total: number; offset: number; items: {entry:number; h:string}[] }
+  | { t: 'source-entry'; id: number; parts: ArticlePart[] }
   | { t: 'search'; id: number; items: Hit[]; fuzzy: boolean }
   | { t: 'article'; id: number; parts: ArticlePart[] }
   | { t: 'thematic-search'; id: number; hits: ThematicHit[] }

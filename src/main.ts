@@ -14,7 +14,8 @@ import {
   clearCloud, cloudCapabilities, cloudEntries, cloudSupported, googleKey, hasBuiltinGoogleKey, isGoogle, listCloud, normalizeLink, planSync, setGoogleKey, syncCloud,
   type CloudItem,
 } from './storage/cloud';
-import { assign, guessLang, loadLayout, move, moveGroup, newGroupId, saveLayout, shiftGroup } from './ui/layout';
+import { assign, loadLayout, move, moveGroup, newGroupId, saveLayout, shiftGroup } from './ui/layout';
+import { planLocalDeletion, askDeletePermission, executeLocalDeletion } from './storage/local-delete';
 import { nameKey, readDisplayNames } from './storage/display-names';
 import ART_CSS from './ui/article.css?inline';
 import CLE_CSS from './ui/robert-cle.css?inline';
@@ -29,7 +30,7 @@ import { Resources } from './ui/resources';
 import { attachFrench } from './linguistics/panel';
 import { readerLemmas,deReaderLemmas } from './linguistics/client';
 import { attachReader } from './ui/reader';
-import { roleOf, setRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
+import { roleOf, setRole, resetRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
 import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
 import { isThematicSource, thematicStyle } from './core/thematic-source';
 import { refreshThematicMentions, type ThematicLookup, type ThematicScope } from './ui/thematic-mentions';
@@ -123,9 +124,9 @@ const fav = new Set<string>(setting('fav',strings,[]));
 const saveFav = () => store.set('fav', JSON.stringify([...fav]));
 const favCount = () => sources.filter((s) => fav.has(s.id)).length;
 const inScope = (i: number) => !lay.scope || (lay.scope === FAV_SCOPE ? fav.has(sources[i].id) : lay.scope.startsWith('lib:') ? !!collection(lay.scope)?.members.includes(sources[i].id) : lay.of[sources[i].id] === lay.scope);
-const normalMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id)!=='thesaurus');
+const normalMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id,origName(i))!=='thesaurus');
 const mask = () => normalMask().map((on, i) => on && inScope(i));
-const thesaurusMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id)!=='dictionary');
+const thesaurusMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id,origName(i))!=='dictionary');
 /** Порядок показа словарей: по группам, внутри группы — как расставил пользователь. */
 function displayOrder(): number[] {
   const idx = new Map(sources.map((s, i) => [s.id, i]));
@@ -140,8 +141,11 @@ function displayOrder(): number[] {
 }
 
 /* ---------- загрузка словарей ---------- */
-async function ingest(entries: Entry[], label: string) {
+let activeDirectory:FileSystemDirectoryHandle|undefined;
+let deletingSource=false;
+async function ingest(entries: Entry[], label: string, root?:FileSystemDirectoryHandle) {
   const generation = ++ingestGeneration;
+  activeDirectory=root??(entries===lastEntries?activeDirectory:undefined);
   articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
   out.replaceChildren(); audio?.pause(); audio=null; res.reset();
   res=new Resources((dict,name)=>call<Extract<Res,{t:'resource'}>>({t:'resource',dict,name}));
@@ -157,6 +161,7 @@ async function ingest(entries: Entry[], label: string) {
   sources = groupSources(entries).filter((x) => !hidden[x.id]);
   status = sources.map(() => ({ s: 'queued' }) as DictStatus);
   enabled = sources.map((s) => !off.has(s.id));
+  window.dispatchEvent(new Event('library-source-changed'));
   ready = false;
   thematicGeneration = undefined;
   refreshThematicMentions();
@@ -183,8 +188,7 @@ async function ingest(entries: Entry[], label: string) {
     : `нормализация ключей ${fmtMs(r.phases.keys)}, сортировка ${fmtMs(r.phases.sort)} (индекс собран заново и сохранён)`);
   recordLoad(r.ms, r.total);
   assign(lay, sources.map((s, i) => {
-    const st = status[i];
-    return { id: s.id, lang: guessLang(s.folder + '/' + s.main.name, st.s === 'ready' ? st.lang : undefined) };
+    return { id: s.id, lang: sourceMeta(i).value.from };
   }));
   if (lay.scope === FAV_SCOPE ? !favCount() : lay.scope.startsWith('lib:') ? !collection(lay.scope) : lay.scope && !lay.groups.some((g) => g.id === lay.scope)) lay.scope = '';
   saveLayout(lay);
@@ -196,6 +200,7 @@ async function ingest(entries: Entry[], label: string) {
   welcome();
   renderDicts();
   renderScope();
+  window.dispatchEvent(new Event('library-source-changed'));
 }
 
 /** Словари, в которых есть статья для показанного слова (подсвечиваются в списке). */
@@ -223,7 +228,7 @@ function dictRow(i: number): string {
   if (st.s === 'ready') sub = `${st.count.toLocaleString('ru')} слов · ${FMT[s.format]}${st.fromCache ? ' · из кэша' : ''}`;
   if (st.s === 'skipped') { sub = st.reason; cls = ' skip'; }
   if (st.s === 'error') { sub = `<span class="err">${esc(st.reason)}</span>`; cls = ' skip'; }
-  if (roleOf(s.id)!=='dictionary') sub += ' · '+roleLabels[roleOf(s.id)];
+  if (roleOf(s.id,origName(i))!=='dictionary') sub += ' · '+roleLabels[roleOf(s.id,origName(i))];
   const has = have.has(i) ? ' has' : '';
   const tip = have.size ? (have.has(i) ? 'Перейти к статье в этом словаре' : 'В этом словаре нет статьи для текущего слова') : 'Перетащите, чтобы переставить';
   return `<div class="dict${enabled[i] && !cls ? '' : ' off'}${cls}${has}" draggable="${editingId === s.id ? 'false' : 'true'}" data-id="${esc(s.id)}" data-i="${i}" title="${tip}"><span class="dot" style="background:${color(i)}"></span><span class="nm">${editingId === s.id ? `<input class="rename" value="${esc(editValue)}" maxlength="80" spellcheck="false" aria-label="Название словаря">` : esc(dictName(i))}<small>${sub}</small>${bar}</span><button type="button" class="star${fav.has(s.id) ? ' on' : ''}" data-star="${i}" title="${fav.has(s.id) ? 'Убрать из избранного' : 'В избранное'}" aria-label="Избранное" aria-pressed="${fav.has(s.id)}">${fav.has(s.id) ? '★' : '☆'}</button><button type="button" class="pen" data-pen="${i}" title="Переименовать" aria-label="Переименовать словарь">✎</button><label class="sw" title="Включить или выключить словарь"><input type="checkbox" data-i="${i}" ${enabled[i] ? 'checked' : ''}><span></span></label></div>`;
@@ -368,7 +373,7 @@ function anchorArticle(source: string | undefined) {
   events.forEach(event => document.addEventListener(event, stop, { capture: true, passive: true }));
   stopAnchor = stop;
 }
-async function show(h: string, original = h, source?: string, lookup?: {exact?: boolean; parts?: ArticlePart[]}) {
+async function show(h: string, original = h, source?: string, lookup?: {exact?: boolean; parts?: ArticlePart[]; current?:()=>boolean}) {
   const mine = ++articleSeq;
   resetReaderLookup();
   stopAnchor();
@@ -413,7 +418,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     if(cle) css.forEach((c,i)=>css[i]=cleThemeCss(c));
     return { dict: p.dict, css, styled: css.length > 0, cle, html: bodies.join('') };
   })).then(items=>items.filter((p):p is NonNullable<typeof p>=>p!==null));
-  if (mine !== articleSeq || resourceGeneration!==ingestGeneration) return;
+  if (mine !== articleSeq || resourceGeneration!==ingestGeneration || lookup?.current?.()===false) return;
   clickedCard = null;
 
   const cards = built.map((p) => `<section class="card"><header><span class="dot" style="background:${color(p.dict)}"></span><b>${esc(dictName(p.dict))}</b><small>${esc(sources[p.dict].folder)}</small><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></header><div class="body" data-dict="${p.dict}"></div></section>`).join('');
@@ -593,17 +598,19 @@ async function pick() {
   }
 }
 async function openHandle(h: FileSystemDirectoryHandle) {
+  activeDirectory=undefined;
   q.placeholder = 'Читаю список файлов…';
   const t = performance.now();
   const entries = await walkHandle(h);
   walkMs = performance.now() - t;
-  await ingest(entries, h.name);
+  await ingest(entries, h.name,h);
   walkMs = 0;
 }
 let walkMs = 0; // сколько заняло чтение списка файлов папки (показывается в диагностике)
 
 /** Только в разработке: берёт файлы с dev-сервера, чтобы не вызывать окно выбора папки. */
 async function devLoad(filter: string) {
+  activeDirectory=undefined;
   const list: { p: string; size: number; mtime: number }[] = await (await fetch('/__dicts/list')).json();
   const want = filter.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   const pick = list.filter((x) => (!want.length || want.some((w) => x.p.toLowerCase().includes(w))));
@@ -654,6 +661,7 @@ function cloudScreen(msg = '', busy = false) {
 /** Синхронизирует облачную папку с хранилищем браузера и загружает словари. */
 let cloudGen = 0; // номер запуска: устаревший запуск (экран уже сменился) тихо заканчивается
 async function openCloud(link: string) {
+  activeDirectory=undefined;
   if (!cloudSupported()) { cloudScreen('В этом браузере нет нужного хранилища для облака. Откройте «Диагностику» в настройках и пришлите отчёт.'); return; }
   store.set(CLOUD_KEY, link);
   store.set('src', 'cloud');
@@ -1153,19 +1161,22 @@ function startRename(id: string) {
   inp?.focus();
   inp?.select();
 }
+function renameSource(id:string,value:string){
+ const i=sources.findIndex(s=>s.id===id);if(i<0)return;
+ const v=value.trim().replace(/\s+/g,' ').slice(0,80);
+ if(v&&v!==defaultName(i))names[id]=v;else delete names[id];
+ store.set('dnames',JSON.stringify(names));
+ const b=out.querySelector<HTMLElement>(`.card .body[data-dict="${i}"]`)?.closest('.card')?.querySelector('header b');
+ if(b)b.textContent=dictName(i);
+ renderDicts();
+}
 function commitRename(save: boolean) {
   if (!editingId) return;
   const id = editingId;
   editingId = '';
   const i = sources.findIndex((x) => x.id === id);
   if (save && i >= 0) {
-    const v = editValue.trim().replace(/\s+/g, ' ');
-    if (v && v !== defaultName(i)) names[id] = v; else delete names[id]; // пусто: вернуть название из каталога или словаря
-    store.set('dnames', JSON.stringify(names));
-    // уже открытая статья: обновить заголовок карточки
-    const card = out.querySelector<HTMLElement>(`.card .body[data-dict="${i}"]`)?.closest('.card');
-    const b = card?.querySelector('header b');
-    if (b) b.textContent = dictName(i);
+    renameSource(id,editValue);
   }
   renderDicts();
 }
@@ -1377,6 +1388,7 @@ addEventListener('dragleave', () => document.getElementById('drop')?.classList.r
 addEventListener('drop', async (e) => {
   if (!hasFiles(e)) return; // перетаскивание словарей внутри списка — не загрузка папки
   e.preventDefault();
+  activeDirectory=undefined;
   const entries = await fromDrop(e.dataTransfer!);
   store.set('src', 'dir');
   await ingest(entries, 'перетащенная папка');
@@ -1559,7 +1571,7 @@ function renderSourceRoles() {
     select.dataset.sourceRole=source.id;
     select.setAttribute('aria-label','Назначение: '+name.textContent);
     for(const [role,label] of Object.entries(roleLabels))select.add(new Option(label,role));
-    select.value=roleOf(source.id);
+    select.value=roleOf(source.id,origName(i));
     select.onchange=()=>{
       const saved=setRole(source.id,select.value as SourceRole);
       if (isThematicSource(source)) refreshThematicMentions();
@@ -1620,12 +1632,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 function sourceMeta(i:number){
   const source=sources[i],st=status[i];
-  return metadata(source.id,inferredMetadata(source.id,origName(i),st?.s==='ready'?st.lang:undefined,roleOf(source.id)!=='dictionary'));
+  return metadata(source.id,inferredMetadata(source.id,origName(i),st?.s==='ready'?st.lang:undefined,roleOf(source.id,origName(i))!=='dictionary'));
 }
 function libraryRows():LibraryRow[]{
   return sources.map((s,i)=>{
     const st=status[i],m=sourceMeta(i);
-    return {id:s.id,name:dictName(i),format:FMT[s.format]||s.format,folder:s.folder,count:st?.s==='ready'?st.count:undefined,bytes:s.main.size,status:st?.s||'queued',enabled:enabled[i],favorite:fav.has(s.id),role:roleOf(s.id),meta:m.value,manual:m.manual};
+    return {id:s.id,name:dictName(i),format:FMT[s.format]||s.format,folder:s.folder,count:st?.s==='ready'?st.count:undefined,bytes:[...new Set([s.main,...s.mdd,...Object.values(s.aux)])].reduce((n,f)=>n+f.size,0),status:st?.s||'queued',enabled:enabled[i],favorite:fav.has(s.id),role:roleOf(s.id,origName(i)),meta:m.value,manual:m.manual,canDelete:!!activeDirectory&&typeof (activeDirectory as unknown as {requestPermission?:unknown}).requestPermission==='function'&&!deletingSource&&ready};
   });
 }
 function applyLibraryChange(){
@@ -1633,8 +1645,51 @@ function applyLibraryChange(){
   if(q.value.trim())void renderSug();else reshow();
 }
 const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,{
+  rename:renameSource,
+  prepareDelete:id=>{
+    const root=activeDirectory, entries=lastEntries, generation=ingestGeneration;
+    if(!root||!ready||deletingSource)throw new Error('Для удаления подключите локальную папку через «Выбрать папку».');
+    const plan=planLocalDeletion(entries,id);
+    const current=()=>root===activeDirectory&&entries===lastEntries&&generation===ingestGeneration;
+    return {paths:plan.files.map(f=>f.path),retained:plan.retained,run:async()=>{
+      if(deletingSource||!current())throw new Error('Библиотека изменилась. Откройте список файлов заново.');
+      deletingSource=true;
+      try{
+        if(!await askDeletePermission(root))throw new Error('Браузер не разрешил запись в папку.');
+        if(!current())throw new Error('Библиотека изменилась. Удаление отменено.');
+        const result=await executeLocalDeletion(root,plan,current);
+        let refreshError='';
+        if(current()&&result.removed.length){
+          try{await openHandle(root);}catch(e){refreshError=' Не удалось перечитать папку: '+String(e);}
+        }
+        const report=(result.removed.length?'Удалено файлов: '+result.removed.length+' — '+result.removed.join('; ')+'. ':'Ни один файл не удалён. ')+(result.error?'Операция остановлена: '+result.error+'.':'')+refreshError;
+        $('#status').textContent=report;
+        return report;
+      }finally{deletingSource=false;}
+    }};
+  },
+  browse:async(id,offset,prefix)=>{
+    const generation=thematicGeneration,snapshot=sources;
+    if(generation===undefined||!ready)throw new Error('Источники ещё не готовы.');
+    const i=sources.findIndex(s=>s.id===id);if(i<0)throw new Error('Источник не найден.');
+    const response=await call<Extract<Res,{t:'browse'}>>({t:'browse',generation,sourceId:id,offset,prefix,locale:sourceMeta(i).value.from});
+    if(snapshot!==sources||generation!==thematicGeneration)throw new Error('Источник изменился.');
+    return response;
+  },
+  openEntry:async(id,entry,h,current)=>{
+    const generation=thematicGeneration,snapshot=sources,articleRequest=++articleSeq;
+    if(generation===undefined||!ready)throw new Error('Источники ещё не готовы.');
+    const response=await call<Extract<Res,{t:'source-entry'}>>({t:'source-entry',generation,sourceId:id,entry});
+    if(!current()||snapshot!==sources||generation!==thematicGeneration||articleRequest!==articleSeq)throw new Error('Запрос устарел.');
+    frenchProfile.close(false);if(workspace.dataset.reader==='reading')$('#reader-close').click();closeDrawer();
+    await show(h,h,undefined,{parts:response.parts,exact:true,current});
+    if(!current()||snapshot!==sources||generation!==thematicGeneration||out.querySelector('h1')?.textContent!==h)return;
+    const back=document.createElement('button');back.type='button';back.className='chip';back.textContent='← К заголовкам словаря';back.onclick=()=>library.open();
+    out.querySelector('.result')?.prepend(back);
+  },
   metadata:setMetadata,
   role:(id,role)=>{const saved=setRole(id,role);applyLibraryChange();return saved;},
+  roleAuto:id=>{const saved=resetRole(id);applyLibraryChange();return saved;},
   enabled:(id,on)=>{const i=sources.findIndex(s=>s.id===id);if(i<0)return;enabled[i]=on;if(on)off.delete(id);else off.add(id);store.set('off',JSON.stringify([...off]));applyLibraryChange();},
   favorite:id=>{if(fav.has(id))fav.delete(id);else fav.add(id);saveFav();if(lay.scope===FAV_SCOPE&&!favCount())lay.scope='';saveLayout(lay);applyLibraryChange();},
   duplicates:()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();showDups();},
@@ -1642,7 +1697,7 @@ const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,
   collectionsChanged:()=>{if(lay.scope.startsWith('lib:')&&!collection(lay.scope)){lay.scope='';saveLayout(lay);}renderScope();}
 });
 async function compareLookup(word:string,language:string):Promise<ConceptResult>{
-  const snapshot=sources, available=normalMask().map((on,i)=>on&&status[i]?.s==='ready'&&sourceMeta(i).value.from===language);
+  const snapshot=sources, available=normalMask().map((on,i)=>on&&status[i]?.s==='ready'&&(()=>{const m=sourceMeta(i).value;return m.from===language||!!m.bidirectional&&m.to===language;})());
   const searched=available.filter(Boolean).length;
   if(!ready)return {articles:[],searched,unavailable:true};
   if(!searched)return {articles:[],searched};

@@ -1,3 +1,4 @@
+import { SourceBrowse } from './source-browse';
 import { buildSearchRegex, parseTerms, plainFast } from '../core/fold';
 import { key, spelling } from '../core/normalize';
 import type { ArticlePart, DictStatus, FtHit, FtSnippet, Hit, Req, Res, Source, ThematicEntry } from '../core/protocol';
@@ -161,6 +162,7 @@ async function load(id: number, sources: Source[]) {
   dicts = sources.map((src) => ({ src, reader: null }));
   looseIdx.clear();
   articleOrders.clear();
+  browseIndexes.clear();
   const st = (idx: number, status: DictStatus) => {
     if (mine === loadSeq) post({ t: 'dict', idx, status });
   };
@@ -680,10 +682,32 @@ function stats() {
   return { heapMB: mem ? Math.round(mem.usedJSHeapSize / 1e6) : -1, entries: K.length, dicts: dicts.filter((d) => d.reader).length };
 }
 
+const browseIndexes=new Map<string,SourceBrowse>();
+function browseSource(generation:number,sourceId:string){
+ if(generation!==thematicGeneration)throw new Error('Список источников изменился. Откройте библиотеку снова.');
+ const di=dicts.findIndex(d=>d.src.id===sourceId), reader=dicts[di]?.reader;
+ if(!reader)throw new Error('Источник ещё не готов или недоступен.');
+ return {di,reader};
+}
 self.onmessage = async (ev: MessageEvent<Req>) => {
   const m = ev.data;
   try {
     if (m.t === 'load') await load(m.id, m.sources);
+    else if(m.t==='browse'){
+      const {reader}=browseSource(m.generation,m.sourceId);
+      let index=browseIndexes.get(m.sourceId);
+      if(!index){index=new SourceBrowse(reader.headwords);if(browseIndexes.size>=3)browseIndexes.delete(browseIndexes.keys().next().value!);}
+      else browseIndexes.delete(m.sourceId);
+      browseIndexes.set(m.sourceId,index);
+      post({t:'browse',id:m.id,...index.page(m.offset,m.prefix,m.locale)});
+    }
+    else if(m.t==='source-entry'){
+      const {di,reader}=browseSource(m.generation,m.sourceId);
+      if(!Number.isInteger(m.entry)||m.entry<0||m.entry>=reader.headwords.length)throw new Error('Нет такой статьи.');
+      const html=await readEntry(di,m.entry);
+      if(m.generation!==thematicGeneration)throw new Error('Источник изменился.');
+      post({t:'source-entry',id:m.id,parts:[{dict:di,entries:[{h:reader.headwords[m.entry],html}]}]});
+    }
     else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
     else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact) });
     else if (m.t === 'thematic-search') post({ t: 'thematic-search', id: m.id, hits: await thematicSearch(m) });
