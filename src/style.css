@@ -155,7 +155,7 @@ main{padding:34px clamp(18px,4vw,60px) 80px;max-width:var(--main-w,1000px);width
 .scope button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 
 /* словарь со своим CSS: в тёмной теме инвертируем светлую страницу; картинки внутри возвращаем (см. article.css) */
-:root[data-theme="dark"] .body.styled:not(.cle-native):not(.oed-native){filter:invert(.92) hue-rotate(180deg);--imgfilter:invert(1) hue-rotate(180deg)}
+:root[data-theme="dark"] .body.styled:not(.cle-native):not(.oed-native):not(.grimm-native){filter:invert(.92) hue-rotate(180deg);--imgfilter:invert(1) hue-rotate(180deg)}
 :root[data-theme="dark"] .body:not(.styled){--glyphfilter:invert(1)}
 
 .diag{margin:0;white-space:pre-wrap;word-break:break-word;font:13.5px/1.55 ui-monospace,Consolas,monospace;color:var(--text)}

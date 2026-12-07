@@ -24,6 +24,8 @@ import { nameKey, readDisplayNames } from './storage/display-names';
 import ART_CSS from './ui/article.css?inline';
 import CLE_CSS from './ui/robert-cle.css?inline';
 import OED_CSS from './ui/oed2.css?inline';
+import GRIMM_CSS from './ui/grimm.css?inline';
+import {isGrimm2,grimmArticle} from './ui/grimm';
 import {isOed2Article,isOed2Sheet} from './ui/oed2';
 import { isRobertCle, cleThemeCss } from './ui/robert-cle';
 import { buildSearchRegex, parseTerms } from './core/fold';
@@ -339,6 +341,7 @@ const isDark = () => document.documentElement.dataset.theme === 'dark';
 /** Цвета статей без собственного CSS подстраиваются под тему (внутри Shadow DOM карточек). */
 function adaptAll() {
   out.querySelectorAll<HTMLElement>('.card .body').forEach((host) => {
+    if(host.classList.contains('grimm-native')) { host.dataset.grimmTheme=isDark()?'dark':'light'; return; }
     if(host.classList.contains('oed-native')) { host.dataset.oedTheme=isDark()?'dark':'light'; return; }
     if(host.classList.contains('cle-native')) { host.dataset.cleTheme=isDark()?'dark':'light'; return; }
     const art = host.shadowRoot?.querySelector('.art:not(.dict)');
@@ -424,6 +427,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     const seen = new Set<string>();
     const bodies: string[] = [];
     let oed=false;
+    const grimm=sourceSnapshot[p.dict].format==='gls'&&isGrimm2(sourceSnapshot[p.dict].main.name);
     for (const x of p.entries) {
       if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
       let pr:ReturnType<typeof prepare>;
@@ -437,7 +441,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
       oed ||= nativeOed;
       for (const href of pr.links) if (!(nativeOed&&isOed2Sheet(href))&&!seen.has(href)) { seen.add(href); const c = await resources.stylesheet(p.dict, href); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
       for (const st of pr.styles) { const c = await resources.inline(p.dict, st); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
-      bodies.push(`<div class="entry">${pr.body}</div>`);
+      bodies.push(`<div class="entry">${grimm?grimmArticle(pr.body):pr.body}</div>`);
     }
     if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
     let cle = isRobertCle(sourceSnapshot[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
@@ -448,7 +452,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
       console.warn('Dictionary appearance fallback',sourceSnapshot[p.dict].id,error);
       css.length=0;cle=false;
     }
-    return { dict: p.dict, css, styled: css.length > 0||oed, cle, oed, html: bodies.join('') };
+    return { dict: p.dict, css, styled: css.length > 0||oed||grimm, cle, oed, grimm, html: bodies.join('') };
   })).then(items=>items.filter((p):p is NonNullable<typeof p>=>p!==null));
   if (mine !== articleSeq || resourceGeneration!==ingestGeneration || lookup?.current?.()===false) return;
   clickedCard = null;
@@ -460,11 +464,13 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     const root = host.attachShadow({ mode: 'open' });
     if(p.cle)host.dataset.cleTheme=isDark()?'dark':'light';
     if(p.oed)host.dataset.oedTheme=isDark()?'dark':'light';
-    appendStyles(root,[ART_CSS,...p.css,...(p.cle?[CLE_CSS]:[]),...(p.oed?[OED_CSS]:[])]);
-    const art=document.createElement('div'); art.className=`art${p.styled?' dict':''}${p.cle?' cle-native':''}${p.oed?' oed-native':''}${p.oed&&uniFont?' oed-unified':''}`;
+    if(p.grimm)host.dataset.grimmTheme=isDark()?'dark':'light';
+    appendStyles(root,[ART_CSS,...p.css,...(p.cle?[CLE_CSS]:[]),...(p.oed?[OED_CSS]:[]),...(p.grimm?[GRIMM_CSS]:[])]);
+    const art=document.createElement('div'); art.className=`art${p.styled?' dict':''}${p.cle?' cle-native':''}${p.oed?' oed-native':''}${p.oed&&uniFont?' oed-unified':''}${p.grimm?' grimm-native':''}${p.grimm&&uniFont?' grimm-unified':''}`;
     art.innerHTML=p.html; root.append(art);
     host.classList.toggle('cle-native',p.cle);
     host.classList.toggle('oed-native',p.oed);
+    host.classList.toggle('grimm-native',p.grimm);
     host.classList.toggle('styled', p.styled);
     root.querySelectorAll<HTMLImageElement>('img[data-res]').forEach(async (img) => {
       img.addEventListener('load', () => { if ((img.naturalWidth <= 48 && img.naturalHeight <= 48) || (img.naturalHeight <= 24 && img.naturalWidth <= 160)) img.classList.add('glyph'); }); // значки транскрипции

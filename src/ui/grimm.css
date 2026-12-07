@@ -1,0 +1,38 @@
+/* Grimm 2 GLS only: editorial prose in roman type, evidence and sources
+   differentiated without changing original spelling or bibliographic text. */
+.art.grimm-native{
+ color:var(--text);background:transparent;font-family:Georgia,"Times New Roman",serif;
+ font-size:1.04em;line-height:1.6;
+ --grimm-label:#744139;--grimm-evidence:#425575;--grimm-source:#426451;--grimm-poetic:#425575;--grimm-editorial:#514b43;
+}
+:host([data-grimm-theme="dark"]) .art.grimm-native{
+ --grimm-label:#e6b5a9;--grimm-evidence:#bbceed;--grimm-source:#afd4bf;--grimm-poetic:#bbceed;--grimm-editorial:#d5cfc4;
+}
+.art.grimm-native.grimm-unified{font-family:inherit}
+.art.grimm-native .grimm-article{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.art.grimm-native .grimm-article i,.art.grimm-native .grimm-article em{font-style:normal;color:var(--grimm-editorial)}
+.art.grimm-native .grimm-segment{margin:0;min-width:0}
+.art.grimm-native .grimm-sense{margin:.65em 0 0;padding-left:.9em;border-left:1px solid var(--line)}
+.art.grimm-native .grimm-major{margin:1.15em 0 0;padding-top:.45em;padding-left:0;border-left:0;border-top:1px solid var(--line)}
+.art.grimm-native .grimm-marker{font-weight:700;color:var(--grimm-label);margin-right:.35em}
+.art.grimm-native .grimm-major>.grimm-marker,.art.grimm-native .grimm-nested-major{font-size:1.13em}
+.art.grimm-native .grimm-nested-marker{display:inline-block;margin-top:.55em}
+.art.grimm-native .grimm-nested-major{margin-top:1em}
+.art.grimm-native .grimm-segment>br:last-child{display:none}
+.art.grimm-native .grimm-source{color:var(--grimm-source)!important;font-weight:600}
+.art.grimm-native .grimm-evidence{color:var(--grimm-evidence)!important}
+.art.grimm-native .grimm-grammar{color:var(--grimm-label)!important;font-size:.92em;font-weight:600}
+.art.grimm-native .grimm-poetic{color:var(--grimm-poetic)!important}
+.art.grimm-native .grimm-verse{
+ margin:.65em 0 .65em .25em;padding:.35em .8em;border-left:2px solid var(--line);
+ max-width:100%;width:auto;box-sizing:border-box;line-height:1.45;color:var(--grimm-evidence);font-size:.95em;
+}
+.art.grimm-native .grimm-attribution{font-size:.9em;color:var(--grimm-source);margin-top:.25em;text-align:right}
+.art.grimm-native .grimm-attribution i{font-style:italic}
+.art.grimm-native .grimm-verse+br{display:none}
+.art.grimm-native .grimm-verse+br+.grimm-verse{margin-top:0}
+@media(max-width:560px){
+ .art.grimm-native{font-size:1em;line-height:1.55}
+ .art.grimm-native .grimm-sense{padding-left:.55em}
+ .art.grimm-native .grimm-verse{margin-left:0;padding-inline:.55em}
+}
