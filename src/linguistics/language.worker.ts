@@ -1,14 +1,30 @@
 import { analyse, verbEvidence, government, associations, synonyms, readerLemmas } from './fr';
 import { setFolder } from './package';
 import { analyseGerman, germanReaderLemmas, germanLexicon } from './de';
-import type { RequestKind } from './client';
+import { analyseEnglish, englishReaderLemmas } from './en';
+import type { RequestKind,AnalysisByLanguage } from './client';
+import {isProfileLanguage,type ProfileLanguage,type ReaderLemma} from './languages';
 
-const operations = {analyse, evidence:verbEvidence, government, associations, synonyms, readerLemmas};
-self.onmessage = async (e: MessageEvent<{id:number; base:string; query:string; pos?:string; kind:RequestKind}>) => {
-  const {id, base, query, kind, pos = ''} = e.data;
-  try {
-    setFolder(base);
-    const value=kind==='deAnalyse'?await analyseGerman(base,query):kind==='deReaderLemmas'?await germanReaderLemmas(base,query):kind==='deLexicon'?await germanLexicon(base,query):await operations[kind](query,pos);
-    self.postMessage({id,value});
-  } catch (error) { self.postMessage({id,error:String(error)}); }
+type WorkerModule<L extends ProfileLanguage>={
+ analyse:(base:string,word:string)=>Promise<AnalysisByLanguage[L]>;
+ lemmas:(base:string,word:string)=>Promise<ReaderLemma[]|undefined>;
+};
+const modules:{[L in ProfileLanguage]:WorkerModule<L>}={
+ fr:{analyse:(_,word)=>analyse(word),lemmas:(_,word)=>readerLemmas(word)},
+ de:{analyse:analyseGerman,lemmas:germanReaderLemmas},
+ en:{analyse:analyseEnglish,lemmas:englishReaderLemmas},
+};
+const operations={evidence:verbEvidence,government,associations,synonyms};
+self.onmessage=async(e:MessageEvent<{id:number;base:string;query:string;pos?:string;kind:RequestKind;language?:ProfileLanguage}>)=>{
+ const {id,base,query,kind,pos='',language}=e.data;
+ try{
+  setFolder(base);
+  let value:unknown;
+  if(kind==='analyseLanguage'||kind==='readerLemmasFor'){
+   if(!isProfileLanguage(language))throw Error('Неизвестный язык');
+   const m=modules[language];value=await (kind==='analyseLanguage'?m.analyse(base,query):m.lemmas(base,query));
+  }else if(kind==='deLexicon')value=await germanLexicon(base,query);
+  else value=await operations[kind](query,pos);
+  self.postMessage({id,value});
+ }catch(error){self.postMessage({id,error:String(error)});}
 };

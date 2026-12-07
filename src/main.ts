@@ -29,8 +29,9 @@ import { fontFaceNames, unifyCss } from './ui/unify';
 import { setting, strings, stringMap, numberMap, record } from './ui/settings';
 import { EngineClient } from './ui/engine-client';
 import { Resources } from './ui/resources';
-import { attachFrench } from './linguistics/panel';
-import { readerLemmas,deReaderLemmas } from './linguistics/client';
+import { attachProfile } from './linguistics/panel';
+import { readerLemmasFor } from './linguistics/client';
+import { languages,profileLanguages,isProfileLanguage,type ReaderLanguage,type ProfileLanguage } from './linguistics/languages';
 import { attachReader } from './ui/reader';
 import { roleOf, setRole, resetRole, roleLabels, articleText, type SourceRole, type LocalThesaurusResult } from './ui/thesaurus';
 import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
@@ -509,7 +510,7 @@ const thematicLookup: ThematicLookup = {
     return source && response.article ? { ...response.article, source: thematicName(source) } : null;
   },
 };
-async function lookupFromReader(word: string, french: boolean,german:boolean) {
+async function lookupFromReader(word: string, language:ReaderLanguage) {
   const id = ++readerSeq;
   articleSeq++;
   qSeq++;
@@ -534,11 +535,11 @@ async function lookupFromReader(word: string, french: boolean,german:boolean) {
     const parts = searchable ? await article(word, available, true) : [];
     if (id !== readerSeq) return;
     if (parts.length) { await show(word, word, undefined, {exact:true, parts}); return; }
-    if (!french && !german) { message.textContent = lead; return; }
-    const candidates = await (german?deReaderLemmas(word):readerLemmas(word));
+    if (!isProfileLanguage(language)) { message.textContent = lead; return; }
+    const candidates = await readerLemmasFor(language,word);
     if (id !== readerSeq) return;
     if (!candidates) {
-      message.textContent = lead + ' Для поиска начальных форм подключите пакет через '+(german?'De.':'Fr.');
+      message.textContent = lead + ' Для поиска начальных форм подключите пакет через '+languages[language].label+'.';
       return;
     }
     if (!candidates.length) { message.textContent = lead + ' Начальные формы не найдены.'; return; }
@@ -547,7 +548,7 @@ async function lookupFromReader(word: string, french: boolean,german:boolean) {
       const option = document.createElement('button');
       option.type = 'button';
       option.className = 'chip';
-      option.lang = german?'de':'fr';
+      option.lang = language;
       option.textContent = lemma + ' · ' + categories.join(', ');
       option.disabled = !searchable;
       option.onclick = () => void show(lemma, word, undefined, {});
@@ -1759,11 +1760,9 @@ async function compareLookup(word:string,language:string):Promise<ConceptResult>
   return {searched,articles:found.flatMap(part=>part.entries.map(e=>({source:dictName(part.dict),heading:e.h,text:articleText(e.html)})))};
 }
 const concept=attachConceptCompare($<HTMLDialogElement>('#concept-dialog'),compareLookup,w=>{frenchProfile.close(false);void show(w);});
-const frenchTrigger = $<HTMLButtonElement>('#fr-open');
-const germanTrigger=$<HTMLButtonElement>('#de-open');
-const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri,thematicLookup,germanTrigger);
-germanTrigger.onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,'de');
-frenchTrigger.onclick = () => frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery);
+const profileTriggers=Object.fromEntries(profileLanguages.map(lang=>[lang,$<HTMLButtonElement>('#'+lang+'-open')])) as Record<ProfileLanguage,HTMLButtonElement>;
+const frenchProfile = attachProfile($('#fr-panel'),profileTriggers,(lemma,query)=>{void show(lemma,query);},lookupThesauri,thematicLookup);
+for(const lang of profileLanguages)profileTriggers[lang].onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,lang);
 void attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup).then(controller=>{readerController=controller;refreshHome();}).catch(error=>{console.error('Reader initialization failed',error);});
 window.addEventListener('reader-home-changed',refreshHome);
 window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('reader-'))refreshHome();});
@@ -1775,7 +1774,7 @@ for(const button of document.querySelectorAll<HTMLButtonElement>('[data-workspac
     switch(button.dataset.workspaceAction){
       case 'dictionary':frenchProfile.close(false);$('#reader-close').click();closeDrawer();if(!q.disabled)q.focus();break;
       case 'reader':frenchProfile.close(false);if(workspace.dataset.reader!=='reading')$('#reader-open').click();break;
-      case 'fr':case 'de':frenchProfile.toggle(readerWord||q.value.trim()||morphologyQuery,button.dataset.workspaceAction);break;
+      case 'fr':case 'de':case 'en':frenchProfile.toggle(readerWord||q.value.trim()||morphologyQuery,button.dataset.workspaceAction);break;
       case 'library':closeDrawer();library.open();break;
       case 'compare':closeDrawer();concept.open();break;
     }

@@ -1,38 +1,44 @@
-import type { Analysis, Association, LexicalEvidence, SynonymEntry, readerLemmas as readLemmas } from './fr';
+import type { Analysis, Association, LexicalEvidence, SynonymEntry } from './fr';
 import type { LefffRow } from './valency';
-import type { GermanAnalysis, germanReaderLemmas as readGermanLemmas, germanLexicon as readGermanLexicon } from './de';
-export type RequestKind = 'analyse'|'evidence'|'government'|'associations'|'synonyms'|'readerLemmas'|'deAnalyse'|'deReaderLemmas'|'deLexicon';
+import type { GermanAnalysis, germanLexicon as readGermanLexicon } from './de';
+import type {EnglishAnalysis} from './en';
+import type {ProfileLanguage,ReaderLemma} from './languages';
+export type RequestKind='analyseLanguage'|'readerLemmasFor'|'evidence'|'government'|'associations'|'synonyms'|'deLexicon';
+export interface AnalysisByLanguage{fr:Analysis[];de:GermanAnalysis[]|undefined;en:EnglishAnalysis[]|undefined}
 let worker: Worker | undefined;
-let serial = 0;
-const pending = new Map<number,{ok:(value:any)=>void; fail:(reason:Error)=>void}>();
-function query<T>(word:string, kind:RequestKind, pos?:string):Promise<T> {
-  if(!worker){
-    worker = new Worker(new URL('./language.worker.ts',import.meta.url),{type:'module'});
-    worker.onmessage = ({data})=>{
-      const request=pending.get(data.id);
-      if(!request)return;
-      pending.delete(data.id);
-      if(data.error) request.fail(Error(data.error)); else request.ok(data.value);
-    };
-    worker.onerror = e=>{
-      for(const request of pending.values())request.fail(Error(e.message));
-      pending.clear();worker?.terminate();worker=undefined;
-    };
-  }
-  const id=++serial;
-  return new Promise((ok,fail)=>{
-    pending.set(id,{ok,fail});
-    worker!.postMessage({id,query:word,kind,pos,base:document.baseURI});
-  });
+let serial=0;
+const pending=new Map<number,{ok:(value:any)=>void;fail:(reason:Error)=>void}>();
+function query<T>(word:string,kind:RequestKind,pos?:string,language?:ProfileLanguage):Promise<T>{
+ if(!worker){
+  const current=new Worker(new URL('./language.worker.ts',import.meta.url),{type:'module'});
+  worker=current;
+  current.onmessage=({data})=>{
+   if(worker!==current)return;
+   const request=pending.get(data.id);if(!request)return;
+   pending.delete(data.id);if(data.error)request.fail(Error(data.error));else request.ok(data.value);
+  };
+  const failed=(e:Event)=>{
+   if(worker!==current)return;
+   for(const request of pending.values())request.fail(Error(e instanceof ErrorEvent?e.message:'Language worker message error'));
+   pending.clear();current.terminate();worker=undefined;
+  };
+  current.onerror=failed;current.onmessageerror=failed;
+ }
+ const id=++serial;
+ return new Promise((ok,fail)=>{
+  pending.set(id,{ok,fail});
+  try{worker!.postMessage({id,query:word,kind,pos,language,base:document.baseURI});}
+  catch(error){pending.delete(id);fail(error instanceof Error?error:Error(String(error)));}
+ });
 }
-export const analyse=(word:string)=>query<Analysis[]>(word,'analyse');
+export const analyseLanguage=<L extends ProfileLanguage>(language:L,word:string)=>query<AnalysisByLanguage[L]>(word,'analyseLanguage',undefined,language);
+export const readerLemmasFor=(language:ProfileLanguage,word:string)=>query<ReaderLemma[]|undefined>(word,'readerLemmasFor',undefined,language);
+export const analyse=(word:string)=>analyseLanguage('fr',word);
 export const verbEvidence=(word:string)=>query<LexicalEvidence>(word,'evidence');
-export const government=(word:string,pos:string)=>query<LefffRow[] | undefined>(word,'government',pos);
-export const associations=(word:string,pos:string)=>query<Association[] | undefined>(word,'associations',pos);
-export const synonyms=(word:string)=>query<SynonymEntry[] | undefined>(word,'synonyms');
-export const readerLemmas=(word:string)=>query<Awaited<ReturnType<typeof readLemmas>>>(word,'readerLemmas');
-
-export const deAnalyse=(word:string)=>query<GermanAnalysis[]|undefined>(word,'deAnalyse');
-export const deReaderLemmas=(word:string)=>query<Awaited<ReturnType<typeof readGermanLemmas>>>(word,'deReaderLemmas');
-
+export const government=(word:string,pos:string)=>query<LefffRow[]|undefined>(word,'government',pos);
+export const associations=(word:string,pos:string)=>query<Association[]|undefined>(word,'associations',pos);
+export const synonyms=(word:string)=>query<SynonymEntry[]|undefined>(word,'synonyms');
+export const readerLemmas=(word:string)=>readerLemmasFor('fr',word);
+export const deAnalyse=(word:string)=>analyseLanguage('de',word);
+export const deReaderLemmas=(word:string)=>readerLemmasFor('de',word);
 export const deLexicon=(word:string)=>query<Awaited<ReturnType<typeof readGermanLexicon>>>(word,'deLexicon');

@@ -1,6 +1,6 @@
 export type ProfileMode = 'dictionary' | 'split' | 'expanded';
 
-export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onClose: () => void, otherTrigger?: HTMLButtonElement, activeTrigger=()=>trigger) {
+export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onClose: () => void, otherTriggers: HTMLButtonElement[] = [], activeTrigger=()=>trigger) {
   const workspace = panel.parentElement!;
   const main = workspace.querySelector('main')!;
   const sidebar = document.querySelector<HTMLElement>('body > aside')!;
@@ -95,8 +95,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     reader.inert = overlay;
     sidebar.inert = overlay;
     for (const handle of document.querySelectorAll<HTMLElement>('#resizer,.mrz')) handle.inert = overlay;
-    trigger.setAttribute('aria-expanded', String(visible && activeTrigger()===trigger));
-    otherTrigger?.setAttribute('aria-expanded',String(visible && activeTrigger()===otherTrigger));
+    for(const button of [trigger,...otherTriggers])button.setAttribute('aria-expanded',String(visible && activeTrigger()===button));
     close.textContent = compact() ? 'К словарям' : 'Закрыть';
     expand.textContent = mode === 'expanded' ? 'Рядом со статьёй' : 'Развернуть';
     expand.hidden = compact();
@@ -140,7 +139,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || mode === 'dictionary' ||
         document.querySelector('dialog[open]') ||
-        (!panel.contains(document.activeElement) && document.activeElement !== trigger && document.activeElement !== otherTrigger)) return;
+        (!panel.contains(document.activeElement) && ![trigger,...otherTriggers].some(b=>b===document.activeElement))) return;
     event.preventDefault();
     hide();
   });

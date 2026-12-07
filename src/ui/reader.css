@@ -250,3 +250,6 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 #reader-panel[data-reader-mobile] #reader-settings { max-height:min(65dvh,520px); }
 #reader-panel[data-reader-mobile] .reader-book-nav #reader-book-tools { min-width:0; }
 #reader-panel[data-reader-mobile] .reader-pdf-bar .chip { min-height:36px; white-space:nowrap; }
+
+/* An opened settings menu must remain usable above the notes overlay. */
+#reader-panel[data-reader-settings-open] .reader-header { z-index:6; }

@@ -92,7 +92,7 @@ export function validateManifest(value:unknown):ArchiveManifest{
     const [key,raw]=v;string(key,160);string(raw,ARCHIVE_LIMITS.text);
     if(!isArchiveStorageKey(key))return fail();
     if(key.startsWith('reader-text-v1'))return v;
-    if(key.startsWith('reader-book-language-v1:')){if(!['fr','de','none'].includes(raw))return fail();return v;}
+    if(key.startsWith('reader-book-language-v1:')){if(!['fr','de','en','none'].includes(raw))return fail();return v;}
     if(key.startsWith('reader-pdf-mode:')){if(!['text','original'].includes(raw))return fail();return v;}
     let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return fail();}safeTree(parsed);
     if(key.startsWith('reader-bookmarks-v1:')){
@@ -114,9 +114,9 @@ export function validateManifest(value:unknown):ArchiveManifest{
       if(p.size!==null&&(typeof p.size!=='number'||p.size<8||p.size>100))return fail();
       if(typeof p.width!=='number'||p.width<0||p.width>100)return fail();
     }else{
-      const p=object(parsed,[],['opened','editing','readingScroll','editorScroll','caret','wordOffset','pdfScroll','pdfZoom','french','german']);
+      const p=object(parsed,[],['opened','editing','readingScroll','editorScroll','caret','wordOffset','pdfScroll','pdfZoom','french','german','english']);
       for(const [k,v] of Object.entries(p)){
-        if(['opened','editing','french','german'].includes(k)){if(typeof v!=='boolean')return fail();}
+        if(['opened','editing','french','german','english'].includes(k)){if(typeof v!=='boolean')return fail();}
         else if(typeof v!=='number'||v< (k==='wordOffset'?-1:0)||v>1e9)return fail();
       }
     }

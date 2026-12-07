@@ -34,6 +34,7 @@ if(process.env.SLOVAR_STABILIZATION_ONLY){
   const result=await build({configFile:false,publicDir:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:fileURLToPath(new URL('./stabilization-fixture.js',import.meta.url)),formats:['es'],fileName:'stabilization-fixture'}}});
   stabilizationFixture=(Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code;
 }
+let englishFail=false,englishAdvance=false;
 let newShell=0, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
 const server=createServer(async (req,res)=>{
   if(req.url==='/outside'){res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Outside app</title>');return;}
@@ -54,6 +55,8 @@ const server=createServer(async (req,res)=>{
     }
     if(relative==='index.html' && newShell){res.end(page.replace('<title>Словарь</title>','<title>Словарь · обновление</title>').replace('</title>', ' '+newShell+'</title>'));return;}
     if(relative.startsWith('assets/') && failAsset){res.writeHead(503).end();return;}
+    if(relative==='en/manifest.json'&&englishAdvance){res.end(JSON.stringify({'paradigms.gz':'a'.repeat(64)}));return;}
+    if(relative==='en/paradigms.gz'&&englishFail){res.end('bad data');return;}
     if(relative==='fr/manifest.json' && newPack){
       res.end(JSON.stringify({...manifest,'lefff.json':digest,
         ...(futurePack?{'future-module.gz':'a'.repeat(64)}:{}),
@@ -194,7 +197,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_ARTICLE_OPENING_ONLY){
+  if(process.env.SLOVAR_EN_ONLY){
+    const {checkEnglish}=await import('./en-browser-check.js');
+    await checkEnglish({send,evaluate,query,click,enter,profile,url,failEnglish:v=>englishFail=v,advanceEnglish:v=>englishAdvance=v});
+  } else if(process.env.SLOVAR_ARTICLE_OPENING_ONLY){
     const {checkArticleOpening}=await import('./article-opening-check.js');
     await checkArticleOpening({send,evaluate,query,click,enter,key,profile});
   } else if(process.env.SLOVAR_VISUAL_POLISH_ONLY){

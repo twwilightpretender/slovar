@@ -14,6 +14,17 @@ export async function checkArticleOpening({send,evaluate,query,click,enter,key,p
  for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data});
  await query('window.__dbg.state.ready');
  console.log('Library ready',await evaluate(()=>({total:window.__dbg.state.sources.length,ready:window.__dbg.state.status.filter(s=>s.s==='ready').length,errors:window.__openErrors})));
+ if(roots.length){
+  await click('#en-open');
+  await enter('#fr-panel input','understood');
+  await query('document.querySelector(".fr-install h3")?.textContent.includes("Английский")');
+  await click('.fr-install button');
+  await query('document.querySelector(".en-entry[data-lemma=understand][data-pos=V] .fr-query-label")?.textContent.includes("understood")');
+  assert.deepEqual(await evaluate(()=>window.__openErrors),[]);
+  await click('.fr-close');
+  console.log('English package indexed alongside full local dictionary library');
+ }
+
  await enter('#q','parler');
  await query('document.querySelector("#out h1")?.textContent==="parler" && [...document.querySelectorAll("#out .body")].some(h=>h.shadowRoot?.querySelector(".namespace-test"))');
  const namespaceResult=await evaluate(()=>{

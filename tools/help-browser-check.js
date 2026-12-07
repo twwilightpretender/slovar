@@ -19,7 +19,7 @@ export async function checkHelp({send,evaluate,query,click}){
  await send('Network.enable');
  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
  await send('Page.navigate',{url:info.url});
- await query('document.querySelector("nav.toc") && document.querySelectorAll("section.chapter").length===15');
+ await query('document.querySelector("nav.toc") && document.querySelectorAll("section.chapter").length===16 && !!document.querySelector("#english")');
  const links=await evaluate(()=>[...document.querySelectorAll('a[href^="#"]')].map(a=>({href:a.hash,exists:!!document.getElementById(a.hash.slice(1))})));
  assert.ok(links.every(a=>a.exists));
  for(const [width,height] of [[320,568],[360,640],[390,844],[430,932],[844,390],[1450,950]]){
@@ -35,5 +35,5 @@ export async function checkHelp({send,evaluate,query,click}){
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
  assert.equal(await evaluate(()=>matchMedia('(prefers-color-scheme: dark)').matches),true);
  await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
- console.log('Help: Settings link, 15 chapters, offline cache, anchors, FAQ, dark theme and six viewports OK');
+ console.log('Help: Settings link, 16 chapters, offline cache, anchors, FAQ, dark theme and six viewports OK');
 }

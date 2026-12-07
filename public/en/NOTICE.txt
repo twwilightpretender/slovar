@@ -1,0 +1,21 @@
+English morphology package v1 — Slovar
+
+AGID — Automatically Generated Inflection Database, version 2016.01.19.
+Copyright 2000-2016 by Kevin Atkinson <kevina@gnu.org>.
+UK Advanced Cryptics Dictionary copyright (c) J Ross Beresford 1993-1999.
+WordNet 1.6 copyright 1997 by Princeton University. All rights reserved.
+Full upstream copyright, permission and disclaimer notices and document: AGID-README.txt (verbatim).
+Source https://wordlist.aspell.net/agid-readme/
+Pinned data and README: https://github.com/en-wl/wordlist/tree/b22230cc5250887737fdefe9ca4c9d9d01230eaa/agid
+infl.txt SHA256 df0c8f6edd4193d823abfad9e4ff6f42b4526211516649e1c73d4533aef749fa
+README SHA256 57cadafd8f11481454a5e269a04ffde7951cc72845643613ca4235a84b10db32
+
+UniMorph English — UniMorph and source contributors (upstream README identifies Wikipedia).
+https://github.com/unimorph/eng/tree/66e0e9e8e2dcd196da081a25a48e5c1fe3d8b49b
+https://unimorph.github.io/ ; https://en.wikipedia.org/
+CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+eng SHA256 20a191cefdc7cad6fa74b00f49d6f658684f17b14541aae372e5a3d5a8c15c67
+Cite: Batsuren et al., UniMorph 4.0: Universal Morphology (LREC 2022).
+https://aclanthology.org/2022.lrec-1.89/
+
+Changes: NFC, normalization and filtering, slot mapping, deduplication and compact gzip JSON. Prefer AGID paradigms where available; remove uncertainty-marked AGID entries and variants at level >=2, preserve remaining meaning/variant annotations. Remove UniMorph countability markers mislabelled as plurals, require full inflectional evidence for supplementary verbs, retain base-only nouns/adjectives. A means AGID, U means UniMorph, C means independently authored standard forms (be, lie, modal auxiliaries, pronouns, articles, selected comparison forms). No definitions or sentences copied. Data are a collection of separately attributed AGID and CC BY-SA 3.0 UniMorph adaptations plus original additions; the UniMorph adaptation remains CC BY-SA 3.0. All original AGID notices remain applicable to AGID rows. Neither source is an authoritative dictionary of usage; rare and erroneous entries may remain. No contextual disambiguation or unknown-word guessing. See tools/build-en.py for complete reproducible transformation.

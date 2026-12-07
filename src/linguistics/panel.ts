@@ -1,8 +1,10 @@
-import { analyse, verbEvidence,deAnalyse,deLexicon } from './client';
+import { analyseLanguage, verbEvidence,deLexicon } from './client';
+import { languages,isProfileLanguage,type ProfileLanguage } from './languages';
+import { languagePackages } from './language-modules';
+import { englishCard } from './en-panel';
+import { englishPackage } from './en-package';
 import { showGermanSynonyms,showGermanCollocations,showGermanCompound } from './de-lexicon-panel';
-import { germanStatus,installGerman } from './de-package';
 import { germanCard } from './de-panel';
-import { install, packageStatus } from './package';
 import { constructions, elision, reflexiveLemma, reflexiveUses, type Frame } from './constructions';
 import { esc } from '../ui/render';
 import { simple, compose, describe, type Mode, type Row } from './conjugation';
@@ -312,8 +314,8 @@ const profileSections = [
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
-export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, openLemma:(lemma:string,query:string)=>void,
-  lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, germanTrigger: HTMLButtonElement) {
+export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguage,HTMLButtonElement>, openLemma:(lemma:string,query:string)=>void,
+  lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup) {
   const input=panel.querySelector('input')!;
   const result=panel.querySelector<HTMLElement>('.fr-result')!;
   const navigation=panel.querySelector<HTMLElement>('.fr-sections')!;
@@ -326,18 +328,24 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   let section: Section='morphology';
   let dictionaryWord='';
   let completedWord='';
-  let language:'fr'|'de'='fr';
-  const shell=profileShell(panel,trigger,()=>sequence++,germanTrigger,()=>language==='de'?germanTrigger:trigger);
-  function setLanguage(next:'fr'|'de') {
+  let language:ProfileLanguage='fr';
+  const shell=profileShell(panel,triggers.fr,()=>sequence++,Object.values(triggers).filter(b=>b!==triggers.fr),()=>triggers[language]);
+  const notice=panel.querySelector<HTMLElement>('.en-notice-text')!;
+  for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-en-notice]'))button.onclick=async()=>{
+    button.disabled=true;notice.hidden=false;notice.textContent='Загрузка…';
+    try{notice.textContent=await englishPackage.readNotice(document.baseURI,button.dataset.enNotice!);}
+    catch(error){notice.textContent='Не удалось открыть уведомление. '+String(error);}
+    finally{button.disabled=false;}
+  };
+  function setLanguage(next:ProfileLanguage) {
     if(language===next)return;
     sequence++; completedWord='';language=next;section='morphology';
     panel.dataset.language=next;
     for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-profile-language]'))button.setAttribute('aria-pressed',String(button.dataset.profileLanguage===next));
-    panel.querySelector<HTMLElement>('#fr-title')!.textContent=next==='de'?'Немецкая морфология и спряжение':'Французская морфология и спряжение';
-    input.setAttribute('aria-label',next==='de'?'Немецкое слово':'Французское слово');
-    panel.querySelector<HTMLElement>('.fr-source-list')!.hidden=next==='de';
-    panel.querySelector<HTMLElement>('.de-source-list')!.hidden=next==='fr';
-    updateNeeded.hidden=true;updateNeeded.textContent=next==='de'?'Обновить немецкий пакет':'Обновить французский пакет';status.textContent='';
+    panel.querySelector<HTMLElement>('#fr-title')!.textContent=languages[next].title;
+    input.setAttribute('aria-label',languages[next].input);
+    for(const id of Object.keys(languages))panel.querySelector<HTMLElement>('.'+id+'-source-list')!.hidden=id!==next;
+    updateNeeded.hidden=true;updateNeeded.textContent=languages[next].update;status.textContent='';
   }
   const loaders=new WeakMap<HTMLElement,()=>void>();
   function selectSection(next: Section) {
@@ -378,8 +386,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     update.disabled=true;
     updateNeeded.disabled=true;
     try {
-      if(targetLanguage==='de')await installGerman(document.baseURI,text=>{if(language===targetLanguage)status.textContent=text;});
-      else await install((n,total)=>{if(language===targetLanguage)status.textContent='Загрузка '+Math.round(n/total*100)+' %'});
+      await languagePackages[targetLanguage].install(text=>{if(language===targetLanguage)status.textContent=text;});
       if(language===targetLanguage){status.textContent='Пакет готов';if(shell.visible)await search(section);}
     } catch(error) {
       if(language===targetLanguage)status.textContent='Не удалось обновить пакет. '+String(error);
@@ -388,22 +395,48 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   async function search(target: Section) {
     const id=++sequence, word=input.value.trim();
     completedWord='';
-    if(!word) {message(language==='de'?'Введи немецкое слово или словоформу.':'Введи французское слово или словоформу.');return;}
+    const requestedLanguage=language;
+    const prompt=()=>message('Введи '+languages[requestedLanguage].input.toLocaleLowerCase('ru')+' или словоформу.');
+    if(!word&&language!=='en'){prompt();return;}
+    try{
+      updateNeeded.hidden=true;
+      const pack=await languagePackages[requestedLanguage].status();
+      if(id!==sequence)return;
+      updateNeeded.hidden=!pack.installed||pack.current;
+      if(!pack.installed){
+        const description=requestedLanguage==='fr'?'Разбор, спряжение, управление, сочетаемость и синонимы доступны без интернета после загрузки.':requestedLanguage==='de'?'Разбор, склонение и спряжение доступны офлайн после загрузки (около 6 МБ).':'Лемматизация, основные формы глаголов, число, степени сравнения и местоимения. AGID + UniMorph, около 3,7 МБ. После загрузки работает офлайн.';
+        result.innerHTML='<div class="fr-install"><h3>'+esc(languages[requestedLanguage].pack)+'</h3><p>'+esc(description)+'</p><button class="btn">Подключить пакет</button></div>';
+        navigationFor('morphology');
+        const button=result.querySelector('button')!;
+        button.onclick=async()=>{if(update.disabled)return;button.disabled=true;await setup();button.disabled=false;};
+        return;
+      }
+    }catch(error){if(id===sequence)message(languages[requestedLanguage].error+' '+String(error));return;}
+    if(!word){prompt();return;}
+    if(language==='en'){
+      try{
+        message('Разбор…');
+        const analyses=await analyseLanguage('en',word);
+        if(id!==sequence)return;
+        if(!analyses)throw Error('Пакет недоступен. Подключите его заново.');
+        const cards=analyses.map(a=>englishCard(a,word,()=>{if(shell.overlay)shell.hide(false);openLemma(a.lemma,word);}));
+        if(!cards.length)message('Нет подтверждённого разбора для этой формы.');
+        else{
+          result.replaceChildren(...cards);
+          live.textContent='Возможные разборы: '+cards.length;
+          // Reuse connected English thesauri, without claiming a separate English synonym pack.
+          const syn=dataSection('synonyms',async element=>{localThesauri(element,word,lookupThesauri,thematic,'en',w=>{input.value=w;void search('synonyms');});});
+          syn.element.classList.add('fr-synonyms');loaders.set(syn.element,syn.load);result.append(syn.element);
+          navigationFor(target);
+        }
+        completedWord=word;
+      }catch(error){if(id===sequence)message(languages.en.error+' '+String(error));}
+      return;
+    }
     if(language==='de'){
       try {
-        updateNeeded.hidden=true;
-        const pack=await germanStatus(document.baseURI);
-        if(id!==sequence)return;
-        updateNeeded.hidden=!pack.installed||pack.current;
-        if(!pack.installed){
-          result.innerHTML='<div class="fr-install"><h3>Немецкий пакет</h3><p>Разбор, склонение и спряжение доступны офлайн после загрузки (около 6 МБ).</p><button class="btn">Подключить пакет</button></div>';
-          navigationFor('morphology');
-          const button=result.querySelector('button')!;
-          button.onclick=async()=>{if(update.disabled)return;button.disabled=true;await setup();button.disabled=false};
-          return;
-        }
         message('Разбор…');
-        const [analyses,lex]=await Promise.all([deAnalyse(word),deLexicon(word)]);
+        const [analyses,lex]=await Promise.all([analyseLanguage('de',word),deLexicon(word)]);
         if(id!==sequence)return;
         const openWord=(w:string)=>{if(shell.overlay)shell.hide(false);openLemma(w,w);};
         const cards=(analyses||[]).map(a=>germanCard(a,word,()=>openWord(a.lemma)));
@@ -426,18 +459,8 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
       return;
     }
     try {
-      const pack=await packageStatus();
-      if(id!==sequence)return;
-      updateNeeded.hidden=!pack.installed || pack.current;
-      if(!pack.installed) {
-        result.innerHTML='<div class="fr-install"><h3>Французский пакет</h3><p>Разбор, спряжение, управление, сочетаемость и синонимы доступны без интернета после загрузки.</p><button class="btn">Подключить пакет</button></div>';
-        navigationFor('morphology');
-        const button=result.querySelector('button')!;
-        button.onclick=async()=>{button.disabled=true;await setup();button.disabled=false};
-        return;
-      }
       message('Разбор…');
-      const analyses=await analyse(word);
+      const analyses=await analyseLanguage('fr',word);
       const cards=[];
       for(const analysis of analyses) {
         const lemma=analysis.entry[0];
@@ -497,8 +520,8 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
     }
   }
   for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-profile-language]'))button.onclick=()=>{
-    const next=button.dataset.profileLanguage as 'fr'|'de';
-    if(next===language)return;
+    const next=button.dataset.profileLanguage;
+    if(!isProfileLanguage(next)||next===language)return;
     setLanguage(next);shell.refresh();void search('morphology');
   };
   update.onclick=()=>{if(!update.disabled)void setup()};
@@ -506,7 +529,7 @@ export function attachFrench(panel: HTMLElement, trigger: HTMLButtonElement, ope
   panel.querySelector('form')!.onsubmit=event=>{event.preventDefault();void search(section)};
   return {
     close: shell.hide,
-    toggle(word: string, nextLanguage:'fr'|'de'='fr') {
+    toggle(word: string, nextLanguage:ProfileLanguage='fr') {
       if(shell.visible && language===nextLanguage) {shell.hide();return;}
       const changed=language!==nextLanguage;
       setLanguage(nextLanguage);

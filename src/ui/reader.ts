@@ -1,4 +1,5 @@
 import './reader.css';
+import {bookLanguage,type ReaderLanguage} from '../linguistics/languages';
 import { rememberHomeDocument } from './home';
 import { attachResearch } from './reader-research';
 import { attachMobileReader } from './reader-mobile';
@@ -13,15 +14,18 @@ import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textK
 const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 
-export async function attachReader(lookup: (word: string, french: boolean, german: boolean) => void, closeProfile: () => void,
+export async function attachReader(lookup: (word: string, language:ReaderLanguage) => void, closeProfile: () => void,
   resetLookup: () => void) {
   const get = <T extends HTMLElement>(id: string) => document.getElementById('reader-' + id) as T;
   const panel = get('panel'), workspace = panel.parentElement!;
   const trigger = get<HTMLButtonElement>('open'), editor = get<HTMLTextAreaElement>('text'), page = get('page');
   const edit = get<HTMLButtonElement>('edit'), file = get<HTMLInputElement>('file');
   const clear = get<HTMLButtonElement>('clear'), download = get<HTMLButtonElement>('export');
-  const french = get<HTMLInputElement>('french'), german=get<HTMLInputElement>('german'), saveStatus = get('save'), error = get('error');
+  const french = get<HTMLInputElement>('french'), german=get<HTMLInputElement>('german'), english=get<HTMLInputElement>('english'), saveStatus = get('save'), error = get('error');
   const documents = get<HTMLSelectElement>('document'), count = get('count');
+  const controls={fr:french,de:german,en:english};
+  const language=():ReaderLanguage=>english.checked?'en':german.checked?'de':french.checked?'fr':'none';
+  const flags=(lang:ReaderLanguage)=>({french:lang==='fr',german:lang==='de',english:lang==='en'});
   const size = get<HTMLInputElement>('size'), width = get<HTMLInputElement>('width');
   const divider = get('resizer');
   const narrow = matchMedia('(max-width: 1030px)');
@@ -50,7 +54,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     clearTimeout(lookupTimer);
     trackPosition();
     if(compact())setView('dictionary');
-    lookup(phrase,french.checked,german.checked);
+    lookup(phrase,language());
   },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}});
   const mobile=attachMobileReader(panel,research.bar);
   const bookNav=document.createElement('div');bookNav.className='reader-tools reader-book-nav';bookNav.hidden=true;
@@ -107,7 +111,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
       }
       const module=await import('./reader-pdf-original');if(request!==pdfSerial)return;
       pdfViewer??=module.createPdfOriginal(pdfHost,word=>{
-        trackPosition();if(compact())setView('dictionary');lookup(word,french.checked,german.checked);
+        trackPosition();if(compact())setView('dictionary');lookup(word,language());
       },()=>{research.refresh();});
       const scroll=pdfScroll;await pdfViewer.show(pdfBlob,book,doc.id,editor.value,zoom);
       if(request===pdfSerial)pdfHost.scrollTop=scroll;
@@ -188,10 +192,11 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
   async function readImportedDocument(doc:ReaderDocument){
     if(!doc.book)return readDocument(doc.id);
     const {state}=readDocument(doc.id);
-    const language=doc.book.language?.split('-')[0];
+    const lang=bookLanguage(doc.book.language);
     const saved=localStorage.getItem('reader-book-language-v1:'+doc.book.id);
     const text=await readBookSection(doc.id,doc.book.id);
-    return {text,state:{editing:false,french:language==='fr',german:language==='de',...state,...(saved!==null?{french:saved==='fr',german:saved==='de'}:{})}};
+    const legacyChoice=state.english===undefined&&(typeof state.french==='boolean'||typeof state.german==='boolean')?{english:false}:{};
+    return {text,state:{editing:false,...flags(lang),...state,...legacyChoice,...(saved!==null?flags(bookLanguage(saved)):{})}};
   }
   function applyDocument({ text, state }: ReturnType<typeof readDocument>) {
     savedText = text;
@@ -204,8 +209,9 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     caret = Math.max(0, Number(state.caret) || 0);
     wordOffset = typeof state.wordOffset === 'number' && Number.isInteger(state.wordOffset) ? state.wordOffset : -1;
     editing = !currentDocument().book && (state.editing !== false || !editor.value);
-    german.checked=state.german===true;
-    french.checked = !german.checked && state.french !== false;
+    english.checked=state.english===true;
+    german.checked=!english.checked&&state.german===true;
+    french.checked = !english.checked&&!german.checked&&state.french !== false;
   }
   try {
     libraryRaw = localStorage.getItem(libraryKey);
@@ -253,7 +259,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     clearTimeout(positionTimer);
     try {
       localStorage.setItem(viewKey(library.active), JSON.stringify({
-        opened, editing, readingScroll, editorScroll, caret, wordOffset, pdfScroll,pdfZoom:zoom,french:french.checked,german:german.checked,
+        opened, editing, readingScroll, editorScroll, caret, wordOffset, pdfScroll,pdfZoom:zoom,...flags(language()),
       }));
       viewError = '';
       const scrollHost=originalMode?pdfHost:page;
@@ -310,7 +316,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     rendered = source;
   }
   function renderMode() {
-    editor.lang = german.checked?'de':french.checked ? 'fr' : '';
+    editor.lang = language()==='none'?'':language();
     page.lang = editor.lang;
     editor.hidden = !editing;
     page.hidden = editing||(currentDocument().book?.format==='pdf'&&originalMode);
@@ -504,14 +510,13 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { saveText(); saveView(); }
   });
-  function languageChanged(active:HTMLInputElement,other:HTMLInputElement){
-    if(active.checked)other.checked=false;
+  function languageChanged(active:HTMLInputElement){
+    if(active.checked)for(const other of Object.values(controls))if(other!==active)other.checked=false;
     clearTimeout(lookupTimer);resetLookup();
-    const book=currentDocument().book;if(book)try{localStorage.setItem('reader-book-language-v1:'+book.id,french.checked?'fr':german.checked?'de':'none');}catch{/* section language remains saved */}
+    const book=currentDocument().book;if(book)try{localStorage.setItem('reader-book-language-v1:'+book.id,language());}catch{/* section language remains saved */}
     renderMode();saveView();
   }
-  french.onchange=()=>languageChanged(french,german);
-  german.onchange=()=>languageChanged(german,french);
+  for(const control of Object.values(controls))control.onchange=()=>languageChanged(control);
 
   function replace(text: string, editMode: boolean) {
     clearTimeout(lookupTimer);
@@ -592,7 +597,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
       if (text) removeDocumentFiles(doc.id);
       return;
     }
-    showDocument({ text, state: { editing: !text, french: french.checked,german:german.checked } });
+    showDocument({ text, state: { editing: !text,...flags(language()) } });
     (editing ? editor : get('title')).focus({preventScroll:true});
   }
   async function switchDocument(id:string):Promise<boolean>{
@@ -692,8 +697,8 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
       if(request!==fileRequest||!opened)return;
       if(!saveLibrary({active:docs[0].id,documents:[...library.documents,...docs]}))return;
       if(pdf)try{localStorage.setItem('reader-pdf-mode:'+bookId,'original');}catch{/* manual toggle */}
-      const lang=book.language?.split('-')[0];
-      showDocument({text:book.parts[0].text,state:{editing:false,french:lang==='fr',german:lang==='de'}});
+      const lang=bookLanguage(book.language);
+      showDocument({text:book.parts[0].text,state:{editing:false,...flags(lang)}});
       get('title').focus({preventScroll:true});
     }catch(e){if(request===fileRequest&&opened)showError('Не удалось открыть книгу: '+(e instanceof Error?e.message:String(e)));}
     finally{
@@ -743,7 +748,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
       setView('dictionary');
       trigger.focus({preventScroll:true});
     }
-    lookup(word.textContent ?? '', french.checked,german.checked);
+    lookup(word.textContent ?? '',language());
   }
   function target(event: Event) { return (event.target as HTMLElement).closest<HTMLElement>('.reader-word'); }
   page.onclick = event => {
