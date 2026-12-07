@@ -374,3 +374,31 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .en-usage-collocation,.en-usage-pattern { border-inline-start:2px solid var(--accent);padding-inline-start:8px; }
 .en-lex-notices { margin:10px 0; }
 .en-lex-notices .en-notice-text { max-height:420px; }
+
+/* Generated English tense tables: preserve the full-width principal parts card. */
+.en-conjugation { min-width:0; }
+.en-conjugation-content { padding:0 12px 12px; }
+.en-conjugation-controls { display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0; }
+.en-conjugation-controls label { display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:100%;font-size:.84rem;color:var(--muted); }
+.en-conjugation-controls select { max-width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--rs);padding:5px 8px;font:inherit; }
+.en-tense-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px; }
+.en-tense { min-width:0;border:1px solid var(--line);border-radius:var(--rs);overflow:hidden; }
+.en-tense h4 { margin:0;padding:10px;font:600 .92rem var(--bodyfont); }
+.en-tense .de-table { table-layout:fixed; }
+.en-tense .de-table th { width:27%;overflow-wrap:anywhere; }
+.en-tense .de-table td { min-width:0;overflow-wrap:anywhere; }
+.en-phonetic-row,.en-segment-row,.en-morphy-edge,.en-vn-membership,.en-vn-class,.en-vn-frame { padding:10px 0;border-top:1px solid var(--line);min-width:0;overflow-wrap:anywhere; }
+.en-ipa { font:600 1.35rem/1.5 var(--lex-serif); }
+.en-arpabet,.en-vn-code { font:.83rem/1.5 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap; }
+.en-morphy-edge { display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px; }
+.en-morphy-edge>.fr-note { flex-basis:100%;margin:0; }
+.en-morpheme { padding:5px 10px;border:1px solid var(--line);border-radius:var(--rs);font-weight:600; }
+.en-morphy-arrow { color:var(--accent); }
+.en-vn-membership h5 { margin:0 0 6px;font-size:1rem; }
+.en-vn-syntax { display:flex;flex-wrap:wrap;gap:6px;margin:12px 0; }
+.en-vn-slot { flex:1 1 95px;min-width:0;padding:8px;border:1px solid var(--line);border-radius:var(--rs); }
+.en-vn-slot>strong,.en-vn-slot>span { display:block;overflow-wrap:anywhere; }
+.en-vn-slot>span,.en-vn-example { color:var(--text); }
+.en-vn-slot .fr-note { margin:4px 0; }
+.en-akl-hit { padding:9px 0;border-top:1px solid var(--line);font-weight:600; }
+.en-plus-notices { margin:10px 0; }

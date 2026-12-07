@@ -1,0 +1,22 @@
+Slovar English advanced grammar and lexicon package v1
+
+CMU Pronouncing Dictionary, Carnegie Mellon University, 1993–2015. North American English. Original license CMU-LICENSE.txt. Source https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690
+Extracted headwords, pronunciation variants and ARPAbet stress digits. IPA display is an approximate phonemic mapping by Slovar, not source-supplied IPA, audio or British pronunciation.
+
+MorphyNet — Khuyagbaatar Batsuren, Gábor Bella and Fausto Giunchiglia. MorphyNet: a Large Multilingual Database of Derivational and Inflectional Morphology (SIGMORPHON 2021), https://aclanthology.org/2021.sigmorphon-1.5/
+https://github.com/kbatsuren/MorphyNet/tree/378144f64df58c78db5245af19d16a511ccecf3a
+Derived from Wiktionary; CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
+Original README included. Adapted English derivational TSV to direct and reverse index, preserve source/target POS and affix. Inflection segmentation retained only if the supplied pieces concatenate exactly to the surface form, excluding unsegmented or non-concatenative rows. Source data can be noisy; no inferred etymology. Adaptation CC BY-SA 3.0.
+
+VerbNet 3.4 — University of Colorado, Copyright 2009. Full license VN-LICENSE.txt (also applies to 3.X; official terms https://uvi.colorado.edu/nlp_applications).
+https://github.com/cu-clear/verbnet/tree/ae8e9cfdc2c0d3414b748763612f1a0a34194cc1/verbnet3.4
+Karin Kipper, Anna Korhonen, Neville Ryant, Martha Palmer, A Large-scale Classification of English Verbs, Language Resources and Evaluation 42(1), 21–40 (2008).
+Adaptation extracts classes, direct membership, parent classes, thematic roles, constraints, syntax, semantics and class examples. Parent frames shown separately as inherited class information, not word-specific corpus evidence. Copyright and disclaimer in VN-LICENSE.txt.
+
+Academic Keyword List (AKL), Magali Paquot (2010), Academic Vocabulary in Learner Writing: From Extraction to Analysis. London & New York: Continuum, pp. 56–58.
+Centre for English Corpus Linguistics, Université catholique de Louvain.
+https://uclouvain.be/en/research-institutes/ilc/cecl/the-academic-keyword-list-akl
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Adaptation indexes the published list by headword and original POS grouping. The pinned HTML contains 927 comma-delimited entries despite stated 930 (353 nouns vs 355, 86 adverbs vs 87); source wording including "solely somewhat" retained. Two lookup aliases for "account (for)" preserve original display. Not an academic collocation list or frequency ranking. The source does not establish academic usage for all senses of a word.
+
+Separate attributed data; no local commercial articles redistributed. Rebuild python tools/build-en-plus.py PATH_TO_SOURCE_DIRECTORY; exact hashes in script. Original grammar generator is rule-based and uses only available morphology principal parts. Forms are constructed, not corpus attestations.

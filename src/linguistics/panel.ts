@@ -315,6 +315,8 @@ const profileSections = [
   {id:'semantics',label:'Семантика'},
   {id:'derivation',label:'Словообразование'},
   {id:'phrases',label:'Фразы и глаголы'},
+  {id:'phonetics',label:'Фонетика'},
+  {id:'academic',label:'Academic English'},
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
@@ -433,7 +435,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
         // Lexical queries must work even when morphology has no matching form
         // (multiword headwords, rare words). Keep candidates separate.
         const lemmas=[...new Set(analyses.filter(a=>!a.approximate).map(a=>a.lemma))];
-        for(const targetSection of ['synonyms','semantics','collocations','government','derivation','phrases'] as EnglishLexSection[]){
+        for(const targetSection of ['synonyms','semantics','collocations','government','derivation','phrases','phonetics','academic'] as EnglishLexSection[]){
           const part=dataSection(targetSection,element=>showEnglishLexical(element,targetSection,word,lemmas,lookupThesauri,usage,thematic,w=>{input.value=w;void search(targetSection);},()=>{
             if(id===sequence&&language==='en'&&shell.visible){void search(section);}
           }));

@@ -1,3 +1,4 @@
+import {englishPlus,type PlusData} from './en-plus';
 import {englishLexical,type LexicalData} from './en-lex';
 import { analyse, verbEvidence, government, associations, synonyms, readerLemmas } from './fr';
 import { setFolder } from './package';
@@ -26,6 +27,7 @@ self.onmessage=async(e:MessageEvent<{id:number;base:string;query:string;pos?:str
    const m=modules[language];value=await (kind==='analyseLanguage'?m.analyse(base,query):m.lemmas(base,query));
   }else if(kind==='deLexicon')value=await germanLexicon(base,query);
   else if(kind==='enLexical')value=await englishLexical(base,query,pos as keyof LexicalData);
+  else if(kind==='enPlus')value=await englishPlus(base,query,pos as keyof PlusData);
   else value=await operations[kind](query,pos);
   self.postMessage({id,value});
  }catch(error){self.postMessage({id,error:String(error)});}

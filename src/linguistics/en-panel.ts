@@ -1,3 +1,4 @@
+import {englishConjugation} from './en-conjugation-panel';
 import type {EnglishAnalysis,EnglishForm} from './en';
 import {englishPos} from './en';
 import {esc} from '../ui/render';
@@ -23,6 +24,7 @@ export function englishCard(a:EnglishAnalysis,word:string,open:()=>void){
  const title=a.pos==='V'?'Основные формы глагола':a.pos==='N'?'Число':a.pos==='PRON'?'Формы местоимения':a.pos==='DET'?'Артикль':a.pos==='MODAL'?'Модальные формы':'Степени сравнения';
  const rows=keys.map(t=>'<tr><th scope="row">'+esc(describe(a,t))+'</th><td>'+ (a.forms.filter(f=>f.tag===t).map(f=>form(f,a.matches.includes(f))).join('<span class="de-sep"> / </span>')||'<span class="de-missing">—</span>')+'</td></tr>');
  paradigm.innerHTML='<details class="de-paradigm" open><summary>'+esc(title)+'</summary><div class="de-table-wrap"><table class="de-table" aria-label="'+esc(title)+'"><thead><tr><th scope="col">Категория</th><th scope="col">Форма · источник</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div></details><p class="fr-note">— означает отсутствие формы в источнике, а не невозможность её употребления. Варианты могут зависеть от значения; разбор не учитывает контекст.</p>';
+ if(a.pos==='V')paradigm.append(englishConjugation(a));
  card.append(paradigm);
  return card;
 }

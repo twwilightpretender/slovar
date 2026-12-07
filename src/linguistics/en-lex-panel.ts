@@ -1,9 +1,10 @@
+import {showEnglishPlus,type PlusSection} from './en-plus-panel';
 import type {CorpusRow,SemanticSense,SemanticLink,LexicalData} from './en-lex';
 import {enLexical} from './client';
 import {activeLexicon,installLexicon,lexicalNotice,lexicalNotices} from './en-lex-package';
 import {localThesauri,type LocalThesaurusResult} from '../ui/thesaurus';
 import type {ThematicLookup} from '../ui/thematic-mentions';
-export type EnglishLexSection='synonyms'|'semantics'|'collocations'|'government'|'derivation'|'phrases';
+export type EnglishLexSection='synonyms'|'semantics'|'collocations'|'government'|'derivation'|'phrases'|'phonetics'|'academic';
 export type UsageLookup=(word:string,kind?:'usage'|'activator')=>Promise<LocalThesaurusResult>;
 type Open=(word:string)=>void;
 const pos:Record<string,string>={n:'Noun',v:'Verb',a:'Adjective',s:'Adjective satellite',r:'Adverb',VERB:'Verb',NOUN:'Noun',ADJ:'Adjective',ADV:'Adverb',PROPN:'Proper noun',AUX:'Auxiliary',PRON:'Pronoun',PART:'Particle',ADP:'Adposition',SCONJ:'Subordinator'};
@@ -155,8 +156,13 @@ export async function showEnglishLexical(element:HTMLElement,section:EnglishLexS
   const mine=++sequence,q=select.value;
   results.replaceChildren(note('Поиск…'));
   const current=()=>mine===sequence&&element.isConnected;
-  const local=node('div'),openData=node('div');
-  results.replaceChildren(local,openData);
+  const local=node('div'),openData=node('div'),plus=node('div');
+  results.replaceChildren(local,plus,openData);
+  // Independently installed resources must remain available when the older
+  // lexical package is absent or fails. Separate detached containers guard
+  // against out-of-order results when the lemma selector changes.
+  if(['government','derivation','phonetics','academic'].includes(section))void showEnglishPlus(plus,section as PlusSection,q,open,rerender);
+  if(section==='phonetics'||section==='academic')return;
   if(section==='synonyms')localThesauri(local,q,lookupThesauri,thematic,'en',open);
   if(section==='collocations'||section==='government'||(section==='semantics'&&!q.startsWith('#'))){
    try{const r=await usage(q,section==='semantics'?'activator':'usage');if(!current())return;renderUsage(local,r,section==='semantics');}

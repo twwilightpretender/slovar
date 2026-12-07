@@ -37,6 +37,23 @@ export async function checkArticleOpening({send,evaluate,query,click,enter,key,p
    await query('!!document.querySelector(".en-corpus-row")');
    await click('.fr-close');
    console.log('WordNet, Roget and UD loaded alongside full dictionary library');
+   if(process.env.SLOVAR_ARTICLE_PLUS==='1'){
+    await click('#en-open');await enter('#fr-panel input','record');
+    await query('!!document.querySelector(".en-entry[data-lemma=record]")');
+    await click('[data-section=phonetics]');
+    await query('!!document.querySelector("[data-profile-section=phonetics] .en-plus-install button")');
+    await click('[data-profile-section=phonetics] .en-plus-install button');
+    await query('!!document.querySelector(".en-phonetic-row")');
+    await click('[data-section=derivation]');await enter('#fr-panel input','concept');
+    await query('!!document.querySelector(".en-morphy-edge")');
+    await click('[data-section=government]');await enter('#fr-panel input','persuade');
+    await query('!!document.querySelector(".en-vn-membership")');
+    await click('[data-section=academic]');await enter('#fr-panel input','concept');
+    await query('!!document.querySelector(".en-akl-hit")');
+    await click('.fr-close');
+    console.log('All advanced English shards indexed alongside full dictionary library');
+   }
+
   }
  }
 
