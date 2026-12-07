@@ -249,6 +249,8 @@ try{
     await checkStabilization({send,evaluate,query,click,profile,url});
   } else if(process.env.SLOVAR_PWA_ONLY){
     await checkPwaUpdate();
+  } else if(process.env.SLOVAR_OED_FOLDER){
+    const {checkOed}=await import('./oed-native-check.js');await checkOed({send,evaluate,query,profile});
   } else if(process.env.SLOVAR_CLE_FOLDER){
     const {checkCle}=await import('./robert-cle-check.js');
     await checkCle({send,evaluate,query,profile});
