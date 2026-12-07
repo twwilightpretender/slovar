@@ -1,4 +1,4 @@
-import {anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type ReaderNote} from './reader-research-store';
+import {NoteConflict,anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type ReaderNote} from './reader-research-store';
 import type {ReaderDocument} from './reader-files';
 
 export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>ReaderDocument, text:()=>string,
@@ -18,6 +18,18 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   toggle.setAttribute('aria-controls',list.id);
   const status=document.createElement('p');status.setAttribute('role','status');status.hidden=true;
   bar.append(find,save,toggle);tools.append(bar,status);page.before(list);
+  // Keep failed edits in this session, including drafts for notes deleted elsewhere.
+  const drafts=new Map<string,string>();
+  const recovery=document.createElement('section');recovery.className='reader-note-recovery';list.append(recovery);
+  function renderDrafts(){
+    recovery.replaceChildren();
+    for(const [id,value] of drafts){
+      const label=document.createElement('label');label.textContent='Несохранённый комментарий (скопируйте или повторите правку обновлённой заметки):';
+      const input=document.createElement('textarea');input.value=value;input.oninput=()=>drafts.set(id,input.value);
+      const dismiss=button('Убрать черновик');dismiss.onclick=()=>{drafts.delete(id);renderDrafts();};
+      label.append(input);recovery.append(label,dismiss);
+    }
+  }
   let notes:ReaderNote[]=[], serial=0;
   let selected:{start:number;end:number;quote:string;documentId:string}|undefined;
   const registry=(CSS as typeof CSS & {highlights?:Map<string,unknown>}).highlights;
@@ -55,7 +67,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     if(ranges.length)registry.set('reader-citations',new HighlightClass(...ranges));
   }
   function render(){
-    notesBody.replaceChildren();toggle.textContent='Заметки ('+notes.length+')';
+    renderDrafts();notesBody.replaceChildren();toggle.textContent='Заметки ('+notes.length+')';
     if(!notes.length)notesBody.textContent='Выдели фрагмент текста и сохрани цитату.';
     const current=doc();
     const sectionMap=new Map(library().map(d=>[d.id,d]));
@@ -77,10 +89,10 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
         const el=r.startContainer.parentElement;el?.scrollIntoView({block:'center'});
         const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);
       };
-      edit.onclick=async()=>{const value=prompt('Комментарий',n.comment);if(value===null)return;
-        try{await putNote({...n,comment:value,updated:new Date().toISOString()});await refresh();}catch{error('Не удалось сохранить комментарий.');}};
+      edit.onclick=async()=>{const value=prompt('Комментарий',drafts.get(n.id)??n.comment);if(value===null)return;
+        try{await putNote({...n,comment:value,updated:new Date().toISOString()},n.revision??0);drafts.delete(n.id);await refresh();}catch(e){drafts.set(n.id,value);await refresh();renderDrafts();setNotes(true);if(e instanceof NoteConflict){error('Заметка изменена или удалена в другой вкладке. Список обновлён; несохранённый комментарий оставлен ниже.');return;}error('Не удалось сохранить комментарий.');}};
       remove.onclick=async()=>{if(!confirm('Удалить эту цитату?'))return;
-        try{await deleteNote(n.id);await refresh();}catch{error('Не удалось удалить цитату.');}};
+        try{await deleteNote(n);await refresh();}catch(e){if(e instanceof NoteConflict){await refresh();error('Заметка изменена или удалена в другой вкладке. Проверьте обновлённую заметку перед удалением.');return;}error('Не удалось удалить цитату.');}};
       actions.append(jump,edit,remove);card.append(quote,comment,actions);notesBody.append(card);
     }
     highlights();

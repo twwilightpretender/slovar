@@ -28,6 +28,12 @@ const manifest = JSON.parse(await readFile(path.join(dist,'fr/manifest.json'),'u
 const lefff = await readFile(path.join(dist,'fr/lefff.json'),'utf8')+'\n';
 const digest = createHash('sha256').update(lefff).digest('hex');
 const contentType={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.json':'application/json'};
+let stabilizationFixture;
+if(process.env.SLOVAR_STABILIZATION_ONLY){
+  const {build}=await import('vite');
+  const result=await build({configFile:false,publicDir:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:fileURLToPath(new URL('./stabilization-fixture.js',import.meta.url)),formats:['es'],fileName:'stabilization-fixture'}}});
+  stabilizationFixture=(Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code;
+}
 let newShell=false, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
 const server=createServer(async (req,res)=>{
   const relative=new URL(req.url,'http://localhost').pathname.slice('/slovar/'.length)||'index.html';
@@ -36,6 +42,8 @@ const server=createServer(async (req,res)=>{
   res.setHeader('content-type',contentType[path.extname(file)] || 'application/octet-stream');
   res.setHeader('cache-control','no-store');
   try{
+    if(relative==='stabilization-fixture.js'&&stabilizationFixture){res.end(stabilizationFixture);return;}
+    if(relative==='stabilization-frame.html'&&stabilizationFixture){res.end('<script type="module">import * as fixture from "./stabilization-fixture.js";window.fixture=fixture;</script>');return;}
     if(relative==='sw.js' && newShell){res.end(sw.replace(/slovar-shell-[a-f0-9]{16}/,'slovar-shell-regression-v2'));return;}
     if(relative==='index.html' && newShell){res.end(page.replace('<title>Словарь</title>','<title>Словарь · обновление</title>'));return;}
     if(relative.startsWith('assets/') && failAsset){res.writeHead(503).end();return;}
@@ -51,7 +59,7 @@ const server=createServer(async (req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/slovar/';
-const browser=spawn(edge,['--headless','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,url],{windowsHide:true,stdio:['ignore','ignore','pipe']});
+const browser=spawn(edge,['--headless','--disable-background-networking','--disable-component-update','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,url],{windowsHide:true,stdio:['ignore','ignore','pipe']});
 let browserLog='';
 browser.stderr.on('data',chunk=>{browserLog=(browserLog+chunk).slice(-6000)});
 browser.on('error',error=>{browserLog+=String(error)});
@@ -75,10 +83,12 @@ try{
     pending.delete(reply.id);
     if(reply.error)item.reject(Error(JSON.stringify(reply.error)));else item.resolve(reply.result);
   };
-  const send=(method,params={})=>new Promise((resolve,reject)=>{
+  const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
     if(socket.readyState!==WebSocket.OPEN){reject(Error('Edge debugging connection is not open: '+method));return;}
-    pending.set(++id,{resolve,reject});
-    socket.send(JSON.stringify({id,method,params}));
+    const requestId=++id;
+    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},30000);
+    pending.set(requestId,{resolve:value=>{clearTimeout(timeout);resolve(value);},reject:error=>{clearTimeout(timeout);reject(error);}});
+    socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));
   });
   async function run(expression){
     const reply=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});
@@ -149,7 +159,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_CLE_FOLDER){
+  if(process.env.SLOVAR_STABILIZATION_ONLY){
+    const {checkStabilization}=await import('./stabilization-check.js');
+    await checkStabilization({send,evaluate,query,click,profile,url});
+  } else if(process.env.SLOVAR_CLE_FOLDER){
     const {checkCle}=await import('./robert-cle-check.js');
     await checkCle({send,evaluate,query,profile});
   } else if(process.env.SLOVAR_DISPLAY_NAMES_ONLY){

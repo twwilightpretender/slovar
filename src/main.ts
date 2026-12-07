@@ -21,8 +21,10 @@ import CLE_CSS from './ui/robert-cle.css?inline';
 import { isRobertCle, cleThemeCss } from './ui/robert-cle';
 import { buildSearchRegex, parseTerms } from './core/fold';
 import { groupDuplicates } from './core/dups';
-import { adaptColors, esc, prepare } from './ui/render';
+import { adaptColors, esc, prepare, appendStyles } from './ui/render';
 import { fontFaceNames, unifyCss } from './ui/unify';
+import { setting, strings, stringMap, numberMap, record } from './ui/settings';
+import { EngineClient } from './ui/engine-client';
 import { Resources } from './ui/resources';
 import { attachFrench } from './linguistics/panel';
 import { readerLemmas,deReaderLemmas } from './linguistics/client';
@@ -39,34 +41,23 @@ const store = {
 };
 
 /* ---------- worker ---------- */
-const worker = new Worker(new URL('./worker/engine.worker.ts', import.meta.url), { type: 'module' });
 let seq = 0;
-const waiting = new Map<number, (r: Res) => void>();
 let onDict: (idx: number, s: DictStatus) => void = () => {};
-worker.onmessage = (ev: MessageEvent<Res>) => {
-  const m = ev.data;
-  if (m.t === 'dict') onDict(m.idx, m.status);
-  else if (m.t === 'ft') streams.get(m.id)?.(m);
-  else {
-    waiting.get(m.id)?.(m);
-    waiting.delete(m.id);
-  }
-};
+const streams = new Map<number, (m: Extract<Res, { t: 'ft' }>) => void>();
+const engine = new EngineClient(
+  () => new Worker(new URL('./worker/engine.worker.ts', import.meta.url), {type:'module'}),
+  m => { if(m.t==='dict')onDict(m.idx,m.status); else if(m.t==='ft')streams.get(m.id)?.(m); },
+  error => workerFailed(error),
+);
 type NoId<T> = T extends unknown ? Omit<T, 'id'> : never;
-function call<T extends Res>(m: NoId<Req>): Promise<T> {
-  const id = ++seq;
-  return new Promise((ok, no) => {
-    waiting.set(id, (r) => (r.t === 'fail' ? no(new Error(r.message)) : ok(r as T)));
-    worker.postMessage({ ...m, id });
-  });
-}
+function call<T extends Res>(m: NoId<Req>): Promise<T> { return engine.call<T>({...m,id:++seq} as Req); }
 
-const streams = new Map<number, (m: Extract<Res, { t: 'ft' }>) => void>(); // потоковые ответы текстового поиска
-const res = new Resources((dict, name) => call<Extract<Res, { t: 'resource' }>>({ t: 'resource', dict, name }));
+let res = new Resources((dict, name) => call<Extract<Res, { t: 'resource' }>>({ t: 'resource', dict, name }));
 let audio: HTMLAudioElement | null = null;
 async function playSound(dict: number, name: string) {
+  const generation=ingestGeneration;
   const u = await res.url(dict, name);
-  if (!u) return;
+  if (!u || generation!==ingestGeneration) return;
   audio?.pause();
   audio = new Audio(u);
   audio.play().catch(() => {});
@@ -79,7 +70,7 @@ let enabled: boolean[] = [];
 let ready = false;
 let thematicGeneration: number | undefined;
 let folderName = '';
-const off = new Set<string>(JSON.parse(store.get('off', '[]')));
+const off = new Set<string>(setting('off',strings,[]));
 const lay = loadLayout();
 
 const COLORS = ['--d1', '--d2', '--d3', '--d4', '--d5', '--d6', '--d7', '--d8'];
@@ -87,11 +78,11 @@ const color = (i: number) => `var(${COLORS[i % COLORS.length]})`;
 const FMT: Record<string, string> = { mdx: 'MDict', dsl: 'DSL', stardict: 'StarDict', slob: 'Slob', bgl: 'BGL', gls: 'GLS' };
 
 /** Название, заданное пользователем в списке слева (id словаря → название). */
-const names: Record<string, string> = (() => { try { return JSON.parse(store.get('dnames', '{}')); } catch { return {}; } })();
+const names: Record<string, string> = setting('dnames',stringMap,{});
 /** Скрытые словари (id → название на момент скрытия): не загружаются вовсе, возвращаются из «Дубли и скрытые». */
-const hidden: Record<string, string> = (() => { try { return JSON.parse(store.get('dhidden', '{}')); } catch { return {}; } })();
+const hidden: Record<string, string> = setting('dhidden',stringMap,{});
 /** Группы словарей, которые пользователь отметил как «не дубли» (ключ — отсортированные id через |). */
-const notDup = new Set<string>((() => { try { return JSON.parse(store.get('notdup', '[]')); } catch { return []; } })());
+const notDup = new Set<string>(setting('notdup',strings,[]));
 let editingId = '', editValue = ''; // переименование строки списка на месте
 let folderNames = new Map<string, string>();
 let ingestGeneration = 0;
@@ -112,7 +103,7 @@ function origName(i: number): string {
 }
 
 /* частота использования словарей: открытие карточки, переход из списка, щелчок внутри статьи */
-const usage: Record<string, number> = (() => { try { return JSON.parse(store.get('usage', '{}')); } catch { return {}; } })();
+const usage: Record<string, number> = setting('usage',numberMap,{});
 let rankOn = store.get('rank') === '1';
 let uniFont = store.get('unifont') === '1'; // «единый шрифт и размер»: у статей со своим CSS убираем шрифты и абсолютные размеры
 let uniColor = store.get('unicolor') === '1'; // «единые цвета»: цвета текста сводятся к восьми оттенкам приложения (ui/unify.ts)
@@ -128,7 +119,7 @@ function useDict(i: number, once = false) {
 /** Словари, участвующие в поиске: отмечены галочкой и входят в выбранную группу. */
 /** Избранные словари: остаются в своих группах, а режим «только избранные» ограничивает ими поиск и список. */
 const FAV_SCOPE = '__fav';
-const fav = new Set<string>((() => { try { return JSON.parse(store.get('fav', '[]')); } catch { return []; } })());
+const fav = new Set<string>(setting('fav',strings,[]));
 const saveFav = () => store.set('fav', JSON.stringify([...fav]));
 const favCount = () => sources.filter((s) => fav.has(s.id)).length;
 const inScope = (i: number) => !lay.scope || (lay.scope === FAV_SCOPE ? fav.has(sources[i].id) : lay.scope.startsWith('lib:') ? !!collection(lay.scope)?.members.includes(sources[i].id) : lay.of[sources[i].id] === lay.scope);
@@ -151,6 +142,10 @@ function displayOrder(): number[] {
 /* ---------- загрузка словарей ---------- */
 async function ingest(entries: Entry[], label: string) {
   const generation = ++ingestGeneration;
+  articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
+  out.replaceChildren(); audio?.pause(); audio=null; res.reset();
+  res=new Resources((dict,name)=>call<Extract<Res,{t:'resource'}>>({t:'resource',dict,name}));
+  streams.clear(); ftId=0; engine.restart();
   const displayNames = await readDisplayNames(entries);
   if (generation !== ingestGeneration) return;
   folderNames = displayNames;
@@ -170,14 +165,14 @@ async function ingest(entries: Entry[], label: string) {
   out.innerHTML = '';
   renderDicts();
   const snapshot = sources;
-  onDict = (i, s) => { status[i] = s; renderDicts(); };
+  onDict = (i, s) => { if(generation!==ingestGeneration)return; status[i] = s; renderDicts(); };
   const loading = call<Extract<Res, { t: 'loaded' }>>({ t: 'load', sources });
   if (!sources.length) {
     out.innerHTML = '<div class="empty">В этой папке не нашлось словарей (нужны файлы .mdx, .dsl, .ifo, .slob, .bgl, .gls).</div>';
     welcome();
   }
   const r = await loading.catch(error => {
-    if (snapshot === sources) throw error;
+    if (snapshot === sources && generation === ingestGeneration) workerFailed(error instanceof Error?error:new Error(String(error)));
   });
   if (!r || snapshot !== sources || !sources.length) return;
   ready = true;
@@ -204,6 +199,18 @@ async function ingest(entries: Entry[], label: string) {
 }
 
 /** Словари, в которых есть статья для показанного слова (подсвечиваются в списке). */
+function workerFailed(error:Error) {
+  ready=false; thematicGeneration=undefined; articleSeq++; qSeq++;
+  streams.clear(); ftId=0; audio?.pause(); audio=null;
+  out.replaceChildren(); res.reset();
+  q.disabled=true; q.placeholder='Словари недоступны'; sug.classList.remove('open');
+  const message=document.createElement('p'); message.setAttribute('role','alert');
+  message.textContent='Ошибка словарного worker: '+error.message;
+  const retry=document.createElement('button'); retry.className='btn'; retry.id='worker-retry'; retry.textContent='Повторить загрузку словарей';
+  retry.onclick=()=>{void ingest(lastEntries,lastLabel);};
+  out.append(message,retry); $('#status').textContent='Ошибка словарей. Можно повторить загрузку.';
+}
+
 const have = new Set<number>();
 
 function dictRow(i: number): string {
@@ -266,7 +273,7 @@ function resetReaderLookup() {
 }
 const touchUI = matchMedia('(hover: none) and (pointer: coarse)').matches; // телефон или планшет без мыши
 let cur: Hit[] = [], sel = -1, qSeq = 0;
-let recent: string[] = JSON.parse(store.get('recent', '[]'));
+let recent: string[] = setting('recent',strings,[]);
 
 const dots = (d: number[]) => d.map((i) => `<i style="background:${color(i)}"></i>`).join('');
 function hl(h: string, qs: string): string {
@@ -277,7 +284,7 @@ function hl(h: string, qs: string): string {
 }
 let pending: Promise<void> = Promise.resolve(); // последний запущенный поиск; Enter ждёт его
 function renderSug(): Promise<void> {
-  pending = doSug();
+  pending = doSug().catch(()=>{});
   return pending;
 }
 let sugExact = false; // последний поиск нашёл слово как есть (а не «возможно, вы имели в виду»)
@@ -388,22 +395,25 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
   parts.sort((a, b) => pos.get(a.dict)! - pos.get(b.dict)!);
 
   // у каждой статьи — своя таблица стилей словаря (из MDD, ZIP, Slob или файла рядом)
+  const sourceSnapshot=sources, resourceGeneration=ingestGeneration, resources=res;
   const built = await Promise.all(parts.map(async (p) => {
     const css: string[] = [];
     const seen = new Set<string>();
     const bodies: string[] = [];
     for (const x of p.entries) {
+      if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
       const pr = prepare(x.html, uniFont);
-      for (const href of pr.links) if (!seen.has(href)) { seen.add(href); const c = await res.stylesheet(p.dict, href); if (c) css.push(c); }
-      for (const st of pr.styles) { const c = await res.inline(p.dict, st); if (c) css.push(c); }
+      for (const href of pr.links) if (!seen.has(href)) { seen.add(href); const c = await resources.stylesheet(p.dict, href); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
+      for (const st of pr.styles) { const c = await resources.inline(p.dict, st); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
       bodies.push(`<div class="entry">${pr.body}</div>`);
     }
-    const cle = isRobertCle(sources[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
+    if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
+    const cle = isRobertCle(sourceSnapshot[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
     if (uniFont || uniColor) { const faces = fontFaceNames(css.join('\n')); css.forEach((c, i) => (css[i] = unifyCss(c, faces, { font: uniFont, color: uniColor && !cle }))); }
     if(cle) css.forEach((c,i)=>css[i]=cleThemeCss(c));
     return { dict: p.dict, css, styled: css.length > 0, cle, html: bodies.join('') };
-  }));
-  if (mine !== articleSeq) return;
+  })).then(items=>items.filter((p):p is NonNullable<typeof p>=>p!==null));
+  if (mine !== articleSeq || resourceGeneration!==ingestGeneration) return;
   clickedCard = null;
 
   const cards = built.map((p) => `<section class="card"><header><span class="dot" style="background:${color(p.dict)}"></span><b>${esc(dictName(p.dict))}</b><small>${esc(sources[p.dict].folder)}</small><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></header><div class="body" data-dict="${p.dict}"></div></section>`).join('');
@@ -412,12 +422,15 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     const p = built[i];
     const root = host.attachShadow({ mode: 'open' });
     if(p.cle)host.dataset.cleTheme=isDark()?'dark':'light';
-    root.innerHTML = `<style>${ART_CSS}</style>${p.css.map((c) => `<style>${c}</style>`).join('')}${p.cle?`<style>${CLE_CSS}</style>`:''}<div class="art${p.styled ? ' dict' : ''}${p.cle?' cle-native':''}">${p.html}</div>`;
+    appendStyles(root,[ART_CSS,...p.css,...(p.cle?[CLE_CSS]:[])]);
+    const art=document.createElement('div'); art.className=`art${p.styled?' dict':''}${p.cle?' cle-native':''}`;
+    art.innerHTML=p.html; root.append(art);
     host.classList.toggle('cle-native',p.cle);
     host.classList.toggle('styled', p.styled);
     root.querySelectorAll<HTMLImageElement>('img[data-res]').forEach(async (img) => {
       img.addEventListener('load', () => { if ((img.naturalWidth <= 48 && img.naturalHeight <= 48) || (img.naturalHeight <= 24 && img.naturalWidth <= 160)) img.classList.add('glyph'); }); // значки транскрипции
-      const u = await res.url(p.dict, img.dataset.res!);
+      const u = await resources.url(p.dict, img.dataset.res!);
+      if (resourceGeneration!==ingestGeneration || mine!==articleSeq || !host.isConnected) return;
       if (u) img.src = u; else img.style.display = 'none';
     });
   });
@@ -730,7 +743,7 @@ function setMode(on: boolean) {
 }
 function cancelFt() {
   if (!ftId) return;
-  worker.postMessage({ t: 'ftcancel', id: ftId });
+  engine.post({ t: 'ftcancel', id: ftId });
   streams.delete(ftId);
   ftId = 0;
 }
@@ -796,7 +809,7 @@ function startTextSearch(raw: string) {
       prog.innerHTML = `<div class="ftline">Просматриваю «${esc(dictName(m.dict))}» (${m.dictNo + 1} из ${m.dictCount}) · найдено ${num(total)} · ${secs} с <button class="chip" id="ftstop">Остановить</button></div><div class="bar"><i style="width:${pct}%"></i></div>`;
     }
   });
-  worker.postMessage({ t: 'ftsearch', id, q: text, all: ftAll, enabled: mk, order });
+  engine.post({ t: 'ftsearch', id, q: text, all: ftAll, enabled: mk, order });
 }
 
 async function openFromHit(dict: number, h: string) {
@@ -934,7 +947,7 @@ setAll(ftAll);
 
 /* ---------- диагностика ---------- */
 interface LoadRec { at: string; ms: number; total: number; dicts: number; built: number; cached: number; cold: boolean }
-const history: LoadRec[] = JSON.parse(store.get('loads', '[]'));
+const history: LoadRec[] = setting('loads',(v):v is LoadRec[]=>Array.isArray(v)&&v.every(x=>record(x)&&typeof x.at==='string'&&typeof x.cold==='boolean'&&['ms','total','dicts','built','cached'].every(k=>typeof x[k]==='number'&&Number.isFinite(x[k])&&x[k]>=0)),[]);
 let lastEntries: Entry[] = [];
 let lastLabel = '';
 let lastLoad: LoadRec | null = null;

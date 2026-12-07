@@ -19,30 +19,35 @@ export function prepare(html: string, unify = false): Prepared {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const links: string[] = [];
   const styles: string[] = [];
+  // Drop inert subtrees and foreign namespaces before collecting CSS or serializing.
+  doc.querySelectorAll('template,svg,math').forEach(e=>e.remove());
   doc.querySelectorAll('link').forEach((l) => {
     const rel = (l.getAttribute('rel') ?? '').toLowerCase();
     const href = l.getAttribute('href');
     if (href && rel.includes('stylesheet') && !rel.includes('alternate')) links.push(href);
   });
   doc.querySelectorAll('style').forEach((s) => { if (s.textContent) styles.push(s.textContent); });
-  doc.querySelectorAll('script,style,link,meta,base,iframe,object,embed,form,title,noscript,audio,video,source').forEach((e) => e.remove());
+  doc.querySelectorAll('script,style,link,meta,base,iframe,object,embed,form,title,noscript,audio,video,source,frame,frameset,portal,applet,textarea,input,button,select,option').forEach((e) => e.remove());
 
   doc.querySelectorAll('font[color]').forEach((f) => ((f as HTMLElement).style.color = f.getAttribute('color')!));
+  const tags = new Set('HTML HEAD BODY A ABBR ACRONYM ADDRESS ARTICLE ASIDE B BDI BDO BIG BLOCKQUOTE BR CAPTION CENTER CITE CODE COL COLGROUP DD DEL DETAILS DFN DIV DL DT EM FIGCAPTION FIGURE FONT FOOTER H1 H2 H3 H4 H5 H6 HEADER HGROUP HR I IMG INS KBD LABEL LI MAIN MARK MENU NAV OL P PRE Q RP RT RUBY S SAMP SECTION SMALL SPAN STRIKE STRONG SUB SUMMARY SUP TABLE TBODY TD TFOOT TH THEAD TIME TR TT U UL VAR WBR'.split(' '));
   doc.querySelectorAll('*').forEach((el) => {
+    if (!tags.has(el.tagName) || el.namespaceURI !== 'http://www.w3.org/1999/xhtml') { el.remove(); return; }
     for (const a of Array.from(el.attributes)) {
       const n = a.name.toLowerCase(), v = a.value.trim();
-      if (n.startsWith('on')) el.removeAttribute(a.name);
+      if (n.startsWith('on') || !/^(?:data-res|data-snd|data-w|id|class|title|lang|dir|style|href|src|srcset|poster|color|face|size|width|height|alt|align|valign|border|cellpadding|cellspacing|colspan|rowspan|start|type|value|open|aria-[\w-]+)$/.test(n)) el.removeAttribute(a.name);
       else if (n === 'src') {
         el.removeAttribute(a.name);
-        if (/^data:image\//i.test(v)) el.setAttribute('src', v);
-        else if (!/^([a-z][a-z0-9+.-]*:)?\/\//i.test(v) && el.tagName === 'IMG') el.setAttribute('data-res', v); // внешние адреса не грузим
+        if (/^data:image\/(?:png|jpeg|gif|webp|bmp|avif);base64,/i.test(v) && el.tagName === 'IMG') el.setAttribute('src', v);
+        else if (!/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(v) && el.tagName === 'IMG') el.setAttribute('data-res', v); // внешние адреса не грузим
       } else if (n === 'srcset' || n === 'poster') el.removeAttribute(a.name);
       else if (n === 'style') {
-        if (/url\(|expression|@import/i.test(v)) el.removeAttribute(a.name);
+        if (/[\\]|url\s*\(|image-set\s*\(|expression|@import|\/\*/i.test(v)) el.removeAttribute(a.name);
         else if (unify) { const u = unifyInline(v); if (u) el.setAttribute('style', u); else el.removeAttribute('style'); }
       } else if ((n === 'face' || n === 'size') && unify && el.tagName === 'FONT') el.removeAttribute(a.name);
       else if (n === 'href') {
-        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(v)?.[1]?.toLowerCase();
+        const safeHref = v.replace(/[\u0000-\u0020\u007f]/g, '');
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(safeHref)?.[1]?.toLowerCase();
         const entry = /^(entry|bword):\/*(.*)$/i.exec(v);
         const snd = /^(sound|snd):\/*(.*)$/i.exec(v);
         if (entry) {
@@ -108,4 +113,9 @@ export function adaptColors(root: ParentNode, dark: boolean, unify = false, styl
     el.style.color = `hsl(${h} ${Math.round(s * 100)}% ${Math.round(L * 100)}%)`;
   });
   probe.remove();
+}
+
+/** CSS is text, never an HTML fragment (including literal closing style tags). */
+export function appendStyles(root: ParentNode, sheets: string[]) {
+  for (const css of sheets) { const style=document.createElement('style'); style.textContent=css; root.appendChild(style); }
 }

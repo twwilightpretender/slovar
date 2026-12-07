@@ -3,7 +3,7 @@ export interface ReaderNote {
   id:string; documentId:string; title:string; language:string; author?:string; source?:string;
   bookId?:string; chapter?:string; path?:string; page?:number; pageLabel?:string; part?:number;
   start:number; end:number; quote:string; before:string; after:string;
-  comment:string; created:string; updated:string;
+  comment:string; created:string; updated:string; revision?:number;
 }
 const DB='slovar-reader-research-v1', STORE='notes';
 let connection:Promise<IDBDatabase>|undefined;
@@ -34,8 +34,26 @@ async function run<T>(mode:IDBTransactionMode, fn:(store:IDBObjectStore)=>IDBReq
 }
 export const readNotes=(id:string)=>run<ReaderNote[]>('readonly',s=>s.index('documentId').getAll(id));
 export const allNotes=()=>run<ReaderNote[]>('readonly',s=>s.getAll());
-export const putNote=(note:ReaderNote)=>run('readwrite',s=>s.put(note));
-export const deleteNote=(id:string)=>run('readwrite',s=>s.delete(id));
+export class NoteConflict extends Error { constructor(){super('Note changed or was deleted in another tab');this.name='NoteConflict';} }
+/** Compare and mutate in the same readwrite transaction; legacy notes start at revision zero. */
+async function mutateNote(note:ReaderNote, remove:boolean, expected?:number):Promise<void>{
+  const database=await db();
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction(STORE,'readwrite'), store=tx.objectStore(STORE);
+    let conflict=false;
+    const request=store.get(note.id);
+    request.onsuccess=()=>{
+      const current=request.result as ReaderNote|undefined;
+      if(expected===undefined ? !!current : !current || (current.revision??0)!==expected){conflict=true;tx.abort();return;}
+      if(remove)store.delete(note.id);else store.put({...note,revision:(expected??0)+1});
+    };
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(conflict?new NoteConflict():tx.error??new Error('Note transaction aborted'));
+    tx.onerror=()=>reject(tx.error??new Error('Note storage error'));
+  });
+}
+export const putNote=(note:ReaderNote,expected?:number)=>mutateNote(note,false,expected);
+export const deleteNote=(note:ReaderNote)=>mutateNote(note,true,note.revision??0);
 export function anchorMatches(text:string,n:ReaderNote){
   return n.start>=0&&n.end<=text.length&&n.end>n.start&&text.slice(n.start,n.end)===n.quote
     &&text.slice(Math.max(0,n.start-n.before.length),n.start)===n.before

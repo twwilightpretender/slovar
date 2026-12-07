@@ -1,3 +1,4 @@
+import {setting,record,strings,stringMap} from './settings';
 /** Группы словарей и их порядок. Хранится в localStorage; ключ словаря — путь его файла. */
 export interface Group {
   id: string;
@@ -18,11 +19,7 @@ const LANG_NAMES: Record<string, string> = {
 const LANG_ORDER = ['fr', 'la', 'grc', 'de', 'en', 'ru', 'other'];
 
 export function loadLayout(): Layout {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (v && Array.isArray(v.groups)) return { scope: '', order: [], of: {}, ...v };
-  } catch { /* первый запуск */ }
-  return { groups: [], of: {}, order: [], scope: '' };
+  return setting(KEY,(v):v is Layout=>record(v)&&Array.isArray(v.groups)&&v.groups.every(g=>record(g)&&typeof g.id==='string'&&typeof g.name==='string'&&(g.collapsed===undefined||typeof g.collapsed==='boolean'))&&strings(v.order)&&stringMap(v.of)&&typeof v.scope==='string', {groups:[],of:{},order:[],scope:''});
 }
 export function saveLayout(l: Layout) {
   try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* ok */ }
