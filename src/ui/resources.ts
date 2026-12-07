@@ -84,7 +84,7 @@ export class Resources {
       p = (async () => {
         const text = await this.text(dict, href);
         return text === null || generation!==this.generation ? '' : this.process(dict, text, dirOf(href.split(BS).join('/')), depth);
-      })();
+      })().catch(error=>{console.warn('Dictionary stylesheet omitted',dict,error);return '';});
       this.css.set(k, p);
     }
     return p;
@@ -92,7 +92,7 @@ export class Resources {
 
   /** CSS из тегов <style> внутри статьи. */
   inline(dict: number, css: string): Promise<string> {
-    return this.process(dict, css, '', 0);
+    return this.process(dict, css, '', 0).catch(error=>{console.warn('Dictionary inline stylesheet omitted',dict,error);return '';});
   }
 
   private async process(dict: number, css: string, dir: string, depth: number): Promise<string> {
@@ -104,7 +104,9 @@ export class Resources {
       generation===this.generation && depth < 3 && localResource(m[2]) ? this.stylesheet(dict, joinPath(dir, m[2]), depth + 1) : '',
     );
     css=css.replace(/@import\b[^;]*(?:;|$)/gi,'');
-    css = await replaceAsync(css, /url\(\s*(['"]?)([^'")]+)\1\s*\)/g, async (m) => {
+    css = await replaceAsync(css, /@namespace\s+(?:[\w-]+\s+)?(?:url\(\s*(?:"[^"]*"|'[^']*'|[^()'"]*)\s*\)|"[^"]*"|'[^']*')\s*;|url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, async (m) => {
+      // Namespace identifiers are not fetched resources. Keep them intact for selectors.
+      if(m[2]===undefined)return m[0];
       const u = m[2].trim();
       if (generation!==this.generation) return 'url("")';
       if (this.blobs.has(u)) return m[0];
@@ -122,6 +124,9 @@ export class Resources {
     const clean=(rules:CSSRuleList,drop:(index:number)=>void)=>{
       for(let index=rules.length-1;index>=0;index--){
         const rule=rules[index];
+        // CSSOM forbids deleting @namespace while ordinary rules remain.
+        // CSSNamespaceRule (type 10) is declarative and cannot initiate a fetch.
+        if(rule.type===10)continue;
         if(!('style' in rule)&&!('cssRules' in rule)){drop(index);continue;}
         if('style' in rule){
           const style=(rule as CSSStyleRule).style;

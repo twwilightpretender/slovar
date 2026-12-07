@@ -14,7 +14,7 @@ const profile = await mkdtemp(path.join(tmpdir(),'slovar-test-'));
 const edge = process.env.SLOVAR_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const wait = (ms=60) => new Promise(resolve=>setTimeout(resolve,ms));
 async function until(task, description){
-  const limit=Date.now()+14000;
+  const limit=Date.now()+(process.env.SLOVAR_ARTICLE_OPENING_ONLY?90000:14000);
   while(Date.now()<limit){
     const value=await task();
     if(value)return value;
@@ -194,7 +194,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_VISUAL_POLISH_ONLY){
+  if(process.env.SLOVAR_ARTICLE_OPENING_ONLY){
+    const {checkArticleOpening}=await import('./article-opening-check.js');
+    await checkArticleOpening({send,evaluate,query,click,enter,key,profile});
+  } else if(process.env.SLOVAR_VISUAL_POLISH_ONLY){
     const {checkVisualPolish}=await import('./visual-polish-check.js');
     await checkVisualPolish({send,evaluate,query,click,enter,profile});
   } else if(process.env.SLOVAR_LIBRARY_STUDIO_ONLY){

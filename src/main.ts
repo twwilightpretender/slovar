@@ -395,6 +395,8 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
   recent = [h, ...recent.filter((x) => x !== h)].slice(0, 8);
   store.set('recent', JSON.stringify(recent));
   renderRecent();
+  // Do not leave the home screen (or an unrelated old article) in place while opening.
+  out.innerHTML = '<div class="empty article-loading" role="status">Открываю «'+esc(h)+'»…</div>';
   let parts: ArticlePart[] = [];
   try { parts = lookup?.parts ?? await article(h, lookup ? normalMask() : mask(), lookup?.exact); }
   catch (e) { if (mine === articleSeq) out.innerHTML = `<div class="empty">Не удалось прочитать статью: ${esc(String(e))}</div>`; return; }
@@ -411,15 +413,26 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     const bodies: string[] = [];
     for (const x of p.entries) {
       if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
-      const pr = prepare(x.html, uniFont);
+      let pr:ReturnType<typeof prepare>;
+      try {pr=prepare(x.html,uniFont);}
+      catch(error){
+        console.warn('Dictionary entry preparation failed',sourceSnapshot[p.dict]?.id,error);
+        bodies.push('<div class="entry article-error">Не удалось безопасно отобразить эту статью.</div>');
+        continue;
+      }
       for (const href of pr.links) if (!seen.has(href)) { seen.add(href); const c = await resources.stylesheet(p.dict, href); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
       for (const st of pr.styles) { const c = await resources.inline(p.dict, st); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
       bodies.push(`<div class="entry">${pr.body}</div>`);
     }
     if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
-    const cle = isRobertCle(sourceSnapshot[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
-    if (uniFont || uniColor) { const faces = fontFaceNames(css.join('\n')); css.forEach((c, i) => (css[i] = unifyCss(c, faces, { font: uniFont, color: uniColor && !cle }))); }
-    if(cle) css.forEach((c,i)=>css[i]=cleThemeCss(c));
+    let cle = isRobertCle(sourceSnapshot[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
+    try{
+      if (uniFont || uniColor) { const faces = fontFaceNames(css.join('\n')); css.forEach((c, i) => (css[i] = unifyCss(c, faces, { font: uniFont, color: uniColor && !cle }))); }
+      if(cle) css.forEach((c,i)=>css[i]=cleThemeCss(c));
+    }catch(error){
+      console.warn('Dictionary appearance fallback',sourceSnapshot[p.dict].id,error);
+      css.length=0;cle=false;
+    }
     return { dict: p.dict, css, styled: css.length > 0, cle, html: bodies.join('') };
   })).then(items=>items.filter((p):p is NonNullable<typeof p>=>p!==null));
   if (mine !== articleSeq || resourceGeneration!==ingestGeneration || lookup?.current?.()===false) return;
