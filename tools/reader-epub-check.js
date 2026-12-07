@@ -63,6 +63,15 @@ export async function checkEpub({send,evaluate,query,click,profile}){
   await query('document.querySelector("#reader-notes").textContent.includes("Note EPUB")');
   await click('.reader-book-nav > button:last-child');
   await query('document.querySelector("#reader-page").textContent.startsWith("Suite") && !document.querySelector("#reader-document").disabled');
+  const nextId=await evaluate(()=>document.querySelector('#reader-document').value);
+  await click('#reader-close');
+  await query('Array.from(document.querySelectorAll(".home-book")).some(b=>b.dataset.homeDoc==='+JSON.stringify(nextId)+')');
+  // Open the legacy text and then return to the last section of the EPUB.
+  await evaluate(()=>Array.from(document.querySelectorAll('.home-book')).find(b=>b.dataset.homeDoc==='legacy').click());
+  await query('document.querySelector("#reader-document").value==="legacy"');
+  await click('#reader-close');
+  await evaluate(id=>Array.from(document.querySelectorAll('.home-book')).find(b=>b.dataset.homeDoc===id).click(),nextId);
+  await query('document.querySelector("#reader-document").value==='+JSON.stringify(nextId)+' && document.querySelector("#reader-page").textContent.startsWith("Suite") && !document.querySelector("#reader-document").disabled');
   const len=await evaluate(()=>document.querySelector('#reader-page').textContent.length);
   assert.ok(len<=60000&&len>50000);
   await click('.reader-book-nav > button:first-child');

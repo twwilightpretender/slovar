@@ -1,4 +1,5 @@
 import './reader.css';
+import { rememberHomeDocument } from './home';
 import { attachResearch } from './reader-research';
 import { attachMobileReader } from './reader-mobile';
 import { importEpub } from './reader-epub';
@@ -41,6 +42,10 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
   attachResearchArchive(get('settings'),()=>!busy&&flushDocument(),showError);
   try{await startReaderSession();if(Object.keys(localStorage).some(k=>k.startsWith('reader-book-operation-v1:')))await withBookOperationLock(reconcileBookOperations);}catch(e){showError(String(e));}
   const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
+  function updateHome(remember=false){
+    if(remember&&libraryReadable&&(currentDocument().book||editor.value.trim()))rememberHomeDocument(currentDocument(),library.documents);
+    window.dispatchEvent(new Event('reader-home-changed'));
+  }
   const research=attachResearch(page,panel.querySelector('.reader-header')!,currentDocument,()=>editor.value,phrase=>{
     clearTimeout(lookupTimer);
     trackPosition();
@@ -241,6 +246,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
         : 'Не удалось сохранить текст. Скачайте TXT.';
     }
     notice();
+    if(!dirty)updateHome(true);
     return !dirty;
   }
   function saveView() {
@@ -433,6 +439,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     setView('off');
     resetLookup();
     trigger.focus({preventScroll:true});
+    updateHome();
   }
   function showReading() {
     const returning = workspace.dataset.reader === 'dictionary';
@@ -441,6 +448,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     const currentWord = returning ? wordsOnPage[active] : undefined;
     (editing ? editor : currentWord ?? get('title')).focus({preventScroll:true});
     restorePosition();
+    updateHome(true);
   }
   trigger.onclick = () => {
     if (opened && workspace.dataset.reader === 'reading') close();
@@ -535,6 +543,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
       libraryRaw = raw;
       library = next;
       renderDocuments();
+      updateHome();
       return true;
     } catch {
       showError('Не удалось сохранить список текстов. Проверьте свободное место в хранилище браузера.');
@@ -559,6 +568,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     updateCount();
     restorePosition();
     saveView();
+    updateHome(opened);
   }
   function removeDocumentFiles(id: string) {
     try {
@@ -775,4 +785,12 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
       if (opened && !editing && workspace.dataset.reader === 'reading') restorePosition();
     });
   }
+  updateHome(opened);
+  return {async openDocument(id?:string){
+    if(busy||!libraryReadable)return false;
+    if(id&&!library.documents.some(d=>d.id===id))return false;
+    if(localStorage.getItem(libraryKey)!==libraryRaw){showReading();showError('Библиотека изменилась в другой вкладке. Перезагрузите страницу.');return false;}
+    showReading();
+    return id?await switchDocument(id):true;
+  }};
 }

@@ -194,7 +194,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_LIBRARY_STUDIO_ONLY){
+  if(process.env.SLOVAR_VISUAL_POLISH_ONLY){
+    const {checkVisualPolish}=await import('./visual-polish-check.js');
+    await checkVisualPolish({send,evaluate,query,click,enter,profile});
+  } else if(process.env.SLOVAR_LIBRARY_STUDIO_ONLY){
     const {checkLibraryStudio}=await import('./library-studio-check.js');
     await checkLibraryStudio({send,evaluate,query,click,profile});
   } else if(process.env.SLOVAR_STABILIZATION_ONLY){

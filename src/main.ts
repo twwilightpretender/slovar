@@ -1,8 +1,10 @@
 import './style.css';
 import './ui/workspace.css';
+import './ui/visual-polish.css';
+import { renderHome } from './ui/home';
 import { attachLibrary,type LibraryRow } from './ui/library';
 import { attachConceptCompare,type ConceptResult } from './ui/concept-compare';
-import { inferredMetadata,metadata,setMetadata } from './ui/library-meta';
+import { inferredMetadata,metadata,setMetadata,types } from './ui/library-meta';
 import { collections,collection } from './ui/library-collections';
 import { key } from './core/normalize';
 import type { ArticlePart, DictStatus, FtHit, Hit, Req, Res, Source } from './core/protocol';
@@ -226,18 +228,19 @@ function dictRow(i: number): string {
   if (st.s === 'queued') sub = 'в очереди';
   if (st.s === 'indexing') sub = 'индексация…';
   if (st.s === 'ready') sub = `${st.count.toLocaleString('ru')} слов · ${FMT[s.format]}${st.fromCache ? ' · из кэша' : ''}`;
-  if (st.s === 'skipped') { sub = st.reason; cls = ' skip'; }
+  if (st.s === 'skipped') { sub = esc(st.reason); cls = ' skip'; }
   if (st.s === 'error') { sub = `<span class="err">${esc(st.reason)}</span>`; cls = ' skip'; }
   if (roleOf(s.id,origName(i))!=='dictionary') sub += ' · '+roleLabels[roleOf(s.id,origName(i))];
+  const language = sourceLanguage(i);
   const has = have.has(i) ? ' has' : '';
   const tip = have.size ? (have.has(i) ? 'Перейти к статье в этом словаре' : 'В этом словаре нет статьи для текущего слова') : 'Перетащите, чтобы переставить';
-  return `<div class="dict${enabled[i] && !cls ? '' : ' off'}${cls}${has}" draggable="${editingId === s.id ? 'false' : 'true'}" data-id="${esc(s.id)}" data-i="${i}" title="${tip}"><span class="dot" style="background:${color(i)}"></span><span class="nm">${editingId === s.id ? `<input class="rename" value="${esc(editValue)}" maxlength="80" spellcheck="false" aria-label="Название словаря">` : esc(dictName(i))}<small>${sub}</small>${bar}</span><button type="button" class="star${fav.has(s.id) ? ' on' : ''}" data-star="${i}" title="${fav.has(s.id) ? 'Убрать из избранного' : 'В избранное'}" aria-label="Избранное" aria-pressed="${fav.has(s.id)}">${fav.has(s.id) ? '★' : '☆'}</button><button type="button" class="pen" data-pen="${i}" title="Переименовать" aria-label="Переименовать словарь">✎</button><label class="sw" title="Включить или выключить словарь"><input type="checkbox" data-i="${i}" ${enabled[i] ? 'checked' : ''}><span></span></label></div>`;
+  return `<div class="dict${enabled[i] && !cls ? '' : ' off'}${cls}${has}" draggable="${editingId === s.id ? 'false' : 'true'}" data-id="${esc(s.id)}" data-i="${i}" title="${tip}"><span class="dot" style="background:${color(i)}"></span><span class="nm">${editingId === s.id ? `<input class="rename" value="${esc(editValue)}" maxlength="80" spellcheck="false" aria-label="Название словаря">` : esc(dictName(i))}<small><span class="dict-language">${esc(language)}</span>${sub}</small>${bar}</span><button type="button" class="star${fav.has(s.id) ? ' on' : ''}" data-star="${i}" title="${fav.has(s.id) ? 'Убрать из избранного' : 'В избранное'}" aria-label="Избранное" aria-pressed="${fav.has(s.id)}">${fav.has(s.id) ? '★' : '☆'}</button><button type="button" class="pen" data-ui-icon="edit" data-pen="${i}" title="Переименовать" aria-label="Переименовать словарь">✎</button><label class="sw" title="Включить или выключить словарь"><input type="checkbox" aria-label="Включить словарь: ${esc(dictName(i))}" data-i="${i}" ${enabled[i] ? 'checked' : ''}><span></span></label></div>`;
 }
 
 function renderDicts() {
   const idx = new Map(sources.map((s, i) => [s.id, i]));
   const favMode = lay.scope === FAV_SCOPE;
-  let html = folderName ? `<div class="folder-name">📁 ${esc(folderName)}</div>` : '';
+  let html = folderName ? `<div class="folder-name" data-ui-icon="folder">${esc(folderName)}</div>` : '';
   if (sources.length) html += `<button type="button" class="chip favmode${favMode ? ' on' : ''}" id="favmode" title="${favCount() ? 'Показывать и искать только в избранных словарях' : 'Отметьте словари звёздочкой ☆'}">★ Только избранные <span class="tag">${favCount()}</span></button>`;
   const placed = new Set<number>();
   for (const g of lay.groups) {
@@ -253,6 +256,7 @@ function renderDicts() {
   const el = $('#dictlist');
   el.innerHTML = html;
   if (have.size) el.setAttribute('data-art', ''); else el.removeAttribute('data-art');
+  refreshHome();
 }
 
 function renderScope() {
@@ -261,7 +265,7 @@ function renderScope() {
   const favs = favCount() ? [{ id: FAV_SCOPE, name: '★ Избранные' }] : [];
   const saved=collections().map(c=>({id:c.id,name:c.name}));
   if (have.length < 2 && !favs.length&&!saved.length) { el.innerHTML = ''; return; }
-  el.innerHTML = 'Искать в:' + [{ id: '', name: 'Всех' }, ...favs, ...have,...saved].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}">${esc(g.name)}</button>`).join('');
+  el.innerHTML = '<span class="scope-label">Искать в:</span>' + [{ id: '', name: 'Всех' }, ...favs, ...have,...saved].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}">${esc(g.name)}</button>`).join('');
 }
 
 /* ---------- поиск и подсказки ---------- */
@@ -545,10 +549,44 @@ function renderRecent() {
 }
 
 /* ---------- стартовые экраны ---------- */
-function welcome() {
-  if (have.size) { have.clear(); renderDicts(); }
-  out.innerHTML = `<div class="welcome"><h2>Начните вводить слово</h2>Диакритика, дефисы и апострофы не мешают. Опечатки исправляются сами. Поиск по тексту статей (по русскому переводу, по фразам): кнопка «Слова» справа в строке поиска или Shift+Enter.
-  <div class="tips"><button data-q="epanouir"><b>epanouir</b>найдёт «épanouir»</button><button data-q="contrepied"><b>contrepied</b>найдёт «contre-pied»</button><button data-q="surcrolt"><b>surcrolt</b>опечатка → «surcroît»</button><button data-q="s'epanouir"><b>s'epanouir</b>найдёт «s'épanouir»</button></div></div>`;
+function sourceLanguage(i:number){
+  const m=sourceMeta(i).value;
+  const code=(v:string)=>v==='other'?'?':v.toUpperCase();
+  return code(m.from)+(m.to!==m.from&&m.to!=='other'?(m.bidirectional?'↔':'→')+code(m.to):'');
+}
+let readerController:Awaited<ReturnType<typeof attachReader>>|undefined;
+function refreshHome(){
+  const target=out.querySelector<HTMLElement>('.home-dashboard');
+  if(!target)return;
+  renderHome(target,{
+    connected:ready,count:sources.length,enabled:enabled.filter(Boolean).length,recent,
+    favorites:sources.flatMap((source,i)=>fav.has(source.id)?[{id:source.id,title:dictName(i),language:sourceLanguage(i),kind:types[sourceMeta(i).value.type],ready:status[i]?.s==='ready'}]:[]),
+    readerReady:!!readerController,
+    read:id=>{closeDrawer();void readerController?.openDocument(id);},
+    dictionary:id=>{closeDrawer();if(id)library.openSource(id);else library.openList();},
+    search:word=>{if(ready)void show(word);},
+    focusSearch:()=>{if(!q.disabled)q.focus();}
+  });
+}
+function appendHome(){
+  if(!out.querySelector('.home-dashboard')){
+    const target=document.createElement('div');target.className='home-dashboard';out.append(target);
+  }
+  refreshHome();
+}
+function welcome(){
+  if(have.size){have.clear();renderDicts();}
+  if(ready)out.replaceChildren();
+  appendHome();
+}
+function goHome(){
+  frenchProfile.close(false);$('#reader-close').click();closeDrawer();
+  if(!ready){if(out.querySelector('.home-dashboard'))refreshHome();return;}
+  articleSeq++;qSeq++;cancelFt();stopAnchor();clearHighlights();
+  q.value='';cur=[];sel=-1;sug.classList.remove('open');
+  if(textMode){setMode(false);q.blur();}
+  resetReaderLookup();shownWord='';morphologyQuery='';shownFromReader=undefined;
+  welcome();window.scrollTo({top:0,behavior:'instant'});
 }
 
 async function start() {
@@ -562,6 +600,7 @@ async function start() {
       <button class="btn" id="resume">Продолжить с этой папкой</button><button class="btn alt" id="other">Выбрать другую</button></div>`;
     $('#resume').onclick = async () => { if (await askAccess(h)) await openHandle(h); };
     $('#other').onclick = pick;
+    appendHome();
     return;
   }
   dropScreen();
@@ -577,6 +616,7 @@ function dropScreen() {
     ${canPick() ? '' : '<p>Этот браузер не умеет запоминать папку: придётся выбирать её при каждом запуске. В Chrome и Edge этого не нужно.</p>'}
     ${import.meta.env.DEV ? `<div class="devbox">Разработка: <input id="devf" value="${esc(new URLSearchParams(location.search).get('dev') ?? 'GrandRobert')}" size="30"> <button class="btn alt" id="dev" style="margin:0">Загрузить из F:\\словари</button></div>` : ''}
   </div>`;
+  appendHome();
   const pk = document.getElementById('pick');
   if (pk) pk.onclick = pick;
   $('#cloudbtn').onclick = () => cloudScreen();
@@ -1711,7 +1751,11 @@ const germanTrigger=$<HTMLButtonElement>('#de-open');
 const frenchProfile = attachFrench($('#fr-panel'), frenchTrigger, (lemma, query) => { void show(lemma, query); },lookupThesauri,thematicLookup,germanTrigger);
 germanTrigger.onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,'de');
 frenchTrigger.onclick = () => frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery);
-attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup);
+void attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup).then(controller=>{readerController=controller;refreshHome();}).catch(error=>{console.error('Reader initialization failed',error);});
+window.addEventListener('reader-home-changed',refreshHome);
+window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('reader-'))refreshHome();});
+$('#home-button').onclick=goHome;
+$('#brand-home').onclick=goHome;
 const workspace=document.querySelector<HTMLElement>('.workspace')!;
 for(const button of document.querySelectorAll<HTMLButtonElement>('[data-workspace-action]')){
   button.onclick=()=>{

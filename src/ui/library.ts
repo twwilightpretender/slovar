@@ -116,7 +116,7 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
        favorite.setAttribute('aria-label','Избранное: '+r.name);
        favorite.setAttribute('aria-pressed',String(r.favorite));
        const primary=el('div');primary.className='library-controls library-primary';
-       const read=btn('Открыть словарь',()=>{prefix='';void browse(r.id);});read.disabled=r.status!=='ready';
+       const read=btn('Открыть словарь',()=>{prefix='';void browse(r.id);});read.dataset.uiIcon='book';read.disabled=r.status!=='ready';
        primary.append(read,on,favorite);
        const details=el('details'),summary=el('summary','Название, метаданные и путь');
        const rename=el('input');rename.value=r.name;rename.maxLength=80;rename.setAttribute('aria-label','Название словаря: '+r.name);
@@ -149,7 +149,7 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
        danger.append(removeFiles);
        if(!r.canDelete)danger.append(el('small','Удаление доступно для локальной папки, выбранной через диалог браузера Chrome / Edge. Перетаскивание и облачные ссылки не дают права на удаление.'));
        details.append(summary,naming,path,controls,label,danger);
-       const pencil=btn('Переименовать',()=>{details.open=true;rename.focus();rename.select();});pencil.className='chip library-rename';primary.append(pencil);
+       const pencil=btn('Переименовать',()=>{details.open=true;rename.focus();rename.select();});pencil.className='chip library-rename';pencil.dataset.uiIcon='edit';primary.append(pencil);
        card.append(title,pair,sub,primary,details);result.insertBefore(card,more.parentElement===result?more:null);
      }
      shown+=80;if(shown<filtered.length)result.append(more);else more.remove();
@@ -160,5 +160,6 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
  dialog.querySelector<HTMLButtonElement>('.library-close')!.onclick=()=>dialog.close();
  dialog.querySelector<HTMLButtonElement>('.library-duplicates')!.onclick=()=>{dialog.close();actions.duplicates();};
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
- return {open(){refreshCollections();if(browseId)void browse(browseId,offset);else{mode(false);render();}if(!dialog.open)dialog.showModal();if(!browseId)search.focus();}};
+ function open(){refreshCollections();if(browseId)void browse(browseId,offset);else{mode(false);render();}if(!dialog.open)dialog.showModal();if(!browseId)search.focus();}
+ return {open,openList(){browseId='';request++;clearTimeout(browseTimer);open();},openSource(id:string){if(!rows().some(r=>r.id===id&&r.status==='ready'))return;refreshCollections();prefix='';if(!dialog.open)dialog.showModal();void browse(id);}};
 }
