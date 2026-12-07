@@ -39,7 +39,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
   let library = defaultLibrary, libraryRaw: string | null = null;
   let libraryReadable = true, busy = false, importStatus = '';
   attachResearchArchive(get('settings'),()=>!busy&&flushDocument(),showError);
-  try{await startReaderSession();await withBookOperationLock(reconcileBookOperations);}catch(e){showError(String(e));}
+  try{await startReaderSession();if(Object.keys(localStorage).some(k=>k.startsWith('reader-book-operation-v1:')))await withBookOperationLock(reconcileBookOperations);}catch(e){showError(String(e));}
   const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
   const research=attachResearch(page,panel.querySelector('.reader-header')!,currentDocument,()=>editor.value,phrase=>{
     clearTimeout(lookupTimer);

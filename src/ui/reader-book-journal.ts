@@ -18,22 +18,24 @@ export function beginBookOperation(kind:BookOperation['kind'],bookId:string,ids:
   if(localStorage.getItem(key)!==null)throw new Error('Для этой книги уже есть незавершённая операция.');
   localStorage.setItem(key,JSON.stringify(value));
 }
-let releaseSession:(()=>void)|undefined,sessionStarting:Promise<void>|undefined,operating=false;
+let releaseSession:(()=>void)|undefined,sessionStarting:Promise<void>|undefined,sessionRequest:Promise<unknown>|undefined,operating=false;
 export function startReaderSession():Promise<void>{
   if(releaseSession)return Promise.resolve();
   if(!navigator.locks)return Promise.reject(new Error('Блокировка вкладок недоступна.'));
   return sessionStarting??=new Promise<void>((resolve,reject)=>{
-    void navigator.locks.request('slovar-reader-session-v1',{mode:'shared'},async()=>{
+    sessionRequest=navigator.locks.request('slovar-reader-session-v1',{mode:'shared'},async()=>{
       await new Promise<void>(release=>{releaseSession=release;sessionStarting=undefined;resolve();});
-    }).catch(reject);
+    });
+    void sessionRequest.catch(reject);
   });
 }
 export async function withBookOperationLock<T>(run:()=>Promise<T>):Promise<T>{
   if(!navigator.locks)throw new Error('Без блокировки вкладок операции с книгами недоступны.');
   if(operating)throw new Error('Дождитесь завершения операции с книгой.');
   operating=true;
-  const hadSession=!!releaseSession;releaseSession?.();releaseSession=undefined;
+  const hadSession=!!releaseSession,previous=sessionRequest;releaseSession?.();releaseSession=undefined;
   try{
+    if(hadSession)await previous;
     return await navigator.locks.request('slovar-reader-session-v1',{mode:'exclusive',ifAvailable:true},lock=>{
       if(!lock)throw new Error('Закройте другие вкладки читалки и повторите операцию с книгой.');
       return run();

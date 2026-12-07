@@ -99,7 +99,17 @@ export async function checkArticleNavigation({ send, evaluate, query, enter, cli
   await paste('déparx', true); // fuzzy suggestion must never auto-open
   await query('document.querySelector("#sug").classList.contains("open")');
   assert.equal(await evaluate(() => document.querySelector('#out h1').textContent), 'départ');
-  for (const selector of ['#button', '#edit']) {
+  // Untrusted article controls are sanitized. Separately test navigation guards
+  // with trusted, locally constructed DOM controls.
+  await evaluate(body=>{
+    const root=document.querySelector(body).shadowRoot;
+    if(root.querySelector('#button') || root.querySelector('#edit')?.hasAttribute('contenteditable'))throw Error('Imported controls must not be active');
+    const original=root.querySelector('#edit');
+    const button=document.createElement('button');button.id='trusted-button';button.type='button';button.textContent=original.textContent;
+    const edit=document.createElement('span');edit.id='trusted-edit';edit.contentEditable='true';edit.textContent=original.textContent;
+    original.after(button,edit);
+  },body);
+  for (const selector of ['#trusted-button', '#trusted-edit']) {
     await double(selector);
     assert.equal(await evaluate(() => document.querySelector('#out h1').textContent), 'départ');
   }

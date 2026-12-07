@@ -32,7 +32,7 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await importFile(original);
-  await query('document.querySelector("#reader-pdf-text").getClientRects().length && !document.querySelector("#reader-document").disabled');
+  try{await query('document.querySelector("#reader-pdf-text").getClientRects().length && !document.querySelector("#reader-document").disabled');}catch(e){console.error(await evaluate(()=>({error:document.querySelector('#reader-error').textContent,status:document.querySelector('#reader-save').textContent,catalog:localStorage.getItem('reader-library-v1'),journals:Object.keys(localStorage).filter(k=>k.startsWith('reader-book-operation-v1:')),locks:!!navigator.locks})));throw e;}
   await click('#reader-pdf-text');
   try{await query('document.querySelector("#reader-document optgroup")?.label==="Synthetic book" && !document.querySelector("#reader-document").disabled && document.querySelector("#reader-page").textContent.includes("A synthetic philosophical sentence.")');}
   catch(e){console.error(await evaluate(()=>({error:document.querySelector('#reader-error').textContent,status:document.querySelector('#reader-save').textContent})));throw e;}
