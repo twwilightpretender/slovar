@@ -18,6 +18,28 @@ async function inflate(data: Uint8Array, format: 'deflate' | 'deflate-raw' | 'gz
 export const inflateZlib = (d: Uint8Array) => inflate(d, 'deflate');
 export const inflateRaw = (d: Uint8Array) => inflate(d, 'deflate-raw');
 
+/** Decode a resource into its verified-size buffer; abort on actual output overflow. */
+export async function inflateRawExact(data: Uint8Array, size: number, limit: number): Promise<Uint8Array> {
+  if (!Number.isSafeInteger(size) || size < 0 || size > limit) throw new Error('ZIP resource exceeds limit');
+  const output = new Uint8Array(size);
+  const reader = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  let at = 0;
+  try {
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      if (value.length > size-at) throw new Error('ZIP resource expanded beyond declared size');
+      output.set(value,at); at += value.length;
+    }
+    if(at!==size)throw new Error('ZIP resource length mismatch');
+    return output;
+  } finally {
+    try { await reader.cancel(); } catch { /* decoder already failed */ }
+    reader.releaseLock();
+  }
+}
+
+
 class Plain implements Bytes {
   ahead = false; // при просмотре всех статей подряд читаем окнами по 8 МБ
   private win?: { start: number; data: Uint8Array };
@@ -105,7 +127,8 @@ export function concat(a: Uint8Array[]): Uint8Array {
 export async function openBytes(f: File): Promise<Bytes> {
   const head = await slice(f, 0, Math.min(f.size, 1 << 17));
   if (head[0] !== 0x1f || head[1] !== 0x8b) return new Plain(f);
-  const tail = new DataView((await slice(f, Math.max(0, f.size - 4), f.size)).buffer);
+  if(head.length<10||f.size<18)throw new Unsupported('Invalid gzip header');
+  const tail = new DataView((await slice(f, f.size - 4, f.size)).buffer);
   const total = tail.getUint32(0, true); // ISIZE: размер распакованных данных (по модулю 2^32)
   const flg = head[3];
   let p = 10;
@@ -114,11 +137,15 @@ export async function openBytes(f: File): Promise<Bytes> {
   if (flg & 4) {
     const xlen = head[p] | (head[p + 1] << 8);
     p += 2;
+    if(p+xlen>head.length)throw new Unsupported('Invalid gzip extra field');
     for (let i = p; i + 4 <= p + xlen; ) {
       const len = head[i + 2] | (head[i + 3] << 8);
+      if(i+4+len>p+xlen)throw new Unsupported('Invalid gzip subfield');
       if (head[i] === 0x52 && head[i + 1] === 0x41) { // «RA»
+        if(len<6)throw new Unsupported('Invalid dictzip table');
         chlen = head[i + 6] | (head[i + 7] << 8);
         const cnt = head[i + 8] | (head[i + 9] << 8);
+        if(!chlen||!cnt||6+2*cnt>len)throw new Unsupported('Invalid dictzip chunk count');
         sizes = [];
         for (let k = 0; k < cnt; k++) sizes.push(head[i + 10 + 2 * k] | (head[i + 11 + 2 * k] << 8));
       }
@@ -126,13 +153,16 @@ export async function openBytes(f: File): Promise<Bytes> {
     }
     p += xlen;
   }
-  if (flg & 8) { while (head[p++] !== 0); }
-  if (flg & 16) { while (head[p++] !== 0); }
+  const skipString=()=>{while(p<head.length&&head[p]!==0)p++;if(p>=head.length)throw new Unsupported('Unterminated gzip header');p++;};
+  if (flg & 8) skipString();
+  if (flg & 16) skipString();
   if (flg & 2) p += 2;
+  if(p>head.length||p>f.size-8)throw new Unsupported('Invalid gzip header');
   if (!sizes || !chlen) return new WholeGzip(f, total);
   if (p >= head.length) throw new Unsupported('слишком длинный заголовок dictzip');
   const cum = new Float64Array(sizes.length + 1);
   for (let i = 0; i < sizes.length; i++) cum[i + 1] = cum[i] + sizes[i];
+  if(sizes.some(n=>n<=0)||cum[cum.length-1]>f.size-p-8)throw new Unsupported('Invalid dictzip chunk bounds');
   return new DictZip(f, total, p, chlen, cum);
 }
 

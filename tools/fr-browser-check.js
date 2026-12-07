@@ -34,8 +34,9 @@ if(process.env.SLOVAR_STABILIZATION_ONLY){
   const result=await build({configFile:false,publicDir:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:fileURLToPath(new URL('./stabilization-fixture.js',import.meta.url)),formats:['es'],fileName:'stabilization-fixture'}}});
   stabilizationFixture=(Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code;
 }
-let newShell=false, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
+let newShell=0, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
 const server=createServer(async (req,res)=>{
+  if(req.url==='/outside'){res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Outside app</title>');return;}
   const relative=new URL(req.url,'http://localhost').pathname.slice('/slovar/'.length)||'index.html';
   const file=path.resolve(dist,relative);
   if(!file.startsWith(dist) || !req.url.startsWith('/slovar/')){res.writeHead(404).end();return;}
@@ -44,8 +45,14 @@ const server=createServer(async (req,res)=>{
   try{
     if(relative==='stabilization-fixture.js'&&stabilizationFixture){res.end(stabilizationFixture);return;}
     if(relative==='stabilization-frame.html'&&stabilizationFixture){res.end('<script type="module">import * as fixture from "./stabilization-fixture.js";window.fixture=fixture;</script>');return;}
-    if(relative==='sw.js' && newShell){res.end(sw.replace(/slovar-shell-[a-f0-9]{16}/,'slovar-shell-regression-v2'));return;}
-    if(relative==='index.html' && newShell){res.end(page.replace('<title>Словарь</title>','<title>Словарь · обновление</title>'));return;}
+    if(relative==='sw.js'){
+      const script=newShell?sw.replace(/slovar-shell-[a-f0-9]{16}/,'slovar-shell-regression-v'+(newShell+1)):sw;
+      res.end(script.replace("self.addEventListener('install'", "SHELL.push('assets/__pwa-lazy-"+newShell+".txt');\nself.addEventListener('install'"));return;
+    }
+    if(relative.startsWith('assets/__pwa-lazy-')){
+      if(!failAsset && relative==='assets/__pwa-lazy-'+newShell+'.txt')res.end('shell-'+newShell);else res.writeHead(404).end();return;
+    }
+    if(relative==='index.html' && newShell){res.end(page.replace('<title>Словарь</title>','<title>Словарь · обновление</title>').replace('</title>', ' '+newShell+'</title>'));return;}
     if(relative.startsWith('assets/') && failAsset){res.writeHead(503).end();return;}
     if(relative==='fr/manifest.json' && newPack){
       res.end(JSON.stringify({...manifest,'lefff.json':digest,
@@ -152,6 +159,34 @@ try{
     for(const pattern of patterns)assert.match([match.text,...match.readings].join('\n'),pattern,word);
     return match;
   }
+  async function checkPwaUpdate(){
+    await query('!!navigator.serviceWorker.controller');
+    assert.equal(await evaluate(async()=>await (await fetch('assets/__pwa-lazy-0.txt')).text()),'shell-0');
+    failAsset=true;newShell=1;
+    const update=()=>evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
+    await update();await wait(800);
+    assert.equal(await evaluate(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting),false);
+    failAsset=false;await update();
+    await query('(async()=>!!(await navigator.serviceWorker.getRegistration()).waiting)()');
+    await query('!document.querySelector("#pwa-update-notice").hidden');
+    const oldTitle=await run('document.title');
+    newShell=2;await update();
+    await query("(async()=>{const cache=await caches.open('slovar-shell-regression-v3');return !!(await cache.match(new URL('assets/__pwa-lazy-2.txt',location.href)));})()");
+    await wait(400);
+    assert.equal(await run('document.title'),oldTitle);
+    await send('Network.enable');
+    await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    assert.equal(await evaluate(async()=>await (await fetch('assets/__pwa-lazy-0.txt')).text()),'shell-0');
+    await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+    await send('Page.navigate',{url:new URL('../outside',url).href});
+    await until(async()=>{try{return await evaluate(async app=>{if(location.pathname!=='/outside'||!navigator.serviceWorker)return false;const r=await navigator.serviceWorker.getRegistration(app);return !!r?.active&&!r.waiting&&!r.installing;},url);}catch{return false;}},'waiting shell activates after last old page closes');
+    await send('Page.navigate',{url});
+    await query('document.title.endsWith(" 2")');
+    await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    await send('Page.reload');await query('document.title.endsWith(" 2")');
+    assert.equal(await evaluate(async()=>await (await fetch('assets/__pwa-lazy-2.txt')).text()),'shell-2');
+    console.log('PWA: failed install, two waiting updates, old lazy asset offline, activation and new offline reload OK');
+  }
   try {
     await query('!!navigator.serviceWorker.controller && !!document.querySelector("#fr-open")');
   } catch(error) {
@@ -162,6 +197,8 @@ try{
   if(process.env.SLOVAR_STABILIZATION_ONLY){
     const {checkStabilization}=await import('./stabilization-check.js');
     await checkStabilization({send,evaluate,query,click,profile,url});
+  } else if(process.env.SLOVAR_PWA_ONLY){
+    await checkPwaUpdate();
   } else if(process.env.SLOVAR_CLE_FOLDER){
     const {checkCle}=await import('./robert-cle-check.js');
     await checkCle({send,evaluate,query,profile});
@@ -440,28 +477,7 @@ try{
   assert.equal(await active(),digest);
   assert.equal(refetches,2);
 
-  failAsset=true;
-  newShell=true;
-  const update=()=>evaluate(async()=>{
-    const registration=await navigator.serviceWorker.getRegistration();
-    await registration.update();
-  });
-  await update();
-  await wait(800);
-  const isNew=()=>evaluate(async()=>{
-    const cache=await caches.open('slovar-shell-regression-v2');
-    const page=await cache.match(new URL('index.html',location.href));
-    return page && (await page.text()).includes('· обновление');
-  });
-  assert.equal(!!await isNew(),false);
-  failAsset=false;
-  await update();
-  await until(isNew,'new shell installed');
-  await wait(400);
-  await send('Network.enable');
-  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
-  await send('Page.reload');
-  await query('document.title.includes("обновление")');
+  await checkPwaUpdate();
   await checkOfflineReader(featureHarness, savedReader);
   await click('#fr-open');
   await lookup('chevaux','cheval');
