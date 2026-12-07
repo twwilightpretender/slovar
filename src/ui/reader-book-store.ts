@@ -46,3 +46,22 @@ export async function readPdfOriginal(bookId:string):Promise<Blob|undefined>{
 export async function putPdfOriginal(bookId:string,blob:Blob){
   await transaction('readwrite',s=>{s.put({id:'pdf:'+bookId,bookId,blob});return ()=>undefined;});
 }
+
+export interface BookRecord { id:string; bookId:string; text?:string; blob?:Blob }
+export async function allBookRecords():Promise<BookRecord[]>{
+  return transaction('readonly',s=>{const req=s.getAll();return ()=>req.result;});
+}
+
+// Used only with an exact operation journal, never as an orphan sweep.
+export async function removeJournalRecords(ids:string[],bookId:string,confirmed:()=>boolean){
+  await transaction('readwrite',s=>{
+    for(const id of [...ids,'pdf:'+bookId]){
+      const req=s.get(id);
+      req.onsuccess=()=>{
+        if(!confirmed()||(req.result&&req.result.bookId!==bookId)){s.transaction.abort();return;}
+        if(req.result)s.delete(id);
+      };
+    }
+    return ()=>undefined;
+  });
+}

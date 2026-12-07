@@ -3,7 +3,9 @@ import { attachResearch } from './reader-research';
 import { attachMobileReader } from './reader-mobile';
 import { importEpub } from './reader-epub';
 import { attachBookTools } from './reader-book-tools';
-import { putBookSections, readBookSection, removeBookSections, readPdfOriginal, putPdfOriginal } from './reader-book-store';
+import { putBookSections, readBookSection, readPdfOriginal, putPdfOriginal } from './reader-book-store';
+import {beginBookOperation,reconcileBookOperations,startReaderSession,withBookOperationLock} from './reader-book-journal';
+import {attachResearchArchive} from './reader-archive';
 import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textKey, viewKey,
   type ReaderDocument, type ReaderLibrary } from './reader-files';
 
@@ -36,6 +38,8 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
   let wordsOnPage: HTMLElement[] = [], active = -1;
   let library = defaultLibrary, libraryRaw: string | null = null;
   let libraryReadable = true, busy = false, importStatus = '';
+  attachResearchArchive(get('settings'),()=>!busy&&flushDocument(),showError);
+  try{await startReaderSession();await withBookOperationLock(reconcileBookOperations);}catch(e){showError(String(e));}
   const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
   const research=attachResearch(page,panel.querySelector('.reader-header')!,currentDocument,()=>editor.value,phrase=>{
     clearTimeout(lookupTimer);
@@ -115,7 +119,10 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
       if(request!==fileRequest)return;
       if(!confirm('Текст и страницы совпадают. Это тот же PDF и то же издание?'))return;
       if(request!==fileRequest||currentDocument().book?.id!==book.id)return;
-      await putPdfOriginal(book.id,selected);pdfBlob=selected;pdfBlobId=book.id;pdfKey='';error.hidden=true;
+      await withBookOperationLock(async()=>{
+        if(localStorage.getItem(libraryKey)!==libraryRaw)throw new Error('Каталог изменился. Перезагрузите страницу.');
+        await putPdfOriginal(book.id,selected);
+      });pdfBlob=selected;pdfBlobId=book.id;pdfKey='';error.hidden=true;
     }catch(e){showError('Не удалось подключить исходный PDF: '+(e instanceof Error?e.message:String(e)));}
     finally{setBusy(false);}
   };
@@ -629,7 +636,7 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     });
     if(saveLibrary({...library,documents:updated}))research.refresh();
   };
-  get('delete').onclick = () => {
+  get('delete').onclick = async () => {
     if(busy)return;
     const doc=currentDocument(),book=doc.book;
     if(!confirm(book?'Удалить книгу «'+book.title+'» со всеми разделами? Цитаты сохранятся.':'Удалить текст «'+doc.title+'»?'))return;
@@ -638,52 +645,51 @@ export async function attachReader(lookup: (word: string, french: boolean, germa
     const remaining=library.documents.filter(d=>!ids.has(d.id));
     if(!remaining.length)remaining.push(newDocument('Текст для чтения'));
     const target=remaining[0];
-    const apply=(data:ReturnType<typeof readDocument>)=>{
-      if(!saveLibrary({active:target.id,documents:remaining}))return;
+    const apply=async(data:ReturnType<typeof readDocument>)=>{
+      if(book)beginBookOperation('delete',book.id,[...ids]);
+      if(!saveLibrary({active:target.id,documents:remaining})){if(book)await reconcileBookOperations();return;}
       showDocument(data);
       for(const id of ids)removeDocumentFiles(id);
       if(book){bookTools.forget(book.id);try{localStorage.removeItem('reader-book-language-v1:'+book.id);localStorage.removeItem('reader-pdf-mode:'+book.id);}catch{/* ignore */}
-        void removeBookSections([...ids],book.id).catch(()=>showError('Книга удалена из списка, но очистить её хранилище не удалось.'));}
+        await reconcileBookOperations();}
       documents.focus({preventScroll:true});
     };
-    if(!target.book){
-      try{apply(readDocument(target.id));}catch{showError('Не удалось открыть следующий текст.');}
-      return;
-    }
     setBusy(true);
-    void (async()=>{try{apply(await readImportedDocument(target));}
-      catch{showError('Не удалось открыть следующий раздел.');}finally{setBusy(false);}})();
+    const remove=async()=>{if(book)await reconcileBookOperations();await apply(target.book?await readImportedDocument(target):readDocument(target.id));};
+    try{if(book)await withBookOperationLock(remove);else await remove();}catch(e){showError('Удаление остановлено: '+String(e));}finally{setBusy(false);}
   };
   get('import').onclick = () => file.click();
   async function addBook(selected:File,request:number){
     if(busy||!flushDocument())return;
     setBusy(true);
-    let ids:string[]=[],stored=false,linked=false,storedBookId:string|undefined;
+    await withBookOperationLock(async()=>{
+    let ids:string[]=[];
     try{
       const pdf=/\.pdf$/i.test(selected.name);
       const book=pdf?await (await import('./reader-pdf')).importPdf(selected,(done,total)=>{importStatus='Извлечение текста PDF: '+done+' / '+total;notice();},()=>request!==fileRequest||!opened):await importEpub(selected);
       if(request!==fileRequest||!opened)return;
-      const bookId=crypto.randomUUID();storedBookId=bookId;
+      await reconcileBookOperations();
+      if(libraryRaw===null&&!saveLibrary(library))return;
+      const bookId=crypto.randomUUID();
       const docs:ReaderDocument[]=book.parts.map((p,i)=>({
         id:crypto.randomUUID(),title:book.title+' — '+p.title,author:book.author,
         source:selected.name+' · '+(p.page?p.chapter:p.path)+(p.totalParts>1?' · часть '+p.part+'/'+p.totalParts:''),
         book:{id:bookId,title:book.title,chapter:p.chapter,path:p.path,part:p.part,totalParts:p.totalParts,number:i+1,total:book.parts.length,language:book.language,format:book.format??'epub',page:p.page,pageLabel:p.pageLabel,sourceName:selected.name}
       }));
       ids=docs.map(d=>d.id);
+      beginBookOperation('import',bookId,ids);
       await putBookSections(docs.map((d,i)=>({id:d.id,bookId,text:book.parts[i].text})),pdf?selected:undefined);
-      stored=true;
       if(request!==fileRequest||!opened)return;
       if(!saveLibrary({active:docs[0].id,documents:[...library.documents,...docs]}))return;
-      linked=true;
       if(pdf)try{localStorage.setItem('reader-pdf-mode:'+bookId,'original');}catch{/* manual toggle */}
       const lang=book.language?.split('-')[0];
       showDocument({text:book.parts[0].text,state:{editing:false,french:lang==='fr',german:lang==='de'}});
       get('title').focus({preventScroll:true});
     }catch(e){if(request===fileRequest&&opened)showError('Не удалось открыть книгу: '+(e instanceof Error?e.message:String(e)));}
     finally{
-      if(stored&&!linked)try{await removeBookSections(ids,storedBookId);}catch{showError('Не удалось очистить незавершённый импорт.');}
-      setBusy(false);
+      try{await reconcileBookOperations();}catch{showError('Незавершённая операция сохранена в журнале; автоматическая очистка остановлена.');}
     }
+    }).catch(e=>showError(String(e))).finally(()=>setBusy(false));
   }
   file.onchange = async () => {
     const selected = file.files?.[0];
