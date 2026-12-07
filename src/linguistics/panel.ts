@@ -1,3 +1,4 @@
+import {showEnglishLexical,type EnglishLexSection,type UsageLookup} from './en-lex-panel';
 import { analyseLanguage, verbEvidence,deLexicon } from './client';
 import { languages,isProfileLanguage,type ProfileLanguage } from './languages';
 import { languagePackages } from './language-modules';
@@ -311,11 +312,14 @@ const profileSections = [
   {id:'government',label:'Управление'},
   {id:'collocations',label:'Сочетаемость'},
   {id:'synonyms',label:'Синонимы'},
+  {id:'semantics',label:'Семантика'},
+  {id:'derivation',label:'Словообразование'},
+  {id:'phrases',label:'Фразы и глаголы'},
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
 export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguage,HTMLButtonElement>, openLemma:(lemma:string,query:string)=>void,
-  lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup) {
+  lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, usage:UsageLookup) {
   const input=panel.querySelector('input')!;
   const result=panel.querySelector<HTMLElement>('.fr-result')!;
   const navigation=panel.querySelector<HTMLElement>('.fr-sections')!;
@@ -396,6 +400,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
     const id=++sequence, word=input.value.trim();
     completedWord='';
     const requestedLanguage=language;
+    if(requestedLanguage==='en'&&word)message('Разбор…');
     const prompt=()=>message('Введи '+languages[requestedLanguage].input.toLocaleLowerCase('ru')+' или словоформу.');
     if(!word&&language!=='en'){prompt();return;}
     try{
@@ -424,11 +429,18 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
         else{
           result.replaceChildren(...cards);
           live.textContent='Возможные разборы: '+cards.length;
-          // Reuse connected English thesauri, without claiming a separate English synonym pack.
-          const syn=dataSection('synonyms',async element=>{localThesauri(element,word,lookupThesauri,thematic,'en',w=>{input.value=w;void search('synonyms');});});
-          syn.element.classList.add('fr-synonyms');loaders.set(syn.element,syn.load);result.append(syn.element);
-          navigationFor(target);
         }
+        // Lexical queries must work even when morphology has no matching form
+        // (multiword headwords, rare words). Keep candidates separate.
+        const lemmas=[...new Set(analyses.filter(a=>!a.approximate).map(a=>a.lemma))];
+        for(const targetSection of ['synonyms','semantics','collocations','government','derivation','phrases'] as EnglishLexSection[]){
+          const part=dataSection(targetSection,element=>showEnglishLexical(element,targetSection,word,lemmas,lookupThesauri,usage,thematic,w=>{input.value=w;void search(targetSection);},()=>{
+            if(id===sequence&&language==='en'&&shell.visible){void search(section);}
+          }));
+          if(targetSection==='synonyms')part.element.classList.add('fr-synonyms');
+          loaders.set(part.element,part.load);result.append(part.element);
+        }
+        navigationFor(target);
         completedWord=word;
       }catch(error){if(id===sequence)message(languages.en.error+' '+String(error));}
       return;
@@ -546,7 +558,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
       dictionaryWord=word;
       if(input.value.trim()===word) return;
       input.value=word;
-      void search(section==='synonyms' ? 'synonyms' : 'morphology');
+      void search(language==='en'?section:section==='synonyms'?'synonyms':'morphology');
     },
   };
 }

@@ -2,7 +2,7 @@ import { thematicStyle } from '../core/thematic-source';
 
 // Source-specific presentation only. No article data is stored in this code.
 // Preserve source order and wording; never infer lexical relations from commas.
-export type RowKind = 'heading'|'definition'|'meta'|'synonym'|'antonym'|'theme'|'text';
+export type RowKind = 'heading'|'definition'|'meta'|'synonym'|'antonym'|'theme'|'text'|'example'|'collocation'|'pattern';
 export interface LexicalRow {kind:RowKind; text:string}
 export interface LexicalGroup {rows:LexicalRow[]}
 export type ThesaurusStyle = 'larousse-dsl'|'larousse-mdx'|'larousse-stardict'|'pechoin';

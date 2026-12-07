@@ -1,3 +1,4 @@
+import {englishLocalStyle,englishUsageStyle,structureEnglishLocal} from './ui/en-local-format';
 import './style.css';
 import './ui/workspace.css';
 import './ui/visual-polish.css';
@@ -478,9 +479,30 @@ async function lookupThesauri(word: string,language?:string): Promise<LocalThesa
   if(snapshot!==sources)return {count,articles:[],unavailable:true};
   return {count,articles:found.flatMap(part=>part.entries.map(entry=>{
     const style=thesaurusStyle(snapshot[part.dict].id);
+    const english=englishLocalStyle(snapshot[part.dict].id);
     return {source:dictName(part.dict),heading:entry.h,text:articleText(entry.html),
-      groups:style?structureThesaurus(entry.html,style):undefined,thematic:isThematicSource(snapshot[part.dict])};
+      groups:english&&(english==='mw-synonyms'||english==='activator')?structureEnglishLocal(entry.html,english):style?structureThesaurus(entry.html,style):undefined,thematic:isThematicSource(snapshot[part.dict])};
   }))};
+}
+// Usage routing is separate from thesaurus roles. Respect source enablement,
+ // explicit language/type metadata and exact source identity; no global group changes.
+async function lookupEnglishUsage(word:string,kind:'usage'|'activator'='usage'):Promise<LocalThesaurusResult>{
+ const snapshot=sources,generation=ingestGeneration;
+ const available=enabled.map((on,i)=>{
+  if(!on||status[i]?.s!=='ready')return false;
+  const meta=sourceMeta(i),known=englishUsageStyle(snapshot[i].id);
+  if(kind==='activator')return englishLocalStyle(snapshot[i].id)==='activator'&&meta.value.from==='en'&&roleOf(snapshot[i].id,origName(i))!=='dictionary';
+  return meta.value.type==='usage'&&(meta.value.from==='en'||(known&&!meta.manual&&meta.value.from==='other'))&&(known||meta.manual)&&roleOf(snapshot[i].id,origName(i))!=='thesaurus';
+ });
+ const count=available.filter(Boolean).length;
+ if(!ready)return {count,articles:[],unavailable:true};
+ if(!count)return {count,articles:[]};
+ const found=await article(word,available,true);
+ if(snapshot!==sources||generation!==ingestGeneration)return {count,articles:[],unavailable:true};
+ return {count,articles:found.flatMap(part=>part.entries.map(entry=>{
+  const style=englishLocalStyle(snapshot[part.dict].id);
+  return {source:dictName(part.dict),heading:entry.h,text:articleText(entry.html),groups:style&&(kind==='activator'||englishUsageStyle(snapshot[part.dict].id))?structureEnglishLocal(entry.html,style):undefined};
+ }))};
 }
 function thematicSources(language?:string,scope?:ThematicScope) {
   if (thematicGeneration === undefined) return [];
@@ -1761,7 +1783,7 @@ async function compareLookup(word:string,language:string):Promise<ConceptResult>
 }
 const concept=attachConceptCompare($<HTMLDialogElement>('#concept-dialog'),compareLookup,w=>{frenchProfile.close(false);void show(w);});
 const profileTriggers=Object.fromEntries(profileLanguages.map(lang=>[lang,$<HTMLButtonElement>('#'+lang+'-open')])) as Record<ProfileLanguage,HTMLButtonElement>;
-const frenchProfile = attachProfile($('#fr-panel'),profileTriggers,(lemma,query)=>{void show(lemma,query);},lookupThesauri,thematicLookup);
+const frenchProfile = attachProfile($('#fr-panel'),profileTriggers,(lemma,query)=>{void show(lemma,query);},lookupThesauri,thematicLookup,lookupEnglishUsage);
 for(const lang of profileLanguages)profileTriggers[lang].onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,lang);
 void attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup).then(controller=>{readerController=controller;refreshHome();}).catch(error=>{console.error('Reader initialization failed',error);});
 window.addEventListener('reader-home-changed',refreshHome);

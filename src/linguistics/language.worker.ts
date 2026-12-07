@@ -1,3 +1,4 @@
+import {englishLexical,type LexicalData} from './en-lex';
 import { analyse, verbEvidence, government, associations, synonyms, readerLemmas } from './fr';
 import { setFolder } from './package';
 import { analyseGerman, germanReaderLemmas, germanLexicon } from './de';
@@ -24,6 +25,7 @@ self.onmessage=async(e:MessageEvent<{id:number;base:string;query:string;pos?:str
    if(!isProfileLanguage(language))throw Error('Неизвестный язык');
    const m=modules[language];value=await (kind==='analyseLanguage'?m.analyse(base,query):m.lemmas(base,query));
   }else if(kind==='deLexicon')value=await germanLexicon(base,query);
+  else if(kind==='enLexical')value=await englishLexical(base,query,pos as keyof LexicalData);
   else value=await operations[kind](query,pos);
   self.postMessage({id,value});
  }catch(error){self.postMessage({id,error:String(error)});}

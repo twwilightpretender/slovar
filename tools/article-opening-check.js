@@ -23,6 +23,21 @@ export async function checkArticleOpening({send,evaluate,query,click,enter,key,p
   assert.deepEqual(await evaluate(()=>window.__openErrors),[]);
   await click('.fr-close');
   console.log('English package indexed alongside full local dictionary library');
+  if(process.env.SLOVAR_ARTICLE_LEXICON==='1'){
+   await click('#en-open');
+   await enter('#fr-panel input','knowledge');
+   await query('!!document.querySelector(".en-entry[data-lemma=knowledge]")');
+   await click('[data-section=synonyms]');
+   await query('!!document.querySelector(".en-lex-install button")');
+   await click('.en-lex-install button');
+   await query('!!document.querySelector(".en-wordnet .en-lex-sense")');
+   await click('[data-section=semantics]');
+   await query('!!document.querySelector(".en-roget-topic")');
+   await click('[data-section=collocations]');
+   await query('!!document.querySelector(".en-corpus-row")');
+   await click('.fr-close');
+   console.log('WordNet, Roget and UD loaded alongside full dictionary library');
+  }
  }
 
  await enter('#q','parler');

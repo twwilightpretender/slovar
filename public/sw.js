@@ -23,7 +23,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || !request.url.startsWith(scope) || (request.url.startsWith(new URL('fr/', scope).href) || request.url.startsWith(new URL('de/', scope).href) || request.url.startsWith(new URL('en/', scope).href))) return;
+  if (request.method !== 'GET' || !request.url.startsWith(scope) || (request.url.startsWith(new URL('fr/', scope).href) || request.url.startsWith(new URL('de/', scope).href) || request.url.startsWith(new URL('en/', scope).href) || request.url.startsWith(new URL('en-lex/', scope).href))) return;
   const path = new URL(request.url).pathname;
   const root = new URL(scope).pathname;
   if (request.mode === 'navigate' && (path === root || path === root+'index.html')) {

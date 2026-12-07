@@ -3,7 +3,7 @@
 export const languages={
  fr:{label:'Fr',native:'Français',name:'Французский',title:'Французская морфология и спряжение',input:'Французское слово',pack:'Французский пакет',update:'Обновить французский пакет',error:'Не удалось открыть французский пакет.'},
  de:{label:'De',native:'Deutsch',name:'Немецкий',title:'Немецкая морфология и спряжение',input:'Немецкое слово',pack:'Немецкий пакет',update:'Обновить немецкий пакет',error:'Не удалось открыть немецкий пакет.'},
- en:{label:'En',native:'English',name:'Английский',title:'Английская морфология',input:'Английское слово',pack:'Английский пакет',update:'Обновить английский пакет',error:'Не удалось открыть английский пакет.'},
+ en:{label:'En',native:'English',name:'Английский',title:'Английский лингвистический профиль',input:'Английское слово',pack:'Английский пакет',update:'Обновить английский пакет',error:'Не удалось открыть английский пакет.'},
 } as const;
 export type ProfileLanguage=keyof typeof languages;
 export type ReaderLanguage=ProfileLanguage|'none';

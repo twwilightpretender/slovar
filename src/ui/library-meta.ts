@@ -23,6 +23,11 @@ export function inferredMetadata(id:string,title:string,declared?:string,thesaur
  else if(/oxford[ -]?duden/.test(both)&&!/concise/.test(both)&&!curatedPair){from='en';to='de';}
  else if(/oxford german dictionary/.test(both)&&/body[ ._-]?data\.ifo$/.test(path)){from='de';to='en';}
  else if(/pons/.test(both)&&/gro(?:ß|ss)worterbuch/.test(both)&&/body[ ._-]?data\.ifo$/.test(path)){from='de';to='fr';}
+ // Known English usage editions remain identifiable when only their own
+ // folder (rather than the full curated library) was selected.
+ if(/oxford collocations\.mdx$|the bbi combinatory dictionary of english\.mdx$/.test(path)){from='en';to='en';}
+ else if(/eng-rus_combinatory_x5\.dsl(?:\.dz)?$/.test(path)){from='en';to='ru';}
+ else if(/longman activator 2th edition\.mdx$|merriam-webster's new dictionary of synonyms\.mdx$/.test(path)){from='en';to='en';}
  let type='other';
  if(/\blongman\s+activator\b/.test(both))type='usage';
  else if(/\b(?:synonyms?|synonymes?|antonyms?|antonymes?|synonymworterbuch)\b|синоним|антоним/.test(both))type='synonyms';
@@ -30,7 +35,7 @@ export function inferredMetadata(id:string,title:string,declared?:string,thesaur
  else if(/philosoph|philosophie|философ|rhetor|риторик|sociolog|социолог/.test(both))type='philosophy';
  else if(folders.includes('etymology')||/etymolog|etymologisch|етимолог|этимолог|kluge|pfeifer/.test(both))type='etymology';
  else if(folders.includes('historical')||/historisch|historical|historique|grimm|littr|историчес|\boed\b/.test(both))type='historical';
- else if(folders.includes('grammar & usage')||/collocation|wortprofil|stilworterbuch|usage|сочетаемост|фразеолог|idiom/.test(both))type='usage';
+ else if(folders.includes('grammar & usage')||/combinatory|collocation|wortprofil|stilworterbuch|usage|сочетаемост|фразеолог|idiom/.test(both))type='usage';
  else if(to!=='other'&&to!==from)type='translation';
  else if(from===to||/universalworterbuch|grand robert|толков|webster|dwds|dictionary of english|deutsches worterbuch/.test(both))type='definition';
  if(type==='other'&&thesaurus)type='thesaurus';

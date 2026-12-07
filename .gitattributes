@@ -1,2 +1,3 @@
 public/fr/myThes-NOTICE.txt text eol=lf
 public/fr/myThes-LGPL-2.1.txt text eol=lf
+public/en-lex/*.txt -text

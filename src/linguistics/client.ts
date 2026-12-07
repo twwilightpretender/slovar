@@ -1,9 +1,10 @@
+import type {LexicalData} from './en-lex';
 import type { Analysis, Association, LexicalEvidence, SynonymEntry } from './fr';
 import type { LefffRow } from './valency';
 import type { GermanAnalysis, germanLexicon as readGermanLexicon } from './de';
 import type {EnglishAnalysis} from './en';
 import type {ProfileLanguage,ReaderLemma} from './languages';
-export type RequestKind='analyseLanguage'|'readerLemmasFor'|'evidence'|'government'|'associations'|'synonyms'|'deLexicon';
+export type RequestKind='analyseLanguage'|'readerLemmasFor'|'evidence'|'government'|'associations'|'synonyms'|'deLexicon'|'enLexical';
 export interface AnalysisByLanguage{fr:Analysis[];de:GermanAnalysis[]|undefined;en:EnglishAnalysis[]|undefined}
 let worker: Worker | undefined;
 let serial=0;
@@ -42,3 +43,5 @@ export const readerLemmas=(word:string)=>readerLemmasFor('fr',word);
 export const deAnalyse=(word:string)=>analyseLanguage('de',word);
 export const deReaderLemmas=(word:string)=>readerLemmasFor('de',word);
 export const deLexicon=(word:string)=>query<Awaited<ReturnType<typeof readGermanLexicon>>>(word,'deLexicon');
+
+export const enLexical=<K extends keyof LexicalData>(word:string,kind:K)=>query<LexicalData[K]|undefined>(word,'enLexical',kind);

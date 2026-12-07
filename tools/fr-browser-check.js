@@ -14,7 +14,7 @@ const profile = await mkdtemp(path.join(tmpdir(),'slovar-test-'));
 const edge = process.env.SLOVAR_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const wait = (ms=60) => new Promise(resolve=>setTimeout(resolve,ms));
 async function until(task, description){
-  const limit=Date.now()+(process.env.SLOVAR_ARTICLE_OPENING_ONLY?90000:14000);
+  const limit=Date.now()+((process.env.SLOVAR_ARTICLE_OPENING_ONLY||process.env.SLOVAR_EN_LEX_ONLY||process.env.SLOVAR_EN_LEX_INSPECT)?90000:14000);
   while(Date.now()<limit){
     const value=await task();
     if(value)return value;
@@ -34,7 +34,7 @@ if(process.env.SLOVAR_STABILIZATION_ONLY){
   const result=await build({configFile:false,publicDir:false,logLevel:'silent',build:{write:false,minify:false,lib:{entry:fileURLToPath(new URL('./stabilization-fixture.js',import.meta.url)),formats:['es'],fileName:'stabilization-fixture'}}});
   stabilizationFixture=(Array.isArray(result)?result[0]:result).output.find(item=>item.type==='chunk').code;
 }
-let englishFail=false,englishAdvance=false;
+let englishFail=false,englishAdvance=false,lexiconFail=false;
 let newShell=0, newPack=false, failAsset=false, failPart=false, refetches=0, futurePack=false, badManifest=false, unexpectedParts=0;
 const server=createServer(async (req,res)=>{
   if(req.url==='/outside'){res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Outside app</title>');return;}
@@ -55,6 +55,10 @@ const server=createServer(async (req,res)=>{
     }
     if(relative==='index.html' && newShell){res.end(page.replace('<title>Словарь</title>','<title>Словарь · обновление</title>').replace('</title>', ' '+newShell+'</title>'));return;}
     if(relative.startsWith('assets/') && failAsset){res.writeHead(503).end();return;}
+    if(relative==='en-lex/manifest.json'&&lexiconFail){
+      const m=JSON.parse(await readFile(file,'utf8'));m['corpus.gz']='a'.repeat(64);res.end(JSON.stringify(m));return;
+    }
+    if(relative==='en-lex/corpus.gz'&&lexiconFail){res.end('bad data');return;}
     if(relative==='en/manifest.json'&&englishAdvance){res.end(JSON.stringify({'paradigms.gz':'a'.repeat(64)}));return;}
     if(relative==='en/paradigms.gz'&&englishFail){res.end('bad data');return;}
     if(relative==='fr/manifest.json' && newPack){
@@ -197,7 +201,13 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_EN_ONLY){
+  if(process.env.SLOVAR_EN_LEX_ONLY){
+    const {checkEnglishLexicon}=await import('./en-lex-browser-check.js');
+    await checkEnglishLexicon({send,evaluate,query,click,enter,profile,failLexicon:v=>lexiconFail=v});
+  } else if(process.env.SLOVAR_EN_LEX_INSPECT){
+    const {inspectEnglish}=await import('./en-lex-inspect.js');
+    await inspectEnglish({send,evaluate,query,profile});
+  } else if(process.env.SLOVAR_EN_ONLY){
     const {checkEnglish}=await import('./en-browser-check.js');
     await checkEnglish({send,evaluate,query,click,enter,profile,url,failEnglish:v=>englishFail=v,advanceEnglish:v=>englishAdvance=v});
   } else if(process.env.SLOVAR_ARTICLE_OPENING_ONLY){

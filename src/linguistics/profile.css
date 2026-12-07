@@ -348,3 +348,27 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .en-entry .en-variant { font-size:.76em; color:var(--muted); }
 .en-entry .de-table td { min-width:90px; }
 .en-notice-text { max-height:400px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font: .76rem/1.5 system-ui,sans-serif;color:var(--muted);padding:10px;border:1px solid var(--line);border-radius:var(--rs); }
+
+/* English lexical modules use the same palette and source card surfaces. */
+.en-lex-card { padding:14px; margin:10px 0; min-width:0; overflow-wrap:anywhere; }
+.en-lex-card h4 { margin:0 0 8px; font-size:1.04rem; }
+.en-lex-query { display:flex; flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0; }
+.en-lex-query label { display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.84rem;color:var(--muted);max-width:100%; }
+.en-lex-query select { background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--rs);padding:5px 8px;max-width:100%;font:inherit; }
+.en-lex-chips { display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;min-width:0; }
+.en-lex-chips .chip { max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left; }
+.en-lex-sense,.en-corpus-row,.en-roget-topic,.en-usage-source,.en-lex-notices { border-top:1px solid var(--line);padding:8px 0; }
+.en-lex-card summary,.en-lex-notices summary { cursor:pointer;font-weight:600;line-height:1.5;overflow-wrap:anywhere; }
+.en-lex-sense-body { padding:8px 0; }
+.en-lex-definition { margin:0 0 9px; }
+.en-lex-relations { border-left:2px solid var(--accent);padding-left:9px;margin:12px 0; }
+.en-lex-relations>strong { font-size:.8rem;color:var(--muted); }
+.en-lex-relation { margin:6px 0; }
+.en-roget-text,.en-usage-group { white-space:pre-wrap;overflow-wrap:anywhere; }
+.en-roget-text { padding:10px 0;font:inherit;line-height:1.6; }
+.en-usage-group { border-top:1px solid var(--line);padding:10px 0; }
+.en-usage-group p { margin:4px 0; }
+.en-usage-example,.fr-thesaurus-example { color:var(--muted);font-style:italic; }
+.en-usage-collocation,.en-usage-pattern { border-inline-start:2px solid var(--accent);padding-inline-start:8px; }
+.en-lex-notices { margin:10px 0; }
+.en-lex-notices .en-notice-text { max-height:420px; }

@@ -1,0 +1,21 @@
+Slovar English lexical extension v1. Independently installed, separate from morphology.
+
+Open English WordNet 2025, Open English WordNet Community, derived from Princeton WordNet. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+https://en-word.net/downloads ; https://github.com/globalwordnet/english-wordnet/releases/tag/2025-edition
+https://en-word.net/static/english-wordnet-2025.xml.gz
+SHA-256 9ca6d1dcb75f822fdd66617f7d9da48142ace38dd544d6ad5e2feca1674ad3fe (matches release asset digest)
+WORDNET-LICENSE.txt contains the original license and Princeton WordNet notice.
+Changes: extract headwords, POS, synsets, definitions, selected explicit sense and synset relations, index multiword verb headwords by first word. No new synonym or morphological relation inferred. Multiword verbs are not automatically classified as separable phrasal verbs. Source sense links are preserved; relation target synset IDs retained in package.
+
+Universal Dependencies English EWT r2.18, tag commit b7711cce01cdd4f5fcc0a8199b8a50d951b16c0c.
+https://universaldependencies.org/treebanks/en_ewt/
+https://github.com/UniversalDependencies/UD_English-EWT/tree/r2.18
+Annotations © 2013–2021 The Board of Trustees of the Leland Stanford Junior University. Annotations and database rights CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+Original UD-README.txt and UD-LICENSE.txt included. Adapted annotated dependency lemma-pair counts, selected relations and at most three source sentence identifiers per pattern; no original sentences or full-text corpus redistributed. Adaptation CC BY-SA 4.0. Observed syntax does not establish obligatory valency or fixed collocations; sparse web corpus, not representative of academic English. Counts are dependency edges, not frequency estimates for the entire language.
+
+Peter Mark Roget, Roget's Thesaurus of English Words and Phrases. Electronic edition produced by L. John Old from Project Gutenberg #22, eBook #10681.
+https://www.gutenberg.org/ebooks/10681 ; https://www.gutenberg.org/cache/epub/10681/pg10681.txt
+SHA-256 20de698e5db9d5c8e9dc9a50e0c8be53483b14f4cb3d0c879bf85c6d17d32a12.
+Historical 1911-based text; Project Gutenberg #22 describes supplementary electronic work as having no proprietary claims. Source license/credits in ROGET-NOTICE.txt. Adapted by extracting numbered topics and removing classification headings. Not a modern thesaurus and not a synonym list; historical vocabulary may be obsolete or offensive. The names of projects identify sources, not endorsement.
+
+Rebuild: python tools/build-en-lex.py PATH_TO_SOURCE_DIRECTORY. Pinned input hashes are in the script. Each source remains separately attributed and separately packed. Local commercial dictionary articles are NOT included or uploaded.
