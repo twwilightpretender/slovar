@@ -245,3 +245,37 @@ Full-text scans avoid per-entry object allocations for article ordering and
 unnecessary compressed DictZip reads. See the unit fixtures for equality of
 order/duplicate representatives, exact resource priority, cached byte reads,
 and same-size/same-mtime StarDict index replacement.
+
+
+## Smart Librarian
+
+Open **Библиотека → Умный библиотекарь** or **Настройки → Умный библиотекарь**.
+Preview source labels, inferred source and target languages, dictionary types,
+and possible duplicates before applying. The librarian works offline with source
+metadata and relative file paths, not an external AI service. It never writes,
+moves, renames, or deletes dictionary files. Existing local manifest labels
+and manually entered labels and metadata take precedence.
+
+Generated language collections are separate from user collections and sidebar
+groups, and include both directions for known bidirectional dictionaries.
+Academic mode ranks definition, historical, etymological, philosophical,
+usage, synonym, thesaurus, translation and unknown sources in that order,
+alphabetically within types. It is an opt-in view over the saved layout, not
+a rewrite of manual ordering. Custom sidebar groups and frequency ranking
+retain priority. Dragging a dictionary disables academic mode; it can also
+be switched off in the librarian. Reapply to refresh generated collections.
+Uncertain metadata is flagged for review in the preview; refine it in the
+existing library controls. Duplicate groups are hypotheses, never deletions.
+One-step undo restores the prior librarian snapshot without changing manual
+preferences. Export writes a downloadable v1 name manifest, not a local
+library file.
+
+```powershell
+$env:SLOVAR_SMART_ONLY='1'
+node tools/fr-browser-check.js
+Remove-Item Env:SLOVAR_SMART_ONLY
+```
+
+The opt-in local regression `SLOVAR_SMART_ROOT` tests the reference 90-source
+library with its complete v1 display-name manifest in an isolated browser.
+No dictionary content or private catalog is checked into the repository.

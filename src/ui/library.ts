@@ -1,7 +1,9 @@
 import { languages,types,type Metadata } from './library-meta';
 import { roleLabels,type SourceRole } from './thesaurus';
 import { collections,collection,createCollection,removeCollection } from './library-collections';
-export interface LibraryRow {id:string;name:string;format:string;folder:string;count?:number;bytes:number;status:string;enabled:boolean;favorite:boolean;role:SourceRole;meta:Metadata;manual:boolean;canDelete:boolean}
+import { librarianPanel } from './smart-librarian-panel';
+import {academicCompare,smartAcademic,type Proposal} from './smart-librarian';
+export interface LibraryRow {id:string;name:string;original:string;protectedName:boolean;declared?:string;format:string;folder:string;count?:number;bytes:number;status:string;enabled:boolean;favorite:boolean;role:SourceRole;meta:Metadata;manual:boolean;canDelete:boolean}
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>Object.assign(document.createElement(tag),{textContent:text});
 function select(options:Record<string,string>,value:string,label:string){
  const node=el('select');node.setAttribute('aria-label',label);
@@ -11,6 +13,7 @@ function btn(label:string,fn:()=>void){return Object.assign(el('button',label),{
 export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],actions:{
  prepareDelete:(id:string)=>{paths:string[];retained:string[];run:()=>Promise<string>};
  rename:(id:string,value:string)=>void;browse:(id:string,offset:number,prefix:string)=>Promise<{total:number;offset:number;items:{entry:number;h:string}[]}>;openEntry:(id:string,entry:number,h:string,current:()=>boolean)=>Promise<void>;
+ smartApply:(p:Proposal[],selected:Set<string>,groups:boolean,academic:boolean)=>boolean;smartUndo:()=>boolean;smartDuplicates:()=>string[][];
  roleAuto:(id:string)=>boolean;
  metadata:(id:string,m?:Metadata)=>boolean;role:(id:string,r:SourceRole)=>boolean;enabled:(id:string,on:boolean)=>void;favorite:(id:string)=>void;duplicates:()=>void;activate:(id:string)=>void;collectionsChanged:()=>void
 }){
@@ -45,11 +48,13 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
    if(!removeCollection(c.id)){status.textContent='Не удалось удалить коллекцию.';return;}
    refreshCollections();actions.collectionsChanged();render();
  });
- collectionBar.append(group,save,activate,remove);status.before(collectionBar);
+ const smart=librarianPanel(rows,{apply:actions.smartApply,undo:actions.smartUndo,duplicates:actions.smartDuplicates,changed:()=>{refreshCollections();actions.collectionsChanged();render();}});
+ const smartButton=btn('Умный библиотекарь',()=>smart.open());smartButton.classList.add('library-smart-open');
+ collectionBar.append(group,save,activate,remove,smartButton);status.before(collectionBar);status.after(smart.section);
  const browser=el('section');browser.className='library-browser';browser.hidden=true;
  result.after(browser);
  const listing=[...dialog.children].filter(n=>n!==browser&&!n.classList.contains('workspace-dialog-head')) as HTMLElement[];
- function mode(browse:boolean){for(const node of listing)node.hidden=browse;browser.hidden=!browse;}
+ function mode(browse:boolean){for(const node of listing)node.hidden=browse;browser.hidden=!browse;smart.invalidate();}
  async function browse(id:string,start=0){
   clearTimeout(browseTimer);
   const focusFilter=browser.contains(document.activeElement)&&document.activeElement?.tagName==='INPUT';
@@ -84,7 +89,7 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
  window.addEventListener('library-source-changed',()=>{clearTimeout(browseTimer);request++;browseId='';mode(false);if(dialog.open)render();});
  dialog.addEventListener('close',()=>{clearTimeout(browseTimer);request++;});
  function render(){
-   const all=rows().sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'})),q=search.value.toLowerCase().trim();
+   const all=rows().sort((a,b)=>smartAcademic(a.id)&&smartAcademic(b.id)?academicCompare(a,b):Number(smartAcademic(b.id))-Number(smartAcademic(a.id))||a.name.localeCompare(b.name,undefined,{sensitivity:'base'})),q=search.value.toLowerCase().trim();
    const members=collection(group.value)?.members;
    const filtered=all.filter(r=>(!members||members.includes(r.id))&&(!q||(r.name+' '+r.id).toLowerCase().includes(q))&&(((!language.value||r.meta.from===language.value)&&(!target.value||r.meta.to===target.value))||(r.meta.bidirectional&&(!language.value||r.meta.to===language.value)&&(!target.value||r.meta.from===target.value)))&&(!type.value||r.meta.type===type.value)&&(!filter.value||(filter.value==='enabled'?r.enabled:filter.value==='disabled'?!r.enabled:filter.value==='favorite'?r.favorite:r.status==='error'||r.status==='skipped')));
    selectedRows=filtered;save.disabled=!filtered.length;activate.disabled=remove.disabled=!collection(group.value);
@@ -161,5 +166,5 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
  dialog.querySelector<HTMLButtonElement>('.library-duplicates')!.onclick=()=>{dialog.close();actions.duplicates();};
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
  function open(){refreshCollections();if(browseId)void browse(browseId,offset);else{mode(false);render();}if(!dialog.open)dialog.showModal();if(!browseId)search.focus();}
- return {open,openList(){browseId='';request++;clearTimeout(browseTimer);open();},openSource(id:string){if(!rows().some(r=>r.id===id&&r.status==='ready'))return;refreshCollections();prefix='';if(!dialog.open)dialog.showModal();void browse(id);}};
+ return {open,openSmart(){browseId='';request++;clearTimeout(browseTimer);open();smart.open();},openList(){browseId='';request++;clearTimeout(browseTimer);open();},openSource(id:string){if(!rows().some(r=>r.id===id&&r.status==='ready'))return;refreshCollections();prefix='';if(!dialog.open)dialog.showModal();void browse(id);}};
 }

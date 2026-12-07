@@ -66,3 +66,13 @@
 .library-browser>input{width:min(100%,520px)}
 .library-headwords button:hover{border-color:var(--accent);color:var(--accent)}
 @media(max-width:600px){.library-results{grid-template-columns:1fr}.library-item{padding:12px}.library-primary label{margin-left:0}}
+
+.library-smart{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0;background:var(--panel)}
+.library-smart[hidden]{display:none}
+.library-smart h3{margin:0 0 8px;font:600 1.15rem var(--h1font)}
+.library-smart p{margin:6px 0;overflow-wrap:anywhere}
+.library-smart-preview{max-height:42dvh;overflow:auto;border-top:1px solid var(--line);margin-top:10px}
+.library-smart-row{display:flex;align-items:flex-start;gap:8px;padding:9px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.library-smart-row input{flex:0 0 auto;accent-color:var(--accent)}
+.library-smart-row div{min-width:0}
+.library-smart-row small{display:block;color:var(--muted);margin-top:3px}

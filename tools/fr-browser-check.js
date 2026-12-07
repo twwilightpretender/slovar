@@ -14,7 +14,7 @@ const profile = await mkdtemp(path.join(tmpdir(),'slovar-test-'));
 const edge = process.env.SLOVAR_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const wait = (ms=60) => new Promise(resolve=>setTimeout(resolve,ms));
 async function until(task, description){
-  const limit=Date.now()+((process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY)?360000:(process.env.SLOVAR_ARTICLE_OPENING_ONLY||process.env.SLOVAR_EN_LEX_ONLY||process.env.SLOVAR_EN_LEX_INSPECT)?90000:14000);
+  const limit=Date.now()+((process.env.SLOVAR_SMART_ROOT||process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY)?360000:(process.env.SLOVAR_ARTICLE_OPENING_ONLY||process.env.SLOVAR_EN_LEX_ONLY||process.env.SLOVAR_EN_LEX_INSPECT)?90000:14000);
   while(Date.now()<limit){
     const value=await task();
     if(value)return value;
@@ -111,7 +111,7 @@ try{
   const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
     if(socket.readyState!==WebSocket.OPEN){reject(Error('Edge debugging connection is not open: '+method));return;}
     const requestId=++id;
-    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY?360000:30000);
+    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_SMART_ROOT||process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY?360000:30000);
     pending.set(requestId,{resolve:value=>{clearTimeout(timeout);resolve(value);},reject:error=>{clearTimeout(timeout);reject(error);}});
     socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));
   });
@@ -237,6 +237,10 @@ try{
   } else if(process.env.SLOVAR_VISUAL_POLISH_ONLY){
     const {checkVisualPolish}=await import('./visual-polish-check.js');
     await checkVisualPolish({send,evaluate,query,click,enter,profile});
+  } else if(process.env.SLOVAR_SMART_ROOT){
+    const {smartRealCheck}=await import('./smart-librarian-real-check.js');await smartRealCheck({send,evaluate,query,click});
+  } else if(process.env.SLOVAR_SMART_ONLY){
+    const {smartCheck}=await import('./smart-librarian-check.js');await smartCheck({send,evaluate,query,click});
   } else if(process.env.SLOVAR_LIBRARY_STUDIO_ONLY){
     const {checkLibraryStudio}=await import('./library-studio-check.js');
     await checkLibraryStudio({send,evaluate,query,click,profile});

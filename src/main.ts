@@ -7,6 +7,7 @@ import { attachLibrary,type LibraryRow } from './ui/library';
 import { attachConceptCompare,type ConceptResult } from './ui/concept-compare';
 import { inferredMetadata,metadata,setMetadata,types } from './ui/library-meta';
 import { collections,collection } from './ui/library-collections';
+import { smartName,smartAcademic,academicCompare,applySmart,undoSmart,stopSmartAcademic } from './ui/smart-librarian';
 import { key } from './core/normalize';
 import type { ArticlePart, DictStatus, FtHit, Hit, Req, Res, Source } from './core/protocol';
 import {
@@ -96,7 +97,7 @@ function dictName(i: number): string {
   return names[sources[i].id] || defaultName(i);
 }
 function defaultName(i: number): string {
-  return folderNames.get(nameKey(sources[i].id)) || origName(i);
+  return folderNames.get(nameKey(sources[i].id)) || smartName(sources[i].id) || origName(i);
 }
 /** Название из самого словаря (или из имени файла). */
 function origName(i: number): string {
@@ -131,13 +132,19 @@ const inScope = (i: number) => !lay.scope || (lay.scope === FAV_SCOPE ? fav.has(
 const normalMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id,origName(i))!=='thesaurus');
 const mask = () => normalMask().map((on, i) => on && inScope(i));
 const thesaurusMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id,origName(i))!=='dictionary');
-/** Порядок показа словарей: по группам, внутри группы — как расставил пользователь. */
+function academicIds(ids:string[],idx:Map<string,number>,gid:string){
+  if(!gid.startsWith('auto:')||!ids.some(smartAcademic))return ids;
+  const info=new Map(ids.map(id=>{const i=idx.get(id)!;return [id,{meta:sourceMeta(i).value,name:dictName(i)}] as const;}));
+  return ids.sort((a,b)=>Number(smartAcademic(b))-Number(smartAcademic(a))||(smartAcademic(a)&&smartAcademic(b)?academicCompare(info.get(a)!,info.get(b)!):0));
+}
+/** Порядок показа словарей: ручные группы сохраняются, академический режим — отдельный слой. */
 function displayOrder(): number[] {
   const idx = new Map(sources.map((s, i) => [s.id, i]));
   const out: number[] = [];
   for (const g of lay.groups) {
     const ids = lay.order.filter((id) => lay.of[id] === g.id && idx.has(id));
-    if (rankOn) ids.sort((a, b) => (usage[b] ?? 0) - (usage[a] ?? 0)); // сортировка устойчива: при равенстве остаётся ручной порядок
+    if (rankOn) ids.sort((a, b) => (usage[b] ?? 0) - (usage[a] ?? 0));
+    else academicIds(ids,idx,g.id);
     for (const id of ids) out.push(idx.get(id)!);
   }
   for (let i = 0; i < sources.length; i++) if (!out.includes(i)) out.push(i);
@@ -246,7 +253,7 @@ function renderDicts() {
   if (sources.length) html += `<button type="button" class="chip favmode${favMode ? ' on' : ''}" id="favmode" title="${favCount() ? 'Показывать и искать только в избранных словарях' : 'Отметьте словари звёздочкой ☆'}">★ Только избранные <span class="tag">${favCount()}</span></button>`;
   const placed = new Set<number>();
   for (const g of lay.groups) {
-    const members = lay.order.filter((id) => lay.of[id] === g.id && idx.has(id)).map((id) => idx.get(id)!).filter((i) => !favMode || fav.has(sources[i].id));
+    const members = (rankOn?lay.order.filter((id) => lay.of[id] === g.id && idx.has(id)):academicIds(lay.order.filter((id) => lay.of[id] === g.id && idx.has(id)),idx,g.id)).map((id) => idx.get(id)!).filter((i) => !favMode || fav.has(sources[i].id));
     if (!members.length && (g.id.startsWith('auto:') || favMode)) continue;
     members.forEach((i) => placed.add(i));
     const on = members.filter((i) => enabled[i]).length;
@@ -1436,6 +1443,7 @@ dl.addEventListener('drop', (e) => {
   const t = (e.target as HTMLElement).closest<HTMLElement>('.dict,.ghead');
   if (!t) return;
   e.preventDefault();
+  if(!stopSmartAcademic()){dragId='';return;}
   if (t.classList.contains('ghead')) move(lay, dragId, t.dataset.g!, null);
   else if (t.dataset.id !== dragId) move(lay, dragId, lay.of[t.dataset.id!], t.dataset.id!);
   dragId = '';
@@ -1699,6 +1707,7 @@ $('#resetusage').onclick = () => {
   if (rankOn) reshow();
 };
 $('#dups').onclick = () => { settings.close(); closeDrawer(); showDups(); };
+$('#smart-library-settings').onclick = () => { settings.close(); closeDrawer(); library.openSmart(); };
 $('#resetsizes').onclick = () => { setSide(SIDE.def); setMain(MAIN.def); };
 
 // служба кэширования только в собранной версии (в разработке мешает перезагрузке)
@@ -1708,20 +1717,24 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 function sourceMeta(i:number){
   const source=sources[i],st=status[i];
-  return metadata(source.id,inferredMetadata(source.id,origName(i),st?.s==='ready'?st.lang:undefined,roleOf(source.id,origName(i))!=='dictionary'));
+  return metadata(source.id,inferredMetadata(source.id,defaultName(i),st?.s==='ready'?st.lang:undefined,roleOf(source.id,origName(i))!=='dictionary'));
 }
 function libraryRows():LibraryRow[]{
   return sources.map((s,i)=>{
     const st=status[i],m=sourceMeta(i);
-    return {id:s.id,name:dictName(i),format:FMT[s.format]||s.format,folder:s.folder,count:st?.s==='ready'?st.count:undefined,bytes:[...new Set([s.main,...s.mdd,...Object.values(s.aux)])].reduce((n,f)=>n+f.size,0),status:st?.s||'queued',enabled:enabled[i],favorite:fav.has(s.id),role:roleOf(s.id,origName(i)),meta:m.value,manual:m.manual,canDelete:!!activeDirectory&&typeof (activeDirectory as unknown as {requestPermission?:unknown}).requestPermission==='function'&&!deletingSource&&ready};
+    return {id:s.id,name:dictName(i),original:origName(i),protectedName:Object.hasOwn(names,s.id)||folderNames.has(nameKey(s.id)),declared:st?.s==='ready'?st.lang:undefined,format:FMT[s.format]||s.format,folder:s.folder,count:st?.s==='ready'?st.count:undefined,bytes:[...new Set([s.main,...s.mdd,...Object.values(s.aux)])].reduce((n,f)=>n+f.size,0),status:st?.s||'queued',enabled:enabled[i],favorite:fav.has(s.id),role:roleOf(s.id,origName(i)),meta:m.value,manual:m.manual,canDelete:!!activeDirectory&&typeof (activeDirectory as unknown as {requestPermission?:unknown}).requestPermission==='function'&&!deletingSource&&ready};
   });
 }
 function applyLibraryChange(){
   refreshThematicMentions();renderDicts();renderScope();
+  for(const body of out.querySelectorAll<HTMLElement>('.card .body[data-dict]')){const i=Number(body.dataset.dict),b=body.closest('.card')?.querySelector('header b');if(b&&sources[i])b.textContent=dictName(i);}
   if(q.value.trim())void renderSug();else reshow();
 }
 const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,{
   rename:renameSource,
+  smartApply:(p,selected,groups,academic)=>{if(!ready)return false;const ok=applySmart(p,selected,groups,academic);if(ok){if(lay.scope.startsWith('lib:')&&!collection(lay.scope)){lay.scope='';saveLayout(lay);}applyLibraryChange();}return ok;},
+  smartUndo:()=>{const ok=undoSmart();if(ok){if(lay.scope.startsWith('lib:')&&!collection(lay.scope)){lay.scope='';saveLayout(lay);}applyLibraryChange();}return ok;},
+  smartDuplicates:()=>ready?findDupGroups().map(g=>g.map(x=>x.id)):[],
   prepareDelete:id=>{
     const root=activeDirectory, entries=lastEntries, generation=ingestGeneration;
     if(!root||!ready||deletingSource)throw new Error('Для удаления подключите локальную папку через «Выбрать папку».');
