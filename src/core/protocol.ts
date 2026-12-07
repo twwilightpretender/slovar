@@ -49,7 +49,10 @@ export interface ThematicHit extends ThematicEntry {
   snippet: { before: string; match: string; after: string };
 }
 
+import type {TableauIndex} from './robert-tableaux';
+
 export type Req =
+  | { t: 'robert-tableaux'; id: number; generation:number; sourceId:string }
   | { t: 'load'; id: number; sources: Source[] }
   | { t: 'browse'; id: number; generation: number; sourceId: string; offset: number; prefix: string; locale: string }
   | { t: 'source-entry'; id: number; generation: number; sourceId: string; entry: number }
@@ -64,6 +67,7 @@ export type Req =
   | { t: 'ftcancel'; id: number };
 
 export type Res =
+  | { t: 'robert-tableaux'; id:number; index:TableauIndex }
   | { t: 'dict'; idx: number; status: DictStatus }
   | { t: 'loaded'; id: number; total: number; ms: number; phases: { readers: number; keys: number; sort: number; merged?: number } }
   | { t: 'browse'; id: number; total: number; offset: number; items: {entry:number; h:string}[] }

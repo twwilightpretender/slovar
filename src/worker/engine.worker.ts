@@ -1,3 +1,5 @@
+import {isGrandRobert,type TableauIndex} from '../core/robert-tableaux';
+import {buildTableaux} from './robert-tableaux';
 import { orderedArticles } from './article-order';
 import { SourceBrowse } from './source-browse';
 import { buildSearchRegex, parseTerms, plainFast } from '../core/fold';
@@ -242,6 +244,7 @@ let C: Uint32Array = new Uint32Array(0); // у формы слова (синон
 
 let loadSeq = 0;
 let thematicGeneration: number | undefined;
+const robertIndexes=new Map<string,Promise<TableauIndex>>();
 const thematicIndexes = new Map<string, ReturnType<typeof buildThematicIndex>>();
 const dornseiffCatalogs=new Map<string,DornseiffCatalog|undefined>();
 async function load(id: number, sources: Source[]) {
@@ -249,6 +252,7 @@ async function load(id: number, sources: Source[]) {
   const mine = ++loadSeq;
   thematicGeneration = undefined;
   thematicIndexes.clear();
+  robertIndexes.clear();
   dornseiffCatalogs.clear();
   dicts = sources.map((src) => ({ src, reader: null }));
   redirectCache.clear();
@@ -809,6 +813,14 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
   const m = ev.data;
   try {
     if (m.t === 'load') await load(m.id, m.sources);
+    else if(m.t==='robert-tableaux'){
+      const {di,reader}=browseSource(m.generation,m.sourceId);
+      if(!isGrandRobert(dicts[di].src.main.name))throw Error('Не Grand Robert.');
+      let pending=robertIndexes.get(m.sourceId);
+      if(!pending){pending=buildTableaux(reader,()=>m.generation===thematicGeneration);robertIndexes.set(m.sourceId,pending);const task=pending;void task.catch(()=>{if(robertIndexes.get(m.sourceId)===task)robertIndexes.delete(m.sourceId);});}
+      const index=await pending;if(m.generation!==thematicGeneration)throw Error('Источник изменился.');
+      post({t:'robert-tableaux',id:m.id,index});
+    }
     else if(m.t==='browse'){
       const {reader}=browseSource(m.generation,m.sourceId);
       let index=browseIndexes.get(m.sourceId);

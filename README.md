@@ -279,3 +279,21 @@ Remove-Item Env:SLOVAR_SMART_ONLY
 The opt-in local regression `SLOVAR_SMART_ROOT` tests the reference 90-source
 library with its complete v1 display-name manifest in an isolated browser.
 No dictionary content or private catalog is checked into the repository.
+
+## Tableaux du Grand Robert
+
+The French profile includes an independent **Tableaux** section. In the
+supported GrandRobert.mdx conversion, explicit printed table references
+become links to a reconstructed reverse index. The index is built lazily
+inside the dictionary worker from the local source, shared within the
+current library session, and discarded when the library changes.
+It does not contain the original publisher's tables; words are deduplicated
+and sorted alphabetically, and only explicit recognized references count.
+The UI supports title and word searches, accent-insensitive filtering,
+pagination, exact-source article navigation and return to the same group.
+No dictionary content or generated word lists are distributed with the app.
+
+Run the optional real-source browser regression with
+`SLOVAR_ROBERT_FOLDER` pointing to the local Grand Robert MDX folder,
+then `node tools/fr-browser-check.js`. It verifies the reference conversion
+(83,373 records, 48 titles, 423 Arabic-origin and 210 science headings).

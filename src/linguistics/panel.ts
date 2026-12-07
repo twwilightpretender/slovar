@@ -1,3 +1,4 @@
+import {attachTableaux,type TableauLookup} from '../ui/robert-tableaux';
 import {showEnglishLexical,type EnglishLexSection,type UsageLookup} from './en-lex-panel';
 import { analyseLanguage, verbEvidence,deLexicon } from './client';
 import { languages,isProfileLanguage,type ProfileLanguage } from './languages';
@@ -317,11 +318,12 @@ const profileSections = [
   {id:'phrases',label:'Фразы и глаголы'},
   {id:'phonetics',label:'Фонетика'},
   {id:'academic',label:'Academic English'},
+  {id:'tableaux',label:'Tableaux'},
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
 export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguage,HTMLButtonElement>, openLemma:(lemma:string,query:string)=>void,
-  lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, usage:UsageLookup) {
+  lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, usage:UsageLookup, tableaux:TableauLookup) {
   const input=panel.querySelector('input')!;
   const result=panel.querySelector<HTMLElement>('.fr-result')!;
   const navigation=panel.querySelector<HTMLElement>('.fr-sections')!;
@@ -369,18 +371,25 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
     content.scrollTop=0;
   }
   function navigationFor(active: Section) {
-    const available=profileSections.filter(item=>result.querySelector('[data-profile-section="'+item.id+'"]'));
+    const available=profileSections.filter(item=>item.id==='tableaux'?language==='fr':result.querySelector('[data-profile-section="'+item.id+'"]'));
     const controls=available.map(item=>{
       const button=document.createElement('button');
       button.type='button';
       button.dataset.section=item.id;
       button.textContent=item.label;
-      button.onclick=()=>selectSection(item.id);
+      button.onclick=()=>{if(item.id==='tableaux')openTableaux();else if(section==='tableaux')void search(item.id);else selectSection(item.id);};
       return button;
     });
     navigation.replaceChildren(...controls);
     navigation.hidden=controls.length===0;
     selectSection(available.some(item=>item.id===active)?active:'morphology');
+  }
+  function openTableaux(initial?:{id:string;title:string}){
+    sequence++;completedWord='';setLanguage('fr');if(!shell.visible)shell.open();else shell.refresh();
+    result.replaceChildren();const block=document.createElement('div');block.dataset.profileSection='tableaux';result.append(block);
+    navigationFor('tableaux');live.textContent='';attachTableaux(block,tableaux,initial);
+    // Keep an explicit route back to morphology without requiring a word.
+    const back=document.createElement('button');back.type='button';back.dataset.section='morphology';back.textContent='Морфология';back.onclick=()=>void search('morphology');navigation.prepend(back);
   }
   function message(text: string) {
     result.innerHTML='<p class="fr-message" data-profile-section="morphology">'+esc(text)+'</p>';
@@ -399,6 +408,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
     } finally { update.disabled=false; updateNeeded.disabled=false; }
   }
   async function search(target: Section) {
+    if(target==='tableaux'&&language==='fr'){openTableaux();return;}
     const id=++sequence, word=input.value.trim();
     completedWord='';
     const requestedLanguage=language;
@@ -543,6 +553,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
   panel.querySelector('form')!.onsubmit=event=>{event.preventDefault();void search(section)};
   return {
     close: shell.hide,
+    openTableaux,
     toggle(word: string, nextLanguage:ProfileLanguage='fr') {
       if(shell.visible && language===nextLanguage) {shell.hide();return;}
       const changed=language!==nextLanguage;
@@ -556,7 +567,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
       if(next.trim()!==completedWord || !completedWord)void search('morphology');
     },
     follow(word: string) {
-      if(!shell.visible || !word) return;
+      if(!shell.visible || !word || section==='tableaux') return;
       dictionaryWord=word;
       if(input.value.trim()===word) return;
       input.value=word;

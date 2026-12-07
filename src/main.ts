@@ -25,6 +25,8 @@ import ART_CSS from './ui/article.css?inline';
 import CLE_CSS from './ui/robert-cle.css?inline';
 import OED_CSS from './ui/oed2.css?inline';
 import GRIMM_CSS from './ui/grimm.css?inline';
+import {isGrandRobert} from './core/robert-tableaux';
+import {linkTableaux,type TableauLookup} from './ui/robert-tableaux';
 import {isGrimm2,grimmArticle} from './ui/grimm';
 import {isOed2Article,isOed2Sheet} from './ui/oed2';
 import { isRobertCle, cleThemeCss } from './ui/robert-cle';
@@ -441,7 +443,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
       oed ||= nativeOed;
       for (const href of pr.links) if (!(nativeOed&&isOed2Sheet(href))&&!seen.has(href)) { seen.add(href); const c = await resources.stylesheet(p.dict, href); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
       for (const st of pr.styles) { const c = await resources.inline(p.dict, st); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
-      bodies.push(`<div class="entry">${grimm?grimmArticle(pr.body):pr.body}</div>`);
+      bodies.push(`<div class="entry">${grimm?grimmArticle(pr.body):isGrandRobert(sourceSnapshot[p.dict].main.name)?linkTableaux(pr.body):pr.body}</div>`);
     }
     if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
     let cle = isRobertCle(sourceSnapshot[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
@@ -1218,6 +1220,8 @@ document.addEventListener('click', (e) => {
   const card = inHost?.closest<HTMLElement>('.card') ?? t.closest<HTMLElement>('.card');
   if (card) clickedCard = card;
   if (inHost?.dataset?.dict !== undefined && !window.getSelection()?.toString()) useDict(+inHost.dataset.dict, true); // щелчок внутри статьи словаря
+  const tableau=t.closest?.<HTMLElement>('[data-tableau]');
+  if(tableau&&inHost?.dataset.dict!==undefined){const source=sources[Number(inHost.dataset.dict)];if(source&&isGrandRobert(source.main.name)){e.preventDefault();frenchProfile.openTableaux({id:source.id,title:tableau.dataset.tableau!});return;}}
   const sn = t.closest?.<HTMLElement>('[data-snd]');
   if (sn) {
     const dict = +((sn.getRootNode() as ShadowRoot).host as HTMLElement | undefined)?.dataset.dict!;
@@ -1810,7 +1814,25 @@ async function compareLookup(word:string,language:string):Promise<ConceptResult>
 }
 const concept=attachConceptCompare($<HTMLDialogElement>('#concept-dialog'),compareLookup,w=>{frenchProfile.close(false);void show(w);});
 const profileTriggers=Object.fromEntries(profileLanguages.map(lang=>[lang,$<HTMLButtonElement>('#'+lang+'-open')])) as Record<ProfileLanguage,HTMLButtonElement>;
-const frenchProfile = attachProfile($('#fr-panel'),profileTriggers,(lemma,query)=>{void show(lemma,query);},lookupThesauri,thematicLookup,lookupEnglishUsage);
+const tableauLookup:TableauLookup={
+  generation:()=>thematicGeneration,
+  sources:()=>ready?sources.filter((s,i)=>status[i]?.s==='ready'&&isGrandRobert(s.main.name)).map(s=>({id:s.id,name:dictName(sources.indexOf(s))})):[],
+  load:async id=>{const generation=thematicGeneration;if(generation===undefined)throw Error('Словари не готовы.');const r=await call<Extract<Res,{t:'robert-tableaux'}>>({t:'robert-tableaux',generation,sourceId:id});if(generation!==thematicGeneration)throw Error('Источник изменился.');return r.index;},
+  open:async(id,entry,h,title,generation,current)=>{
+    if(generation!==thematicGeneration||!current())throw Error('Источник изменился.');
+    const request=++articleSeq;
+    const r=await call<Extract<Res,{t:'source-entry'}>>({t:'source-entry',generation,sourceId:id,entry});
+    if(generation!==thematicGeneration||request!==articleSeq||!current())return;
+    if(r.parts[0]?.entries[0]?.h!==h)throw Error('Заголовок изменился.');
+    frenchProfile.close(false);if(workspace.dataset.reader==='reading')$('#reader-close').click();
+    await show(h,h,undefined,{parts:r.parts,exact:true,current:()=>generation===thematicGeneration});
+    if(generation!==thematicGeneration||out.querySelector('h1')?.textContent!==h)return;
+    const back=document.createElement('button');back.type='button';back.className='chip';back.textContent='← Tableaux · '+title;
+    back.onclick=()=>{if(generation===thematicGeneration)frenchProfile.openTableaux({id,title});};
+    out.querySelector('.result')?.prepend(back);
+  }
+};
+const frenchProfile = attachProfile($('#fr-panel'),profileTriggers,(lemma,query)=>{void show(lemma,query);},lookupThesauri,thematicLookup,lookupEnglishUsage,tableauLookup);
 for(const lang of profileLanguages)profileTriggers[lang].onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,lang);
 void attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup).then(controller=>{readerController=controller;refreshHome();}).catch(error=>{console.error('Reader initialization failed',error);});
 window.addEventListener('reader-home-changed',refreshHome);
