@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+export async function checkRenaissance({send,evaluate,query}){
+ const data={items:[],files:[process.env.BBI,process.env.LONGMAN],dragOperationsMask:1};
+ for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data});
+ await query("window.__dbg.state.ready&&window.__dbg.state.status.filter(s=>s.s==='ready').length===2");
+ const show=async h=>{await evaluate(h=>window.__dbg.show(h),h);await query("document.querySelector('.result h1')?.textContent==="+JSON.stringify(h)+"&&!!document.querySelector('.card .body')?.shadowRoot?.querySelector('.art')");};
+ await show('persuade');
+ const bbi=await evaluate(()=>[...document.querySelectorAll('.card .body')].find(x=>x.shadowRoot.querySelector('.bbi-entry')).shadowRoot.querySelector('.art').textContent);
+ assert.ok(bbi.includes('sincerity'));assert.ok(bbi.includes('stay home'));assert.ok(bbi.includes('Verb Patterns'));
+ await evaluate(()=>[...document.querySelectorAll('.card .body')].find(x=>x.shadowRoot.querySelector('.bbi-entry')).shadowRoot.querySelector('[data-lex-key="H"]').click());
+ await query("document.querySelector('.lex-dialog h2')?.textContent==='BBI · H'");
+ assert.ok(await evaluate(()=>document.querySelector('.lex-dialog').textContent.includes('svo to inf.')));
+ const info=await evaluate(()=>document.querySelector('.lex-dialog [role=status]').textContent);console.log('BBI H',info);
+ await evaluate(()=>document.querySelector('.lex-dialog button').click());
+ await evaluate(()=>[...document.querySelectorAll('.card .body')].find(x=>x.shadowRoot.querySelector('.bbi-entry')).shadowRoot.querySelector('[data-lex-key="` Verb Patterns"]').click());
+ await query("document.querySelector('.result h1')?.textContent==='` Verb Patterns'");
+ const defs=await evaluate(()=>document.querySelector('.card .body').shadowRoot.querySelector('.art').textContent);
+ assert.ok(defs.includes('svo to inf.'));assert.ok(defs.includes('s(it)vo that-clause'));console.log('BBI appendix',defs.length);
+ await show('BIG');
+ await evaluate(()=>{const root=[...document.querySelectorAll('.card .body')].find(x=>x.shadowRoot.querySelector('[data-lex-key="filepos11403160"]')).shadowRoot;root.querySelector('[data-lex-key="filepos11403160"]').click();});
+ await query("document.querySelector('.result h1')?.textContent==='HIGH'");
+ assert.ok(await evaluate(()=>document.querySelector('.card .body').shadowRoot.getElementById('filepos11403160')));
+ await evaluate(()=>document.querySelector('.card .body').shadowRoot.querySelector('[data-lex-kind="activator-back"]').click());
+ await query("document.querySelector('.lex-dialog h2')?.textContent.includes('Longman')");
+ const back=await evaluate(()=>document.querySelector('.lex-dialog [role=status]').textContent);console.log('LONGMAN reverse',back);
+ await evaluate(()=>{const i=document.querySelector('.lex-dialog input');i.value='BIG';i.dispatchEvent(new Event('input'));});
+ assert.ok(await evaluate(()=>[...document.querySelectorAll('.lex-results button')].some(b=>b.textContent==='BIG')));
+ await evaluate(()=>[...document.querySelectorAll('.lex-results button')].find(b=>b.textContent==='BIG').click());
+ await query("document.querySelector('.result h1')?.textContent==='BIG'");
+ console.log('RENAISSANCE BBI+LONGMAN OK');
+}

@@ -416,3 +416,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root .chip.favmode.on{background:var(--accent);border-color:var(--accent);color:#fff}
 :root .chip.favmode.on .tag{background:rgba(255,255,255,.22);border-color:transparent;color:#fff}
 @media (hover:none){.dict .star{font-size:21px;padding:6px 8px;opacity:.7}.dict .star.on{opacity:1}}
+
+.lex-dialog{width:min(580px,90vw);max-height:85dvh;overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:18px}.lex-dialog::backdrop{background:#0005}.lex-dialog input{width:100%;box-sizing:border-box;margin:.5em 0}.lex-results{display:flex;flex-wrap:wrap;gap:6px;margin:.6em 0}

@@ -1,0 +1,32 @@
+import {isBbi,isActivator,bbiDefinitions} from '../core/renaissance';
+/** Convert ONLY the known structural BBI wrappers, before the standard sanitizer.
+ * No general unknown-element allowlist, and no attributes are trusted. */
+export function lexBefore(name:string,html:string){
+ if(isActivator(name))return html.replace(/<a\s+name=(['"])(filepos\d+)\1(?=\s|\/?>)/gi,'<a id="$2"');
+ if(!isBbi(name))return html;
+ return html.replace(/<entry(?:\s[^<>]*)?>/gi,'<div class="bbi-entry">').replace(/<\/entry\s*>/gi,'</div>').replace(/<\/?z\s*>/gi,'');
+}
+function link(text:string,key:string,kind:string){
+ const a=document.createElement('a');a.textContent=text;a.href='#';a.dataset.lexKey=key;a.dataset.lexKind=kind;a.className='lex-link';return a;
+}
+export function lexAfter(name:string,body:string){
+ if(!isBbi(name)&&!isActivator(name))return body;
+ const doc=new DOMParser().parseFromString(body,'text/html');
+ if(isBbi(name)){
+  // Restrict interactive codes to the same leading notation as the index.
+  for(const n of doc.querySelectorAll('.number,.header')){
+   const t=n.nextSibling;if(t?.nodeType!==3)continue;
+   const m=/^(\s*\()([A-S]|d|s)(?=[;),\s])/.exec(t.textContent||'');if(!m)continue;
+   const raw=t.textContent||'';t.replaceWith(doc.createTextNode(m[1]),link(m[2],m[2],'bbi'),doc.createTextNode(raw.slice(m[0].length)));
+  }
+  for(const a of doc.querySelectorAll<HTMLAnchorElement>('a[data-w]'))if(['\x60 Verb Patterns','\x60 Abbreviations'].includes(a.dataset.w||'')){a.dataset.lexKind='bbi-help';a.dataset.lexKey=a.dataset.w!;delete a.dataset.w;a.href='#';}
+  for(const b of doc.querySelectorAll('font>b')){const k=b.textContent?.trim()||'';if(/^[A-Sds](?:,\s*d)?$/.test(k)&&bbiDefinitions(body).size>0){const v=k.split(',').map(s=>s.trim());b.replaceChildren(...v.flatMap((x,i)=>i?[doc.createTextNode(', '),link(x,x,'bbi')]:[link(x,x,'bbi')]));}}
+ }else{
+  for(const a of doc.querySelectorAll<HTMLAnchorElement>('a[href]')){const k=a.getAttribute('href')?.match(/^#(filepos\d+)$/i)?.[1];if(k){a.dataset.lexKey=k;a.dataset.lexKind='activator';a.classList.add('lex-link');}}
+  // IDs survive the sanitizer; duplicates in the same record are collapsed
+  // only at lookup time, not by altering the dictionary text.
+  const seen=new Set<string>();
+  for(const a of doc.querySelectorAll<HTMLElement>('[id^="filepos"]')){const k=a.id;if(!/^filepos\d+$/.test(k))continue;if(seen.has(k)){a.removeAttribute('id');continue;}seen.add(k);const b=link('↗',k,'activator-back');b.title='Обратные отсылки Longman';b.setAttribute('aria-label','Обратные отсылки Longman');a.before(b);}
+ }
+ return doc.body.innerHTML;
+}

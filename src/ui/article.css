@@ -38,3 +38,5 @@
 ::highlight(ft){background-color:rgba(255,196,0,.5);color:inherit}
 
 .art a.robert-tableau-link{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:.2em;cursor:pointer}
+
+.art a.lex-link{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:.2em;color:inherit}

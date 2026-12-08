@@ -297,3 +297,17 @@ Run the optional real-source browser regression with
 `SLOVAR_ROBERT_FOLDER` pointing to the local Grand Robert MDX folder,
 then `node tools/fr-browser-check.js`. It verifies the reference conversion
 (83,373 records, 48 titles, 423 Arabic-origin and 210 science headings).
+
+## Lexicographic Renaissance: BBI and Longman
+
+BBI: known entry and z wrappers are converted before sanitization. The original
+Verb Patterns and Abbreviations entries are accessible in the same source.
+Leading grammar codes link to locally indexed references and verb-pattern
+definitions. The reverse index counts records, not unique verbs. Longman
+Activator: filepos anchors are resolved in the same edition, with a reverse
+reference list. Ambiguous targets are not silently chosen. Both indexes are
+lazy, session-local and invalidated on library replacement.
+
+Optional real-source tests: set BBI and LONGMAN to the respective MDX folders,
+run node tools/renaissance-index-check.js, then set SLOVAR_RENAISSANCE=1 and
+run node tools/fr-browser-check.js. No commercial content is bundled.

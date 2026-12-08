@@ -25,6 +25,8 @@ import ART_CSS from './ui/article.css?inline';
 import CLE_CSS from './ui/robert-cle.css?inline';
 import OED_CSS from './ui/oed2.css?inline';
 import GRIMM_CSS from './ui/grimm.css?inline';
+import {isBbi,isActivator} from './core/renaissance';
+import {lexBefore,lexAfter} from './ui/renaissance';
 import {isGrandRobert} from './core/robert-tableaux';
 import {linkTableaux,type TableauLookup} from './ui/robert-tableaux';
 import {isGrimm2,grimmArticle} from './ui/grimm';
@@ -433,7 +435,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     for (const x of p.entries) {
       if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
       let pr:ReturnType<typeof prepare>;
-      try {pr=prepare(x.html,uniFont);}
+      try {pr=prepare(lexBefore(sourceSnapshot[p.dict].main.name,x.html),uniFont);}
       catch(error){
         console.warn('Dictionary entry preparation failed',sourceSnapshot[p.dict]?.id,error);
         bodies.push('<div class="entry article-error">Не удалось безопасно отобразить эту статью.</div>');
@@ -443,7 +445,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
       oed ||= nativeOed;
       for (const href of pr.links) if (!(nativeOed&&isOed2Sheet(href))&&!seen.has(href)) { seen.add(href); const c = await resources.stylesheet(p.dict, href); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
       for (const st of pr.styles) { const c = await resources.inline(p.dict, st); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
-      bodies.push(`<div class="entry">${grimm?grimmArticle(pr.body):isGrandRobert(sourceSnapshot[p.dict].main.name)?linkTableaux(pr.body):pr.body}</div>`);
+      bodies.push(`<div class="entry">${grimm?grimmArticle(pr.body):isGrandRobert(sourceSnapshot[p.dict].main.name)?linkTableaux(pr.body):lexAfter(sourceSnapshot[p.dict].main.name,pr.body)}</div>`);
     }
     if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
     let cle = isRobertCle(sourceSnapshot[p.dict].main.name) && css.length > 0 && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
@@ -488,6 +490,37 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
   anchorArticle(source);
 }
 
+async function openLex(di:number,kind:string,key:string){
+  const generation=thematicGeneration,source=sources[di],request=articleSeq;if(generation===undefined||!source)return;
+  const current=()=>generation===thematicGeneration&&request===articleSeq&&sources[di]===source;
+  async function exact(h:string,entry?:number,anchor?:string){
+    if(!current()||(dlg&&!dlg.open))return;
+    const parts=entry===undefined?await article(h,sources.map((_,i)=>i===di),true):(await call<Extract<Res,{t:'source-entry'}>>({t:'source-entry',generation:generation!,sourceId:source.id,entry})).parts;
+    if(!current()||(dlg&&!dlg.open)||!parts.some(p=>p.entries.some(e=>e.h===h)))return;
+    dlg?.close();await show(h,h,undefined,{parts,exact:true,current:()=>generation===thematicGeneration});
+    if(anchor&&generation===thematicGeneration){const root=out.querySelector<HTMLElement>('.body[data-dict="'+di+'"]')?.shadowRoot;root?.getElementById(anchor)?.scrollIntoView({block:'start'});}
+  }
+  let dlg:HTMLDialogElement|undefined;
+  try{
+    if(kind==='bbi-help'){await exact(key);return;}
+    dlg=document.createElement('dialog');dlg.className='lex-dialog';dlg.setAttribute('aria-label',kind==='bbi'?'BBI Verb Patterns':'Longman Activator');
+    const close=document.createElement('button');close.type='button';close.className='chip';close.textContent='Закрыть';close.onclick=()=>dlg?.close();
+    const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Строю локальный индекс…';
+    dlg.append(close,status);document.body.append(dlg);dlg.addEventListener('close',()=>dlg?.remove(),{once:true});dlg.showModal();
+    const result=(await call<Extract<Res,{t:'lex-index'}>>({t:'lex-index',generation,sourceId:source.id,key})).result;
+    if(!current()||!dlg.open){dlg.close();return;}
+    if(kind==='activator'&&result.target){await exact(result.target.h,result.target.entry,key);return;}
+    const heading=document.createElement('h2');heading.textContent=kind==='bbi'?'BBI · '+key:'Longman · обратные отсылки';
+    dlg.insertBefore(heading,status);
+    if(result.definition){const p=document.createElement('p');p.textContent=result.definition;dlg.append(p);}
+    status.textContent=(result.ambiguous?'Неоднозначный якорь. ':'')+result.hits.length+' записей с исходной отсылкой'+(result.failed?' · не прочитано: '+result.failed:'');
+    if(kind==='activator'&&!result.target)status.textContent='Цель не определена однозначно. '+status.textContent;
+    const filter=document.createElement('input');filter.type='search';filter.placeholder='Фильтр заголовков…';filter.setAttribute('aria-label','Фильтр заголовков');const list=document.createElement('div');list.className='lex-results';
+    const more=document.createElement('button');more.type='button';more.textContent='Ещё';more.className='chip';let limit=100;
+    const render=()=>{const q=filter.value.toLowerCase(),items=result.hits.filter(h=>h.h.toLowerCase().includes(q));list.replaceChildren();for(const hit of items.slice(0,limit)){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=hit.h;b.onclick=()=>void exact(hit.h,hit.entry).catch(e=>status.textContent=String(e));list.append(b);}more.hidden=items.length<=limit;};
+    filter.oninput=()=>{limit=100;render();};more.onclick=()=>{limit+=100;render();};dlg.append(filter,list,more);render();
+  }catch(e){if(dlg?.open){const status=dlg.querySelector('[role=status]');if(status)status.textContent=String(e);}else console.warn('Lexical navigation',e);}
+}
 async function article(h: string, enabled: boolean[], exact?: boolean) {
   return (await call<Extract<Res, {t: 'article'}>>({t:'article', h, enabled, exact})).parts;
 }
@@ -1220,6 +1253,11 @@ document.addEventListener('click', (e) => {
   const card = inHost?.closest<HTMLElement>('.card') ?? t.closest<HTMLElement>('.card');
   if (card) clickedCard = card;
   if (inHost?.dataset?.dict !== undefined && !window.getSelection()?.toString()) useDict(+inHost.dataset.dict, true); // щелчок внутри статьи словаря
+  const lex=t.closest?.<HTMLElement>('[data-lex-key]');
+  if(lex&&inHost?.dataset.dict!==undefined){
+    const di=Number(inHost.dataset.dict),source=sources[di];
+    if(source&&(isBbi(source.main.name)||isActivator(source.main.name))){e.preventDefault();void openLex(di,lex.dataset.lexKind!,lex.dataset.lexKey!);return;}
+  }
   const tableau=t.closest?.<HTMLElement>('[data-tableau]');
   if(tableau&&inHost?.dataset.dict!==undefined){const source=sources[Number(inHost.dataset.dict)];if(source&&isGrandRobert(source.main.name)){e.preventDefault();frenchProfile.openTableaux({id:source.id,title:tableau.dataset.tableau!});return;}}
   const sn = t.closest?.<HTMLElement>('[data-snd]');

@@ -249,6 +249,8 @@ try{
     await checkStabilization({send,evaluate,query,click,profile,url});
   } else if(process.env.SLOVAR_PWA_ONLY){
     await checkPwaUpdate();
+  } else if(process.env.SLOVAR_RENAISSANCE){
+    const {checkRenaissance}=await import('./renaissance-check.js');await checkRenaissance({send,evaluate,query});
   } else if(process.env.SLOVAR_ROBERT_FOLDER){
     const {checkTableaux}=await import('./robert-tableaux-check.js');await checkTableaux({send,evaluate,query,click});
   } else if(process.env.SLOVAR_GRIMM_FOLDER){

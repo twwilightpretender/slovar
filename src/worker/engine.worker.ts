@@ -1,4 +1,6 @@
 import {isGrandRobert,type TableauIndex} from '../core/robert-tableaux';
+import {isBbi,isActivator} from '../core/renaissance';
+import {buildLexIndex} from './renaissance';
 import {buildTableaux} from './robert-tableaux';
 import { orderedArticles } from './article-order';
 import { SourceBrowse } from './source-browse';
@@ -244,6 +246,7 @@ let C: Uint32Array = new Uint32Array(0); // у формы слова (синон
 
 let loadSeq = 0;
 let thematicGeneration: number | undefined;
+const lexIndexes=new Map<string,ReturnType<typeof buildLexIndex>>();
 const robertIndexes=new Map<string,Promise<TableauIndex>>();
 const thematicIndexes = new Map<string, ReturnType<typeof buildThematicIndex>>();
 const dornseiffCatalogs=new Map<string,DornseiffCatalog|undefined>();
@@ -253,6 +256,7 @@ async function load(id: number, sources: Source[]) {
   thematicGeneration = undefined;
   thematicIndexes.clear();
   robertIndexes.clear();
+  lexIndexes.clear();
   dornseiffCatalogs.clear();
   dicts = sources.map((src) => ({ src, reader: null }));
   redirectCache.clear();
@@ -813,6 +817,14 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
   const m = ev.data;
   try {
     if (m.t === 'load') await load(m.id, m.sources);
+    else if(m.t==='lex-index'){
+      const {di,reader}=browseSource(m.generation,m.sourceId),name=dicts[di].src.main.name;
+      const kind=isBbi(name)?'bbi':isActivator(name)?'activator':null;if(!kind)throw Error('Источник не поддерживается.');
+      let pending=lexIndexes.get(m.sourceId);
+      if(!pending){pending=buildLexIndex(reader,kind,()=>m.generation===thematicGeneration);lexIndexes.set(m.sourceId,pending);const task=pending;void task.catch(()=>{if(lexIndexes.get(m.sourceId)===task)lexIndexes.delete(m.sourceId);});}
+      const index=await pending;if(m.generation!==thematicGeneration)throw Error('Источник изменился.');
+      post({t:'lex-index',id:m.id,result:index.lookup(m.key)});
+    }
     else if(m.t==='robert-tableaux'){
       const {di,reader}=browseSource(m.generation,m.sourceId);
       if(!isGrandRobert(dicts[di].src.main.name))throw Error('Не Grand Robert.');
