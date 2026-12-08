@@ -422,3 +422,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .lex-text-results p{margin:.5em 0;padding:.35em 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
 
 .corpus-dialog{width:min(980px,94vw)}.corpus-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}.corpus-result{overflow:auto}.corpus-result table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.corpus-result th,.corpus-result td{padding:.5em;border-bottom:1px solid var(--line);text-align:left}.corpus-result td:not(:first-child){white-space:nowrap}
+
+.historical-dialog input,.historical-dialog select{display:block;width:100%;margin:.5em 0;box-sizing:border-box}.historical-row{padding:.8em 0;border-top:1px solid var(--line)}.historical-row small{color:var(--muted)}

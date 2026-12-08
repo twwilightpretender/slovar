@@ -327,3 +327,14 @@ toolbar and marked abbreviations open the local legend; literal spelling
 takes priority in lookup. No expansion is invented for an unmatched label.
 Optional real-source tests: SLOVAR_ROOT for rey-legends-index-check.js,
 REY and LATIN folders and SLOVAR_REY_LEGENDS=1 for fr-browser-check.js.
+
+### Lexicographic Renaissance (8 December 2026)
+
+Source-specific adapters operate only on inspected local editions; all reverse indexes are built locally and are invalidated when the library changes. No dictionary articles or audio are shipped with the application.
+
+- BBI: restored entry wrappers, original grammar/abbreviation appendices and reverse index of explicit construction codes. Longman Activator: original filepos anchors and reverse references. Alain Rey: searchable original reference apparatus, explicitly marked origins and arrow references to families (not an exhaustive semantic classification). DSL: source-specific abbreviation legends.
+- DWDS Wortprofil: compare up to four exact local headwords by attested relation and unmodified logDice/frequency; missing rows are not zeroes. DWDS Artikel: unfold original additional word-formation relations. Oxford Collocations: reverse lookup of explicitly marked segments. Collins: repair the known malformed entry links; unresolved targets remain unresolved.
+- TLF: semantic presentation of recognized original headings, numbered citations and original glyph images (click to enlarge; no OCR). OED2: per-article quotation explorer with original date labels, conservative century classification, text search, preceding marked sense context and jump to original quote. Ambiguous dates remain unclassified.
+- Local sound: ordinary MP3 as before; bounded mono Ogg Speex with one frame per packet is decoded on demand via @caitun/speex 1.0.0 (WASM), then played as temporary WAV. No bulk conversion. Licenses: public/licenses/caitun-speex-MIT.txt and public/licenses/libspeex-BSD.txt. Other Speex configurations produce an explicit error. Tested offline in Edge with actual Duden and Lingvo recordings; physical mobile devices and every audio file were not tested.
+
+Real-file regression entry points: SLOVAR_RENAISSANCE, SLOVAR_REY_LEGENDS, SLOVAR_CORPUS_LINKS and SLOVAR_FINAL_RENAISSANCE in tools/fr-browser-check.js, plus the corresponding index-check scripts. Set the folder environment variables named in each test to the matching local source. Source files are never modified.

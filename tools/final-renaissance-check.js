@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+export async function checkFinal({send,evaluate,query}){
+ const data={items:[],files:[process.env.TLF,process.env.OED,process.env.DUDEN,process.env.LINGVO],dragOperationsMask:1};for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data});
+ await query("window.__dbg.state.ready&&window.__dbg.state.status.filter(s=>s.s==='ready').length===4");
+ const show=async(word,selector)=>{await evaluate(w=>window.__dbg.show(w),word);await query("!![...document.querySelectorAll('.body')].find(x=>x.shadowRoot?.querySelector("+JSON.stringify(selector)+"))");};
+ await show('être','.tlf-native');
+ const tlf=await evaluate(()=>{const a=[...document.querySelectorAll('.body')].map(x=>x.shadowRoot?.querySelector('.tlf-native')).find(Boolean);return {sense:a.querySelectorAll('.tlf-sense').length,quote:a.querySelectorAll('.tlf-quote').length,images:a.querySelectorAll('.tlf-glyph').length,text:a.textContent.includes('SARTRE')};});console.log('TLF',tlf);assert.ok(tlf.sense>0&&tlf.quote>0&&tlf.text);
+ const preserved=await evaluate(async()=>{const host=[...document.querySelectorAll('.body')].find(x=>x.shadowRoot?.querySelector('.tlf-native')),i=Number(host.dataset.dict),enabled=window.__dbg.state.sources.map((_,j)=>i===j),r=await window.__dbg.call({t:'article',h:'être',enabled,exact:true});const norm=s=>s.replace(/\s+/gu,' ').trim();return norm(r.parts[0].entries.map(x=>new DOMParser().parseFromString(x.html,'text/html').body.textContent).join(''))===norm(host.shadowRoot.querySelector('.art').textContent);});assert.equal(preserved,true,'TLF text preserved');
+ await query("[...document.querySelectorAll('.body')].some(x=>[...x.shadowRoot?.querySelectorAll('.tlf-glyph img')||[]].some(i=>i.complete&&i.naturalWidth>0))");
+ await evaluate(()=>{const i=[...document.querySelectorAll('.body')].flatMap(x=>[...x.shadowRoot?.querySelectorAll('.tlf-glyph img')||[]]).find(i=>i.complete&&i.naturalWidth>0);i.parentElement.click();});await query("!!document.querySelector('dialog[open] img')?.src.startsWith('blob:')");await evaluate(()=>document.querySelector('dialog[open]').close());
+ await show('actuality','.historical-open');await evaluate(()=>document.querySelector('.oed-native').shadowRoot.querySelector('.historical-open').click());
+ let result=await evaluate(()=>({rows:document.querySelectorAll('.historical-row').length,text:document.querySelector('.historical-dialog').textContent}));assert.ok(result.text.includes('1398')&&result.text.includes('Trevisa'));console.log('OED actuality rows',result.rows);
+ await evaluate(()=>{const s=document.querySelector('[aria-label="Столетие"]');s.value='14';s.dispatchEvent(new Event('input'));});assert.equal(await evaluate(()=>document.querySelectorAll('.historical-row').length),1);
+ await evaluate(()=>document.querySelector('.historical-dialog').close());
+ await show('run','.historical-open');await evaluate(()=>document.querySelector('.oed-native').shadowRoot.querySelector('.historical-open').click());assert.ok(await evaluate(()=>document.querySelector('.historical-dialog').textContent.includes('3016 / 3016')));await evaluate(()=>document.querySelector('.historical-dialog').close());
+ await evaluate(()=>{window.played=[];const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=async function(){await play.call(this);window.played.push(this);};});
+ await query("!!navigator.serviceWorker.controller");await send('Network.enable');await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+ await show('Haus','[data-snd$=".spx"]');await evaluate(()=>[...document.querySelectorAll('.body')].map(x=>x.shadowRoot?.querySelector('[data-snd$=".spx"]')).find(Boolean).click());
+ await query("window.played.length===1&&window.played[0].duration>0&&window.played[0].currentTime>0");console.log('Duden playback',await evaluate(()=>({duration:window.played[0].duration,currentTime:window.played[0].currentTime})));
+ await show('être','[data-snd$=".mp3"]');await evaluate(()=>[...document.querySelectorAll('.body')].map(x=>x.shadowRoot?.querySelector('[data-snd$=".mp3"]')).find(Boolean).click());
+ await query("window.played.length===2&&window.played[1].duration>0&&window.played[1].currentTime>0");console.log('Lingvo playback',await evaluate(()=>window.played[1].duration));
+ for(const [j,w] of ['Wirklichkeit','Abend'].entries()){await show(w,'[data-snd$=".spx"]');await evaluate(()=>[...document.querySelectorAll('.body')].map(x=>x.shadowRoot?.querySelector('[data-snd$=".spx"]')).find(Boolean).click());await query("window.played.length==="+(j+3)+"&&window.played.at(-1).currentTime>0");}
+ await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await show('actuality','.historical-open');await evaluate(()=>document.querySelector('.oed-native').shadowRoot.querySelector('.historical-open').click());assert.ok(await evaluate(()=>{const d=document.querySelector('.historical-dialog');return d.getBoundingClientRect().width<=innerWidth;}));await evaluate(()=>document.querySelector('.historical-dialog').close());
+ console.log('FINAL TLF, OED, Duden Speex and Lingvo MP3 OK');
+}

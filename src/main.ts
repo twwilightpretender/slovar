@@ -27,6 +27,8 @@ import OED_CSS from './ui/oed2.css?inline';
 import GRIMM_CSS from './ui/grimm.css?inline';
 import {openCorpus} from './ui/corpus-explorer';
 import {isBbi,isActivator,isRey,isOxford,isDwdsProfile,isCollins} from './core/renaissance';
+import {openHistorical} from './ui/historical-explorer';
+import {isTlf,formatTlf} from './ui/tlf-native';
 import {lexBefore,lexAfter} from './ui/renaissance';
 import {isGrandRobert} from './core/robert-tableaux';
 import {linkTableaux,type TableauLookup} from './ui/robert-tableaux';
@@ -69,13 +71,23 @@ function call<T extends Res>(m: NoId<Req>): Promise<T> { return engine.call<T>({
 
 let res = new Resources((dict, name) => call<Extract<Res, { t: 'resource' }>>({ t: 'resource', dict, name }));
 let audio: HTMLAudioElement | null = null;
-async function playSound(dict: number, name: string) {
-  const generation=ingestGeneration;
-  const u = await res.url(dict, name);
-  if (!u || generation!==ingestGeneration) return;
-  audio?.pause();
-  audio = new Audio(u);
-  audio.play().catch(() => {});
+let audioBlob:string|undefined, audioRequest=0;
+function stopSound(){audioRequest++;audio?.pause();audio=null;if(audioBlob)URL.revokeObjectURL(audioBlob);audioBlob=undefined;}
+async function playSound(dict: number, name: string, control?:HTMLElement) {
+  stopSound();const token=audioRequest,generation=ingestGeneration;
+  try{
+    let u:string|null;
+    if(/\.spx$/i.test(name)){
+      const r=await call<Extract<Res,{t:'resource'}>>({t:'resource',dict,name});
+      if(!r.data)throw Error('Аудиофайл не найден');
+      const {decodeSpeex}=await import('./ui/speex');const wav=await decodeSpeex(new Uint8Array(r.data));
+      if(token!==audioRequest||generation!==ingestGeneration)return;
+      u=audioBlob=URL.createObjectURL(wav);
+    }else u=await res.url(dict,name);
+    if(token!==audioRequest||generation!==ingestGeneration)return;
+    if(!u)throw Error('Аудиофайл не найден');
+    audio=new Audio(u);await audio.play();if(control)control.title='Воспроизвести';
+  }catch(error){if(token!==audioRequest)return;stopSound();if(control){control.title='Не удалось воспроизвести: '+String(error);control.setAttribute('aria-label',control.title);}const d=document.createElement('dialog');d.className='lex-dialog';const p=document.createElement('p');p.textContent='Не удалось воспроизвести локальную запись: '+String(error);const b=document.createElement('button');b.textContent='Закрыть';b.onclick=()=>d.close();d.append(p,b);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal();}
 }
 
 /* ---------- состояние ---------- */
@@ -167,7 +179,7 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
   const generation = ++ingestGeneration;
   activeDirectory=root??(entries===lastEntries?activeDirectory:undefined);
   articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
-  out.replaceChildren(); audio?.pause(); audio=null; res.reset();
+  out.replaceChildren(); stopSound(); res.reset();
   res=new Resources((dict,name)=>call<Extract<Res,{t:'resource'}>>({t:'resource',dict,name}));
   streams.clear(); ftId=0; engine.restart();
   const displayNames = await readDisplayNames(entries);
@@ -226,7 +238,7 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
 /** Словари, в которых есть статья для показанного слова (подсвечиваются в списке). */
 function workerFailed(error:Error) {
   ready=false; thematicGeneration=undefined; articleSeq++; qSeq++;
-  streams.clear(); ftId=0; audio?.pause(); audio=null;
+  streams.clear(); ftId=0; stopSound();
   out.replaceChildren(); res.reset();
   q.disabled=true; q.placeholder='Словари недоступны'; sug.classList.remove('open');
   const message=document.createElement('p'); message.setAttribute('role','alert');
@@ -472,7 +484,10 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     if(p.grimm)host.dataset.grimmTheme=isDark()?'dark':'light';
     appendStyles(root,[ART_CSS,...p.css,...(p.cle?[CLE_CSS]:[]),...(p.oed?[OED_CSS]:[]),...(p.grimm?[GRIMM_CSS]:[])]);
     const art=document.createElement('div'); art.className=`art${p.styled?' dict':''}${p.cle?' cle-native':''}${p.oed?' oed-native':''}${p.oed&&uniFont?' oed-unified':''}${p.grimm?' grimm-native':''}${p.grimm&&uniFont?' grimm-unified':''}`;
-    art.innerHTML=p.html; root.append(art);
+    art.innerHTML=p.html;
+    if(p.oed){const b=document.createElement('button');b.className='historical-open';b.textContent='OED Historical Explorer';b.onclick=()=>openHistorical(art);root.append(b);}
+    if(isTlf(sourceSnapshot[p.dict].main.name)){formatTlf(art);if(uniFont)art.classList.add('tlf-unified');}
+    root.append(art);
     host.classList.toggle('cle-native',p.cle);
     host.classList.toggle('oed-native',p.oed);
     host.classList.toggle('grimm-native',p.grimm);
@@ -1288,7 +1303,7 @@ document.addEventListener('click', (e) => {
   const sn = t.closest?.<HTMLElement>('[data-snd]');
   if (sn) {
     const dict = +((sn.getRootNode() as ShadowRoot).host as HTMLElement | undefined)?.dataset.dict!;
-    if (!Number.isNaN(dict)) { e.preventDefault(); playSound(dict, sn.dataset.snd!); }
+    if (!Number.isNaN(dict)) { e.preventDefault(); playSound(dict, sn.dataset.snd!,sn); }
     return;
   }
   const w = t.closest?.<HTMLElement>('[data-w]');

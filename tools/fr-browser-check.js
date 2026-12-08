@@ -166,7 +166,7 @@ try{
       await until(async()=>!(await send('Runtime.callFunctionOn',{objectId:before,functionDeclaration:'function(){return this.isConnected}',returnByValue:true})).result.value,'new result for '+word);
       await send('Runtime.releaseObject',{objectId:before});
     }
-    await query('document.querySelector(".fr-result").textContent && !document.querySelector(".fr-result").textContent.startsWith("Разбор…")');
+    await query('document.querySelector(".fr-result").textContent && !document.querySelector(".fr-result").textContent.trimStart().startsWith("Разбор…")');
     return snapshot();
   }
   async function lookup(word,lemma,...patterns){
@@ -249,6 +249,8 @@ try{
     await checkStabilization({send,evaluate,query,click,profile,url});
   } else if(process.env.SLOVAR_PWA_ONLY){
     await checkPwaUpdate();
+  } else if(process.env.SLOVAR_FINAL_RENAISSANCE){
+    const {checkFinal}=await import('./final-renaissance-check.js');await checkFinal({send,evaluate,query});
   } else if(process.env.SLOVAR_CORPUS_LINKS){
     const {checkCorpusLinks}=await import('./corpus-links-check.js');await checkCorpusLinks({send,evaluate,query});
   } else if(process.env.SLOVAR_REY_LEGENDS){
