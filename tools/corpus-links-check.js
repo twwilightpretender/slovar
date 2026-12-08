@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+export async function checkCorpusLinks({send,evaluate,query}){
+ const data={items:[],files:[process.env.DWDS,process.env.ART,process.env.OXFORD,process.env.COLLINS],dragOperationsMask:1};
+ for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data});
+ await query("window.__dbg.state.ready&&window.__dbg.state.status.filter(s=>s.s==='ready').length===4");
+ const show=async h=>{await evaluate(h=>window.__dbg.show(h),h);await query("document.querySelector('.result h1')?.textContent==="+JSON.stringify(h)+"&&!!document.querySelector('.card .body')?.shadowRoot?.querySelector('.art')");};
+ await show('Wirklichkeit');
+ await evaluate(()=>[...document.querySelectorAll('.card .body')].find(x=>x.shadowRoot.querySelector('[data-lex-kind=dwds]')).shadowRoot.querySelector('[data-lex-kind=dwds]').click());
+ await query("document.querySelector('.corpus-result table')");
+ assert.ok(await evaluate(()=>[...document.querySelectorAll('.corpus-result tr')].some(r=>r.cells[0]?.textContent==='Traum'&&r.cells[1]?.textContent==='7.5 / 1600')));
+ await evaluate(()=>{document.querySelector('[aria-label="Понятие 2"]').value='Realität';document.querySelector('.corpus-dialog .btn').click();});
+ await query("document.querySelector('.corpus-result th:nth-child(3)')?.textContent.includes('Realität')");
+ assert.ok(await evaluate(()=>document.querySelectorAll('.corpus-dialog select option').length>5));
+ await evaluate(()=>{const s=document.querySelector('.corpus-dialog select');s.value='hat Adjektivattribut';s.dispatchEvent(new Event('change'));});
+ assert.ok(await evaluate(()=>[...document.querySelectorAll('.corpus-result tr')].some(r=>r.cells[0]?.textContent==='rauh'&&r.cells[1]?.textContent==='8.8 / 436')));
+ console.log('DWDS compare verified',await evaluate(()=>document.querySelector('.corpus-dialog [role=status]').textContent));
+ await evaluate(()=>document.querySelector('.corpus-dialog button').click());
+ await show('Geist');
+ const relation=await evaluate(()=>{const roots=[...document.querySelectorAll('.card .body')].map(x=>x.shadowRoot);const d=roots.flatMap(r=>[...r.querySelectorAll('details')]).find(e=>e.querySelector('summary')?.textContent==='Дополнительные связи · 111');if(!d)return null;d.open=true;return d.querySelectorAll('a[data-w]').length;});console.log('DWDS details',await evaluate(()=>[...document.querySelectorAll('.card .body')].map(r=>[...r.shadowRoot.querySelectorAll('details summary')].map(e=>e.textContent))));assert.equal(relation,111);
+ await show('knowledge');
+ await evaluate(()=>[...document.querySelectorAll('.card .body')].find(x=>x.shadowRoot.querySelector('[data-lex-key=profound]')).shadowRoot.querySelector('[data-lex-key=profound]').click());
+ await query("document.querySelector('.lex-dialog h2')?.textContent==='Oxford Collocations · profound'");
+ assert.ok(await evaluate(()=>[...document.querySelectorAll('.lex-results button')].some(b=>b.textContent==='knowledge')));
+ console.log('Oxford profound',await evaluate(()=>document.querySelector('.lex-dialog [role=status]').textContent));
+ await evaluate(()=>document.querySelector('.lex-dialog button').click());
+ await show('12-dihydroxypropane');
+ await evaluate(()=>[...document.querySelectorAll('.card .body')].find(x=>x.shadowRoot.querySelector('[data-lex-key="propylene glycol"]')).shadowRoot.querySelector('[data-lex-key="propylene glycol"]').click());
+ await query("document.querySelector('.result h1')?.textContent==='propylene glycol'");
+ assert.equal(await evaluate(()=>document.querySelectorAll('.card .body').length),1);
+ console.log('CORPUS, OXFORD AND COLLINS OK');
+}

@@ -25,7 +25,8 @@ import ART_CSS from './ui/article.css?inline';
 import CLE_CSS from './ui/robert-cle.css?inline';
 import OED_CSS from './ui/oed2.css?inline';
 import GRIMM_CSS from './ui/grimm.css?inline';
-import {isBbi,isActivator,isRey} from './core/renaissance';
+import {openCorpus} from './ui/corpus-explorer';
+import {isBbi,isActivator,isRey,isOxford,isDwdsProfile,isCollins} from './core/renaissance';
 import {lexBefore,lexAfter} from './ui/renaissance';
 import {isGrandRobert} from './core/robert-tableaux';
 import {linkTableaux,type TableauLookup} from './ui/robert-tableaux';
@@ -502,15 +503,28 @@ async function openLex(di:number,kind:string,key:string){
   }
   let dlg:HTMLDialogElement|undefined;
   try{
+    if(kind==='dwds'){openCorpus(key,w=>article(w,sources.map((_,i)=>i===di),true),current);return;}
     if(kind==='bbi-help'||kind==='rey-link'){await exact(key);return;}
-    dlg=document.createElement('dialog');dlg.className='lex-dialog';dlg.setAttribute('aria-label',kind==='bbi'?'BBI Verb Patterns':kind==='rey'?'Histoire des mots':kind==='legend'?'Сокращения':'Longman Activator');
+    if(kind==='collins-link'){
+      const parts=await article(key,sources.map((_,i)=>i===di),true);if(!current())return;
+      const matches=parts.flatMap(p=>p.entries).filter(x=>x.h===key);
+      if(matches.length){await show(key,key,undefined,{parts:parts.map(p=>({...p,entries:p.entries.filter(e=>e.h===key)})).filter(p=>p.entries.length),exact:true,current:()=>generation===thematicGeneration});return;}
+      // An absent or differently spelled target remains an unresolved source link.
+    }
+    dlg=document.createElement('dialog');dlg.className='lex-dialog';dlg.setAttribute('aria-label',kind==='bbi'?'BBI Verb Patterns':kind==='rey'?'Histoire des mots':kind==='legend'?'Сокращения':kind==='oxford'?'Oxford Collocations':kind==='collins-link'?'Collins':'Longman Activator');
     const close=document.createElement('button');close.type='button';close.className='chip';close.textContent='Закрыть';close.onclick=()=>dlg?.close();
     const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Строю локальный индекс…';
     dlg.append(close,status);document.body.append(dlg);dlg.addEventListener('close',()=>dlg?.remove(),{once:true});dlg.showModal();
+    if(kind==='collins-link'){status.textContent='Нет точного заголовка Collins: '+key;return;}
+    if(kind==='oxford'&&key==='oxford-home'){
+      const title=document.createElement('h2');title.textContent='Oxford Collocations';dlg.insertBefore(title,status);status.textContent='Введите точный размеченный коллокат.';
+      const input=document.createElement('input');input.setAttribute('aria-label','Коллокат');input.placeholder='Например, profound';
+      const go=document.createElement('button');go.type='button';go.className='btn';go.textContent='Найти';const run=()=>{const word=input.value.trim();if(word){dlg?.close();void openLex(di,'oxford',word);}};go.onclick=run;input.onkeydown=e=>{if(e.key==='Enter')run();};dlg.append(input,go);return;
+    }
     const result=(await call<Extract<Res,{t:'lex-index'}>>({t:'lex-index',generation,sourceId:source.id,key})).result;
     if(!current()||!dlg.open){dlg.close();return;}
     if(kind==='activator'&&result.target){await exact(result.target.h,result.target.entry,key);return;}
-    const heading=document.createElement('h2');heading.textContent=kind==='bbi'?'BBI · '+key:kind==='rey'||kind==='legend'?result.title:'Longman · обратные отсылки';
+    const heading=document.createElement('h2');heading.textContent=kind==='bbi'?'BBI · '+key:kind==='rey'||kind==='legend'||kind==='oxford'?result.title:'Longman · обратные отсылки';
     dlg.insertBefore(heading,status);
     if(result.options){const options=document.createElement('div');options.className='lex-results';for(const item of result.options){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=item.label;b.onclick=()=>{dlg?.close();void openLex(di,kind,item.key);};options.append(b);}dlg.append(options);}
     if(result.target&&kind==='rey'){const b=document.createElement('button');b.type='button';b.className='chip';b.textContent='Оригинальная статья';b.onclick=()=>void exact(result.target!.h,result.target!.entry);dlg.append(b);}
@@ -1267,7 +1281,7 @@ document.addEventListener('click', (e) => {
   const lex=t.closest?.<HTMLElement>('[data-lex-key]');
   if(lex&&inHost?.dataset.dict!==undefined){
     const di=Number(inHost.dataset.dict),source=sources[di];
-    if(source&&(isBbi(source.main.name)||isActivator(source.main.name)||isRey(source.main.name)||source.aux['abbr'])){e.preventDefault();void openLex(di,lex.dataset.lexKind!,lex.dataset.lexKey!);return;}
+    if(source&&(isBbi(source.main.name)||isActivator(source.main.name)||isRey(source.main.name)||isOxford(source.main.name)||isDwdsProfile(source.main.name)||isCollins(source.main.name)||source.aux['abbr'])){e.preventDefault();void openLex(di,lex.dataset.lexKind!,lex.dataset.lexKey!);return;}
   }
   const tableau=t.closest?.<HTMLElement>('[data-tableau]');
   if(tableau&&inHost?.dataset.dict!==undefined){const source=sources[Number(inHost.dataset.dict)];if(source&&isGrandRobert(source.main.name)){e.preventDefault();frenchProfile.openTableaux({id:source.id,title:tableau.dataset.tableau!});return;}}

@@ -1,5 +1,9 @@
 export const isBbi=(n:string)=>/^The BBI Combinatory Dictionary of English\.mdx$/i.test(n);
 export const isActivator=(n:string)=>/^Longman Activator 2th edition\.mdx$/i.test(n);
+export const isOxford=(n:string)=>/^Oxford Collocations\.mdx$/i.test(n);
+export const isDwdsProfile=(n:string)=>/^DWDS - Wortprofil\.mdx$/i.test(n);
+export const isDwdsArticle=(n:string)=>/^DWDS - Artikel\.mdx$/i.test(n);
+export const isCollins=(n:string)=>/^Collins_English_Dictionary\.mdx$/i.test(n);
 export const isRey=(n:string)=>/^fra-fra_AlainReyDHLF_1_0GD\.dsl(?:\.dz)?$/i.test(n);
 export interface LexHit {entry:number;h:string}
 export interface LexResult {title:string;definition?:string;target?:LexHit;hits:LexHit[];ambiguous?:boolean;rows?:{label:string;text:string}[];options?:{key:string;label:string}[];scanned:number;failed:number}

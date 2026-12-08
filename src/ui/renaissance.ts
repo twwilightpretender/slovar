@@ -1,7 +1,8 @@
-import {isBbi,isActivator,isRey,bbiDefinitions} from '../core/renaissance';
+import {isBbi,isActivator,isRey,isOxford,isDwdsProfile,isDwdsArticle,isCollins,bbiDefinitions} from '../core/renaissance';
 /** Convert ONLY the known structural BBI wrappers, before the standard sanitizer.
  * No general unknown-element allowlist, and no attributes are trusted. */
 export function lexBefore(name:string,html:string){
+ if(isCollins(name))return html.replace(/<a\s+href="entry:\/\/<font[^>]*><b>([^<>]+)<\/b><\/font>"/gi,(_,target:string)=>{const t=document.createElement('template');t.innerHTML=target;const value=t.content.textContent?.trim()||'';return '<a class="lex-collins-repaired" href="entry://'+encodeURIComponent(value)+'"';});
  if(isActivator(name))return html.replace(/<a\s+name=(['"])(filepos\d+)\1(?=\s|\/?>)/gi,'<a id="$2"');
  if(!isBbi(name))return html;
  return html.replace(/<entry(?:\s[^<>]*)?>/gi,'<div class="bbi-entry">').replace(/<\/entry\s*>/gi,'</div>').replace(/<\/?z\s*>/gi,'');
@@ -10,7 +11,7 @@ function link(text:string,key:string,kind:string){
  const a=document.createElement('a');a.textContent=text;a.href='#';a.dataset.lexKey=key;a.dataset.lexKind=kind;a.className='lex-link';return a;
 }
 export function lexAfter(name:string,body:string,heading='',legend=false){
- if(!isBbi(name)&&!isActivator(name)&&!isRey(name)&&!legend)return body;
+ if(!isBbi(name)&&!isActivator(name)&&!isRey(name)&&!isOxford(name)&&!isDwdsProfile(name)&&!isDwdsArticle(name)&&!isCollins(name)&&!legend)return body;
  const doc=new DOMParser().parseFromString(body,'text/html');
  if(isBbi(name)){
   // Restrict interactive codes to the same leading notation as the index.
@@ -28,6 +29,16 @@ export function lexAfter(name:string,body:string,heading='',legend=false){
   const seen=new Set<string>();
   for(const a of doc.querySelectorAll<HTMLElement>('[id^="filepos"]')){const k=a.id;if(!/^filepos\d+$/.test(k))continue;if(seen.has(k)){a.removeAttribute('id');continue;}seen.add(k);const b=link('↗',k,'activator-back');b.title='Обратные отсылки Longman';b.setAttribute('aria-label','Обратные отсылки Longman');a.before(b);}
  }
+ if(isOxford(name)){
+  const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link('Обратный поиск сочетаний','oxford-home','oxford'));doc.body.prepend(bar);
+  for(const p of doc.querySelectorAll<HTMLElement>('.ocd_co')){const k=p.textContent?.trim();if(k&&k.length<=160&&!p.closest('a')){const a=link('',k,'oxford');p.replaceWith(a);a.append(p);}}
+ }
+ if(isDwdsProfile(name)){const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link('Сравнить корпусные профили',heading,'dwds'));doc.body.prepend(bar);}
+ if(isDwdsArticle(name))for(const p of doc.querySelectorAll<HTMLElement>('.more-relations')){
+  const d=doc.createElement('details'),summary=doc.createElement('summary');summary.textContent='Дополнительные связи · '+p.querySelectorAll('a[data-w]').length;
+  p.classList.remove('more-relations');p.style.removeProperty('display');p.replaceWith(d);d.append(summary,p);
+ }
+ if(isCollins(name))for(const a of doc.querySelectorAll<HTMLAnchorElement>('a.lex-collins-repaired[data-w]')){a.dataset.lexKind='collins-link';a.dataset.lexKey=a.dataset.w!;a.href='#';delete a.dataset.w;}
  if(isRey(name)){
   const bar=doc.createElement('div');bar.className='lex-toolbar';
   bar.append(link('Histoire des mots','rey-home','rey'),link('Famille · '+heading,'family:'+heading,'rey'));

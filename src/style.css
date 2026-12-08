@@ -420,3 +420,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .lex-dialog{width:min(580px,90vw);max-height:85dvh;overflow:auto;box-sizing:border-box;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:18px}.lex-dialog::backdrop{background:#0005}.lex-dialog input{width:100%;box-sizing:border-box;margin:.5em 0}.lex-results{display:flex;flex-wrap:wrap;gap:6px;margin:.6em 0}
 
 .lex-text-results p{margin:.5em 0;padding:.35em 0;border-bottom:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+
+.corpus-dialog{width:min(980px,94vw)}.corpus-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}.corpus-result{overflow:auto}.corpus-result table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.corpus-result th,.corpus-result td{padding:.5em;border-bottom:1px solid var(--line);text-align:left}.corpus-result td:not(:first-child){white-space:nowrap}
