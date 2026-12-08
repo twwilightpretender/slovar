@@ -311,3 +311,19 @@ lazy, session-local and invalidated on library replacement.
 Optional real-source tests: set BBI and LONGMAN to the respective MDX folders,
 run node tools/renaissance-index-check.js, then set SLOVAR_RENAISSANCE=1 and
 run node tools/fr-browser-check.js. No commercial content is bundled.
+
+### Rey and dictionary legends
+
+In the inspected Alain Rey DSL, Histoire des mots opens the original reference
+sections, searchable text rows and reverse indexes of explicit origin markers
+and arrow-only family redirects. The origin index is conservative (recognized
+heading patterns only); a family list is not a complete derivation graph.
+The original Chronologie is a correspondence of dictionary dates and texts,
+not an exhaustive first-attestation timeline. Each row remains source-derived.
+
+DSL abbreviation files named <stem>_abrv.dsl or .dsl.dz are associated with
+their exact main source, not loaded as search dictionaries. The article
+toolbar and marked abbreviations open the local legend; literal spelling
+takes priority in lookup. No expansion is invented for an unmatched label.
+Optional real-source tests: SLOVAR_ROOT for rey-legends-index-check.js,
+REY and LATIN folders and SLOVAR_REY_LEGENDS=1 for fr-browser-check.js.

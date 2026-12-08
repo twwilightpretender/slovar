@@ -249,6 +249,8 @@ try{
     await checkStabilization({send,evaluate,query,click,profile,url});
   } else if(process.env.SLOVAR_PWA_ONLY){
     await checkPwaUpdate();
+  } else if(process.env.SLOVAR_REY_LEGENDS){
+    const {checkReyLegends}=await import('./rey-legends-check.js');await checkReyLegends({send,evaluate,query});
   } else if(process.env.SLOVAR_RENAISSANCE){
     const {checkRenaissance}=await import('./renaissance-check.js');await checkRenaissance({send,evaluate,query});
   } else if(process.env.SLOVAR_ROBERT_FOLDER){

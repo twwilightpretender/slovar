@@ -40,3 +40,5 @@
 .art a.robert-tableau-link{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:.2em;cursor:pointer}
 
 .art a.lex-link{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:.2em;color:inherit}
+
+.art .lex-toolbar{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 .65em;padding:.35em 0;border-bottom:1px solid var(--line);font:500 .84em system-ui,sans-serif}.art .lex-toolbar a{color:var(--accent)}.art .lex-link[role=button]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:.2em}

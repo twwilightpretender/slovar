@@ -1,5 +1,7 @@
 import {isGrandRobert,type TableauIndex} from '../core/robert-tableaux';
-import {isBbi,isActivator} from '../core/renaissance';
+import {buildRey} from './rey';
+import {dsl} from '../readers/dsl';
+import {isBbi,isActivator,isRey,type LexResult} from '../core/renaissance';
 import {buildLexIndex} from './renaissance';
 import {buildTableaux} from './robert-tableaux';
 import { orderedArticles } from './article-order';
@@ -246,6 +248,8 @@ let C: Uint32Array = new Uint32Array(0); // у формы слова (синон
 
 let loadSeq = 0;
 let thematicGeneration: number | undefined;
+const reyIndexes=new Map<string,ReturnType<typeof buildRey>>();
+const legendIndexes=new Map<string,Promise<LexResult>>();
 const lexIndexes=new Map<string,ReturnType<typeof buildLexIndex>>();
 const robertIndexes=new Map<string,Promise<TableauIndex>>();
 const thematicIndexes = new Map<string, ReturnType<typeof buildThematicIndex>>();
@@ -256,7 +260,7 @@ async function load(id: number, sources: Source[]) {
   thematicGeneration = undefined;
   thematicIndexes.clear();
   robertIndexes.clear();
-  lexIndexes.clear();
+  lexIndexes.clear();reyIndexes.clear();legendIndexes.clear();
   dornseiffCatalogs.clear();
   dicts = sources.map((src) => ({ src, reader: null }));
   redirectCache.clear();
@@ -819,6 +823,19 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
     if (m.t === 'load') await load(m.id, m.sources);
     else if(m.t==='lex-index'){
       const {di,reader}=browseSource(m.generation,m.sourceId),name=dicts[di].src.main.name;
+      if(m.key.startsWith('legend:')){
+        const src=dicts[di].src,main=src.aux['abbr'];if(!main)throw Error('Нет справочника сокращений.');
+        let pending=legendIndexes.get(m.sourceId);
+        if(!pending){
+          pending=(async()=>{const {reader:r}=await dsl.open({...src,main,mdd:[],aux:{},res:{}},undefined,()=>{});const rows=[];let failed=0;for(let i=0;i<r.headwords.length;i++){if(m.generation!==thematicGeneration)throw Error('Источник изменился.');try{rows.push({label:r.headwords[i],text:plainFast(await r.read(i)).trim()});}catch{failed++;}}return {title:'Сокращения',hits:[],rows,scanned:r.headwords.length-failed,failed};})();
+          legendIndexes.set(m.sourceId,pending);const task=pending;void task.catch(()=>{if(legendIndexes.get(m.sourceId)===task)legendIndexes.delete(m.sourceId);});
+        }
+        const result=await pending;if(m.generation!==thematicGeneration)throw Error('Источник изменился.');post({t:'lex-index',id:m.id,result});return;
+      }
+      if(isRey(name)){
+        let pending=reyIndexes.get(m.sourceId);if(!pending){pending=buildRey(reader,()=>m.generation===thematicGeneration);reyIndexes.set(m.sourceId,pending);const task=pending;void task.catch(()=>{if(reyIndexes.get(m.sourceId)===task)reyIndexes.delete(m.sourceId);});}
+        const index=await pending,result=await index.lookup(m.key);if(m.generation!==thematicGeneration)throw Error('Источник изменился.');post({t:'lex-index',id:m.id,result});return;
+      }
       const kind=isBbi(name)?'bbi':isActivator(name)?'activator':null;if(!kind)throw Error('Источник не поддерживается.');
       let pending=lexIndexes.get(m.sourceId);
       if(!pending){pending=buildLexIndex(reader,kind,()=>m.generation===thematicGeneration);lexIndexes.set(m.sourceId,pending);const task=pending;void task.catch(()=>{if(lexIndexes.get(m.sourceId)===task)lexIndexes.delete(m.sourceId);});}

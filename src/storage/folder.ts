@@ -156,6 +156,9 @@ export function groupSources(entries: Entry[]): Source[] {
     if (fmt[1] === 'dsl') { // ресурсы DSL: «слов.dsl.files.zip» (или «слов.dsl.dz.files.zip»)
       const z = byPath.get(e.path + '.files.zip') ?? byPath.get(e.path.replace(/\.dz$/i, '') + '.files.zip');
       if (z) aux['files.zip'] = z;
+      const stem=e.path.replace(/\.dsl(?:\.dz)?$/i,'');
+      const abbr=byPath.get(stem+'_abrv.dsl')??byPath.get(stem+'_abrv.dsl.dz');
+      if(abbr)aux['abbr']=abbr;
     }
     if (fmt[1] === 'stardict') {
       for (const sfx of ['idx', 'idx.gz', 'idx.dz', 'dict', 'dict.dz', 'syn', 'syn.dz', 'syn.gz']) {

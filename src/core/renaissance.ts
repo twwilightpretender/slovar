@@ -1,7 +1,8 @@
 export const isBbi=(n:string)=>/^The BBI Combinatory Dictionary of English\.mdx$/i.test(n);
 export const isActivator=(n:string)=>/^Longman Activator 2th edition\.mdx$/i.test(n);
+export const isRey=(n:string)=>/^fra-fra_AlainReyDHLF_1_0GD\.dsl(?:\.dz)?$/i.test(n);
 export interface LexHit {entry:number;h:string}
-export interface LexResult {title:string;definition?:string;target?:LexHit;hits:LexHit[];ambiguous?:boolean;scanned:number;failed:number}
+export interface LexResult {title:string;definition?:string;target?:LexHit;hits:LexHit[];ambiguous?:boolean;rows?:{label:string;text:string}[];options?:{key:string;label:string}[];scanned:number;failed:number}
 export function bbiCodes(html:string){
  const codes=new Set<string>();
  // Only the leading grammatical notation of a numbered item, or the
