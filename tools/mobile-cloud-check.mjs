@@ -33,6 +33,42 @@ try{
  assert.equal(await ev("(async()=>{const root=await navigator.storage.getDirectory(),cloud=await root.getDirectoryHandle('cloud'),d=await cloud.getDirectoryHandle('d_testfixture');let n=0;for await(const _ of d.values())n++;return n})()"),9);
  await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'reload cached picker');
  assert.equal(await ev("document.querySelectorAll('#mobile-cloud-list input:checked').length"),1);
+ // A named preset must round-trip without modifying the downloaded files.
+ await ev("document.querySelector('#mobile-cloud-name').value='Daily';document.querySelector('#mobile-cloud-save').click()");
+ await ev("document.querySelector('#mobile-cloud-all').click()");
+ assert.equal(await ev("document.querySelectorAll('#mobile-cloud-list input:checked').length"),8);
+ assert.ok(await ev("document.querySelector('#mobile-cloud-count').textContent.includes('8 из 8')"));
+ await ev("document.querySelector('#mobile-cloud-name').value='All eight';document.querySelector('#mobile-cloud-save').click();document.querySelector('#mobile-cloud-open').click()");
+ await until(()=>ev("window.__dbg?.state?.ready===true"),'all eight load');
+ assert.equal(await ev("window.__dbg.state.sources.length"),8);
+ const k="https://disk.yandex.ru/d/testfixture";
+ assert.equal(await ev("localStorage.getItem('mobile-cloud-pending:"+k+"')"),'');
+ assert.equal(await ev("JSON.parse(localStorage.getItem('mobile-cloud-good:"+k+"')).length"),8);
+ assert.equal(await ev("Object.keys(JSON.parse(localStorage.getItem('mobile-cloud-counts:"+k+"'))).length"),8);
+ await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'observed counts');
+ assert.ok(await ev("document.querySelector('#mobile-cloud-warning').textContent.includes('Число заголовков известно')"));
+ await ev("document.querySelector('#mobile-cloud-preset').value='0';document.querySelector('#mobile-cloud-use').click()");
+ assert.equal(await ev("document.querySelectorAll('#mobile-cloud-list input:checked').length"),1);
+ await ev("document.querySelector('#mobile-cloud-open').click()");
+ await until(()=>ev("window.__dbg?.state?.ready===true"),'daily load');
+ // Simulate process termination during a larger startup; prefer last known good selection.
+ await ev("localStorage.setItem('mobile-cloud-pending:"+k+"',JSON.stringify(Array.from({length:8},(_,i)=>'French/Dictionary '+i+'.gls')));localStorage.setItem('mobile-cloud-selection:"+k+"',localStorage.getItem('mobile-cloud-pending:"+k+"'))");
+ await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!document.querySelector('#mobile-cloud-recovery button')"),'interrupted recovery');
+ assert.equal(await ev("document.querySelectorAll('#mobile-cloud-list input:checked').length"),1);
+ await ev("document.querySelector('#mobile-cloud-recovery button').click()");
+ assert.equal(await ev("document.querySelectorAll('#mobile-cloud-list input:checked').length"),8);
+ await ev("document.querySelector('#mobile-cloud-preset').value='0';document.querySelector('#mobile-cloud-use').click();document.querySelector('#mobile-cloud-open').click()");
+ await until(()=>ev("window.__dbg?.state?.ready===true"),'recovered load');
+ assert.equal(await ev("localStorage.getItem('mobile-cloud-pending:"+k+"')"),'');
+ // A huge count must trigger an explicit confirmation, not start a worker.
+ await ev("(()=>{const key='mobile-cloud-counts:"+k+"',v=JSON.parse(localStorage.getItem(key));v['French/Dictionary 1.gls'].count=2810126;localStorage.setItem(key,JSON.stringify(v));})()");
+ await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'heavy estimate');
+ await ev("document.querySelector('#mobile-cloud-all').click()");
+ assert.equal(await ev("document.querySelector('#mobile-cloud-meter').dataset.level"),'3');
+ assert.ok(await ev("document.querySelector('#mobile-cloud-warning').textContent.includes('вылет')"));
+ await ev("window.confirm=()=>false;document.querySelector('#mobile-cloud-open').click()");
+ assert.equal(await ev("!!document.querySelector('#mobile-cloud-open')"),true);
+ assert.equal(await ev("localStorage.getItem('mobile-cloud-pending:"+k+"')"),'');
  assert.equal(cloud.length,0);assert.equal(errors.length,0,errors.join(';'));
- console.log('Mobile cached startup, select 1 of 8, search, switch, preserve all OPFS files, reload without cloud requests: PASS');
+ console.log('Mobile offline startup, selection of >6, observed counts, presets, interrupted recovery, heavy warning and preservation of OPFS: PASS');
 }finally{ws?.close();browser.kill();await new Promise(r=>srv.close(r));await wait(300);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:200});}

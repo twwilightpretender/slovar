@@ -1,0 +1,24 @@
+
+.mobile-cloud-picker{max-width:760px;text-align:left}
+.mobile-cloud-picker h2{margin-bottom:8px}
+.mobile-cloud-picker .mobile-summary{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:var(--rs);background:var(--panel)}
+.mobile-cloud-picker .mobile-meter-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.88rem;font-weight:650}
+.mobile-cloud-picker .mobile-meter{height:8px;margin:12px 0;background:var(--panel2);border-radius:10px;overflow:hidden}
+.mobile-cloud-picker .mobile-meter i{display:block;height:100%;width:0;background:#26956b;transition:width .15s;border-radius:10px}
+.mobile-cloud-picker .mobile-meter[data-level="1"] i{background:#a6812b}
+.mobile-cloud-picker .mobile-meter[data-level="2"] i{background:#ca783c}
+.mobile-cloud-picker .mobile-meter[data-level="3"] i{background:#bd4d48}
+.mobile-cloud-picker .mobile-warning{font-size:.82rem;color:var(--muted);margin:7px 0}
+.mobile-cloud-picker .mobile-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.mobile-cloud-picker .mobile-actions>*{min-width:0}
+.mobile-cloud-picker .mobile-actions .btn{flex:1}
+.mobile-cloud-picker .mobile-presets{border:1px solid var(--line);border-radius:var(--rs);padding:10px;margin:12px 0}
+.mobile-cloud-picker .mobile-presets summary{cursor:pointer;font-weight:600}
+.mobile-cloud-picker .mobile-presets input,.mobile-cloud-picker .mobile-presets select{flex:1;min-width:0;width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--rs);padding:9px;font:inherit;font-size:16px}
+.mobile-cloud-picker #mobile-cloud-list{max-height:52vh;overflow:auto;text-align:left;overscroll-behavior:contain}
+.mobile-cloud-picker .mobile-source{display:flex;align-items:flex-start;gap:10px;padding:12px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.mobile-cloud-picker .mobile-source input{flex:none;width:20px;height:20px;accent-color:var(--accent);margin-top:3px}
+.mobile-cloud-picker .mobile-source span{min-width:0;overflow-wrap:anywhere}
+.mobile-cloud-picker .mobile-source small{display:block;color:var(--muted);font-size:.76rem;margin-top:3px}
+.mobile-cloud-picker .mobile-recovery{border-left:3px solid #ca783c;padding:8px 12px;background:var(--panel2);border-radius:var(--rs);margin:10px 0}
+.mobile-cloud-picker .mobile-recovery p{font-size:.86rem}

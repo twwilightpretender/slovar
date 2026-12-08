@@ -2,6 +2,8 @@ import {englishLocalStyle,englishUsageStyle,structureEnglishLocal} from './ui/en
 import './style.css';
 import './ui/workspace.css';
 import './ui/visual-polish.css';
+import './ui/mobile-load.css';
+import {countSignature,parseCounts,parsePresets,estimateSource,summarizeLoad,type SourceLoad} from './ui/mobile-load';
 import { renderHome } from './ui/home';
 import { attachLibrary,type LibraryRow } from './ui/library';
 import { attachConceptCompare,type ConceptResult } from './ui/concept-compare';
@@ -178,9 +180,16 @@ let deletingSource=false;
 let mobileSelection: Set<string> | undefined;
 const mobileCloud = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (touchUI && innerWidth <= 900);
 const mobileChoiceKey = (link:string) => 'mobile-cloud-selection:'+link;
+const mobileCountsKey = (link:string) => 'mobile-cloud-counts:'+link;
+const mobilePendingKey = (link:string) => 'mobile-cloud-pending:'+link;
+const mobileGoodKey = (link:string) => 'mobile-cloud-good:'+link;
+const mobilePresetsKey = (link:string) => 'mobile-cloud-presets:'+link;
+let mobileLoadAttempt:{link:string;ids:string[]}|undefined;
+
 
 async function ingest(entries: Entry[], label: string, root?:FileSystemDirectoryHandle) {
   const generation = ++ingestGeneration;
+  if(!label.startsWith('☁ ')){mobileSelection=undefined;mobileLoadAttempt=undefined;mobileSwitch.hidden=true;}
   activeDirectory=root??(entries===lastEntries?activeDirectory:undefined);
   articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
   out.replaceChildren(); stopSound(); res.reset();
@@ -231,6 +240,15 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
     ? `готовый общий индекс из кэша ${fmtMs(r.phases.merged)}`
     : `нормализация ключей ${fmtMs(r.phases.keys)}, сортировка ${fmtMs(r.phases.sort)} (индекс собран заново и сохранён)`);
   recordLoad(r.ms, r.total);
+  if(mobileLoadAttempt && label.startsWith('☁ ')){
+    const {link,ids}=mobileLoadAttempt;
+    const counts=parseCounts(store.get(mobileCountsKey(link)));
+    status.forEach((st,i)=>{if(st.s==='ready'&&st.count>0)counts[sources[i].id]={signature:countSignature(sources[i]),count:st.count};});
+    store.set(mobileCountsKey(link),JSON.stringify(counts));
+    const good=status.every(st=>st.s==='ready')&&r.total>0;
+    if(good){store.set(mobileGoodKey(link),JSON.stringify(ids));store.set(mobilePendingKey(link),'');}
+    mobileLoadAttempt=undefined;
+  }
   assign(lay, sources.map((s, i) => {
     return { id: s.id, lang: sourceMeta(i).value.from };
   }));
@@ -828,46 +846,103 @@ async function openCachedCloud(link:string, notice=''):Promise<boolean> {
 async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]},notice='') {
   const all=groupSources(cached.entries).filter(s=>!hidden[s.id]&&s.format!=='bgl');
   mobileSwitch.disabled=false;
-  mobileSwitch.hidden=!mobileCloud()||all.length<=6;
+  mobileSwitch.hidden=!mobileCloud()||!all.length;
   const label='☁ '+cached.name;
-  if(!mobileCloud()||all.length<=6){
-    mobileSelection=undefined;
+  if(!mobileCloud()||!all.length){
+    mobileSelection=undefined;mobileLoadAttempt=undefined;
     await ingest(cached.entries,label);
     if(notice)$('#status').textContent=notice+' '+$('#status').textContent;
     return;
   }
   const generation=++ingestGeneration; articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
+  mobileLoadAttempt=undefined;
   engine.restart(); stopSound(); res.reset(); streams.clear(); ftId=0;
   q.disabled=true; q.placeholder='Выберите словари…'; sug.classList.remove('open');
   sources=[];status=[];enabled=[];renderDicts();
+  out.innerHTML='<div class="empty" role="status">Оцениваю скачанную библиотеку…</div>';
   const display=await readDisplayNames(cached.entries);
-  if(generation!==ingestGeneration)return;
-  const old=setting(mobileChoiceKey(link),strings,[]);
-  const selected=new Set(old.filter(id=>all.some(s=>s.id===id)).slice(0,6));
+  const known=parseCounts(store.get(mobileCountsKey(link)));
+  const estimates=new Map<string,SourceLoad>();
+  for(let i=0;i<all.length;i+=4){
+    await Promise.all(all.slice(i,i+4).map(async src=>estimates.set(src.id,await estimateSource(src,known[src.id]))));
+    if(generation!==ingestGeneration)return;
+  }
+  const available=new Set(all.map(s=>s.id));
+  const existing=(ids:string[])=>ids.filter(id=>available.has(id));
+  const old=existing(setting(mobileChoiceKey(link),strings,[]));
+  const pending=existing(setting(mobilePendingKey(link),strings,[]));
+  const good=existing(setting(mobileGoodKey(link),strings,[]));
+  // An interrupted startup is not automatically retried, even if the previous selection was huge.
+  const selected=new Set(pending.length?good:old);
+  let presets=parsePresets(store.get(mobilePresetsKey(link)));
   const size=cached.entries.reduce((n,e)=>n+e.file.size,0);
-  out.innerHTML='<div class="drop mobile-cloud-picker"><h2>Скачанная библиотека</h2><p>'+esc(cached.name)+' · '+all.length+' словарей · '+mb(size)+'</p><p>Все скачанные файлы остаются на телефоне. Для поиска выберите до 6 словарей; начните с 2–3 небольших, чтобы не перегрузить память iPhone.</p><input class="linkin" id="mobile-cloud-filter" placeholder="Название или язык…"><p id="mobile-cloud-count" role="status"></p><button class="btn" id="mobile-cloud-open">Открыть выбранные</button> <button class="btn alt" id="mobile-cloud-sync">Обновить из облака</button><div id="mobile-cloud-list" style="max-height:50vh;overflow:auto;text-align:left;margin-top:12px"></div></div>';
+  out.innerHTML='<div class="drop mobile-cloud-picker"><h2>Скачанная библиотека</h2><p>'+esc(cached.name)+' · '+all.length+' словарей · '+mb(size)+'</p><p>Все файлы остаются на телефоне. Выбирайте любое количество словарей: в память загружаются только выбранные.</p><div id="mobile-cloud-recovery"></div><div class="mobile-summary"><div class="mobile-meter-head"><span>Оценка нагрузки</span><strong id="mobile-cloud-level"></strong></div><div class="mobile-meter" id="mobile-cloud-meter" role="meter" aria-label="Условная нагрузка на индекс" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="mobile-cloud-count" role="status"></p><p class="mobile-warning" id="mobile-cloud-warning"></p></div><div class="mobile-actions"><button class="btn" id="mobile-cloud-open">Открыть выбранные</button><button class="btn alt" id="mobile-cloud-sync">Обновить из облака</button></div><details class="mobile-presets"><summary>Мои наборы словарей</summary><div class="mobile-actions"><select id="mobile-cloud-preset" aria-label="Сохранённые наборы"></select><button class="chip" id="mobile-cloud-use">Выбрать</button><button class="chip" id="mobile-cloud-delete">Удалить</button></div><div class="mobile-actions"><input id="mobile-cloud-name" maxlength="60" placeholder="Например, Повседневный"><button class="chip" id="mobile-cloud-save">Сохранить набор</button></div><p id="mobile-cloud-preset-status" role="status"></p></details><input class="linkin" id="mobile-cloud-filter" placeholder="Название или язык…"><div class="mobile-actions"><button class="chip" id="mobile-cloud-all">Выбрать все</button><button class="chip" id="mobile-cloud-none">Снять выбор</button></div><div id="mobile-cloud-list"></div></div>';
   if(notice){const p=document.createElement('p');p.textContent=notice;out.querySelector('.mobile-cloud-picker')!.append(p);}
   const list=$('#mobile-cloud-list'),filter=$<HTMLInputElement>('#mobile-cloud-filter'),open=$<HTMLButtonElement>('#mobile-cloud-open');
-  const refresh=()=>{
-    $('#mobile-cloud-count').textContent='Выбрано '+selected.size+' из 6';
+  const preset=$<HTMLSelectElement>('#mobile-cloud-preset'),nameInput=$<HTMLInputElement>('#mobile-cloud-name');
+  const format=(n:number)=>n.toLocaleString('ru');
+  const replaceSelection=(ids:string[])=>{selected.clear();existing(ids).forEach(id=>selected.add(id));refresh();};
+  function renderPresets(){
+    preset.replaceChildren(new Option('Выберите набор',''));
+    presets.forEach((p,i)=>preset.add(new Option(p.name+' · '+existing(p.ids).length+' словарей',String(i))));
+    $('#mobile-cloud-use').toggleAttribute('disabled',!presets.length);
+    $('#mobile-cloud-delete').toggleAttribute('disabled',!presets.length);
+  }
+  function refresh(){
+    const load=summarizeLoad(selected,estimates),levels=['Низкая','Умеренная','Высокая','Очень высокая'];
+    $('#mobile-cloud-level').textContent=load.n?levels[load.level]:'Не выбрано';
+    $('#mobile-cloud-count').textContent='Выбрано '+load.n+' из '+all.length+' · '+(load.estimated?'≈ ':'')+format(load.count)+' заголовков';
+    const meter=$('#mobile-cloud-meter');meter.dataset.level=String(load.level);meter.setAttribute('aria-valuenow',String(Math.round(load.percent)));meter.setAttribute('aria-valuetext',load.n?levels[load.level]:'Не выбрано');meter.querySelector('i')!.style.width=load.percent+'%';
+    $('#mobile-cloud-warning').textContent=(load.level>=2?'Возможен вылет iOS при индексации. Лучше начать с меньшего набора. ':'')+'Условная оценка индекса, не измерение RAM. '+(load.estimated?'Приблизительно оценены '+load.estimated+' словарей.':'Число заголовков известно.');
     open.disabled=!selected.size;
+    $('#mobile-cloud-save').toggleAttribute('disabled',!selected.size);
     list.replaceChildren();
     const term=filter.value.trim().toLowerCase();
     for(const src of all){
-      const name=display.get(nameKey(src.id))||smartName(src.id)||src.main.name;
+      const name=names[src.id]||display.get(nameKey(src.id))||smartName(src.id)||src.main.name;
       if(term&&!(name+' '+src.id).toLowerCase().includes(term))continue;
-      const row=document.createElement('label');row.style.cssText='display:flex;align-items:flex-start;gap:8px;padding:8px;border-bottom:1px solid var(--line);cursor:pointer';
-      const box=document.createElement('input');box.type='checkbox';box.checked=selected.has(src.id);box.disabled=!box.checked&&selected.size>=6;
-      box.onchange=()=>{if(box.checked&&selected.size<6)selected.add(src.id);else selected.delete(src.id);refresh();};
-      const text=document.createElement('span');text.textContent=name+' · '+mb(src.main.size);
-      const detail=document.createElement('small');detail.style.display='block';detail.textContent=src.folder;text.append(detail);
+      const row=document.createElement('label');row.className='mobile-source';
+      const box=document.createElement('input');box.type='checkbox';box.checked=selected.has(src.id);
+      box.onchange=()=>{if(box.checked)selected.add(src.id);else selected.delete(src.id);refresh();};
+      const text=document.createElement('span');text.textContent=name;
+      const est=estimates.get(src.id)!;
+      const detail=document.createElement('small');detail.textContent=(est.basis==='estimated'?'≈ ':'')+format(est.count)+' заголовков · '+(FMT[src.format]||src.format)+' · '+mb(src.main.size);
+      const folder=document.createElement('small');folder.textContent=src.folder;text.append(detail,folder);
       row.append(box,text);list.append(row);
     }
-  };
+  }
+  if(pending.length){
+    const recovery=$('#mobile-cloud-recovery');recovery.className='mobile-recovery';
+    const p=document.createElement('p');p.textContent='Предыдущая загрузка не завершилась. Возможно, не хватило памяти или приложение было закрыто. '+(good.length?'Восстановлен последний успешно открытый набор.':'Выберите несколько небольших словарей.');
+    const retry=document.createElement('button');retry.className='chip';retry.textContent='Вернуть предыдущий выбор';retry.onclick=()=>replaceSelection(pending);
+    recovery.append(p,retry);
+  }
   filter.oninput=refresh;
-  open.onclick=()=>{if(!selected.size)return;mobileSelection=new Set(selected);store.set(mobileChoiceKey(link),JSON.stringify([...selected]));void ingest(cached.entries,label);};
+  $('#mobile-cloud-all').onclick=()=>replaceSelection(all.map(s=>s.id));
+  $('#mobile-cloud-none').onclick=()=>replaceSelection([]);
+  $('#mobile-cloud-use').onclick=()=>{if(preset.value!==''){const p=presets[Number(preset.value)];if(p){replaceSelection(p.ids);nameInput.value=p.name;}}};
+  $('#mobile-cloud-save').onclick=()=>{
+    const name=nameInput.value.trim();if(!name||!selected.size){$('#mobile-cloud-preset-status').textContent='Введите название набора.';return;}
+    const idx=presets.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+    if(idx>=0&&!confirm('Заменить набор «'+presets[idx].name+'»?'))return;
+    if(idx<0&&presets.length>=30){$('#mobile-cloud-preset-status').textContent='Сохранено 30 наборов. Удалите ненужный.';return;}
+    const next={name,ids:[...selected]};if(idx>=0)presets[idx]=next;else presets.push(next);
+    store.set(mobilePresetsKey(link),JSON.stringify(presets));renderPresets();preset.value=String(idx>=0?idx:presets.length-1);$('#mobile-cloud-preset-status').textContent='Набор сохранён.';
+  };
+  $('#mobile-cloud-delete').onclick=()=>{
+    if(preset.value==='')return;const idx=Number(preset.value);if(!presets[idx]||!confirm('Удалить набор «'+presets[idx].name+'»? Файлы словарей останутся.'))return;
+    presets.splice(idx,1);store.set(mobilePresetsKey(link),JSON.stringify(presets));renderPresets();$('#mobile-cloud-preset-status').textContent='Удалён только набор.';
+  };
+  open.onclick=()=>{
+    if(!selected.size)return;
+    const load=summarizeLoad(selected,estimates);
+    if(load.level>=2&&!confirm('Тяжёлый набор: '+format(load.count)+' заголовков. iOS может завершить приложение. Открыть всё равно?'))return;
+    const ids=[...selected];mobileSelection=new Set(ids);mobileLoadAttempt={link,ids};
+    store.set(mobileChoiceKey(link),JSON.stringify(ids));store.set(mobilePendingKey(link),JSON.stringify(ids));
+    void ingest(cached.entries,label);
+  };
   $('#mobile-cloud-sync').onclick=()=>void openCloud(link);
-  refresh();
+  renderPresets();refresh();
 }
 const mobileSwitch=document.createElement('button');
 mobileSwitch.className='chip';mobileSwitch.textContent='Выбрать скачанные словари';mobileSwitch.hidden=true;
