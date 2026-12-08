@@ -114,11 +114,18 @@ export const hasBuiltinGoogleKey = !!GOOGLE_KEY;
 
 /* ---------- список файлов ---------- */
 async function apiJson(url: string, signal?: AbortSignal): Promise<any> {
-  const r = await fetch(url, { signal, referrerPolicy: 'no-referrer' }); // Яндекс отвечает 403 на запросы с Referer сайта github.io
-  if (r.status === 404) throw new Error('Ссылка не найдена. Проверьте, что доступ по ссылке включён.');
-  if (r.status === 429) throw new Error('Яндекс.Диск просит подождать (слишком много запросов). Повторите через минуту.');
-  if (!r.ok) throw new Error('Яндекс.Диск ответил ошибкой ' + r.status);
-  return r.json();
+  const timeout = new AbortController();
+  const cancel = () => timeout.abort();
+  signal?.addEventListener('abort',cancel,{once:true});
+  if(signal?.aborted)cancel();
+  const timer=setTimeout(cancel,20000);
+  try {
+    const r=await fetch(url,{signal:timeout.signal,referrerPolicy:'no-referrer'});
+    if (r.status === 404) throw new Error('Ссылка не найдена. Проверьте, что доступ по ссылке включён.');
+    if (r.status === 429) throw new Error('Яндекс.Диск просит подождать (слишком много запросов). Повторите через минуту.');
+    if (!r.ok) throw new Error('Яндекс.Диск ответил ошибкой ' + r.status);
+    return await r.json();
+  } finally {clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
 }
 
 async function gJson(url: string, signal?: AbortSignal): Promise<any> {
@@ -164,32 +171,44 @@ async function listGoogle(link: string, signal?: AbortSignal): Promise<{ name: s
 }
 
 /** Все нужные файлы папки (рекурсивно); название папки. */
-export async function listCloud(link: string, signal?: AbortSignal): Promise<{ name: string; items: CloudItem[] }> {
+export async function listCloud(link: string, signal?: AbortSignal, progress?:(folders:number,files:number)=>void): Promise<{ name: string; items: CloudItem[] }> {
   if (isGoogle(link)) return listGoogle(link, signal);
   const items: CloudItem[] = [];
   let rootName = '';
-  const walk = async (path: string | null, rel: string): Promise<void> => {
-    for (let offset = 0; ; ) {
-      const q = new URLSearchParams({ public_key: link, limit: '200', offset: String(offset) });
-      if (path) q.set('path', path);
-      const d = await apiJson(`${API}?${q}`, signal);
-      if (!path) rootName = d.name || '';
-      if (d.type === 'file') { // ссылка на один файл
-        if (isWanted(d.name)) items.push({ path: d.name, size: d.size, md5: d.md5 ?? '', modified: d.modified ?? '' });
-        return;
+  let folders=0;
+  type Folder={path:string|null;rel:string};
+  let queue:Folder[]=[{path:null,rel:''}];
+  const walk = async ({path,rel}:Folder):Promise<Folder[]> => {
+    const next:Folder[]=[];
+    for (let offset=0;;) {
+      if(signal?.aborted)throw new DOMException('Отменено','AbortError');
+      const q = new URLSearchParams({public_key:link,limit:'200',offset:String(offset)});
+      if(path)q.set('path',path);
+      const d=await apiJson(`${API}?${q}`,signal);
+      if(!path)rootName=d.name||'';
+      if(d.type==='file'){
+        if(isWanted(d.name))items.push({path:d.name,size:d.size,md5:d.md5??'',modified:d.modified??''});
+        break;
       }
-      const list: any[] = d._embedded?.items ?? [];
-      for (const it of list) {
-        const p = rel ? rel + '/' + it.name : it.name;
-        if (it.type === 'dir') await walk(it.path, p);
-        else if (isWanted(it.name)) items.push({ path: p, size: it.size, md5: it.md5 ?? '', modified: it.modified ?? '' });
+      const list:any[]=d._embedded?.items??[];
+      for(const it of list){
+        const p=rel?rel+'/'+it.name:it.name;
+        if(it.type==='dir')next.push({path:it.path,rel:p});
+        else if(isWanted(it.name))items.push({path:p,size:it.size,md5:it.md5??'',modified:it.modified??''});
       }
-      const total: number = d._embedded?.total ?? list.length;
-      offset += list.length;
-      if (!list.length || offset >= total) break;
+      offset+=list.length;
+      if(!list.length||offset>=(d._embedded?.total??list.length))break;
     }
+    folders++;progress?.(folders,items.length);
+    return next;
   };
-  await walk(null, '');
+  // Bounded parallel batches: no unbounded requests to the cloud provider.
+  while(queue.length){
+    const batch=queue.splice(0,4);
+    const children=await Promise.all(batch.map(walk));
+    queue.push(...children.flat());
+  }
+  items.sort((a,b)=>a.path.localeCompare(b.path));
   return { name: rootName, items };
 }
 

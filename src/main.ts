@@ -175,6 +175,10 @@ function displayOrder(): number[] {
 /* ---------- загрузка словарей ---------- */
 let activeDirectory:FileSystemDirectoryHandle|undefined;
 let deletingSource=false;
+let mobileSelection: Set<string> | undefined;
+const mobileCloud = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (touchUI && innerWidth <= 900);
+const mobileChoiceKey = (link:string) => 'mobile-cloud-selection:'+link;
+
 async function ingest(entries: Entry[], label: string, root?:FileSystemDirectoryHandle) {
   const generation = ++ingestGeneration;
   activeDirectory=root??(entries===lastEntries?activeDirectory:undefined);
@@ -190,7 +194,7 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
   lastEntries = entries;
   lastLabel = label;
   folderName = label;
-  sources = groupSources(entries).filter((x) => !hidden[x.id]);
+  sources = groupSources(entries).filter((x) => !hidden[x.id] && (!label.startsWith('☁ ') || !mobileSelection || mobileSelection.has(x.id)));
   status = sources.map(() => ({ s: 'queued' }) as DictStatus);
   enabled = sources.map((s) => !off.has(s.id));
   window.dispatchEvent(new Event('library-source-changed'));
@@ -199,10 +203,18 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
   refreshThematicMentions();
   q.disabled = true;
   q.placeholder = 'Идёт загрузка словарей…';
-  out.innerHTML = '';
+  out.innerHTML = '<div class="empty" role="status" id="dict-load-progress">Открываю словари…</div>';
   renderDicts();
   const snapshot = sources;
-  onDict = (i, s) => { if(generation!==ingestGeneration)return; status[i] = s; renderDicts(); };
+  onDict = (i, s) => {
+    if(generation!==ingestGeneration)return;
+    status[i] = s; renderDicts();
+    const progress=document.getElementById('dict-load-progress');
+    if(progress){
+      const n=status.filter(x=>x.s==='ready'||x.s==='error'||x.s==='skipped').length;
+      progress.textContent=n===sources.length ? 'Собираю общий поисковый индекс…' : 'Открываю словари: '+n+' из '+sources.length;
+    }
+  };
   const loading = call<Extract<Res, { t: 'loaded' }>>({ t: 'load', sources });
   if (!sources.length) {
     out.innerHTML = '<div class="empty">В этой папке не нашлось словарей (нужны файлы .mdx, .dsl, .ifo, .slob, .bgl, .gls).</div>';
@@ -244,7 +256,7 @@ function workerFailed(error:Error) {
   const message=document.createElement('p'); message.setAttribute('role','alert');
   message.textContent='Ошибка словарного worker: '+error.message;
   const retry=document.createElement('button'); retry.className='btn'; retry.id='worker-retry'; retry.textContent='Повторить загрузку словарей';
-  retry.onclick=()=>{void ingest(lastEntries,lastLabel);};
+  retry.onclick=()=>{if(mobileCloud()&&lastLabel.startsWith('☁ '))void openCachedCloud(store.get(CLOUD_KEY));else void ingest(lastEntries,lastLabel);};
   out.append(message,retry); $('#status').textContent='Ошибка словарей. Можно повторить загрузку.';
 }
 
@@ -724,7 +736,10 @@ function goHome(){
 async function start() {
   q.placeholder = 'Сначала выберите папку со словарями';
   const cl = store.get(CLOUD_KEY);
-  if (store.get('src') === 'cloud' && cl && cloudSupported()) { await openCloud(cl); return; }
+  if (store.get('src') === 'cloud' && cl && cloudSupported()) {
+    if (!await openCachedCloud(cl)) cloudScreen('Нет сохранённой библиотеки. Подключитесь к облаку для загрузки.');
+    return;
+  }
   const h = await loadHandle();
   if (h) {
     if (await hasAccess(h)) { await openHandle(h); return; }
@@ -799,7 +814,67 @@ const CLOUD_KEY = 'cloudlink';
 const mb = (n: number) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' МБ';
 let cloudAbort: AbortController | null = null;
 
+// The entire downloaded collection stays on disk. A small active subset keeps iOS
+// from having to build a multi-million-entry in-memory index on every launch.
+async function openCachedCloud(link:string, notice=''):Promise<boolean> {
+  const gen=++cloudGen;
+  cloudAbort?.abort();
+  const cached=await cloudEntries(link).catch(()=>null);
+  if(gen!==cloudGen)return true;
+  if(!cached)return false;
+  await openCloudEntries(link,cached,notice);
+  return true;
+}
+async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]},notice='') {
+  const all=groupSources(cached.entries).filter(s=>!hidden[s.id]&&s.format!=='bgl');
+  mobileSwitch.disabled=false;
+  mobileSwitch.hidden=!mobileCloud()||all.length<=6;
+  const label='☁ '+cached.name;
+  if(!mobileCloud()||all.length<=6){
+    mobileSelection=undefined;
+    await ingest(cached.entries,label);
+    if(notice)$('#status').textContent=notice+' '+$('#status').textContent;
+    return;
+  }
+  const generation=++ingestGeneration; articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
+  engine.restart(); stopSound(); res.reset(); streams.clear(); ftId=0;
+  q.disabled=true; q.placeholder='Выберите словари…'; sug.classList.remove('open');
+  sources=[];status=[];enabled=[];renderDicts();
+  const display=await readDisplayNames(cached.entries);
+  if(generation!==ingestGeneration)return;
+  const old=setting(mobileChoiceKey(link),strings,[]);
+  const selected=new Set(old.filter(id=>all.some(s=>s.id===id)).slice(0,6));
+  const size=cached.entries.reduce((n,e)=>n+e.file.size,0);
+  out.innerHTML='<div class="drop mobile-cloud-picker"><h2>Скачанная библиотека</h2><p>'+esc(cached.name)+' · '+all.length+' словарей · '+mb(size)+'</p><p>Все скачанные файлы остаются на телефоне. Для поиска выберите до 6 словарей; начните с 2–3 небольших, чтобы не перегрузить память iPhone.</p><input class="linkin" id="mobile-cloud-filter" placeholder="Название или язык…"><p id="mobile-cloud-count" role="status"></p><button class="btn" id="mobile-cloud-open">Открыть выбранные</button> <button class="btn alt" id="mobile-cloud-sync">Обновить из облака</button><div id="mobile-cloud-list" style="max-height:50vh;overflow:auto;text-align:left;margin-top:12px"></div></div>';
+  if(notice){const p=document.createElement('p');p.textContent=notice;out.querySelector('.mobile-cloud-picker')!.append(p);}
+  const list=$('#mobile-cloud-list'),filter=$<HTMLInputElement>('#mobile-cloud-filter'),open=$<HTMLButtonElement>('#mobile-cloud-open');
+  const refresh=()=>{
+    $('#mobile-cloud-count').textContent='Выбрано '+selected.size+' из 6';
+    open.disabled=!selected.size;
+    list.replaceChildren();
+    const term=filter.value.trim().toLowerCase();
+    for(const src of all){
+      const name=display.get(nameKey(src.id))||smartName(src.id)||src.main.name;
+      if(term&&!(name+' '+src.id).toLowerCase().includes(term))continue;
+      const row=document.createElement('label');row.style.cssText='display:flex;align-items:flex-start;gap:8px;padding:8px;border-bottom:1px solid var(--line);cursor:pointer';
+      const box=document.createElement('input');box.type='checkbox';box.checked=selected.has(src.id);box.disabled=!box.checked&&selected.size>=6;
+      box.onchange=()=>{if(box.checked&&selected.size<6)selected.add(src.id);else selected.delete(src.id);refresh();};
+      const text=document.createElement('span');text.textContent=name+' · '+mb(src.main.size);
+      const detail=document.createElement('small');detail.style.display='block';detail.textContent=src.folder;text.append(detail);
+      row.append(box,text);list.append(row);
+    }
+  };
+  filter.oninput=refresh;
+  open.onclick=()=>{if(!selected.size)return;mobileSelection=new Set(selected);store.set(mobileChoiceKey(link),JSON.stringify([...selected]));void ingest(cached.entries,label);};
+  $('#mobile-cloud-sync').onclick=()=>void openCloud(link);
+  refresh();
+}
+const mobileSwitch=document.createElement('button');
+mobileSwitch.className='chip';mobileSwitch.textContent='Выбрать скачанные словари';mobileSwitch.hidden=true;
+mobileSwitch.onclick=()=>{closeDrawer();void openCachedCloud(store.get(CLOUD_KEY)).then(ok=>{if(!ok)cloudScreen('Нет сохранённой библиотеки.');});};
+$('#dictlist').before(mobileSwitch);
 function cloudScreen(msg = '', busy = false) {
+  mobileSwitch.disabled=busy;
   const saved = store.get(CLOUD_KEY);
   out.innerHTML = `<div class="drop cloud"><h2>Словари из облака</h2>
     <p>Вставьте ссылку на папку Яндекс.Диска или Google Диска (доступ «по ссылке»). Нужные файлы скачаются один раз в память этого браузера, дальше словари работают быстро и без интернета.</p>
@@ -808,6 +883,7 @@ function cloudScreen(msg = '', busy = false) {
     <div><button class="btn" id="cgo" ${busy ? 'disabled' : ''}>Подключить</button><button class="btn alt" id="cback">${busy ? 'Отмена' : 'Назад'}</button></div>
     ${msg ? `<p class="cerr">${esc(msg)}</p>` : ''}
     <div id="cprog"></div>
+    ${saved && !busy ? '<p><button class="btn alt" id="copen">Открыть уже скачанное (без интернета)</button></p>' : ''}
     ${saved && !busy ? '<p><button class="btn alt" id="cclear" style="margin-top:22px">Удалить скачанное из браузера</button></p>' : ''}
   </div>`;
   $('#cback').onclick = () => { if (busy) cloudAbort?.abort(); else if (ready) welcome(); else dropScreen(); };
@@ -820,6 +896,8 @@ function cloudScreen(msg = '', busy = false) {
     if (isGoogle(link) && !googleKey()) { cloudScreen('Для Google Диска нужен ключ API: раскройте «Ключ для Google Диска» и вставьте его.'); return; }
     openCloud(link);
   };
+  const co=document.getElementById('copen');
+  if(co)co.onclick=()=>void openCachedCloud(saved).then(ok=>{if(!ok)cloudScreen('Нет сохранённых словарей.');});
   const cc = document.getElementById('cclear');
   if (cc) cc.onclick = async () => {
     if (!confirm('Удалить скачанные словари из памяти браузера? Их можно будет скачать снова по ссылке.')) return;
@@ -842,6 +920,7 @@ async function openCloud(link: string) {
   const stale = () => gen !== cloudGen;
   cloudAbort = new AbortController();
   const signal = cloudAbort.signal;
+  mobileSwitch.disabled=true;
   cloudScreen('', true);
   const prog = $('#cprog');
   prog.innerHTML = '<p>Получаю список файлов…</p>';
@@ -849,13 +928,15 @@ async function openCloud(link: string) {
   const fromCache = async (why: string) => {
     const have = await cloudEntries(link);
     if (!have) return false;
-    await ingest(have.entries, '☁ ' + have.name);
-    if (why) $('#status').textContent = why + ' ' + $('#status').textContent;
+    if(stale())return true;
+    await openCloudEntries(link,have,why);
     return true;
   };
   let remote: { name: string; items: CloudItem[] };
   try {
-    remote = await listCloud(link, signal);
+    remote = await listCloud(link, signal, (folders,files)=>{
+      if(!stale()&&prog.isConnected)prog.textContent='Обход облака: '+folders+' папок, '+files+' файлов';
+    });
   } catch (e) {
     if (stale()) return;
     if (await fromCache('Нет связи с облаком, использую скачанное.')) return;
@@ -863,12 +944,18 @@ async function openCloud(link: string) {
     return;
   }
   if (stale()) return;
+  if(signal.aborted){if(!await fromCache('Обновление отменено.'))cloudScreen();return;}
   if (!remote.items.length) { cloudScreen('В этой папке не нашлось словарей (нужны файлы .mdx, .dsl, .ifo, .slob, .gls).'); return; }
-  const plan = await planSync(link, remote);
+  let plan:Awaited<ReturnType<typeof planSync>>;
+  try{plan=await planSync(link,remote);}
+  catch(e){if(!stale()&&!await fromCache('Не удалось проверить обновление.'))cloudScreen('Ошибка хранилища: '+String(e));return;}
   if (stale()) return;
+  if(signal.aborted){if(!await fromCache('Обновление отменено.'))cloudScreen();return;}
   let failed: { path: string; message: string }[] = [];
   if (plan.todo.length || plan.gone.length) {
-    const est = await navigator.storage.estimate?.();
+    const est = await navigator.storage.estimate?.().catch(()=>undefined);
+    if(stale())return;
+    if(signal.aborted){if(!await fromCache('Обновление отменено.'))cloudScreen();return;}
     if (est?.quota && est.usage !== undefined && est.quota - est.usage < plan.bytes * 1.1) {
       cloudScreen(`Не хватает места в браузере: нужно ${mb(plan.bytes)}, свободно ${mb(Math.max(0, est.quota - est.usage))}.`);
       return;
@@ -896,7 +983,7 @@ async function openCloud(link: string) {
     cloudScreen(failed.length ? 'Не удалось скачать ни одного файла: ' + failed.map((f) => f.path).join(', ') : 'Не удалось прочитать скачанные файлы.');
     return;
   }
-  await ingest(have.entries, '☁ ' + have.name);
+  await openCloudEntries(link,have);
   if (failed.length) {
     const names = failed.map((f) => f.path.slice(f.path.lastIndexOf('/') + 1));
     $('#status').textContent = `⚠ Не скачано (${failed.length}): ${names.join(', ')}. Облако не отдало файл. Повторите через «☁ Облако». ` + $('#status').textContent;
