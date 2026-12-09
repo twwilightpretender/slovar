@@ -112,7 +112,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
      const back=pixelButton(lang?'Choose workspace':'Выбрать режим','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
    }
-   const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0 RC';foot.className='pd-preview-label';
+   const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0';foot.className='pd-preview-label';
    const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
    launcherCovers().forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');img.style.setProperty('--duration',[24,28,26,30,31,27,33,35,38][i]+'s');img.style.setProperty('--delay',[-3,-7,-8,-12,-4,-11,-14,-19,-23][i]+'s');field.append(img);});
    const motionButton=pixelButton(motion?(lang?'Motion on':'Анимация вкл'):(lang?'Motion off':'Анимация выкл'));motionButton.className='pd-back';motionButton.onclick=()=>{motion=!motion;savePlatinumPreference('pd-motion',motion?'1':'0');dialog.dataset.motion=motion?'on':'off';draw();};foot.append(' · ',motionButton);
