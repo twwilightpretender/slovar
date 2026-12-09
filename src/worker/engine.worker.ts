@@ -100,7 +100,7 @@ async function cachePut(id: string, val: CacheRec): Promise<void> {
 }
 
 /* ---------- кэш готового общего индекса ---------- */
-const MERGED_VERSION = 2; // менять при изменении нормализации ключей (core/normalize.ts) или формата этого кэша
+const MERGED_VERSION = 3; // менять при изменении нормализации ключей (core/normalize.ts) или формата этого кэша
 interface MergedArrays { o: Uint32Array; d: Uint16Array; e: Uint32Array; c: Uint32Array }
 interface Merged extends MergedArrays { k: string }
 interface ReadyMerged extends MergedArrays { keys: string[] }

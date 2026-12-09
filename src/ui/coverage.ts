@@ -24,7 +24,7 @@ interface Actions {
  readBook:(id:string,check:()=>void)=>Promise<CoverageBook>;
  current:()=>{id:string;group?:string}|undefined;
  lookup:(generation:number,ids:string[],rows:{word:string;lemmas?:string[]}[],detail?:boolean)=>Promise<{matches:Uint8Array;headings?:string[]}>;
- lemmas:(words:string[])=>Promise<string[][]|undefined>;
+ lemmas:(words:string[])=>Promise<import('../linguistics/en').CoverageLemmas|undefined>;
  openWord:(generation:number,id:string,heading:string,word:string,card:boolean,deck:string)=>Promise<void>;
  openSection:(id:string)=>Promise<boolean>;
 }
@@ -143,10 +143,14 @@ export function attachCoverage(actions:Actions){
    if(!corpus.tokens)throw Error(t('В тексте нет распознанных слов.','No recognized words in the text.'));
    const matrix=new Uint8Array(corpus.words.length*dicts.length);
    const ids=dicts.map(s=>s.id);
-   let morphology=morph.checked&&lang.value==='en';
+   let morphology=morph.checked&&lang.value==='en',packageHash:string|undefined;
    for(let i=0;i<corpus.words.length;i+=256){
     current();const rows=corpus.words.slice(i,i+256);
-    if(morphology){const ls=await actions.lemmas(rows.map(r=>r.word));current();if(!ls){if(i)throw Error(t('Языковой пакет изменился.','Language package changed.'));morphology=false;}else rows.forEach((r,j)=>r.lemmas=ls[j]);}
+    if(morphology){
+     const ls=await actions.lemmas(rows.map(r=>r.word));current();
+     if((!ls&&packageHash!==undefined)||(ls&&packageHash!==undefined&&ls.hash!==packageHash))throw Error(t('Языковой пакет изменился. Повторите анализ.','Language package changed. Run the analysis again.'));
+     if(!ls)morphology=false;else{packageHash=ls.hash;if(ls.lemmas.length!==rows.length)throw Error('Invalid lemma response');rows.forEach((r,j)=>r.lemmas=ls.lemmas[j]);}
+    }
     const batch=await actions.lookup(generation,ids,rows.map(r=>({word:r.word,lemmas:r.lemmas})));current();
     if(batch.matches.length!==rows.length*ids.length)throw Error('Invalid coverage response');
     matrix.set(batch.matches,i*ids.length);progress.value=Math.min(1,(i+rows.length)/corpus.words.length);
@@ -178,7 +182,7 @@ export function attachCoverage(actions:Actions){
    for(const [i,s] of sections.entries()){const v=summary.chapters[i],line=el('div');line.className='coverage-chapter';const bar=el('progress');bar.max=v.tokens||1;bar.value=v.exact;bar.setAttribute('aria-label',s.title);line.append(el('span',s.title),bar,el('small',percent(v.exact,v.tokens)+' / '+percent(v.possible,v.tokens)+' · '+num(v.tokens)));chapter.append(line);}output.append(chapter);
   }
   const filters=el('div');filters.className='coverage-filters';const query=el('input');query.type='search';query.placeholder=t('Найти словоформу…','Find a word form…');query.setAttribute('aria-label',query.placeholder);query.id='coverage-filter';
-  const kind=el('select');kind.id='coverage-kind';kind.setAttribute('aria-label',t('Тип совпадения','Match type'));kind.replaceChildren(option('all',t('Все формы','All forms')),option('none',t('Не найдено','Not found')),option('candidate',t('Только кандидаты','Candidates only')),option('unique',t('Только в одном словаре','Only one dictionary')),option('exact',t('Есть точное совпадение','Has literal match')));
+  const kind=el('select');kind.id='coverage-kind';kind.setAttribute('aria-label',t('Тип совпадения','Match type'));kind.replaceChildren(option('all',t('Все формы','All forms')),option('none',t('Не найдено','Not found')),option('candidate',t('Только кандидаты','Candidates only')),option('normalized',t('Только нормализованные','Normalized only')),option('unique',t('Только в одном словаре','Only one dictionary')),option('exact',t('Есть точное совпадение','Has literal match')));
   const source=el('select');source.id='coverage-dict-filter';source.setAttribute('aria-label',t('Фильтр по словарю','Filter by dictionary'));source.replaceChildren(option('',t('Все словари','All dictionaries')),...dicts.map((d,i)=>option(String(i),d.name)));
   const absent=el('select');absent.id='coverage-missing-dict';absent.setAttribute('aria-label',t('Нет в словаре','Absent from dictionary'));absent.replaceChildren(option('',t('Нет в словаре…','Absent from…')),...dicts.map((d,i)=>option(String(i),d.name)));
   const columns=el('select');columns.id='coverage-columns';columns.setAttribute('aria-label',t('Столбцы словарей','Dictionary columns'));for(let i=0;i<n;i+=8)columns.add(option(String(i),(i+1)+'–'+Math.min(i+8,n)+' / '+n));columns.hidden=n<=8;
@@ -198,7 +202,7 @@ export function attachCoverage(actions:Actions){
     const row=corpus.words[i];if(q&&!row.word.includes(q))return false;
     const max=summary.best[i],found=summary.sourceCounts[i];
     if(d>=0&&!matchAt(i,d)||missing>=0&&matchAt(i,missing))return false;
-    return kind.value==='none'?!max:kind.value==='candidate'?max>0&&max<3:kind.value==='unique'?found===1:kind.value==='exact'?max===3:true;
+    return kind.value==='none'?!max:kind.value==='candidate'?max===1:kind.value==='normalized'?max===2:kind.value==='unique'?found===1:kind.value==='exact'?max===3:true;
    });
    if(sort.value==='rare')indices.sort((a,b)=>corpus.words[a].count-corpus.words[b].count||corpus.words[a].word.localeCompare(corpus.words[b].word));else if(sort.value==='alpha')indices.sort((a,b)=>corpus.words[a].word.localeCompare(corpus.words[b].word));
    page=Math.max(0,Math.min(page,Math.ceil(indices.length/pageSize)-1));columns.disabled=d>=0;const start=Number(columns.value)||0;const cols=d>=0?[d]:dicts.map((_,i)=>i).slice(start,start+8);

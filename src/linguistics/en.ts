@@ -11,7 +11,7 @@ interface Payload{version:1;tags:string[];sources:EnglishSource[];records:Record
 const norm=(s:string)=>s.normalize('NFC').trim().replace(/[’‘ʼ]/gu,"'").replace(/\s+/gu,' ');
 const lower=(s:string)=>norm(s).toLocaleLowerCase('en');
 const tagsAllowed=new Set('BASE SG PL POS CMPR SPRL 3SG ING PST PP PRS1 PRSOTHER PST13 PSTOTHER IRREALIS MODAL MODAL_ALT SUBJ OBJ POSSDET POSS REFL'.split(' '));
-let loaded:{hash:string;base:string;value:Promise<{payload:Payload;index:Map<string,number|number[]>}>}|undefined;
+let loaded:{hash:string;base:string;value:Promise<{payload:Payload;index:Map<string,number|number[]>;hash:string}>}|undefined;
 function validate(value:unknown):Payload{
  const p=value as Payload;
  if(!p||p.version!==1||!Array.isArray(p.tags)||!p.tags.length||p.tags.length>64||p.tags.some(t=>!tagsAllowed.has(t))||!Array.isArray(p.sources)||p.sources.join(',')!=='A,U,C'||!Array.isArray(p.records)||p.records.length>600000)throw Error('Неизвестный формат английского пакета');
@@ -34,7 +34,7 @@ async function data(base:string){
      if(old===undefined)index.set(k,id);else if(Array.isArray(old))old.push(id);else index.set(k,[old,id]);
     }
    });
-   return {payload,index};
+   return {payload,index,hash:release.hash};
   })().catch(error=>{if(loaded?.value===value)loaded=undefined;throw error;});
   loaded={hash:release.hash,base,value};
  }
@@ -64,11 +64,12 @@ export async function englishReaderLemmas(base:string,word:string):Promise<Reade
  return [...found].map(([lemma,categories])=>({lemma,categories:[...categories]}));
 }
 
-export async function englishCoverageLemmas(base:string,words:string[]):Promise<string[][]|undefined>{
+export interface CoverageLemmas{hash:string;lemmas:string[][]}
+export async function englishCoverageLemmas(base:string,words:string[]):Promise<CoverageLemmas|undefined>{
  const db=await data(base);if(!db)return;
- return words.map(word=>{
+ return {hash:db.hash,lemmas:words.map(word=>{
   const q=lower(word);if(!q||q.length>100)return [];
   const ids=db.index.get(q);if(ids===undefined)return [];
   return [...new Set((Array.isArray(ids)?ids:[ids]).map(i=>db.payload.records[i][0]).filter(l=>lower(l)!==q))].slice(0,32);
- });
+ })};
 }

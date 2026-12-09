@@ -17,7 +17,7 @@ export function key(s: string): string {
     .replace(/ς/g, 'σ') // конечная сигма и обычная — одна буква
     .replace(/й/g, '\uE000'); // «й» не должна превращаться в «и»
   s = s.normalize('NFD').replace(IGNORABLE, '').replace(/\uE000/g, 'й').normalize('NFC');
-  return s.replace(/[-'’‘`\s.\u1FBD\u1FBF\u02BC]/g, '');
+  return s.replace(/[-\u2010\u2011'’‘`\s.\u1FBD\u1FBF\u02BC]/g, '');
 }
 
 /** Literal word lookup tolerates case and typographic variants of apostrophes/hyphens. */

@@ -49,4 +49,4 @@ export const enLexical=<K extends keyof LexicalData>(word:string,kind:K)=>query<
 
 export const enPlus=<K extends keyof PlusData>(word:string,kind:K)=>query<PlusData[K]|undefined>(word,'enPlus',kind);
 
-export const coverageLemmas=(words:string[])=>query<string[][]|undefined>(words,'coverageLemmas');
+export const coverageLemmas=(words:string[])=>query<import('./en').CoverageLemmas|undefined>(words,'coverageLemmas');

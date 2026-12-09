@@ -19,7 +19,7 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
  await evaluate(()=>{document.querySelector('#pd-launcher button[aria-label=Компьютер]').click();document.querySelector('#pd-launcher [data-pd-action=search]').click();});
  const a=path.join(profile,'English-A.gls'),b=path.join(profile,'English-B.gls'),epub=path.join(profile,'coverage.epub');
- await writeFile(a,'### Glossary section:\nalpha\nFirst letter\n\ncafe\nCoffee place\n\nwalk\nMove on foot\n\nbeta\nSecond letter\n');
+ await writeFile(a,'### Glossary section:\nalpha\nFirst letter\n\ncafe\nCoffee place\n\nwalk\nMove on foot\n\nbeta\nSecond letter\n\nwell‑being\nWelfare\n\nre‐entry\nReentering\n');
  await writeFile(b,'### Glossary section:\nalpha\nFirst letter\n\nslouch\nStooped posture\n');
  await writeFile(epub,fixture());
  for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:720,y:350,data:{items:[],files:[a,b],dragOperationsMask:1}});
@@ -27,8 +27,9 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  const packed=gzipSync(JSON.stringify({version:1,tags:['BASE','ING'],sources:['A','U','C'],records:[['walk','V',[['walk',0,0],['walking',1,0]]]]}));
  const hash=createHash('sha256').update(packed).digest('hex');
  await evaluate(async ({hash,bytes})=>{const cache=await caches.open('slovar-en-pack-v1'),base=new URL('en/',document.baseURI);await cache.put(new URL('.active',base),new Response(hash));await cache.put(new URL('.data/'+hash+'/paradigms.gz',base),new Response(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))));},{hash,bytes:packed.toString('base64')});
- const indexCheck=await evaluate(async()=>{const state=window.__dbg.state;const ids=state.sources.map(s=>s.id);const r=await window.__dbg.call({t:'coverage',generation:state.thematicGeneration,sourceIds:ids,words:[{word:'alpha'},{word:'café'},{word:'walking',lemmas:['walk']},{word:'unknown'}],detail:true});return {ids,matches:[...r.matches],headings:r.headings};});
- const ai=indexCheck.ids.findIndex(x=>x.endsWith('English-A.gls'));assert.equal(indexCheck.matches[ai],3);assert.equal(indexCheck.matches[2+ai],2);assert.equal(indexCheck.matches[4+ai],1);assert.equal(indexCheck.matches[6+ai],0);
+ const indexCheck=await evaluate(async()=>{const state=window.__dbg.state;const ids=state.sources.map(s=>s.id);const r=await window.__dbg.call({t:'coverage',generation:state.thematicGeneration,sourceIds:ids,words:[{word:'alpha'},{word:'café'},{word:'walking',lemmas:['walk']},{word:'unknown'},{word:'well-being'},{word:'re-entry'}],detail:true});return {ids,matches:[...r.matches],headings:r.headings};});
+ const ai=indexCheck.ids.findIndex(x=>x.endsWith('English-A.gls'));assert.equal(indexCheck.matches[ai],3);assert.equal(indexCheck.matches[2+ai],2);assert.equal(indexCheck.matches[4+ai],1);assert.equal(indexCheck.matches[6+ai],0);assert.equal(indexCheck.matches[8+ai],3);assert.equal(indexCheck.matches[10+ai],3);
+ assert.equal(indexCheck.headings[8+ai],'well‑being');
  await click('.pd-nav [data-pd-action=coverage]');
  await query("document.querySelector('#coverage-workspace').open");
  const upload=async(selector,filename)=>{const {root}=await send('DOM.getDocument');const {nodeId}=await send('DOM.querySelector',{nodeId:root.nodeId,selector});await send('DOM.setFileInputFiles',{nodeId,files:[filename]});};
@@ -47,6 +48,11 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  assert.ok(await evaluate(()=>!document.querySelector('#coverage-workspace').textContent.includes('NO_LEAK')));
  await evaluate(()=>{const sel=document.querySelector('#coverage-kind');sel.value='none';sel.dispatchEvent(new Event('change'));});
  assert.deepEqual(await evaluate(()=>Array.from(document.querySelectorAll('#coverage-matrix .coverage-word')).map(b=>b.textContent)),['unknown']);
+ await evaluate(()=>{const sel=document.querySelector('#coverage-kind');sel.value='candidate';sel.dispatchEvent(new Event('change'));});
+ assert.deepEqual(await evaluate(()=>Array.from(document.querySelectorAll('#coverage-matrix .coverage-word')).map(b=>b.textContent)),['walking']);
+ await evaluate(()=>{const sel=document.querySelector('#coverage-kind');sel.value='normalized';sel.dispatchEvent(new Event('change'));});
+ assert.deepEqual(await evaluate(()=>Array.from(document.querySelectorAll('#coverage-matrix .coverage-word')).map(b=>b.textContent)),['café']);
+
  await evaluate(()=>{const sel=document.querySelector('#coverage-kind');sel.value='all';sel.dispatchEvent(new Event('change'));Array.from(document.querySelectorAll('#coverage-matrix .coverage-word')).find(b=>b.textContent==='walking').click();});
  await query("document.querySelector('#coverage-detail .coverage-detail-row')?.textContent.includes('walk')");
  assert.ok(await evaluate(()=>!document.querySelector('#coverage-detail details').open));
@@ -75,6 +81,18 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  await click('.pd-nav [data-pd-action=coverage]');await query("document.querySelector('#coverage-workspace').open&&!!document.querySelector('#coverage-matrix')");
  await evaluate(()=>{const sel=document.querySelector('#coverage-section');sel.value='2';sel.dispatchEvent(new Event('change'));});await click('#coverage-run');await click('#coverage-cancel');
  assert.equal(await evaluate(()=>document.querySelectorAll('.coverage-metrics').length),0);
+ // Actual package marker swap between two batches: analysis must fail atomically.
+ const many=path.join(profile,'many.txt');await writeFile(many,Array.from({length:300},(_,i)=>'word'+i).join(' '));
+ const packed2=gzipSync(JSON.stringify({version:1,tags:['BASE','ING'],sources:['A','U','C'],records:[['run','V',[['run',0,0],['running',1,0]]]]}));
+ const hash2=createHash('sha256').update(packed2).digest('hex');
+ await evaluate(async ({hash2,bytes})=>{const cache=await caches.open('slovar-en-pack-v1'),base=new URL('en/',document.baseURI);await cache.put(new URL('.data/'+hash2+'/paradigms.gz',base),new Response(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))));window.coverageBatches=0;const original=Worker.prototype.postMessage;Worker.prototype.postMessage=function(msg,...rest){if(msg.kind==='coverageLemmas'&&++window.coverageBatches===2){void cache.put(new URL('.active',base),new Response(hash2)).then(()=>original.call(this,msg,...rest));}else original.call(this,msg,...rest);};},{hash2,bytes:packed2.toString('base64')});
+ await upload('#coverage-file',many);await query("document.querySelector('#coverage-book-title').textContent.includes('many.txt')");
+ await evaluate(()=>{const sel=document.querySelector('#coverage-language');sel.value='en';sel.dispatchEvent(new Event('change'));});
+ await click('#coverage-run');await query("document.querySelector('#coverage-status').textContent.includes('Языковой пакет изменился')");
+ assert.equal(await evaluate(()=>window.coverageBatches),2);
+ assert.equal(await evaluate(()=>document.querySelectorAll('.coverage-metrics').length),0);
+ await click('#coverage-run');await query("document.querySelectorAll('.coverage-metrics strong').length===8");
+ assert.equal(await evaluate(()=>document.querySelector('.coverage-metrics strong').textContent),'300');
  await click('#coverage-close');
  await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  console.log('Coverage: actual EPUB, literal/normalized/candidate matrix, exact stats, hidden script, filters, cards, offline package, mobile, Bibliotheca chapter/whole book and cancellation PASS');
