@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {rolldown} from 'rolldown';
+const root=process.argv[2];if(!root)throw Error('Provide the local GDoS folder; no dictionary data is included.');
+const tmp=await mkdtemp(path.join(tmpdir(),'slovar-gdos-check-'));
+try{
+ const bundle=await rolldown({input:'src/readers/mdx.ts'});const out=path.join(tmp,'mdx.mjs');await bundle.write({file:out,format:'esm'});await bundle.close();
+ const {mdx}=await import(pathToFileURL(out));
+ const file=async name=>new File([await readFile(path.join(root,name))],name);
+ const src={id:'gdos',format:'mdx',folder:'',main:await file('GDOS2024.mdx'),mdd:[await file('GDOS2024.mdd')],aux:{},res:{}};
+ let t=performance.now();const {reader,cache}=await mdx.open(src,undefined,()=>{});const hidden=reader.hiddenEntries;
+ assert.ok(hidden);const count=hidden.reduce((a,b)=>a+b,0);
+ console.log('GDoS keys',reader.headwords.length,'hidden',count,'visible',reader.headwords.length-count,'cold ms',Math.round(performance.now()-t));
+ assert.equal(reader.headwords.length,222631);
+ const idx=k=>reader.headwords.indexOf(k);
+ for(const k of ['27qbvza','27qxvjq','sources_6595','cigo42a','2aj3cya','2ajtyey','2akqcpq','2alw5gy','2amn4yq','2amn5si','2an2m2i','2an7aua','2anihmy','2aorhwi','2aouihq','2aoxz4q','2apqs6a','2apt2jy','2aqmkta','2aqpcwa','2arblma','2armpfi','2atmrqa','2atrviq','2au6b6i','2au6t5a','2auciri','2auna6q','2av6oea','2aveciy','2avkuqi','2avncqq','2aw6hsy','2awmfqq','2ay6qai','2ayz6gq','2az6ksi','2az74ki','2azafha','2azgf4q','2azwnua','2b2euya','2b2nerq','2b3tbcy','2b4kmgq','2b4sbcq','2b5yhjy','2b6buyy','2b6gdqa','2b6sewa','2b72hei','2b7cbvy','2b7phgq','2ba623a','2bawiti','2bcfhwy'])assert.equal(hidden[idx(k)],1,k);
+ for(const k of ['007','floozy','battle','airball','abactor'])assert.equal(hidden[idx(k)],0,k);
+ const links=await Promise.all(reader.headwords.flatMap((h,i)=>h==='floozy'?[reader.read(i)]:[]));
+ assert.ok(links.some(x=>x.includes('27qxvjq'))&&links.some(x=>x.includes('lprtjqa')));
+ assert.match(await reader.read(idx('lprtjqa')),/floozy, n[.]/);
+ assert.equal(count,67921);
+ const remaining=reader.headwords.filter((h,i)=>!hidden[i]&&/^[2-7][a-z2-7]{5}[aiqy]$/.test(h));
+ console.log('Remaining base32-looking numeric keys',remaining.length,remaining.slice(0,30));
+ assert.match(await reader.read(idx('sources_6595')),/Sneaky People/);
+ assert.ok(await reader.resource('Libertine-R.woff'));
+ t=performance.now();const reopened=await mdx.open(src,cache,()=>{});assert.equal(reopened.cache,cache);assert.deepEqual(reopened.reader.hiddenEntries,hidden);
+ console.log('Real entries, bibliography, numeric headword, font and warm cache OK; warm ms',Math.round(performance.now()-t));
+}finally{await rm(tmp,{recursive:true,force:true});}

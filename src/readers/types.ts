@@ -5,6 +5,8 @@ export interface Reader {
   /** Язык заголовков, если словарь его сообщает (DSL: #INDEX_LANGUAGE). */
   lang?: string;
   headwords: string[];
+  /** Internal address records: available for cross-references, not lexical suggestions or browse. */
+  hiddenEntries?: Uint8Array;
   /** Для форм слова (синонимы StarDict): номер главного заголовка. Нет — каждая запись сама по себе. */
   canon?: Uint32Array;
   /** Идентификатор статьи в хранилище (смещение): записи с одним номером — одна и та же статья; по нему же статьи читаются подряд. Нужен для текстового поиска. */

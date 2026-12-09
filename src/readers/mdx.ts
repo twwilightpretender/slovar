@@ -1,3 +1,4 @@
+import {isGdosName,isGdosTitle,gdosId,gdosAux,isGdosArticleId} from '../core/gdos';
 import { ripemd128 } from '../core/ripemd128';
 import { NameIndex, mimeOf, type Resource } from './resources';
 import { Unsupported, type Format, type Reader } from './types';
@@ -5,6 +6,7 @@ import { Unsupported, type Format, type Reader } from './types';
 /** Всё, что нужно, чтобы снова открыть словарь без разбора ключей. */
 interface MdxCache {
   title: string;
+  hiddenEntries?: Uint8Array;
   utf16: boolean;
   headwords: string[];
   offsets: Float64Array; // смещение записи в распакованном потоке
@@ -255,6 +257,7 @@ class MdxReader implements Reader {
   }
   get title() { return this.c.title; }
   get headwords() { return this.hw; }
+  get hiddenEntries() { return this.c.hiddenEntries; }
   read(i: number) { return this.rec.text(this.c.offsets[i]); }
   bodyId(i: number) { return this.c.offsets[i]; }
   resource(name: string) { return this.mdd.get(name); }
@@ -270,7 +273,20 @@ function concat(a: Uint8Array[]): Uint8Array {
 export const mdx: Format = {
   id: 'mdx',
   async open(src, cached, onProgress) {
-    const c = (cached as MdxCache | undefined) ?? (await parse(src.main, onProgress));
+    let c = (cached as MdxCache | undefined) ?? (await parse(src.main, onProgress));
+    if(isGdosName(src.main.name)&&isGdosTitle(c.title)&&!c.hiddenEntries){
+      const hiddenEntries=new Uint8Array(c.headwords.length),records=new Records(src.main,c);
+      const candidates=c.headwords.map((h,i)=>gdosId(h)?i:-1).filter(i=>i>=0).sort((a,b)=>c.offsets[a]-c.offsets[b]);
+      for(let i=0;i<c.headwords.length;i++)if(gdosAux(c.headwords[i]))hiddenEntries[i]=1;
+      const decoder=new TextDecoder('utf-8'),end=c.rDec[c.rDec.length-1];
+      for(let n=0;n<candidates.length;n++){
+        const i=candidates[n],off=c.offsets[i];
+        const prefix=decoder.decode(await records.range(off,Math.min(off+1024,end))).split('\0',1)[0];
+        if(isGdosArticleId(c.headwords[i],prefix))hiddenEntries[i]=1;
+        if((n&1023)===0)onProgress(n,candidates.length);
+      }
+      c={...c,hiddenEntries};
+    }
     return { reader: new MdxReader(src.main, c, src.mdd), cache: c };
   },
 };

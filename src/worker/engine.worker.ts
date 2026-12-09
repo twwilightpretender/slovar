@@ -1,3 +1,4 @@
+import {gdosHeading} from '../core/gdos';
 import {isGrandRobert,type TableauIndex} from '../core/robert-tableaux';
 import {buildOxford} from './oxford-collocations';
 import {buildRey} from './rey';
@@ -302,14 +303,14 @@ async function load(id: number, sources: Source[]) {
       });
       if (mine !== loadSeq) return;
       if (sig !== undefined) {
-        if (!cached) await cachePut(src.id, { sig, v: VERSION, cache });
+        if (!cached || (reader.hiddenEntries && cache!==cached)) await cachePut(src.id, { sig, v: VERSION, cache });
         else if (!hit!.packed && reader.headwords.length > 1000) repack.push({ id: src.id, rec: { sig, v: VERSION, cache } });
       }
       if (mine !== loadSeq) return;
       dicts[i].reader = reader;
       st(i, {
         s: 'ready',
-        count: reader.headwords.length,
+        count: reader.hiddenEntries?reader.headwords.length-reader.hiddenEntries.reduce((a,b)=>a+b,0):reader.headwords.length,
         fromCache: !!cached,
         ms: Math.round(performance.now() - t1),
         title: reader.title,
@@ -416,6 +417,9 @@ function lev(a: string, b: string, max: number): number {
   return prev[lb];
 }
 
+const hiddenEntry=(di:number,i:number)=>!!dicts[di].reader?.hiddenEntries?.[i];
+const hiddenOrdinal=(o:number)=>hiddenEntry(D[o],E[o]);
+function displayHeading(di:number,i:number,html:string){return hiddenEntry(di,i)?gdosHeading(html)??dicts[di].reader!.headwords[i]:dicts[di].reader!.headwords[i];}
 function headword(o: number): string {
   return dicts[D[o]].reader!.headwords[E[o]];
 }
@@ -427,7 +431,7 @@ function collect(prefix: string, enabled: boolean[], limit: number): Hit[] {
   for (let p = lowerBound(prefix); p < order.length && seen < 1500; p++) {
     const o = order[p];
     if (!K[o].startsWith(prefix)) break;
-    if (!enabled[D[o]]) continue;
+    if (!enabled[D[o]] || hiddenOrdinal(o)) continue;
     const c = C[o];
     // форма слова (êtes → être) в списках не показывается, но при точном вводе ведёт на главное слово
     if (c !== o && (K[o] !== prefix || K[c] === K[o])) continue;
@@ -449,7 +453,7 @@ function hitsForKey(kk: string, enabled: boolean[]): Hit[] {
   const byH = new Map<string, Hit>();
   for (let p = lowerBound(kk); p < order.length && K[order[p]] === kk; p++) {
     const o = order[p];
-    if (!enabled[D[o]]) continue;
+    if (!enabled[D[o]] || hiddenOrdinal(o)) continue;
     const c = C[o];
     if (c !== o && K[c] === kk) continue; // «форма» того же слова — лишнее повторение
     const h = headword(c),
@@ -510,7 +514,7 @@ async function addRedirects(items: Hit[], used: string, enabled: boolean[]) {
   let reads = 0;
   for (let p = lowerBound(used); p < order.length && K[order[p]] === used && reads < 24; p++) {
     const o = order[p], di = D[o];
-    if (!enabled[di] || dicts[di].src.format !== 'mdx') continue;
+    if (!enabled[di] || hiddenOrdinal(o) || dicts[di].src.format !== 'mdx') continue;
     reads++;
     const cacheKey = di + ':' + E[o];
     let target = redirectCache.get(cacheKey);
@@ -532,6 +536,10 @@ async function addRedirects(items: Hit[], used: string, enabled: boolean[]) {
     if (!target) continue;
     const tk = key(target);
     if (!tk || tk === used) continue;
+    if(dicts[di].reader?.hiddenEntries){
+      let internal=false;for(let p=lowerBound(tk);p<order.length&&K[order[p]]===tk;p++){const o=order[p];if(D[o]===di&&headword(o)===target&&hiddenOrdinal(o)){internal=true;break;}}
+      if(internal)continue;
+    }
     const lk = target.toLowerCase();
     const hit = items.find((x) => x.h.toLowerCase() === lk);
     if (hit) { if (!hit.dicts.includes(di)) hit.dicts.push(di); if (!hit.form && hit.k !== used) { hit.form = headword(o); hit.mk = used; } }
@@ -571,7 +579,7 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
     const o = order[p],
       kk = K[o];
     if (kk[0] !== k[0]) break;
-    if (kk === prev || !enabled[D[o]]) continue;
+    if (kk === prev || !enabled[D[o]] || hiddenOrdinal(o)) continue;
     // Every enabled occurrence of the same normalized key has the same distance.
     prev = kk;
     const d = lev(k, kk, max);
@@ -655,7 +663,7 @@ async function article(h: string, enabled: boolean[], exact = false): Promise<Ar
 async function readPart(di: number, os: number[], want: string): Promise<ArticlePart> {
   const exact = os.filter((o) => headword(o).toLowerCase() === want);
   const use = (exact.length ? exact : os).slice(0, 8);
-  const all = await Promise.all(use.map(async (o) => ({ h: headword(o), html: await readEntry(di, E[o]),entryId:E[o] })));
+  const all = await Promise.all(use.map(async (o) => {const html=await readEntry(di,E[o]);return {h:displayHeading(di,E[o],html),html,entryId:E[o]};}));
   // несколько заголовков/синонимов могут вести на одну и ту же статью
   const seen = new Set<string>();
   const entries = all.filter((e) => !seen.has(e.html) && !!seen.add(e.html));
@@ -782,12 +790,12 @@ async function ftsearch(id: number, q: string, all: boolean, enabled: boolean[],
         for (let k = 0; k < ids.length; k++) {
           if (generation !== loadSeq || cancelled.delete(id)) { send({ hits: batch, dict: di, dictNo: d, done: k, total: ids.length, scanned, finished: true, stopped: true }); return; }
           const i = ids[k];
-          let text: string | undefined;
-          try { text = r.text ? await r.text(i) : plainFast(await r.read(i)); } catch { /* still yield and check cancellation */ }
+          let text: string | undefined, raw: string | undefined;
+          try { if(r.text)text=await r.text(i);else {raw=await r.read(i);text=plainFast(raw);} } catch { /* still yield and check cancellation */ }
           if (generation !== loadSeq || cancelled.has(id)) { send({ hits: batch, dict: di, dictNo: d, done: k, total: ids.length, scanned, finished: true, stopped: true }); return; }
           if (text !== undefined) scanned++;
           if (text !== undefined && re.every((x) => x.test(text!))) {
-            batch.push({ dict: di, i, h: r.headwords[i], sn: snippets(text, re) });
+            batch.push({ dict: di, i, h: raw!==undefined?displayHeading(di,i,raw):r.headwords[i], sn: snippets(text, re) });
             if (++found >= HIT_CAP) { send({ hits: batch, dict: di, dictNo: d, done: k, total: ids.length, scanned, finished: true, capped: true }); return; }
           }
           const now = performance.now();
@@ -859,7 +867,7 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
     else if(m.t==='browse'){
       const {reader}=browseSource(m.generation,m.sourceId);
       let index=browseIndexes.get(m.sourceId);
-      if(!index){index=new SourceBrowse(reader.headwords);if(browseIndexes.size>=3)browseIndexes.delete(browseIndexes.keys().next().value!);}
+      if(!index){index=new SourceBrowse(reader.headwords,reader.hiddenEntries);if(browseIndexes.size>=3)browseIndexes.delete(browseIndexes.keys().next().value!);}
       else browseIndexes.delete(m.sourceId);
       browseIndexes.set(m.sourceId,index);
       post({t:'browse',id:m.id,...index.page(m.offset,m.prefix,m.locale)});
@@ -869,7 +877,7 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
       if(!Number.isInteger(m.entry)||m.entry<0||m.entry>=reader.headwords.length)throw new Error('Нет такой статьи.');
       const html=await readEntry(di,m.entry);
       if(m.generation!==thematicGeneration)throw new Error('Источник изменился.');
-      post({t:'source-entry',id:m.id,parts:[{dict:di,entries:[{h:reader.headwords[m.entry],html,entryId:m.entry}]}]});
+      post({t:'source-entry',id:m.id,parts:[{dict:di,entries:[{h:displayHeading(di,m.entry,html),html,entryId:m.entry}]}]});
     }
     else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
     else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact) });

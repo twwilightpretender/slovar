@@ -1,3 +1,6 @@
+import {isGdosName,gdosId,gdosAux} from './core/gdos';
+import {formatGdos} from './ui/gdos';
+import GDOS_CSS from './ui/gdos.css?inline';
 import {tr,uiEnglish,localizeStaticShell} from './ui/locale';
 import {englishLocalStyle,englishUsageStyle,structureEnglishLocal} from './ui/en-local-format';
 import './style.css';
@@ -513,6 +516,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     const bodies: string[] = [];const refs:{heading:string;entryId?:number;failed?:boolean}[]=[];
     let oed=false;
     const grimm=sourceSnapshot[p.dict].format==='gls'&&isGrimm2(sourceSnapshot[p.dict].main.name);
+    const gdos=isGdosName(sourceSnapshot[p.dict].main.name);
     for (const x of p.entries) {
       if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
       let pr:ReturnType<typeof prepare>;
@@ -546,7 +550,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
       console.warn('Dictionary appearance fallback',sourceSnapshot[p.dict].id,error);
       css.length=0;cle=false;
     }
-    return { dict: p.dict, css, styled: css.length > 0||cle||oed||grimm, cle, oed, grimm, html: bodies.join(''),refs };
+    return { dict: p.dict, css, styled: css.length > 0||cle||oed||grimm, cle, oed, grimm, gdos, html: bodies.join(''),refs };
   })).then(items=>items.filter((p):p is NonNullable<typeof p>=>p!==null));
   if (mine !== articleSeq || resourceGeneration!==ingestGeneration || lookup?.current?.()===false) return;
   clickedCard = null;
@@ -559,9 +563,10 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     if(p.cle)host.dataset.cleTheme=isDark()?'dark':'light';
     if(p.oed)host.dataset.oedTheme=isDark()?'dark':'light';
     if(p.grimm)host.dataset.grimmTheme=isDark()?'dark':'light';
-    appendStyles(root,[ART_CSS,...p.css,...(p.cle?[CLE_CSS]:[]),...(p.oed?[OED_CSS]:[]),...(p.grimm?[GRIMM_CSS]:[])]);
+    appendStyles(root,[ART_CSS,...p.css,...(p.cle?[CLE_CSS]:[]),...(p.oed?[OED_CSS]:[]),...(p.grimm?[GRIMM_CSS]:[]),...(p.gdos?[GDOS_CSS]:[])]);
     const art=document.createElement('div'); art.className=`art${p.styled?' dict':''}${p.cle?' cle-native':''}${p.oed?' oed-native':''}${p.oed&&uniFont?' oed-unified':''}${p.grimm?' grimm-native':''}${p.grimm&&uniFont?' grimm-unified':''}`;
     art.innerHTML=p.html;
+    if(p.gdos){art.classList.add('gdos-native');formatGdos(art);}
     if(p.oed){const b=document.createElement('button');b.className='historical-open';b.textContent='OED Historical Explorer';b.onclick=()=>openHistorical(art);root.append(b);}
     if(isTlf(sourceSnapshot[p.dict].main.name)){formatTlf(art);if(uniFont)art.classList.add('tlf-unified');}
     root.append(art);
@@ -1569,7 +1574,16 @@ document.addEventListener('click', (e) => {
     return;
   }
   const w = t.closest?.<HTMLElement>('[data-w]');
-  if (w) { e.preventDefault(); if (ready) show(w.dataset.w!); return; }
+  if (w) { e.preventDefault(); if (ready) {
+    const target=w.dataset.w!,di=Number(inHost?.dataset.dict),source=sources[di];
+    if(!privateMode&&source&&isGdosName(source.main.name)&&(gdosId(target)||gdosAux(target))){
+      const generation=thematicGeneration,request=articleSeq;
+      void article(target,sources.map((_,i)=>i===di),true).then(parts=>{
+        if(generation!==thematicGeneration||request!==articleSeq||sources[di]!==source)return;
+        const h=parts[0]?.entries[0]?.h;if(h)void show(h,h,undefined,{parts,exact:true,current:()=>generation===thematicGeneration&&sources[di]===source});
+      }).catch(console.warn);
+    }else show(target);
+  } return; }
   const tq = t.closest?.<HTMLElement>('[data-q]');
   if (tq) { q.value = tq.dataset.q!; q.focus(); renderSug(); return; }
   const h = t.closest?.('.card>header');

@@ -5,13 +5,13 @@ export class SourceBrowse {
  private order?:Uint32Array;
  private language='';
  private filtered?:{query:string;order:Uint32Array};
- constructor(private words:readonly string[]){}
+ constructor(private words:readonly string[],private hidden?:Uint8Array){}
  page(offset:number,prefix:string,locale:string){
   const language=['fr','de','en','ru','la','grc'].includes(locale)?locale:'en';
   let order=this.language===language?this.order:undefined;
   if(!order){
    const collator=new Intl.Collator(language,{usage:'sort',sensitivity:'variant',numeric:false});
-   order=Uint32Array.from({length:this.words.length},(_,i)=>i);
+   order=this.hidden?Uint32Array.from(this.words.map((_,i)=>this.hidden![i]?-1:i).filter(i=>i>=0)):Uint32Array.from({length:this.words.length},(_,i)=>i);
    order.sort((a,b)=>collator.compare(this.words[a],this.words[b])||a-b);
    this.order=order;this.language=language;this.filtered=undefined;
   }
