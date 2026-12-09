@@ -55,6 +55,7 @@ import type {LexResult} from './renaissance';
 export const browsePageSize = 80;
 
 export type Req =
+  | {t:'coverage';id:number;generation:number;sourceIds:string[];words:{word:string;lemmas?:string[]}[];detail?:boolean}
   | {t:'lex-index';id:number;generation:number;sourceId:string;key:string}
   | { t: 'robert-tableaux'; id: number; generation:number; sourceId:string }
   | { t: 'load'; id: number; sources: Source[] }
@@ -71,6 +72,7 @@ export type Req =
   | { t: 'ftcancel'; id: number };
 
 export type Res =
+  | {t:'coverage';id:number;matches:Uint8Array;headings?:string[]}
   | {t:'lex-index';id:number;result:LexResult}
   | { t: 'robert-tableaux'; id:number; index:TableauIndex }
   | { t: 'dict'; idx: number; status: DictStatus }

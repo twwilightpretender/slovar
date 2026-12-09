@@ -1,0 +1,255 @@
+import {collectCoverage,summarizeCoverage,csvCell,MAX_COVERAGE_SOURCES,type CoverageBook,type CoverageCorpus,type CoverageSection} from '../core/coverage';
+import {importEpub,type ImportedBook} from './reader-epub';
+import {decodeReaderText} from './reader-files';
+import {uiEnglish} from './locale';
+import {coverById} from './platinum-covers';
+import './coverage.css';
+const t=(ru:string,en:string)=>uiEnglish()?en:ru;
+const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>Object.assign(document.createElement(tag),{textContent:text});
+const button=(text:string,fn:()=>void,id='')=>Object.assign(el('button',text),{type:'button',className:'chip',onclick:fn,id});
+const label=(name:string,field:HTMLElement)=>{const l=el('label');l.append(el('span',name),field);return l;};
+const option=(value:string,text:string)=>new Option(text,value);
+const num=(n:number)=>n.toLocaleString(uiEnglish()?'en':'ru');
+const percent=(n:number,total:number)=>total?(100*n/total).toLocaleString(uiEnglish()?'en':'ru',{maximumFractionDigits:1})+'%':'—';
+const codes=['—','≈','~','✓'];
+const meaning=(n:number)=>[t('Нет в индексе','Not indexed'),t('Возможная лемма','Candidate lemma'),t('Нормализованное совпадение','Normalized spelling'),t('Точная словоформа','Literal word form')][n];
+const pause=()=>new Promise<void>(r=>setTimeout(r,0));
+export interface CoverageSource {id:string;name:string;language:string;enabled:boolean}
+export interface CoverageLibraryItem {id:string;title:string;author?:string;language?:string}
+interface Actions {
+ generation:()=>number|undefined;
+ cardsAvailable:boolean;
+ sources:()=>CoverageSource[];
+ library:()=>CoverageLibraryItem[];
+ readBook:(id:string,check:()=>void)=>Promise<CoverageBook>;
+ current:()=>{id:string;group?:string}|undefined;
+ lookup:(generation:number,ids:string[],rows:{word:string;lemmas?:string[]}[],detail?:boolean)=>Promise<{matches:Uint8Array;headings?:string[]}>;
+ lemmas:(words:string[])=>Promise<string[][]|undefined>;
+ openWord:(generation:number,id:string,heading:string,word:string,card:boolean,deck:string)=>Promise<void>;
+ openSection:(id:string)=>Promise<boolean>;
+}
+interface Result {book:CoverageBook;sections:CoverageSection[];corpus:CoverageCorpus;dicts:CoverageSource[];generation:number;matrix:Uint8Array;summary:ReturnType<typeof summarizeCoverage>;morphology:boolean}
+export function importedCoverage(book:ImportedBook):CoverageBook{
+ const sections:CoverageSection[]=[];
+ for(const p of book.parts){
+  const last=sections.at(-1);
+  // Parts are contiguous slices of the same XHTML; never insert whitespace at split boundaries.
+  if(p.part>1&&last?.group===p.path)last.text+=p.text;
+  else sections.push({title:p.chapter,group:p.path,text:p.text});
+ }
+ return {title:book.title,author:book.author,language:book.language,sections};
+}
+export function attachCoverage(actions:Actions){
+ const dialog=el('dialog');dialog.id='coverage-workspace';dialog.setAttribute('aria-labelledby','coverage-title');
+ const head=el('header');head.className='coverage-head';const title=el('h2','Lexical Coverage');title.id='coverage-title';
+ const close=button(t('Закрыть','Close'),()=>dialog.close(),'coverage-close');head.append(title,close);
+ const intro=el('p',t('Лексический профиль книги · локальный анализ по словарным индексам','Lexical profile of a book · local dictionary-index analysis'));intro.className='coverage-sub';
+ const controls=el('section');controls.className='coverage-controls';
+ const books=el('select');books.id='coverage-book';books.setAttribute('aria-label',t('Книга из Bibliotheca','Book from Bibliotheca'));
+ const file=el('input');file.type='file';file.accept='.epub,.txt,application/epub+zip,text/plain';file.id='coverage-file';file.hidden=true;
+ const importBtn=button(t('Открыть EPUB / TXT','Open EPUB / TXT'),()=>file.click(),'coverage-import');
+ const bookLine=el('div');bookLine.id='coverage-book-title';bookLine.className='coverage-book-title';
+ const lang=el('select');lang.id='coverage-language';lang.setAttribute('aria-label',t('Язык анализа','Analysis language'));for(const [v,n] of [['',t('Не выбран','Not selected')],['en','English'],['fr','Français'],['de','Deutsch'],['other',t('Другой','Other')]])lang.add(option(v,n));
+ const scope=el('select');scope.id='coverage-section';scope.setAttribute('aria-label',t('Раздел книги','Book section'));
+ const sourceBox=el('details');sourceBox.className='coverage-sources';
+ const sourceSummary=el('summary');const sourceRows=el('div');sourceRows.id='coverage-source-list';
+ const refresh=button(t('Обновить список','Refresh sources'),()=>{refreshSources();refreshBooks();});
+ const sourceTools=el('div');sourceTools.className='coverage-source-tools';
+ const all=button(t('Все готовые','All ready'),()=>{selected=new Set(available.map(s=>s.id));renderSources();invalidate();});
+ const none=button(t('Снять выбор','Clear selection'),()=>{selected.clear();renderSources();invalidate();});
+ const defaults=button(t('По языку книги','Book language'),()=>{selectDefaults();renderSources();invalidate();});
+ sourceTools.append(all,none,defaults,refresh);sourceBox.append(sourceSummary,sourceTools,sourceRows);
+ const morph=el('input');morph.type='checkbox';morph.id='coverage-morph';morph.checked=true;
+ const morphLabel=label(t('Возможные английские леммы (локальный пакет, если установлен)','Candidate English lemmas (installed local package)'),morph);morphLabel.className='coverage-morph';
+ const run=button(t('Анализировать','Analyze'),()=>void analyze(),'coverage-run');run.classList.add('coverage-primary');
+ const cancel=button(t('Отменить','Cancel'),()=>stop(),'coverage-cancel');cancel.hidden=true;
+ const progress=el('progress');progress.hidden=true;progress.max=1;progress.value=0;progress.setAttribute('aria-label',t('Ход анализа','Analysis progress'));
+ const status=el('p');status.id='coverage-status';status.setAttribute('role','status');
+ const foot=el('div');foot.className='coverage-actions';foot.append(run,cancel,progress);
+ const note=el('p',t('Числа без букв исключены; регистр не различается. Совпадения в заголовках не подтверждают значение в контексте. В EPUB анализируется извлечённый текст, включая заголовки и возможные примечания. Сегментация китайского, японского и других текстов без пробелов пока не поддерживается.','Standalone numbers are excluded; case is ignored. Indexed matches do not establish meaning in context. EPUB analysis includes extracted headings and possible notes. Segmentation of Chinese, Japanese and other unspaced texts is not supported yet.'));note.className='coverage-note';
+ controls.append(label(t('Книга из Bibliotheca','Book from Bibliotheca'),books),importBtn,file,bookLine,label(t('Объём анализа','Analysis scope'),scope),label(t('Язык текста','Text language'),lang),sourceBox,morphLabel,foot,status,note);
+ const output=el('section');output.id='coverage-results';dialog.append(head,intro,controls,output);document.body.append(dialog);
+ let book:CoverageBook|undefined,available:CoverageSource[]=[],selected=new Set<string>(),result:Result|undefined;
+ let revision=0,busy=false,sourceGeneration:number|undefined,loadedChoice='';
+ const syncControls=()=>{run.disabled=busy||!book||!selected.size||selected.size>MAX_COVERAGE_SOURCES||actions.generation()===undefined;books.disabled=busy;importBtn.disabled=busy;scope.disabled=busy||!book;lang.disabled=busy||!book;morph.disabled=busy||lang.value!=='en';cancel.hidden=!busy;progress.hidden=!busy;sourceBox.querySelectorAll('input,button').forEach(e=>(e as HTMLInputElement|HTMLButtonElement).disabled=busy);};
+ function invalidate(){result=undefined;output.replaceChildren();syncControls();}
+ function selectDefaults(){
+  const code=lang.value;
+  const same=available.filter(s=>code&&s.language===code),pool=same.length?same:available;
+  selected=new Set(pool.filter(s=>s.enabled).map(s=>s.id));if(!selected.size)selected=new Set(pool.map(s=>s.id));
+ }
+ function renderSources(){
+  sourceSummary.textContent=t('Словари для анализа','Dictionaries to analyze')+' · '+selected.size+'/'+available.length+(selected.size>MAX_COVERAGE_SOURCES?t(' · выберите не более ',' · select at most ')+MAX_COVERAGE_SOURCES:'');
+  sourceRows.replaceChildren();
+  for(const s of available){
+   const row=el('label');row.className='coverage-source-row';const check=el('input');check.type='checkbox';check.checked=selected.has(s.id);check.dataset.source=s.id;
+   const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(s.id);const name=el('span',s.name);name.append(el('small',s.language));
+   check.onchange=()=>{if(check.checked)selected.add(s.id);else selected.delete(s.id);sourceSummary.textContent=t('Словари для анализа','Dictionaries to analyze')+' · '+selected.size+'/'+available.length+(selected.size>MAX_COVERAGE_SOURCES?t(' · выберите не более ',' · select at most ')+MAX_COVERAGE_SOURCES:'');invalidate();};
+   row.append(check,img,name);sourceRows.append(row);
+  }
+  syncControls();
+ }
+ function refreshSources(){
+  const gen=actions.generation();available=actions.sources();
+  if(gen!==sourceGeneration){sourceGeneration=gen;selectDefaults();invalidate();}else selected=new Set([...selected].filter(id=>available.some(s=>s.id===id)));
+  renderSources();
+ }
+ function setBook(value:CoverageBook,group=''){
+  book=value;const code=value.language?.toLowerCase().split(/[-_]/)[0]||'';lang.value=['en','fr','de',''].includes(code)?code:'other';bookLine.textContent=[value.title,value.author,value.language].filter(Boolean).join(' · ');
+  scope.replaceChildren(option('',t('Вся книга / текст','Entire book / text')));
+  for(const [i,s] of value.sections.entries())scope.add(option(String(i+1),(i+1)+'. '+s.title));
+  if(group){const idx=value.sections.findIndex(s=>s.group===group);if(idx>=0)scope.value=String(idx+1);}
+  selectDefaults();renderSources();invalidate();
+ }
+ function refreshBooks(){
+  const items=actions.library();books.replaceChildren(option('',t('Выберите сохранённую книгу','Choose a saved book')),...items.map(x=>option(x.id,[x.title,x.author].filter(Boolean).join(' · '))));
+  if(items.some(x=>x.id===loadedChoice))books.value=loadedChoice;
+ }
+ function stop(){revision++;busy=false;progress.hidden=true;status.textContent=t('Операция отменена.','Operation canceled.');syncControls();}
+ async function load(id:string,group=''){
+  if(!id)return;
+  const mine=++revision;busy=true;book=undefined;bookLine.textContent='';scope.replaceChildren();invalidate();status.textContent=t('Читаю книгу…','Reading book…');syncControls();
+  try{const b=await actions.readBook(id,()=>{if(mine!==revision)throw Error('Canceled');});if(mine!==revision)return;loadedChoice=id;setBook(b,group);status.textContent='';}
+  catch(e){if(mine===revision)status.textContent=String(e);}
+  finally{if(mine===revision){busy=false;syncControls();}}
+ }
+ books.onchange=()=>void load(books.value);
+ file.onchange=async()=>{
+  const f=file.files?.[0];file.value='';if(!f)return;
+  const mine=++revision;busy=true;book=undefined;bookLine.textContent='';scope.replaceChildren();invalidate();status.textContent=t('Извлекаю текст…','Extracting text…');syncControls();
+  try{
+   let b:CoverageBook;
+   if(/\.epub$/i.test(f.name))b=importedCoverage(await importEpub(f,()=>{if(mine!==revision)throw Error('Canceled');}));
+   else if(/\.txt$/i.test(f.name)){if(f.size>80*1024*1024)throw Error('TXT exceeds 80 MiB');b={title:f.name,sections:[{title:f.name,text:decodeReaderText(await f.arrayBuffer())}]};}
+   else throw Error(t('Выберите EPUB или TXT.','Choose EPUB or TXT.'));
+   if(mine!==revision)return;loadedChoice='';books.value='';setBook(b);status.textContent=t('Файл прочитан. В Bibliotheca он не сохранялся.','File loaded. It was not saved to Bibliotheca.');
+  }catch(e){if(mine===revision)status.textContent=String(e);}
+  finally{if(mine===revision){busy=false;syncControls();}}
+ };
+ scope.onchange=()=>invalidate();morph.onchange=()=>invalidate();lang.onchange=()=>{selectDefaults();renderSources();invalidate();};
+ async function analyze(){
+  if(!book||busy)return;
+  const generation=actions.generation();if(generation===undefined)return;
+  const b=book,dicts=available.filter(s=>selected.has(s.id));
+  if(/^(zh|ja|th|lo|km|my)(?:[-_]|$)/i.test(b.language||'')){status.textContent=t('Для этого языка ещё нужна отдельная сегментация текста.','This language requires segmentation that is not implemented yet.');return;}
+  if(!dicts.length||dicts.length>MAX_COVERAGE_SOURCES)return;
+  const sections=scope.value?[b.sections[Number(scope.value)-1]]:b.sections;
+  const mine=++revision;busy=true;invalidate();progress.removeAttribute('value');
+  const current=()=>{if(mine!==revision||generation!==actions.generation())throw Error(t('Анализ прерван: библиотека изменилась или запрос отменён.','Analysis interrupted: library changed or request canceled.'));};
+  const check=async()=>{await pause();current();};
+  status.textContent=t('Собираю частотный словарь…','Collecting word frequencies…');syncControls();
+  try{
+   const corpus=await collectCoverage(sections,check);current();
+   if(!corpus.tokens)throw Error(t('В тексте нет распознанных слов.','No recognized words in the text.'));
+   const matrix=new Uint8Array(corpus.words.length*dicts.length);
+   const ids=dicts.map(s=>s.id);
+   let morphology=morph.checked&&lang.value==='en';
+   for(let i=0;i<corpus.words.length;i+=256){
+    current();const rows=corpus.words.slice(i,i+256);
+    if(morphology){const ls=await actions.lemmas(rows.map(r=>r.word));current();if(!ls){if(i)throw Error(t('Языковой пакет изменился.','Language package changed.'));morphology=false;}else rows.forEach((r,j)=>r.lemmas=ls[j]);}
+    const batch=await actions.lookup(generation,ids,rows.map(r=>({word:r.word,lemmas:r.lemmas})));current();
+    if(batch.matches.length!==rows.length*ids.length)throw Error('Invalid coverage response');
+    matrix.set(batch.matches,i*ids.length);progress.value=Math.min(1,(i+rows.length)/corpus.words.length);
+    status.textContent=t('Проверено словоформ: ','Word forms checked: ')+num(i+rows.length)+' / '+num(corpus.words.length);
+    await check();
+   }
+   const summary=summarizeCoverage(corpus,matrix,ids.length);current();
+   result={book:b,sections,corpus,dicts,generation,matrix,summary,morphology};
+   renderResult(result);status.textContent=t('Анализ завершён. ','Analysis complete. ')+(morphology?t('Английские леммы — кандидаты, не подтверждённые контекстом.','English lemmas are candidates, not context-verified.'):t('Без лемматизации.','Without lemmatization.'));
+  }catch(e){if(mine===revision){result=undefined;output.replaceChildren();status.textContent=String(e);}}
+  finally{if(mine===revision){busy=false;syncControls();}}
+ }
+ function renderResult(r:Result){
+  output.replaceChildren();const {corpus,summary,dicts,matrix,sections}=r,n=dicts.length;
+  const h=el('h3',r.book.title);output.append(h);
+  const metrics=el('div');metrics.className='coverage-metrics';
+  const stat=(name:string,value:string)=>{const b=el('div');b.append(el('small',name),el('strong',value));return b;};
+  metrics.append(stat(t('Словоупотребления','Word tokens'),num(corpus.tokens)),stat(t('Различные словоформы','Distinct forms'),num(corpus.words.length)),stat(t('Точное покрытие словоупотреблений','Literal token coverage'),percent(summary.exactTokens,corpus.tokens)),stat(t('Точное покрытие словоформ','Literal form coverage'),percent(summary.exactTypes,corpus.words.length)),stat(t('После нормализации · употребления','Normalized · tokens'),percent(summary.normalizedTokens,corpus.tokens)),stat(t('После нормализации · формы','Normalized · forms'),percent(summary.normalizedTypes,corpus.words.length)),stat(t('С кандидатами · словоупотребления','Including candidates · tokens'),percent(summary.tokens,corpus.tokens)),stat(t('С кандидатами · словоформы','Including candidates · forms'),percent(summary.types,corpus.words.length)));
+  output.append(metrics);
+  const dictTable=el('table');dictTable.className='coverage-dict-table';
+  const dictHead=el('tr');for(const v of [t('Словарь','Dictionary'),t('Точное · формы','Literal · forms'),t('Точное · употребления','Literal · tokens'),t('Нормализованные · формы','Normalized · forms'),t('С кандидатами · формы','Including candidates · forms'),t('Уникальный вклад · формы','Unique contribution · forms')])dictHead.append(el('th',v));const dh=el('thead');dh.append(dictHead);dictTable.append(dh);const db=el('tbody');
+  for(const i of dicts.map((_,i)=>i).sort((a,b)=>summary.dicts[b].exactTypes-summary.dicts[a].exactTypes)){
+   const d=dicts[i],v=summary.dicts[i],tr=el('tr'),name=el('td');const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(d.id);name.append(img,el('span',d.name));tr.append(name,el('td',percent(v.exactTypes,corpus.words.length)),el('td',percent(v.exactTokens,corpus.tokens)),el('td',percent(v.normalizedTypes,corpus.words.length)),el('td',percent(v.types,corpus.words.length)),el('td',num(v.uniqueTypes)));db.append(tr);
+  }dictTable.append(db);
+  const scroll=(table:HTMLElement)=>{const w=el('div');w.className='coverage-scroll';w.tabIndex=0;w.append(table);return w;};
+  output.append(el('h3',t('Покрытие по словарям','Dictionary coverage')),scroll(dictTable),el('p',t('Уникальный вклад: формы, найденные только в этом словаре среди выбранных (включая кандидатов).','Unique contribution: forms found only in this dictionary among selected sources (including candidates).')));
+  if(sections.length>1){
+   const chapter=el('details');chapter.className='coverage-chapters';chapter.append(el('summary',t('Лексическая карта по разделам','Lexical map by section')+' · '+sections.length));
+   for(const [i,s] of sections.entries()){const v=summary.chapters[i],line=el('div');line.className='coverage-chapter';const bar=el('progress');bar.max=v.tokens||1;bar.value=v.exact;bar.setAttribute('aria-label',s.title);line.append(el('span',s.title),bar,el('small',percent(v.exact,v.tokens)+' / '+percent(v.possible,v.tokens)+' · '+num(v.tokens)));chapter.append(line);}output.append(chapter);
+  }
+  const filters=el('div');filters.className='coverage-filters';const query=el('input');query.type='search';query.placeholder=t('Найти словоформу…','Find a word form…');query.setAttribute('aria-label',query.placeholder);query.id='coverage-filter';
+  const kind=el('select');kind.id='coverage-kind';kind.setAttribute('aria-label',t('Тип совпадения','Match type'));kind.replaceChildren(option('all',t('Все формы','All forms')),option('none',t('Не найдено','Not found')),option('candidate',t('Только кандидаты','Candidates only')),option('unique',t('Только в одном словаре','Only one dictionary')),option('exact',t('Есть точное совпадение','Has literal match')));
+  const source=el('select');source.id='coverage-dict-filter';source.setAttribute('aria-label',t('Фильтр по словарю','Filter by dictionary'));source.replaceChildren(option('',t('Все словари','All dictionaries')),...dicts.map((d,i)=>option(String(i),d.name)));
+  const absent=el('select');absent.id='coverage-missing-dict';absent.setAttribute('aria-label',t('Нет в словаре','Absent from dictionary'));absent.replaceChildren(option('',t('Нет в словаре…','Absent from…')),...dicts.map((d,i)=>option(String(i),d.name)));
+  const columns=el('select');columns.id='coverage-columns';columns.setAttribute('aria-label',t('Столбцы словарей','Dictionary columns'));for(let i=0;i<n;i+=8)columns.add(option(String(i),(i+1)+'–'+Math.min(i+8,n)+' / '+n));columns.hidden=n<=8;
+  const sort=el('select');sort.setAttribute('aria-label',t('Сортировка','Sort'));sort.replaceChildren(option('freq',t('Частые сначала','Frequent first')),option('rare',t('Редкие сначала','Rare first')),option('alpha',t('По алфавиту','Alphabetical')));
+  const csv=button(t('Экспорт CSV','Export CSV'),()=>exportCsv(r),'coverage-export');
+  filters.append(query,kind,source,absent,columns,sort,csv);
+  const legend=el('p',codes.slice(1).reverse().map((c,i)=>c+' '+meaning(3-i)).concat('— '+meaning(0)).join('  ·  '));legend.className='coverage-note';
+  const detail=el('section');detail.id='coverage-detail';detail.hidden=true;
+  const table=el('table');table.id='coverage-matrix';const body=el('tbody'),thead=el('thead');table.append(thead,body);
+  const pageInfo=el('span');pageInfo.id='coverage-page';let page=0,activeWord=-1;const pageSize=50;
+  const prev=button('‹',()=>{page--;renderRows();});const next=button('›',()=>{page++;renderRows();});const pages=el('div');pages.className='coverage-actions';pages.append(prev,pageInfo,next);
+  const matchAt=(i:number,d:number)=>matrix[i*n+d];
+  function renderRows(){
+   if(result!==r)return;
+   const q=query.value.toLocaleLowerCase().trim(),d=source.value===''?-1:Number(source.value),missing=absent.value===''?-1:Number(absent.value);
+   let indices=corpus.words.map((_,i)=>i).filter(i=>{
+    const row=corpus.words[i];if(q&&!row.word.includes(q))return false;
+    const max=summary.best[i],found=summary.sourceCounts[i];
+    if(d>=0&&!matchAt(i,d)||missing>=0&&matchAt(i,missing))return false;
+    return kind.value==='none'?!max:kind.value==='candidate'?max>0&&max<3:kind.value==='unique'?found===1:kind.value==='exact'?max===3:true;
+   });
+   if(sort.value==='rare')indices.sort((a,b)=>corpus.words[a].count-corpus.words[b].count||corpus.words[a].word.localeCompare(corpus.words[b].word));else if(sort.value==='alpha')indices.sort((a,b)=>corpus.words[a].word.localeCompare(corpus.words[b].word));
+   page=Math.max(0,Math.min(page,Math.ceil(indices.length/pageSize)-1));columns.disabled=d>=0;const start=Number(columns.value)||0;const cols=d>=0?[d]:dicts.map((_,i)=>i).slice(start,start+8);
+   const hr=el('tr');hr.append(el('th',t('Словоформа','Word form')),el('th',t('Частота','Frequency')));
+   for(const j of cols){const th=el('th',dicts[j].name);th.title=dicts[j].name;hr.append(th);}thead.replaceChildren(hr);body.replaceChildren();
+   for(const i of indices.slice(page*pageSize,(page+1)*pageSize)){
+    const row=corpus.words[i],tr=el('tr'),td=el('td'),word=button(row.word,()=>showDetail(i));word.className='coverage-word';td.append(word);tr.append(td,el('td',num(row.count)));
+    for(const j of cols){const code=matchAt(i,j),cell=el('td');cell.className='coverage-cell';if(code){const b=button(codes[code],()=>showDetail(i,j));b.dataset.match=String(code);b.title=meaning(code)+' · '+dicts[j].name;b.setAttribute('aria-label',row.word+' · '+b.title);cell.append(b);}else cell.textContent='—';tr.append(cell);}body.append(tr);
+   }
+   pageInfo.textContent=num(indices.length)+' · '+(indices.length?page+1:0)+'/'+Math.ceil(indices.length/pageSize);prev.disabled=page<=0;next.disabled=(page+1)*pageSize>=indices.length;
+  }
+  async function showDetail(i:number,focus?:number){
+   activeWord=i;const row=corpus.words[i];detail.hidden=false;detail.replaceChildren(el('h4',row.word+' · '+num(row.count)));
+   if(row.lemmas?.length)detail.append(el('p',t('Возможные леммы: ','Candidate lemmas: ')+row.lemmas.join(', ')));
+   const contexts=el('details');contexts.append(el('summary',t('Контексты (могут содержать спойлеры)','Contexts (may contain spoilers)')));
+   for(const c of row.contexts){const s=sections[c.section],p=el('p');p.append(el('small',s.title+' · '),document.createTextNode(s.text.slice(Math.max(0,c.start-85),c.start)),el('mark',s.text.slice(c.start,c.end)),document.createTextNode(s.text.slice(c.end,c.end+85)));if(s.id)p.append(' ',button(t('К разделу','Open section'),()=>{void actions.openSection(s.id!).then(ok=>{if(ok)dialog.close();}).catch(e=>status.textContent=String(e));}));contexts.append(p);}
+   detail.append(contexts);
+   const grouped=el('div');grouped.className='coverage-detail-sources';detail.append(grouped);
+   try{
+    if(actions.generation()!==r.generation)throw Error(t('Библиотека изменилась. Повторите анализ.','Library changed. Run the analysis again.'));
+    const found=await actions.lookup(r.generation,dicts.map(d=>d.id),[{word:row.word,lemmas:row.lemmas}],true);
+    if(result!==r||activeWord!==i||!dialog.open)return;
+    for(const j of dicts.map((_,i)=>i).sort((a,b)=>Number(b===focus)-Number(a===focus))){
+     const code=matchAt(i,j),heading=found.headings?.[j];if(!code||!heading)continue;
+     const line=el('div');line.className='coverage-detail-row';const text=el('span',dicts[j].name+' · '+heading);text.append(el('small',meaning(code)));
+     const act=async(card:boolean)=>{try{if(result!==r||actions.generation()!==r.generation)throw Error(t('Библиотека изменилась.','Library changed.'));await actions.openWord(r.generation,dicts[j].id,heading,row.word,card,r.book.title);if(!card)dialog.close();}catch(e){status.textContent=String(e);}};
+     line.append(text,button(t('Статья','Article'),()=>void act(false)));if(actions.cardsAvailable)line.append(button(t('Карточка','Card'),()=>void act(true)));grouped.append(line);
+    }
+    if(!grouped.children.length)grouped.append(el('p',t('В выбранных индексах не найдено.','Not found in selected indexes.')));
+   }catch(e){if(activeWord===i)grouped.textContent=String(e);}
+   detail.scrollIntoView({block:'nearest'});
+  }
+  for(const e of [query,kind,source,absent,columns,sort])e.addEventListener(e===query?'input':'change',()=>{page=0;renderRows();});
+  output.append(el('h3',t('Лексическая матрица','Lexical matrix')),filters,legend,detail,scroll(table),pages);renderRows();
+ }
+ function exportCsv(r:Result){
+  if(result!==r)return;
+  const {dicts,corpus,matrix}=r,n=dicts.length,parts:BlobPart[]=['\ufeff'],rows=[['word_form','frequency',...dicts.map(d=>d.name+' ['+d.id+'] (0=absent;1=lemma;2=normalized;3=literal)')].map(csvCell).join(',')];
+  for(let i=0;i<corpus.words.length;i++){
+   rows.push([csvCell(corpus.words[i].word),String(corpus.words[i].count),...matrix.subarray(i*n,(i+1)*n)].join(','));
+   if(rows.length>=500){parts.push(rows.join('\r\n')+'\r\n');rows.length=0;}
+  }
+  if(rows.length)parts.push(rows.join('\r\n')+'\r\n');
+  const url=URL.createObjectURL(new Blob(parts,{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='lexical-coverage-'+r.book.title.replace(/[^\p{L}\p{N}._-]+/gu,'-').slice(0,70)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ dialog.addEventListener('close',()=>{if(busy)stop();});
+ return {open(fromReader=false){
+  if(!dialog.open)dialog.showModal();refreshBooks();refreshSources();
+  const current=fromReader?actions.current():undefined;
+  if(!available.length)status.textContent=t('Сначала подключите словари и дождитесь индексации.','Connect dictionaries and wait for indexing first.');
+  if(current){books.value=current.id;void load(current.id,current.group);}
+  else if(!book&&books.options.length>1){books.selectedIndex=1;void load(books.value);}
+ },close(){if(dialog.open)dialog.close();},dialog};
+}

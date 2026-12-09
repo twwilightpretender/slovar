@@ -11,6 +11,9 @@ export async function checkGdos({send,evaluate,query}){
  const browse=prefix=>evaluate(prefix=>window.__dbg.call({t:'browse',generation:window.__dbg.state.thematicGeneration,sourceId:window.__dbg.state.sources[0].id,offset:0,prefix,locale:'en'}),prefix);
  assert.equal((await browse('')).total,154710);
  assert.equal((await browse('27q')).total,0);
+ const coverage=await evaluate(async()=>{const r=await window.__dbg.call({t:'coverage',generation:window.__dbg.state.thematicGeneration,sourceIds:[window.__dbg.state.sources[0].id],words:[{word:'floozy'},{word:'27qxvjq'},{word:'sources_6595'}],detail:true});return {matches:[...r.matches],headings:r.headings};});
+ assert.deepEqual(coverage.matches,[3,0,0]);assert.equal(coverage.headings[0],'floozy');
+
  const show=async word=>{await evaluate(w=>window.__dbg.show(w),word);await query("document.querySelector('.result h1')?.textContent==="+JSON.stringify(word)+"&&!!document.querySelector('.body')?.shadowRoot?.querySelector('.gdos-native')");};
  await show('floozy');
  const measured=await evaluate(()=>{const root=document.querySelector('.body').shadowRoot;return {heads:[...root.querySelectorAll('h2.head')].map(e=>e.textContent),quotes:root.querySelectorAll('.quotation').length,controls:root.querySelectorAll('.gdos-controls button').length};});

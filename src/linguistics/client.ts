@@ -5,12 +5,12 @@ import type { LefffRow } from './valency';
 import type { GermanAnalysis, germanLexicon as readGermanLexicon } from './de';
 import type {EnglishAnalysis} from './en';
 import type {ProfileLanguage,ReaderLemma} from './languages';
-export type RequestKind='analyseLanguage'|'readerLemmasFor'|'evidence'|'government'|'associations'|'synonyms'|'deLexicon'|'enLexical'|'enPlus';
+export type RequestKind='coverageLemmas'|'analyseLanguage'|'readerLemmasFor'|'evidence'|'government'|'associations'|'synonyms'|'deLexicon'|'enLexical'|'enPlus';
 export interface AnalysisByLanguage{fr:Analysis[];de:GermanAnalysis[]|undefined;en:EnglishAnalysis[]|undefined}
 let worker: Worker | undefined;
 let serial=0;
 const pending=new Map<number,{ok:(value:any)=>void;fail:(reason:Error)=>void}>();
-function query<T>(word:string,kind:RequestKind,pos?:string,language?:ProfileLanguage):Promise<T>{
+function query<T>(word:string|string[],kind:RequestKind,pos?:string,language?:ProfileLanguage):Promise<T>{
  if(!worker){
   const current=new Worker(new URL('./language.worker.ts',import.meta.url),{type:'module'});
   worker=current;
@@ -48,3 +48,5 @@ export const deLexicon=(word:string)=>query<Awaited<ReturnType<typeof readGerman
 export const enLexical=<K extends keyof LexicalData>(word:string,kind:K)=>query<LexicalData[K]|undefined>(word,'enLexical',kind);
 
 export const enPlus=<K extends keyof PlusData>(word:string,kind:K)=>query<PlusData[K]|undefined>(word,'enPlus',kind);
+
+export const coverageLemmas=(words:string[])=>query<string[][]|undefined>(words,'coverageLemmas');

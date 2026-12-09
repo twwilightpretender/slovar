@@ -1,3 +1,4 @@
+import type {CoverageBook,CoverageSection} from '../core/coverage';
 import {tr} from './locale';
 import {readerStorage} from './reader-storage';
 import './reader.css';
@@ -158,6 +159,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   previous.onclick=()=>adjacent(-1);next.onclick=()=>adjacent(1);
   function renderBookNav(){
     const book=currentDocument().book;
+    const coverage=document.getElementById('reader-coverage') as HTMLButtonElement|null;if(coverage)coverage.disabled=busy||book?.format==='pdf';
     bookNav.hidden=!book;
     if(!book)return;
     previous.disabled=busy||book.number<=1;next.disabled=busy||book.number>=book.total;
@@ -802,7 +804,31 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     });
   }
   updateHome(opened);
-  return {async openDocument(id?:string){
+  return {
+    coverageLibrary(){
+      if(busy||!libraryReadable)return [];
+      const seen=new Set<string>();
+      return library.documents.flatMap(d=>{const id=d.book?.id??d.id;if(d.book?.format==='pdf'||seen.has(id))return [];seen.add(id);return [{id,title:d.book?.title??d.title,author:d.author,language:d.book?.language}];});
+    },
+    coverageCurrent(){if(busy||!libraryReadable)return;const d=currentDocument();return d.book?.format==='pdf'?undefined:{id:d.book?.id??d.id,group:d.book?.path};},
+    async coverageBook(id:string,check:()=>void):Promise<CoverageBook>{
+      if(busy||!libraryReadable||readerStorage.getItem(libraryKey)!==libraryRaw)throw Error(tr('Библиотека изменилась в другой вкладке. Перезагрузите страницу.'));
+      const snapshot=libraryRaw,docs=library.documents.filter(d=>(d.book?.id??d.id)===id).sort((a,b)=>(a.book?.number??0)-(b.book?.number??0));
+      if(!docs.length||docs.some(d=>d.book?.format==='pdf'))throw Error('EPUB or TXT required');
+      const first=docs[0],sections:CoverageSection[]=[];
+      if(first.book&&(docs.length!==first.book.total||docs.some((d,i)=>d.book?.number!==i+1)))throw Error('Book has missing sections');
+      let chars=0;
+      for(const d of docs){
+        check();if(readerStorage.getItem(libraryKey)!==snapshot)throw Error('Reader library changed');
+        const text=d.book?await readBookSection(d.id,d.book.id):d.id===library.active?editor.value:readDocument(d.id).text;
+        chars+=text.length;if(chars>20000000)throw Error('Text exceeds 20 million characters');
+        const last=sections.at(-1),b=d.book;
+        if(b&&b.part>1&&last?.group===b.path)last.text+=text;else sections.push({title:b?.chapter??d.title,id:d.id,group:b?.path,text});
+      }
+      check();if(readerStorage.getItem(libraryKey)!==snapshot)throw Error('Reader library changed');
+      return {title:first.book?.title??first.title,author:first.author,language:first.book?.language??(first.id===library.active?language():undefined),sections};
+    },
+    async openDocument(id?:string){
     if(busy||!libraryReadable)return false;
     if(id&&!library.documents.some(d=>d.id===id))return false;
     if(readerStorage.getItem(libraryKey)!==libraryRaw){showReading();showError(tr('Библиотека изменилась в другой вкладке. Перезагрузите страницу.'));return false;}

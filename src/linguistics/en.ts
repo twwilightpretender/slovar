@@ -63,3 +63,12 @@ export async function englishReaderLemmas(base:string,word:string):Promise<Reade
  }
  return [...found].map(([lemma,categories])=>({lemma,categories:[...categories]}));
 }
+
+export async function englishCoverageLemmas(base:string,words:string[]):Promise<string[][]|undefined>{
+ const db=await data(base);if(!db)return;
+ return words.map(word=>{
+  const q=lower(word);if(!q||q.length>100)return [];
+  const ids=db.index.get(q);if(ids===undefined)return [];
+  return [...new Set((Array.isArray(ids)?ids:[ids]).map(i=>db.payload.records[i][0]).filter(l=>lower(l)!==q))].slice(0,32);
+ });
+}

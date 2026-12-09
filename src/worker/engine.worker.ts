@@ -547,6 +547,30 @@ async function addRedirects(items: Hit[], used: string, enabled: boolean[]) {
   }
 }
 
+function coverageLookup(m:Extract<Req,{t:'coverage'}>){
+ if(m.generation!==thematicGeneration)throw Error('Dictionary index changed');
+ if(!m.words.length||m.words.length>256||!m.sourceIds.length||m.sourceIds.length>128||new Set(m.sourceIds).size!==m.sourceIds.length)throw Error('Invalid coverage batch');
+ const columns=new Map<number,number>();
+ const ids=new Map(dicts.map((d,i)=>[d.src.id,i]));
+ m.sourceIds.forEach((id,i)=>{const di=ids.get(id);if(di===undefined||!dicts[di].reader)throw Error('Dictionary unavailable');columns.set(di,i);});
+ const n=m.sourceIds.length,matches=new Uint8Array(m.words.length*n),headings=m.detail?Array<string>(m.words.length*n).fill(''):undefined;
+ for(const [i,row] of m.words.entries()){
+  if(typeof row.word!=='string'||row.word.length>512||row.lemmas&&(!Array.isArray(row.lemmas)||row.lemmas.length>32||row.lemmas.some(x=>typeof x!=='string'||x.length>512)))throw Error('Invalid coverage word');
+  const lookup=(word:string,lemma:boolean)=>{
+   const k=key(word),want=spelling(word);if(!k)return;
+   for(let p=lowerBound(k);p<order.length&&K[order[p]]===k;p++){
+    const o=order[p],col=columns.get(D[o]);if(col===undefined||hiddenOrdinal(o))continue;
+    const h=headword(o),exact=spelling(h)===want;
+    if(lemma&&!exact)continue;
+    const code=lemma?1:exact?3:2,idx=i*n+col;
+    if(code>matches[idx]){matches[idx]=code;if(headings)headings[idx]=h;}
+   }
+  };
+  lookup(row.word,false);
+  for(const lemma of row.lemmas??[])if(spelling(lemma)!==spelling(row.word))lookup(lemma,true);
+ }
+ return {matches,headings};
+}
 async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fuzzy: boolean }> {
   const k = key(q);
   if (!k) return { items: [], fuzzy: false };
@@ -879,6 +903,7 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
       if(m.generation!==thematicGeneration)throw new Error('Источник изменился.');
       post({t:'source-entry',id:m.id,parts:[{dict:di,entries:[{h:displayHeading(di,m.entry,html),html,entryId:m.entry}]}]});
     }
+    else if(m.t==='coverage')post({t:'coverage',id:m.id,...coverageLookup(m)});
     else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
     else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact) });
     else if (m.t === 'thematic-search') post({ t: 'thematic-search', id: m.id, hits: await thematicSearch(m) });

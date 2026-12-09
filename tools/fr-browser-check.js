@@ -212,7 +212,9 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_GDOS_FOLDER){
+  if(process.env.SLOVAR_COVERAGE_ONLY){
+    const {checkCoverage}=await import('./coverage-browser-check.js');await checkCoverage({send,evaluate,query,profile,url,click});
+  } else if(process.env.SLOVAR_GDOS_FOLDER){
     const {checkGdos}=await import('./gdos-browser-check.js');await checkGdos({send,evaluate,query});
   } else if(process.env.SLOVAR_PLATINUM_AUDIT_ONLY){
     const {checkPlatinumAudit}=await import('./platinum-audit-check.js');await checkPlatinumAudit({send,evaluate,query,profile,url,click});

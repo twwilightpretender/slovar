@@ -1,3 +1,5 @@
+import {attachCoverage} from './ui/coverage';
+import {coverageLemmas} from './linguistics/client';
 import {isGdosName,gdosId,gdosAux} from './core/gdos';
 import {formatGdos} from './ui/gdos';
 import GDOS_CSS from './ui/gdos.css?inline';
@@ -2316,8 +2318,32 @@ async function openCardSource(c:Flashcard){
  frenchProfile.close(false);$('#reader-close').click();closeDrawer();await show(c.heading,c.heading,c.sourceId,{parts,exact:true,current:()=>generation===thematicGeneration&&snapshot===sources});
 }
 const flashcards=platinumPreview?installFlashcards(out,id=>sources.some((s,i)=>s.id===id&&status[i]?.s==='ready'),openCardSource,id=>{const i=sources.findIndex(s=>s.id===id);const st=status[i];const lang=catalogueLanguage(id,st?.s==='ready'?st.lang:undefined);return lang==='other'?guessLang(id):lang;}):undefined;
+const coverage=!privateMode?attachCoverage({
+ generation:()=>ready?thematicGeneration:undefined,
+ cardsAvailable:!!flashcards,
+ sources:()=>{const active=mask();return sources.flatMap((src,i)=>status[i]?.s==='ready'?[{id:src.id,name:dictName(i),language:sourceMeta(i).value.from,enabled:active[i]}]:[]);},
+ library:()=>readerController?.coverageLibrary()??[],
+ current:()=>readerController?.coverageCurrent(),
+ readBook:(id,check)=>readerController?readerController.coverageBook(id,check):Promise.reject(Error('Reader not ready')),
+ lookup:(generation,sourceIds,words,detail)=>call<Extract<Res,{t:'coverage'}>>({t:'coverage',generation,sourceIds,words,detail}),
+ lemmas:coverageLemmas,
+ openSection:id=>readerController?.openDocument(id)??Promise.resolve(false),
+ openWord:async(generation,id,heading,word,card,deck)=>{
+   const snapshot=sources,i=snapshot.findIndex(s=>s.id===id);
+   if(i<0||generation!==thematicGeneration)throw Error('Dictionary changed');
+   const parts=await article(heading,snapshot.map((_,d)=>d===i),true);
+   if(snapshot!==sources||generation!==thematicGeneration)throw Error('Dictionary changed');
+   if(!parts.length)throw Error('Article unavailable');
+   if(card){if(!flashcards)throw Error('Flashcards are available in Platinum mode');flashcards.prepare(parts.flatMap(p=>p.entries.map(e=>({sourceId:id,sourceName:dictName(i),heading:e.h,entryId:e.entryId}))),word,deck);return;}
+   frenchProfile.close(false);$('#reader-close').click();closeDrawer();await show(heading,word,id,{parts,exact:true,current:()=>snapshot===sources&&generation===thematicGeneration});
+ }
+}):undefined;
+const coverageButton=document.getElementById('reader-coverage');
+if(coverage&&coverageButton)coverageButton.onclick=()=>coverage.open(true);else coverageButton?.remove();
+const coverageClassic=document.getElementById('coverage-open');
+if(coverage&&coverageClassic)coverageClassic.onclick=()=>coverage.open();else coverageClassic?.remove();
 renderRecent();
 installInterfaceSwitch(platinumPreview);
-installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable);
+installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?()=>coverage.open():undefined);
 start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready, thematicGeneration }; } };

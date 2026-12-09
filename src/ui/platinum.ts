@@ -10,14 +10,14 @@ import {flashcardsAvailable,countersAvailable,counterNotice,platinumPreference,s
 import type {installFlashcards} from './platinum-cards';
 import {configureInterface} from './interface-mode';
 export const platinumPreview=configureInterface();
-type Action='home'|'search'|'library'|'linguistics'|'reader'|'compare'|'settings'|'cards';
-const names:Record<Action,[string,string]>={home:['Меню','Menu'],search:['Поиск','Search'],library:['Библиотека','Library'],linguistics:['Лингвистика','Linguistics'],reader:['Читалка','Reader'],compare:['Сравнение','Compare'],settings:['Настройки','Settings'],cards:['Карточки слов','Flashcards']};
-const paths:Record<Action,string>={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',library:'M4 3h4v18H4zM11 3h4v18h-4zM18 5l3-1 2 16-3 1z',linguistics:'M3 20 9 4l6 16M5 15h8M16 8h6M19 8v12',reader:'M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-6-1-10 2zM12 6v15',compare:'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',settings:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',cards:'M4 5h14v16H4zM7 2h14v16M7 10h8m-8 4h6'};
+type Action='home'|'search'|'library'|'linguistics'|'reader'|'compare'|'settings'|'cards'|'coverage';
+const names:Record<Action,[string,string]>={home:['Меню','Menu'],search:['Поиск','Search'],library:['Библиотека','Library'],linguistics:['Лингвистика','Linguistics'],reader:['Читалка','Reader'],compare:['Сравнение','Compare'],settings:['Настройки','Settings'],cards:['Карточки слов','Flashcards'],coverage:['Аналитика','Analytics']};
+const paths:Record<Action,string>={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',library:'M4 3h4v18H4zM11 3h4v18h-4zM18 5l3-1 2 16-3 1z',linguistics:'M3 20 9 4l6 16M5 15h8M16 8h6M19 8v12',reader:'M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-6-1-10 2zM12 6v15',compare:'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',settings:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',cards:'M4 5h14v16H4zM7 2h14v16M7 10h8m-8 4h6',coverage:'M3 3v18h18M7 17v-5m5 5V6m5 11v-8'};
 const svg=(p:string)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';
 const btn=(label:string,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;return b;};
 const el=(id:string)=>document.getElementById(id);
 const click=(id:string)=>el(id)?.click();
-export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode){
+export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void){
  if(!platinumPreview)return;
  document.title='Platinum Dict';
  const override=new URLSearchParams(location.search).get('pixel');
@@ -66,11 +66,13 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    const focused=document.activeElement;
    if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement)focused.blur();
    if(a!=='cards')flashcards?.close();
+   if(a!=='coverage'){const c=el('coverage-workspace') as HTMLDialogElement|null;if(c?.open)c.close();}
    if(a!=='library'){const lib=el('library-dialog') as HTMLDialogElement|null;if(lib?.open)lib.close();}
    if(a==='home'){openMenu();return;}
    if(dialog.open)dialog.close();audio.stop();closeScope();
    active=a;refreshNav();
    if(a==='cards'){flashcards?.open();return;}
+   if(a==='coverage'){openCoverage?.();return;}
    if(a==='search')onSearch();
    if(a==='library'){(el('q') as HTMLInputElement|null)?.blur();onLibrary();}
    if(a==='linguistics'){if(el('fr-panel')?.hidden)click('fr-open');else el('fr-title')?.focus();}
@@ -85,15 +87,15 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    if(cls==='pd-game'||pixelNav){span.innerHTML=pixelText(names[a][lang]);}b.onclick=()=>{audio.tone();activate(a);};return b;
  };
  function refreshNav(){
-   nav.replaceChildren(...(['home','search','library','linguistics','reader','compare','settings'] as Action[]).map(a=>item(a,'pd-nav-item')));
+   nav.replaceChildren(...(['home','search','library','linguistics','reader','compare',...(openCoverage?['coverage']:[]),'settings'] as Action[]).map(a=>item(a,'pd-nav-item')));
    mobile.replaceChildren(...(['search','library','cards'] as Action[]).map(a=>item(a,'pd-nav-item')));
  }
  aside.insertBefore(nav,aside.querySelector('.pd-source-index'));document.body.append(mobile);refreshNav();
  const mobileHome=btn('','pd-mobile-home');mobileHome.innerHTML=svg(paths.home);mobileHome.title=tr('Главное меню');mobileHome.setAttribute('aria-label',tr('Главное меню'));mobileHome.onclick=()=>openMenu();document.querySelector('.sbox')?.prepend(mobileHome);
  const drawerButton=el('menubtn');if(drawerButton){drawerButton.title=tr('Словари и настройки');drawerButton.setAttribute('aria-label',drawerButton.title);}
- const updateActive=()=>{const workspace=document.querySelector<HTMLElement>('.workspace');if(!workspace)return;const next=flashcards?.view.open?'cards':(el('library-dialog') as HTMLDialogElement|null)?.open?'library':workspace.dataset.reader==='reading'?'reader':workspace.dataset.profile!=='dictionary'?'linguistics':'search';if(next!==active){active=next;refreshNav();}};
+ const updateActive=()=>{const workspace=document.querySelector<HTMLElement>('.workspace');if(!workspace)return;const next=(el('coverage-workspace') as HTMLDialogElement|null)?.open?'coverage':flashcards?.view.open?'cards':(el('library-dialog') as HTMLDialogElement|null)?.open?'library':workspace.dataset.reader==='reading'?'reader':workspace.dataset.profile!=='dictionary'?'linguistics':'search';if(next!==active){active=next;refreshNav();}};
  const workspace=document.querySelector('.workspace');if(workspace)new MutationObserver(updateActive).observe(workspace,{attributes:true,attributeFilter:['data-profile','data-reader']});
- for(const id of ['library-dialog','settings','concept-dialog','pd-card-workspace'])el(id)?.addEventListener('close',updateActive);
+ for(const id of ['library-dialog','settings','concept-dialog','pd-card-workspace','coverage-workspace'])el(id)?.addEventListener('close',updateActive);
  // The launcher is a native dialog, so it leaves the actual workspace and its state intact.
  let choose=true;
  const draw=()=>{
@@ -123,6 +125,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    }else{
      const menu=document.createElement('div');menu.className='pd-menu';const small=dialog.dataset.layout==='mobile'||innerWidth<=820;
      const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','settings'];
+     if(openCoverage)order.splice(order.length-1,0,'coverage');
      for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
      const back=pixelButton(lang?'Choose workspace':'Выбрать режим','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
    }

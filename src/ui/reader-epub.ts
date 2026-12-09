@@ -153,7 +153,7 @@ export function splitBookText(text:string,max=PART_LENGTH):string[]{
   }
   return parts;
 }
-export async function importEpub(file:File):Promise<ImportedBook>{
+export async function importEpub(file:File,check:()=>void=()=>{}):Promise<ImportedBook>{
   const zip=await EpubZip.open(file);
   if(utf8.decode(await zip.read('mimetype')).trim()!=='application/epub+zip')fail(tr('Это не EPUB.'));
   if(zip.has('META-INF/encryption.xml')){
@@ -195,11 +195,12 @@ export async function importEpub(file:File):Promise<ImportedBook>{
   }
   const parts:BookPart[]=[];let total=0,number=0,sourceBytes=0;
   for(const ref of all(spine,'itemref')){
+    check();
     if(ref.getAttribute('linear')==='no')continue;
     const item=items.get(ref.getAttribute('idref')||'');
     if(!item||item.getAttribute('media-type')!=='application/xhtml+xml')fail(tr('В EPUB есть неподдерживаемая часть основного текста.'));
     const path=hrefPath(opf,item.getAttribute('href')||'');
-    const data=await zip.read(path);sourceBytes+=data.length;
+    const data=await zip.read(path);check();sourceBytes+=data.length;
     if(sourceBytes>MAX_TEXT*3)fail(tr('Слишком большой объём XHTML.'));
     const doc=xml(data),body=first(doc,'body');
     if(!body)fail(tr('В главе EPUB нет body.'));

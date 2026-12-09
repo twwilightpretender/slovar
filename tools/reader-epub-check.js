@@ -4,7 +4,7 @@ import {deflateRawSync} from 'node:zlib';
 import path from 'node:path';
 
 function crc32(data){let crc=-1;for(const byte of data){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^-1)>>>0;}
-function zip(entries){
+export function zip(entries){
   let offset=0;const local=[],central=[];
   for(const [name,text,stored] of entries){
     const filename=Buffer.from(name),raw=Buffer.from(text),packed=stored?raw:deflateRawSync(raw),crc=crc32(raw),method=stored?0:8;

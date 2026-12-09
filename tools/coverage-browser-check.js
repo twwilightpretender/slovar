@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {writeFile} from 'node:fs/promises';
+import {gzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
+import {zip} from './reader-epub-check.js';
+const xhtml=body=>'<html xmlns="http://www.w3.org/1999/xhtml"><body>'+body+'</body></html>';
+const fixture=()=>zip([
+ ['mimetype','application/epub+zip',true],
+ ['META-INF/container.xml','<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>'],
+ ['OPS/book.opf','<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Coverage fixture</dc:title><dc:creator>Test author</dc:creator><dc:language>en</dc:language></metadata><manifest><item id="nav" href="toc.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="b"/></spine></package>'],
+ ['OPS/toc.xhtml','<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><a href="a.xhtml">First</a><a href="b.xhtml">Second</a></nav></body></html>'],
+ ['OPS/a.xhtml',xhtml('<p>Alpha alpha café walking slouch.</p><script>NO_LEAK</script>')],
+ ['OPS/b.xhtml',xhtml('<p>Beta alpha walk unknown.</p>')]
+]);
+export async function checkCoverage({send,evaluate,query,profile,url,click}){
+ await send('Page.navigate',{url:url+'?platinum=1'});
+ await query("!!window.__dbg&&document.querySelector('#pd-launcher')?.open");
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await evaluate(()=>{document.querySelector('#pd-launcher button[aria-label=Компьютер]').click();document.querySelector('#pd-launcher [data-pd-action=search]').click();});
+ const a=path.join(profile,'English-A.gls'),b=path.join(profile,'English-B.gls'),epub=path.join(profile,'coverage.epub');
+ await writeFile(a,'### Glossary section:\nalpha\nFirst letter\n\ncafe\nCoffee place\n\nwalk\nMove on foot\n\nbeta\nSecond letter\n');
+ await writeFile(b,'### Glossary section:\nalpha\nFirst letter\n\nslouch\nStooped posture\n');
+ await writeFile(epub,fixture());
+ for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:720,y:350,data:{items:[],files:[a,b],dragOperationsMask:1}});
+ await query('window.__dbg.state.ready&&window.__dbg.state.sources.length===2');
+ const packed=gzipSync(JSON.stringify({version:1,tags:['BASE','ING'],sources:['A','U','C'],records:[['walk','V',[['walk',0,0],['walking',1,0]]]]}));
+ const hash=createHash('sha256').update(packed).digest('hex');
+ await evaluate(async ({hash,bytes})=>{const cache=await caches.open('slovar-en-pack-v1'),base=new URL('en/',document.baseURI);await cache.put(new URL('.active',base),new Response(hash));await cache.put(new URL('.data/'+hash+'/paradigms.gz',base),new Response(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))));},{hash,bytes:packed.toString('base64')});
+ const indexCheck=await evaluate(async()=>{const state=window.__dbg.state;const ids=state.sources.map(s=>s.id);const r=await window.__dbg.call({t:'coverage',generation:state.thematicGeneration,sourceIds:ids,words:[{word:'alpha'},{word:'café'},{word:'walking',lemmas:['walk']},{word:'unknown'}],detail:true});return {ids,matches:[...r.matches],headings:r.headings};});
+ const ai=indexCheck.ids.findIndex(x=>x.endsWith('English-A.gls'));assert.equal(indexCheck.matches[ai],3);assert.equal(indexCheck.matches[2+ai],2);assert.equal(indexCheck.matches[4+ai],1);assert.equal(indexCheck.matches[6+ai],0);
+ await click('.pd-nav [data-pd-action=coverage]');
+ await query("document.querySelector('#coverage-workspace').open");
+ const upload=async(selector,filename)=>{const {root}=await send('DOM.getDocument');const {nodeId}=await send('DOM.querySelector',{nodeId:root.nodeId,selector});await send('DOM.setFileInputFiles',{nodeId,files:[filename]});};
+ await upload('#coverage-file',epub);
+ await query("document.querySelector('#coverage-book-title').textContent.includes('Coverage fixture')&&!document.querySelector('#coverage-run').disabled");
+ assert.equal(await evaluate(()=>document.querySelector('#coverage-section').options.length),3);
+ await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+ await click('#coverage-run');
+ await query("document.querySelectorAll('.coverage-metrics strong').length===8");
+ const values=await evaluate(()=>Array.from(document.querySelectorAll('.coverage-metrics strong')).map(x=>x.textContent));
+ assert.deepEqual(values,['9','7','66,7%','57,1%','77,8%','71,4%','88,9%','85,7%']);
+ assert.equal(await evaluate(()=>document.querySelectorAll('#coverage-matrix tbody tr').length),7);
+ await evaluate(()=>{const original=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download.endsWith('.csv'))window.coverageCsv=fetch(this.href).then(r=>r.text());else original.call(this);};document.querySelector('#coverage-export').click();HTMLAnchorElement.prototype.click=original;});
+ const csv=await evaluate(()=>window.coverageCsv);assert.equal(csv.trim().split(/\r?\n/).length,8);assert.ok(csv.includes('"walking",1,')&&csv.includes('0=absent;1=lemma;2=normalized;3=literal'));
+
+ assert.ok(await evaluate(()=>!document.querySelector('#coverage-workspace').textContent.includes('NO_LEAK')));
+ await evaluate(()=>{const sel=document.querySelector('#coverage-kind');sel.value='none';sel.dispatchEvent(new Event('change'));});
+ assert.deepEqual(await evaluate(()=>Array.from(document.querySelectorAll('#coverage-matrix .coverage-word')).map(b=>b.textContent)),['unknown']);
+ await evaluate(()=>{const sel=document.querySelector('#coverage-kind');sel.value='all';sel.dispatchEvent(new Event('change'));Array.from(document.querySelectorAll('#coverage-matrix .coverage-word')).find(b=>b.textContent==='walking').click();});
+ await query("document.querySelector('#coverage-detail .coverage-detail-row')?.textContent.includes('walk')");
+ assert.ok(await evaluate(()=>!document.querySelector('#coverage-detail details').open));
+ await evaluate(()=>Array.from(document.querySelectorAll('#coverage-detail button')).find(b=>b.textContent==='Карточка').click());
+ await query("document.querySelector('#pd-card-editor').open");
+ assert.equal(await evaluate(()=>document.querySelector('#pd-card-editor input').value),'walking');
+ assert.equal(await evaluate(()=>document.querySelector('#pd-deck-input').value),'Coverage fixture');
+ await evaluate(()=>{const editor=document.querySelector('#pd-card-editor');editor.querySelector('textarea').value='Move on foot';Array.from(editor.querySelectorAll('button')).find(b=>b.textContent==='Сохранить').click();});
+ await query("!document.querySelector('#pd-card-editor').open");
+ const cards=await evaluate(()=>JSON.parse(localStorage.getItem('flashcards-v1')));assert.equal(cards[0].heading,'walk');assert.equal(cards[0].front,'walking');
+ // Responsive matrix must scroll inside its own container, not the whole dialog.
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await query('innerWidth===390');
+ assert.ok(await evaluate(()=>{const d=document.querySelector('#coverage-workspace');return d.scrollWidth<=d.clientWidth+3;}));
+ if(process.env.SLOVAR_COVERAGE_SHOT){const {data}=await send('Page.captureScreenshot',{format:'png'});await writeFile(process.env.SLOVAR_COVERAGE_SHOT,Buffer.from(data,'base64'));}
+ await click('#coverage-close');await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ // Import the same EPUB into Bibliotheca, choose current chapter, then whole book.
+ await evaluate(()=>document.querySelector('.pd-nav [data-pd-action=reader]').click());await query("document.querySelector('.workspace').dataset.reader==='reading'");await upload('#reader-file',epub);
+ await query("document.querySelector('#reader-document optgroup')?.label==='Coverage fixture'&&!document.querySelector('#reader-document').disabled");
+ await click('#reader-coverage');await query("document.querySelector('#coverage-workspace').open&&document.querySelector('#coverage-section').value==='1'&&!document.querySelector('#coverage-run').disabled");
+ await click('#coverage-run');await query("document.querySelectorAll('.coverage-metrics strong').length===8");
+ assert.equal(await evaluate(()=>document.querySelector('.coverage-metrics strong').textContent),'5');
+ await evaluate(()=>{const sel=document.querySelector('#coverage-section');sel.value='';sel.dispatchEvent(new Event('change'));});await click('#coverage-run');await query("document.querySelectorAll('.coverage-metrics strong').length===8");
+ assert.equal(await evaluate(()=>document.querySelector('.coverage-metrics strong').textContent),'9');
+ await click('#coverage-close');
+ await evaluate(()=>document.querySelector('#reader-close').click());
+ await click('.pd-nav [data-pd-action=coverage]');await query("document.querySelector('#coverage-workspace').open&&!!document.querySelector('#coverage-matrix')");
+ await evaluate(()=>{const sel=document.querySelector('#coverage-section');sel.value='2';sel.dispatchEvent(new Event('change'));});await click('#coverage-run');await click('#coverage-cancel');
+ assert.equal(await evaluate(()=>document.querySelectorAll('.coverage-metrics').length),0);
+ await click('#coverage-close');
+ await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+ console.log('Coverage: actual EPUB, literal/normalized/candidate matrix, exact stats, hidden script, filters, cards, offline package, mobile, Bibliotheca chapter/whole book and cancellation PASS');
+}
