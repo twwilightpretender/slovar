@@ -1,4 +1,5 @@
-import { isWanted, type Entry } from './folder';
+import { groupSources, isWanted, type Entry } from './folder';
+import {DISPLAY_NAMES_FILE,nameKey,readDisplayNames} from './display-names';
 
 /*
  * Словари из облака (Яндекс.Диск и Google Диск, публичная ссылка на папку).
@@ -32,6 +33,8 @@ interface Manifest {
   link: string;
   name: string;
   items: Record<string, CloudItem & { stored: string }>;
+  /** Explicitly evicted paths. Keep metadata for restoration; never download these during ordinary sync. */
+  excluded?: string[];
 }
 
 /** Запись в OPFS: createWritable (Chrome, Edge, Firefox) или рабочий поток с синхронным доступом (Safari и всё на iPhone). */
@@ -65,7 +68,8 @@ async function openSink(fh: FileSystemFileHandle): Promise<Sink> {
     };
   }
   const worker = new Worker(new URL('../worker/opfswriter.worker.ts', import.meta.url), { type: 'module' });
-  let seq = 0;
+  let seq = 0, alive=true;
+  const terminate=()=>{alive=false;worker.terminate();};
   const waiting = new Map<number, { ok: () => void; no: (e: Error) => void }>();
   worker.onmessage = (ev: MessageEvent<{ id: number; ok?: boolean; err?: string }>) => {
     const w = waiting.get(ev.data.id);
@@ -73,15 +77,15 @@ async function openSink(fh: FileSystemFileHandle): Promise<Sink> {
     waiting.delete(ev.data.id);
     if (ev.data.err) w.no(new Error(ev.data.err)); else w.ok();
   };
-  worker.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message || 'ошибка записи')); waiting.clear(); };
+  worker.onerror = (e) => { for (const w of waiting.values()) w.no(new Error(e.message || 'ошибка записи')); waiting.clear(); terminate(); };
   const call = (m: object, transfer: Transferable[] = []) =>
-    new Promise<void>((ok, no) => { const id = ++seq; waiting.set(id, { ok, no }); worker.postMessage({ ...m, id }, transfer); });
-  await call({ t: 'open', file: fh });
+    new Promise<void>((ok, no) => { if(!alive){no(Error('OPFS writer has closed'));return;}const id = ++seq; waiting.set(id, { ok, no }); worker.postMessage({ ...m, id }, transfer); });
+  try{await call({ t: 'open', file: fh });}catch(e){terminate();throw e;}
   return {
     write: async (b) => { const buf = await b.arrayBuffer(); await call({ t: 'write', buf }, [buf]); },
     reset: () => call({ t: 'reset' }),
-    close: async () => { try { await call({ t: 'close' }); } finally { worker.terminate(); } },
-    abort: async () => { try { await call({ t: 'abort' }); } finally { worker.terminate(); } },
+    close: async () => { try { await call({ t: 'close' }); } finally { terminate(); } },
+    abort: async () => { try { await call({ t: 'abort' }); } finally { terminate(); } },
   };
 }
 
@@ -218,18 +222,41 @@ async function dirFor(link: string, create = true): Promise<FileSystemDirectoryH
   const cloud = await root.getDirectoryHandle('cloud', { create });
   return cloud.getDirectoryHandle(linkId(link), { create });
 }
+function parseManifest(raw:string):Manifest{
+ const m=JSON.parse(raw) as Manifest;
+ if(!m||typeof m.link!=='string'||!normalizeLink(m.link)||typeof m.name!=='string'||!m.items||typeof m.items!=='object'||Array.isArray(m.items)||m.excluded!==undefined&&(!Array.isArray(m.excluded)||m.excluded.some(x=>typeof x!=='string'))||Object.entries(m.items).some(([p,it])=>!validPath(p)||!validStored(it)))throw Error('Invalid cloud manifest');
+ return m;
+}
 async function readManifest(dir: FileSystemDirectoryHandle): Promise<Manifest | null> {
-  try {
-    const f = await (await dir.getFileHandle('manifest.json')).getFile();
-    return JSON.parse(await f.text());
-  } catch {
-    return null;
-  }
+ let problem:unknown;
+ for(const name of ['manifest.json','manifest.previous.json']){
+  try{
+   const f=await (await dir.getFileHandle(name)).getFile();
+   return parseManifest(await f.text());
+  }catch(e){if(!(e instanceof DOMException&&e.name==='NotFoundError'))problem=e;}
+ }
+ if(problem)throw Error('Cloud manifest could not be recovered; cached files were not changed.');
+ return null;
+}
+async function writeRaw(dir:FileSystemDirectoryHandle,name:string,raw:string){
+ const w=await openSink(await dir.getFileHandle(name,{create:true}));
+ try{await w.write(new Blob([raw]));}
+ catch(e){try{await w.abort();}catch{/* closed */}throw e;}
+ await w.close();
+ const written=await (await dir.getFileHandle(name)).getFile();
+ if(await written.text()!==raw)throw Error('Cloud manifest write verification failed');
 }
 async function writeManifest(dir: FileSystemDirectoryHandle, m: Manifest): Promise<void> {
-  const w = await openSink(await dir.getFileHandle('manifest.json', { create: true }));
-  await w.write(new Blob([JSON.stringify(m)]));
-  await w.close();
+ const raw=JSON.stringify(m);
+ // createWritable commits atomically. The Safari sync-access writer truncates
+ // first, so keep a verified previous manifest before replacing the primary.
+ if(!hasWritable()||forceSync()){
+  // Never overwrite the only valid fallback if the primary is already damaged.
+  let previous:Manifest|undefined;
+  try{previous=parseManifest(await (await (await dir.getFileHandle('manifest.json')).getFile()).text());}catch{/* missing or interrupted primary */}
+  if(previous)await writeRaw(dir,'manifest.previous.json',JSON.stringify(previous));
+ }
+ await writeRaw(dir,'manifest.json',raw);
 }
 function storedName(path: string, n: number): string {
   let h = 2166136261; // FNV-1a: короткие имена файлов вместо длинных кириллических путей
@@ -255,6 +282,7 @@ async function fetchToFile(
   const STALL = 20000;// столько ждём байтов, потом считаем соединение зависшим (Яндекс иногда «подвешивает» поток)
   try {
     for (let attempt = 0; ; attempt++) {
+      signal?.throwIfAborted();
       // отдельная отмена на попытку: зависшее соединение обрываем и докачиваем с места остановки
       const att = new AbortController();
       const onOuter = () => att.abort();
@@ -315,12 +343,21 @@ async function fetchToFile(
 
 /** Что нужно скачать/удалить, чтобы локальная копия совпала с облаком. */
 export async function planSync(link: string, remote: { name: string; items: CloudItem[] }) {
+  const remotePaths=new Set<string>();
+  for(const it of remote.items){if(!validPath(it.path)||!Number.isSafeInteger(it.size)||it.size<0||remotePaths.has(it.path))throw Error('Cloud contains an ambiguous or invalid file path. Cached files were not changed.');remotePaths.add(it.path);}
   const dir = await dirFor(link);
   const m = await readManifest(dir);
+  if(m&&linkId(m.link)!==linkId(link))throw Error('Cloud library identity mismatch');
   const have = m?.items ?? {};
   const same = (a: CloudItem, b?: CloudItem) => !!b && a.size === b.size && a.md5 === b.md5 && a.modified === b.modified;
-  const todo = remote.items.filter((it) => !same(it, have[it.path]));
-  const gone = Object.keys(have).filter((p) => !remote.items.some((it) => it.path === p));
+  const excluded=new Set(m?.excluded??[]),todo:CloudItem[]=[];
+  for(const it of remote.items){
+    if(excluded.has(it.path))continue;
+    const cached=Object.hasOwn(have,it.path)?have[it.path]:undefined;
+    if(same(it,cached)&&validStored(cached!)){try{if((await (await dir.getFileHandle(cached!.stored)).getFile()).size===it.size)continue;}catch{/* missing: fetch again */}}
+    todo.push(it);
+  }
+  const gone = Object.keys(have).filter((p) => !excluded.has(p)&&!remotePaths.has(p));
   return { todo, gone, bytes: todo.reduce((s, it) => s + it.size, 0), manifest: m };
 }
 
@@ -328,14 +365,26 @@ export async function planSync(link: string, remote: { name: string; items: Clou
 export async function syncCloud(
   link: string, remote: { name: string; items: CloudItem[] }, onProgress: (p: Progress) => void, signal?: AbortSignal,
 ): Promise<{ path: string; message: string }[]> {
+  return withCloudMutation(link,()=>syncCloudLocked(link,remote,onProgress,signal));
+}
+async function syncCloudLocked(link:string,remote:{name:string;items:CloudItem[]},onProgress:(p:Progress)=>void,signal?:AbortSignal):Promise<{path:string;message:string}[]>{
+  signal?.throwIfAborted();
   const dir = await dirFor(link);
   const plan = await planSync(link, remote);
-  const m: Manifest = plan.manifest ?? { link, name: remote.name, items: {} };
+  const m: Manifest = plan.manifest ?? { link, name: remote.name, items: Object.create(null) };
+  m.items=Object.assign(Object.create(null),m.items);
   m.name = remote.name;
-  for (const p of plan.gone) {
-    try { await dir.removeEntry(m.items[p].stored); } catch { /* уже нет */ }
-    delete m.items[p];
+  const reserved=new Set<string>();
+  for await(const h of dir.values())reserved.add(h.name);
+  for(const item of Object.values(m.items))reserved.add(item.stored);
+  const garbage:string[]=[];
+  for(const p of plan.gone){
+   const item=m.items[p];
+   if(validStored(item)&&Object.values(m.items).filter(x=>x.stored===item.stored).length===1)garbage.push(item.stored);
+   delete m.items[p];
   }
+  if(plan.gone.length)await writeManifest(dir,m);
+  for(const name of garbage)try{await dir.removeEntry(name);}catch{/* retained orphan, never guessed */}
   const queue = [...plan.todo].sort((a, b) => b.size - a.size); // крупные первыми
   let done = 0, fileNo = 0;
   const total = plan.bytes;
@@ -355,25 +404,33 @@ export async function syncCloud(
     while (queue.length) {
       const it = queue.shift()!;
       const prev = m.items[it.path];
-      const stored = storedName(it.path, (prev ? parseInt(prev.stored.split('_')[1], 10) + 1 : 0));
+      signal?.throwIfAborted();
+      if(!validPath(it.path))throw Error('Invalid cloud file path');
+      let version=prev?Number(prev.stored.split('_')[1])+1:0;
+      if(!Number.isSafeInteger(version))version=0;
+      let stored=storedName(it.path,version);
+      while(reserved.has(stored))stored=storedName(it.path,++version);
+      reserved.add(stored);
       try {
         await fetchToFile(link, it, dir, stored, (n) => { done += n; note = ''; report(it.path); }, (msg) => { note = msg; report(it.path, true); }, signal);
       } catch (e) {
-        if (signal?.aborted) throw e;
+        if (signal?.aborted) {try{await dir.removeEntry(stored);}catch{/* partial file retained */}throw e;}
         // один недоступный файл не должен останавливать остальные
         failed.push({ path: it.path, message: (e as Error).message || String(e) });
         try { await dir.removeEntry(stored); } catch { /* недописанный файл уже убран */ }
         continue;
       }
-      if (prev) try { await dir.removeEntry(prev.stored); } catch { /* старой копии уже нет */ }
       m.items[it.path] = { ...it, stored };
       fileNo++;
       await saveManifest();
+      // Keep old data until the new manifest is committed.
+      if(prev&&!Object.values(m.items).some(x=>x.stored===prev.stored))try{await dir.removeEntry(prev.stored);}catch{/* old copy retained */}
       report(it.path, true);
     }
   };
-  await Promise.all([worker(), worker()]);
+  const workers=await Promise.allSettled([worker(), worker()]);
   await saveManifest();
+  for(const result of workers)if(result.status==='rejected')throw result.reason;
   return failed;
 }
 
@@ -387,16 +444,17 @@ export async function discoverCachedClouds():Promise<{link:string;name:string;fi
  try{root=await (await navigator.storage.getDirectory()).getDirectoryHandle('cloud');}catch{return result;}
  for await(const handle of root.values()){
   if(handle.kind!=='directory')continue;
-  const dir=handle as FileSystemDirectoryHandle,m=await readManifest(dir);
+  const dir=handle as FileSystemDirectoryHandle,m=await readManifest(dir).catch(()=>null);
   if(!m||typeof m.link!=='string'||typeof m.name!=='string'||!m.items||typeof m.items!=='object'||Array.isArray(m.items))continue;
   const link=normalizeLink(m.link);
   if(!link||linkId(link)!==handle.name)continue;
   let files=0,bytes=0;
   for(const [path,it] of Object.entries(m.items)){
+   if(m.excluded?.includes(path))continue;
    if(!it||typeof it.stored!=='string'||!/^f[0-9a-f]+_[0-9]+$/i.test(it.stored)||!path||!Number.isSafeInteger(it.size)||it.size<0)continue;
    try{const file=await (await dir.getFileHandle(it.stored)).getFile();if(file.size!==it.size)continue;files++;bytes+=file.size;}catch{/* missing file */}
   }
-  if(files)result.push({link,name:m.name,files,bytes});
+  if(files||m.excluded?.length)result.push({link,name:m.name,files,bytes});
  }
  return result.sort((a,b)=>a.name.localeCompare(b.name));
 }
@@ -407,13 +465,15 @@ export async function cloudEntries(link: string): Promise<{ name: string; entrie
   try { dir = await dirFor(link, false); } catch { return null; }
   const m = await readManifest(dir);
   if (!m) return null;
-  const items = Object.entries(m.items), result: (Entry | undefined)[] = new Array(items.length);
+  const excluded=new Set(m.excluded??[]);
+  const items = Object.entries(m.items).filter(([path,it])=>!excluded.has(path)&&validStored(it)), result: (Entry | undefined)[] = new Array(items.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(8, items.length) }, async () => {
     while (next < items.length) {
       const i = next++, [path, it] = items[i];
       try {
         const f = await (await dir.getFileHandle(it.stored)).getFile();
+        if(f.size!==it.size)continue;
         const mt = Date.parse(it.modified) || f.lastModified;
         result[i] = { path, file: new File([f], path.slice(path.lastIndexOf('/') + 1), { lastModified: mt }) };
       } catch { /* файл пропал — пересинхронизация его скачает */ }
@@ -428,7 +488,105 @@ export async function cloudSizeOnDisk(link: string): Promise<number> {
   return c ? c.entries.reduce((s, e) => s + e.file.size, 0) : 0;
 }
 
-export async function clearCloud(link: string): Promise<void> {
-  const root = await navigator.storage.getDirectory();
-  try { await (await root.getDirectoryHandle('cloud')).removeEntry(linkId(link), { recursive: true }); } catch { /* нечего удалять */ }
+
+/* ---------- explicit local cache management ---------- */
+const localMutations=new Map<string,Promise<unknown>>();
+export const canManageCloud=()=>!!navigator.locks?.request;
+async function withCloudMutation<T>(link:string,task:()=>Promise<T>):Promise<T>{
+ const name='slovar-cloud:'+linkId(link);
+ if(navigator.locks?.request)return navigator.locks.request(name,task);
+ // Keep legacy downloads usable on browsers without Web Locks; destructive
+ // management is disabled there because another tab cannot be excluded.
+ const previous=localMutations.get(name)??Promise.resolve();
+ const next=previous.catch(()=>{}).then(task);
+ localMutations.set(name,next);
+ try{return await next;}finally{if(localMutations.get(name)===next)localMutations.delete(name);}
+}
+function validPath(path:string):boolean{return !!path&&!path.includes(String.fromCharCode(0))&&!path.split('/').some(x=>!x||x==='.'||x==='..'||x.includes(String.fromCharCode(92)));}
+function validStored(it:CloudItem&{stored:string}):boolean{
+ return !!it&&typeof it.stored==='string'&&/^f[0-9a-f]+_[0-9]+$/i.test(it.stored)&&Number.isSafeInteger(it.size)&&it.size>=0;
+}
+export interface CloudStorageRow {id:string;folder:string;name:string;label?:string;format:string;paths:string[];bytes:number;expected:number;state:'downloaded'|'partial'|'removed'|'missing'}
+export interface CloudStorageLibrary {link:string;name:string;rows:CloudStorageRow[];bytes:number;otherBytes:number;token:string}
+async function inspectCloud(dir:FileSystemDirectoryHandle,m:Manifest):Promise<CloudStorageLibrary>{
+ const excluded=new Set(m.excluded??[]),entries:Entry[]=[],actual=new Map<string,number>(),modified=new Map<string,number>(),pathOf=new Map<File,string>();
+ const storedOwners=new Map<string,number>();
+ for(const [path,it] of Object.entries(m.items)){
+  if(!validStored(it)||!validPath(path))continue;
+  let file=new File([],path.slice(path.lastIndexOf('/')+1));
+  storedOwners.set(it.stored,(storedOwners.get(it.stored)??0)+1);
+  try{
+   const f=await (await dir.getFileHandle(it.stored)).getFile();actual.set(path,f.size);modified.set(path,f.lastModified);
+   if(path===DISPLAY_NAMES_FILE&&f.size===it.size&&f.size<=512*1024)file=new File([f],path);
+  }catch{/* missing */}
+  entries.push({path,file});pathOf.set(file,path);
+ }
+ const labels=await readDisplayNames(entries);
+ const sources=groupSources(entries),owned=(s:ReturnType<typeof groupSources>[number])=>[s.main,...s.mdd,...Object.values(s.aux)];
+ const owners=new Map<string,number>();
+ for(const src of sources)for(const f of new Set(owned(src))){const path=pathOf.get(f)!;owners.set(path,(owners.get(path)??0)+1);}
+ const rows=sources.map(src=>{
+  const paths=[...new Set(owned(src).map(f=>pathOf.get(f)!))].filter(p=>owners.get(p)===1&&storedOwners.get(m.items[p].stored)===1);
+  const bytes=paths.reduce((sum,p)=>{return sum+(actual.get(p)??0);},0);
+  const expected=paths.reduce((sum,p)=>sum+m.items[p].size,0);
+  const mainExcluded=excluded.has(src.id);
+  const allPresent=paths.length>0&&paths.includes(src.id)&&paths.every(p=>!excluded.has(p)&&actual.get(p)===m.items[p].size);
+  const state:CloudStorageRow['state']=mainExcluded?'removed':allPresent?'downloaded':actual.has(src.id)?'partial':'missing';
+  return {id:src.id,folder:src.folder,name:src.main.name,label:labels.get(nameKey(src.id)),format:src.format,paths,bytes,expected,state};
+ });
+ let bytes=0;
+ // Include actual orphan files in the footprint, but never delete them by guessing ownership.
+ for await(const h of dir.values())if(h.kind==='file'){try{bytes+=(await (h as FileSystemFileHandle).getFile()).size;}catch{/* changed */}}
+ const assigned=rows.reduce((n,r)=>n+r.bytes,0);
+ // Include physical state in the optimistic token: concurrent sync/deletion must invalidate the plan.
+ const token=JSON.stringify([m,[...actual.entries()].sort(),[...modified.entries()].sort()]);
+ return {link:m.link,name:m.name,rows,bytes,otherBytes:Math.max(0,bytes-assigned),token};
+}
+export async function inspectCloudStorage():Promise<CloudStorageLibrary[]>{
+ const result:CloudStorageLibrary[]=[];
+ let root:FileSystemDirectoryHandle;
+ try{root=await (await navigator.storage.getDirectory()).getDirectoryHandle('cloud');}catch{return result;}
+ for await(const h of root.values()){
+  if(h.kind!=='directory')continue;
+  const dir=h as FileSystemDirectoryHandle,m=await readManifest(dir);
+  if(!m||normalizeLink(m.link)!==m.link||linkId(m.link)!==h.name)continue;
+  result.push(await inspectCloud(dir,m));
+ }
+ return result.sort((a,b)=>a.name.localeCompare(b.name));
+}
+async function commitSelection(dir:FileSystemDirectoryHandle,m:Manifest){
+ await writeManifest(dir,m);
+ // Both snapshots retain the explicit selection, even if a future interrupted
+ // write leaves the primary unreadable. Do this before deleting file data.
+ if(!hasWritable()||forceSync())await writeRaw(dir,'manifest.previous.json',JSON.stringify(m));
+}
+export async function changeCloudStorage(link:string,token:string,ids:string[],action:'remove'|'restore'){
+ if(!canManageCloud())throw Error('Для безопасного изменения требуется поддержка Web Locks.');
+ return withCloudMutation(link,async()=>{
+  const dir=await dirFor(link,false),m=await readManifest(dir);
+  if(!m||m.link!==link)throw Error('Библиотека изменилась.');
+  const current=await inspectCloud(dir,m);
+  if(token!==current.token)throw Error('Библиотека изменилась. Обновите список и повторите.');
+  const selected=new Set(ids),rows=current.rows.filter(r=>selected.has(r.id));
+  if(!rows.length||rows.length!==selected.size||rows.some(r=>!r.paths.includes(r.id)))throw Error('Не удалось однозначно определить файлы словаря.');
+  const paths=[...new Set(rows.flatMap(r=>r.paths))],excluded=new Set(m.excluded??[]);
+  if(action==='restore'){
+   for(const p of paths)excluded.delete(p);
+   m.excluded=[...excluded];await commitSelection(dir,m);
+   return {freed:0,failed:[] as string[]};
+  }
+  // Persist the user's intent BEFORE touching files. If removal is interrupted,
+  // the dictionary remains excluded and the operation can be safely retried.
+  for(const p of paths)excluded.add(p);
+  m.excluded=[...excluded];await commitSelection(dir,m);
+  let freed=0;const failed:string[]=[];
+  for(const p of paths){
+   const item=m.items[p];
+   try{
+    const f=await (await dir.getFileHandle(item.stored)).getFile();
+    await dir.removeEntry(item.stored,{recursive:false});freed+=f.size;
+   }catch(e){if(!(e instanceof DOMException&&e.name==='NotFoundError'))failed.push(p);}
+  }
+  return {freed,failed};
+ });
 }

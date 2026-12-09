@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 globalThis.localStorage={getItem:()=>null,setItem(){}};
 const tmp=await mkdtemp(path.join(tmpdir(),'slovar-library-safety-'));
 try{
- const b=await rolldown({input:{meta:'src/ui/library-meta.ts',role:'src/ui/thesaurus.ts',deletion:'src/storage/local-delete.ts',browse:'src/worker/source-browse.ts'},plugins:[{name:'ignore-css-for-node',load(id){if(id.endsWith('.css'))return {code:'export default ""',moduleType:'js'};}}]});
+ const b=await rolldown({transform:{define:{'import.meta.env.MODE':'"production"'}},input:{meta:'src/ui/library-meta.ts',role:'src/ui/thesaurus.ts',deletion:'src/storage/local-delete.ts',browse:'src/worker/source-browse.ts'},plugins:[{name:'ignore-css-for-node',load(id){if(id.endsWith('.css'))return {code:'export default ""',moduleType:'js'};}}]});
  await b.write({dir:tmp,format:'esm',entryFileNames:'[name].mjs',chunkFileNames:'[name]-[hash].mjs'});await b.close();
  const load=name=>import(pathToFileURL(path.join(tmp,name+'.mjs')));
  const {inferredMetadata,metadata,setMetadata}=await load('meta');

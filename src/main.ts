@@ -16,6 +16,7 @@ import {catalogueLanguage} from './core/usage-analytics';
 import {coverByName,coverReserve} from './ui/platinum-covers';
 import { renderHome } from './ui/home';
 import { attachLibrary,type LibraryRow } from './ui/library';
+import {attachStorageManager} from './ui/storage-manager';
 import { attachConceptCompare,type ConceptResult } from './ui/concept-compare';
 import { inferredMetadata,metadata,setMetadata,types } from './ui/library-meta';
 import { collections,collection } from './ui/library-collections';
@@ -27,7 +28,7 @@ import {
   type Entry,
 } from './storage/folder';
 import {
-  clearCloud, cloudCapabilities, cloudEntries, discoverCachedClouds, cloudSupported, googleKey, hasBuiltinGoogleKey, isGoogle, listCloud, normalizeLink, planSync, setGoogleKey, syncCloud,
+  cloudCapabilities, cloudEntries, discoverCachedClouds, cloudSupported, googleKey, hasBuiltinGoogleKey, isGoogle, listCloud, normalizeLink, planSync, setGoogleKey, syncCloud,
   type CloudItem,
 } from './storage/cloud';
 import { groupLabel, assign, loadLayout, move, moveGroup, newGroupId, saveLayout, shiftGroup, guessLang } from './ui/layout';
@@ -910,6 +911,7 @@ async function devLoad(filter: string) {
 const CLOUD_KEY = 'cloudlink';
 const mb = (n: number) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + tr(' МБ');
 let cloudAbort: AbortController | null = null;
+let cloudSyncing=false;
 
 function standaloneStorageNotice(){
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
@@ -937,16 +939,28 @@ async function openCachedCloud(link:string, notice=''):Promise<boolean> {
   cloudAbort?.abort();
   const cached=await cloudEntries(link).catch(()=>null);
   if(gen!==cloudGen)return true;
-  if(!cached)return false;
+  if(!cached){
+    const known=(await discoverCachedClouds().catch(()=>[])).some(item=>item.link===link);
+    if(gen!==cloudGen)return true;
+    if(!known)return false;
+    store.set(CLOUD_KEY,link);store.set('src','cloud');
+    mobileSelection=undefined;mobileLoadAttempt=undefined;
+    await ingest([], '☁ '+tr('Скачанная библиотека'));
+    cloudScreen(tr('Нет скачанных словарей. Их можно вернуть в хранилище.'));return true;
+  }
   store.set(CLOUD_KEY,link);store.set('src','cloud');
   await openCloudEntries(link,cached,notice);
   return true;
 }
 async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]},notice='') {
-  const all=groupSources(cached.entries).filter(s=>!hidden[s.id]&&s.format!=='bgl');
+  const allFiles=groupSources(cached.entries),all=allFiles.filter(s=>!hidden[s.id]&&s.format!=='bgl');
   mobileSwitch.disabled=false;
   mobileSwitch.hidden=!mobileCloud()||!all.length;
   const label='☁ '+cached.name;
+  if(!allFiles.length){
+    mobileSelection=undefined;mobileLoadAttempt=undefined;
+    await ingest(cached.entries,label);cloudScreen(tr('Нет скачанных словарей. Их можно вернуть в хранилище.'));return;
+  }
   if(!mobileCloud()||!all.length){
     mobileSelection=undefined;mobileLoadAttempt=undefined;
     await ingest(cached.entries,label);
@@ -975,7 +989,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
   const selected=new Set(pending.length?good:old);
   let presets=parsePresets(store.get(mobilePresetsKey(link)));
   const size=cached.entries.reduce((n,e)=>n+e.file.size,0);
-  out.innerHTML='<div class="drop mobile-cloud-picker"><h2>Скачанная библиотека</h2><p>'+esc(cached.name)+' · '+all.length+' словарей · '+mb(size)+'</p><p>Все файлы остаются на телефоне. Выбирайте любое количество словарей: в память загружаются только выбранные.</p><div id="mobile-cloud-recovery"></div><div class="mobile-summary"><div class="mobile-meter-head"><span>Оценка нагрузки</span><strong id="mobile-cloud-level"></strong></div><div class="mobile-meter" id="mobile-cloud-meter" role="meter" aria-label="Условная нагрузка на индекс" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="mobile-cloud-count" role="status"></p><p class="mobile-warning" id="mobile-cloud-warning"></p></div><div class="mobile-actions"><button class="btn" id="mobile-cloud-open">Открыть выбранные</button><button class="btn alt" id="mobile-cloud-sync">Обновить из облака</button></div><details class="mobile-presets"><summary>Мои наборы словарей</summary><div class="mobile-actions"><select id="mobile-cloud-preset" aria-label="Сохранённые наборы"></select><button class="chip" id="mobile-cloud-use">Выбрать</button><button class="chip" id="mobile-cloud-delete">Удалить</button></div><div class="mobile-actions"><input id="mobile-cloud-name" maxlength="60" placeholder="Например, Повседневный"><button class="chip" id="mobile-cloud-save">Сохранить набор</button></div><p id="mobile-cloud-preset-status" role="status"></p></details><input class="linkin" id="mobile-cloud-filter" placeholder="Название или язык…"><div class="mobile-actions"><button class="chip" id="mobile-cloud-all">Выбрать все</button><button class="chip" id="mobile-cloud-none">Снять выбор</button></div><div id="mobile-cloud-list"></div></div>';
+  out.innerHTML='<div class="drop mobile-cloud-picker"><h2>Скачанная библиотека</h2><p>'+esc(cached.name)+' · '+all.length+' словарей · '+mb(size)+'</p><p>Все файлы остаются на телефоне. Выбирайте любое количество словарей: в память загружаются только выбранные.</p><div id="mobile-cloud-recovery"></div><div class="mobile-summary"><div class="mobile-meter-head"><span>Оценка нагрузки</span><strong id="mobile-cloud-level"></strong></div><div class="mobile-meter" id="mobile-cloud-meter" role="meter" aria-label="Условная нагрузка на индекс" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="mobile-cloud-count" role="status"></p><p class="mobile-warning" id="mobile-cloud-warning"></p></div><div class="mobile-actions"><button class="btn" id="mobile-cloud-open">Открыть выбранные</button><button class="btn alt" id="mobile-cloud-sync">Обновить из облака</button><button class="btn alt" id="mobile-cloud-storage">Хранилище</button></div><details class="mobile-presets"><summary>Мои наборы словарей</summary><div class="mobile-actions"><select id="mobile-cloud-preset" aria-label="Сохранённые наборы"></select><button class="chip" id="mobile-cloud-use">Выбрать</button><button class="chip" id="mobile-cloud-delete">Удалить</button></div><div class="mobile-actions"><input id="mobile-cloud-name" maxlength="60" placeholder="Например, Повседневный"><button class="chip" id="mobile-cloud-save">Сохранить набор</button></div><p id="mobile-cloud-preset-status" role="status"></p></details><input class="linkin" id="mobile-cloud-filter" placeholder="Название или язык…"><div class="mobile-actions"><button class="chip" id="mobile-cloud-all">Выбрать все</button><button class="chip" id="mobile-cloud-none">Снять выбор</button></div><div id="mobile-cloud-list"></div></div>';
   if(notice){const p=document.createElement('p');p.textContent=notice;out.querySelector('.mobile-cloud-picker')!.append(p);}
   const list=$('#mobile-cloud-list'),filter=$<HTMLInputElement>('#mobile-cloud-filter'),open=$<HTMLButtonElement>('#mobile-cloud-open');
   const preset=$<HTMLSelectElement>('#mobile-cloud-preset'),nameInput=$<HTMLInputElement>('#mobile-cloud-name');
@@ -1041,6 +1055,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
     void ingest(cached.entries,label);
   };
   $('#mobile-cloud-sync').onclick=()=>void openCloud(link);
+  $('#mobile-cloud-storage').onclick=()=>storageManager?.open();
   renderPresets();refresh();
 }
 const mobileSwitch=document.createElement('button');
@@ -1060,7 +1075,7 @@ function cloudScreen(msg = '', busy = false) {
     ${!busy?standaloneStorageNotice():''}
     ${!busy&&cloudSupported()?'<p><button class="btn alt" id="recover-cloud">'+tr('Найти скачанные словари')+'</button></p>':''}
     ${saved && !busy ? '<p><button class="btn alt" id="copen">Открыть уже скачанное (без интернета)</button></p>' : ''}
-    ${saved && !busy ? '<p><button class="btn alt" id="cclear" style="margin-top:22px">'+tr('Удалить скачанное из браузера')+'</button></p>' : ''}
+    ${!busy&&cloudSupported()?'<p><button class="btn alt" id="cstorage">'+tr('Локальное хранилище')+'</button></p>':''}
   </div>`;
   $('#cback').onclick = () => { if (busy) cloudAbort?.abort(); else if (ready) welcome(); else dropScreen(); };
   const go = document.getElementById('cgo');
@@ -1075,19 +1090,17 @@ function cloudScreen(msg = '', busy = false) {
   document.getElementById('recover-cloud')?.addEventListener('click',()=>void recoverCachedClouds().then(ok=>{if(!ok)cloudScreen(tr('Нет сохранённой библиотеки в этом хранилище.'));}));
   const co=document.getElementById('copen');
   if(co)co.onclick=()=>void openCachedCloud(saved).then(ok=>{if(!ok)cloudScreen('Нет сохранённых словарей.');});
-  const cc = document.getElementById('cclear');
-  if (cc) cc.onclick = async () => {
-    if (!confirm(tr('Удалить скачанные словари из памяти браузера? Их можно будет скачать снова по ссылке.'))) return;
-    await clearCloud(saved);
-    store.set(CLOUD_KEY, '');
-    store.set('src', 'dir');
-    location.reload();
-  };
+  document.getElementById('cstorage')?.addEventListener('click',()=>storageManager?.open());
 }
 
 /** Синхронизирует облачную папку с хранилищем браузера и загружает словари. */
 let cloudGen = 0; // номер запуска: устаревший запуск (экран уже сменился) тихо заканчивается
 async function openCloud(link: string) {
+  if(cloudSyncing)return;
+  cloudSyncing=true;
+  try{await runCloudSync(link);}finally{cloudSyncing=false;}
+}
+async function runCloudSync(link:string){
   activeDirectory=undefined;
   if (!cloudSupported()) { cloudScreen(tr('В этом браузере нет нужного хранилища для облака. Откройте «Диагностику» в настройках и пришлите отчёт.')); return; }
   store.set(CLOUD_KEY, link);
@@ -1157,6 +1170,7 @@ async function openCloud(link: string) {
   const have = await cloudEntries(link);
   if (stale()) return;
   if (!have) {
+    if(!failed.length&&(await discoverCachedClouds().catch(()=>[])).some(item=>item.link===link)){if(!stale())await openCachedCloud(link);return;}
     cloudScreen(failed.length ? tr('Не удалось скачать ни одного файла: ') + failed.map((f) => f.path).join(', ') : tr('Не удалось прочитать скачанные файлы.'));
     return;
   }
@@ -2088,6 +2102,7 @@ $('#resetusage').onclick = () => {
 };
 $('#dups').onclick = () => { settings.close(); closeDrawer(); showDups(); };
 $('#smart-library-settings').onclick = () => { settings.close(); closeDrawer(); library.openSmart(); };
+$('#storage-settings').onclick=()=>{settings.close();closeDrawer();storageManager?.open();};
 $('#resetsizes').onclick = () => { setSide(SIDE.def); setMain(MAIN.def); };
 
 // служба кэширования только в собранной версии (в разработке мешает перезагрузке)
@@ -2109,6 +2124,30 @@ function applyLibraryChange(){
   refreshThematicMentions();renderDicts();renderScope();
   for(const body of out.querySelectorAll<HTMLElement>('.card .body[data-dict]')){const i=Number(body.dataset.dict),b=body.closest('.card')?.querySelector('header b');if(b&&sources[i])b.textContent=dictName(i);}
   if(q.value.trim())void renderSug();else reshow();
+}
+const storageManager=privateMode?undefined:attachStorageManager({
+ activeLink:()=>store.get('src')==='cloud'?store.get(CLOUD_KEY):'',
+ local:()=>lastLabel&&!lastLabel.startsWith('☁ ')?{name:lastLabel,count:sources.length,bytes:lastEntries.reduce((n,e)=>n+e.file.size,0)}:undefined,
+ name:(row,link)=>{
+  const active=store.get('src')==='cloud'&&store.get(CLOUD_KEY)===link;
+  const i=active?sources.findIndex(s=>s.id===row.id):-1;
+  return i>=0?dictName(i):names[row.id]||(active?folderNames.get(nameKey(row.id)):undefined)||row.label||smartName(row.id)||row.name.replace(/\.(mdx|dsl(\.dz)?|ifo|slob|bgl|gls)$/i,'');
+ },
+ busy:()=>cloudSyncing,
+ changed:async link=>{
+  if(store.get('src')!=='cloud'||store.get(CLOUD_KEY)!==link)return;
+  if(!await openCachedCloud(link)){
+   mobileSelection=undefined;mobileLoadAttempt=undefined;
+   await ingest([],lastLabel.startsWith('☁ ')?lastLabel:'☁ '+tr('Скачанная библиотека'));
+   cloudScreen(tr('Нет скачанных словарей. Их можно вернуть в хранилище.'));
+  }
+ },
+ sync:link=>void openCloud(link)
+});
+if(privateMode)$('#storage-settings').closest('.srow')?.remove();
+else {
+ const b=document.createElement('button');b.type='button';b.className='chip';b.id='library-storage';b.textContent=tr('Хранилище');b.onclick=()=>{$<HTMLDialogElement>('#library-dialog').close();storageManager?.open();};
+ $<HTMLElement>('#library-dialog .library-close').before(b);
 }
 const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,{
   rename:renameSource,
