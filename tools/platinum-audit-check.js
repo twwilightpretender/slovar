@@ -8,6 +8,20 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await send('Page.addScriptToEvaluateOnNewDocument',{source:"(()=>{const read=Storage.prototype.getItem,write=Storage.prototype.setItem;window.indexDenials=0;Storage.prototype.getItem=function(k){if(k==='pd-index-height'){window.indexDenials++;throw new DOMException('test storage denied','SecurityError')}return read.call(this,k)};Storage.prototype.setItem=function(k,v){if(k==='pd-index-height'){window.indexDenials++;throw new DOMException('test storage denied','SecurityError')}return write.call(this,k,v)}})()"});
  await send('Page.navigate',{url:url+'?platinum=1'});
  await query("!!window.__dbg&&document.querySelector('#pd-launcher')?.open");
+ // Opening the launcher must not focus a native select or reveal the palette.
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await query("document.activeElement===document.querySelector('#pd-launcher h1')");
+ assert.ok(await evaluate(()=>!document.querySelector('#pd-launcher select')&&document.querySelector('#pd-palette-options').hidden));
+ await evaluate(()=>document.querySelector('.pd-palette-trigger').click());
+ assert.ok(await evaluate(()=>!document.querySelector('#pd-palette-options').hidden));
+ await evaluate(()=>document.querySelector('[data-palette-choice=graphite]').click());
+ assert.ok(await evaluate(()=>document.querySelector('#pd-palette-options').hidden&&localStorage.getItem('pd-look')==='graphite'));
+ await evaluate(()=>{document.querySelector('#pd-launcher button[aria-label=Телефон]').click();document.querySelector('#pd-launcher [data-pd-action=search]').click();document.querySelector('.pd-mobile-home').click();});
+ await query("document.querySelector('#pd-launcher').open&&document.activeElement===document.querySelector('#pd-launcher h1')");
+ assert.ok(await evaluate(()=>document.querySelector('#pd-palette-options').hidden));
+ await evaluate(()=>document.querySelector('#pd-launcher .pd-launch-main>.pd-back').click());
+ console.log('Mobile launcher focus, explicit palette selection and return with picker closed PASS');
+
  assert.ok(await evaluate(()=>window.indexDenials>0),JSON.stringify(await evaluate(()=>({denials:window.indexDenials,href:location.href,method:Storage.prototype.getItem.toString().slice(0,200),pd:document.documentElement.dataset.platinum}))));
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
  await evaluate(()=>{document.querySelector('#pd-launcher button[aria-label=Компьютер]').click();document.querySelector('#pd-launcher [data-pd-action=search]').click();});

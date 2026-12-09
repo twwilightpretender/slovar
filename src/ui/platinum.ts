@@ -96,12 +96,22 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    flight.clear();dialog.replaceChildren();const top=document.createElement('div');top.className='pd-launch-top';
    const language=pixelButton(lang?'EN / RU':'RU / EN');language.onclick=()=>{lang=lang===0?1:0;savePlatinumPreference('pd-lang',lang?'en':'ru');refreshNav();updateFont();sourceIndex.refreshLanguage();draw();};
    const theme=pixelButton(root.dataset.theme==='dark'?(lang?'LIGHT':'СВЕТ'):(lang?'DARK':'ТЬМА'));theme.setAttribute('aria-label','Тема / Theme');theme.onclick=()=>{click('theme');draw();audio.sync();};
-   const palette=document.createElement('select');palette.setAttribute('aria-label','Цветовая палитра / Color palette');
    const labels:Record<string,[string,string]>={platinum:['Platinum','Platinum'],classic:['Классика','Classic'],graphite:['Графит','Graphite'],paper:['Бумага','Paper'],forest:['Лес','Forest'],ocean:['Океан','Ocean'],sakura:['Сакура','Sakura'],sunset:['Закат','Sunset'],night:['Ночь','Night'],violet:['Пастель','Soft']};
-   for(const [id,label] of Object.entries(labels))palette.add(new Option(label[lang],id));palette.value=getPalette();palette.onchange=()=>{onPalette(palette.value);draw();};
    const sound=pixelButton(audio.enabled?(lang?'SOUND ON':'ЗВУК ВКЛ'):(lang?'SOUND OFF':'ЗВУК ВЫКЛ'));sound.setAttribute('aria-pressed',String(audio.enabled));sound.title=lang?'Menu music':'Музыка меню';sound.onclick=()=>{audio.enabled=!audio.enabled;if(audio.enabled)void audio.unlock().then(()=>{savePlatinumPreference('pd-sound',audio.enabled?'1':'0');draw();});else{savePlatinumPreference('pd-sound','0');audio.stop();draw();}};
-   const paletteWrap=document.createElement('label');paletteWrap.className='pd-palette-wrap';const paletteLabel=document.createElement('span');paletteLabel.innerHTML=pixelText(labels[palette.value]?.[lang]||'Platinum');paletteWrap.append(paletteLabel,palette);top.append(paletteWrap,theme,sound,language);
-   const main=document.createElement('div');main.className='pd-launch-main';const logo=document.createElement('h1');logo.innerHTML=pixelText('PLATINUM DICT');logo.setAttribute('aria-label','Platinum Dict');
+   // Native select received the dialog's initial focus on iOS, opening its picker.
+   // A real button opens our palette only on an explicit activation.
+   const paletteWrap=document.createElement('div');paletteWrap.className='pd-palette-wrap';
+   const palette=pixelButton(labels[getPalette()]?.[lang]||'Platinum','pd-palette-trigger');
+   palette.setAttribute('aria-label','Цветовая палитра / Color palette');palette.setAttribute('aria-expanded','false');palette.setAttribute('aria-controls','pd-palette-options');
+   const options=document.createElement('div');options.id='pd-palette-options';options.className='pd-palette-options';options.hidden=true;options.setAttribute('role','group');options.setAttribute('aria-label',lang?'Color palette':'Цветовая палитра');
+   const closePalette=()=>{options.hidden=true;palette.setAttribute('aria-expanded','false');};
+   palette.onclick=()=>{options.hidden=!options.hidden;palette.setAttribute('aria-expanded',String(!options.hidden));};
+   for(const [id,label] of Object.entries(labels)){const b=btn(label[lang],'pd-palette-option');b.dataset.paletteChoice=id;b.setAttribute('aria-pressed',String(id===getPalette()));b.onclick=()=>{onPalette(id);draw();dialog.querySelector<HTMLButtonElement>('.pd-palette-trigger')?.focus({preventScroll:true});};options.append(b);}
+   paletteWrap.onkeydown=e=>{if(e.key==='Escape'&&!options.hidden){e.preventDefault();e.stopPropagation();closePalette();palette.focus({preventScroll:true});}};
+   paletteWrap.addEventListener('focusout',e=>{if(e.relatedTarget instanceof Node&&!paletteWrap.contains(e.relatedTarget))closePalette();});
+   dialog.onpointerdown=e=>{if(e.target instanceof Node&&!paletteWrap.contains(e.target))closePalette();};
+   paletteWrap.append(palette,options);top.append(paletteWrap,theme,sound,language);
+   const main=document.createElement('div');main.className='pd-launch-main';const logo=document.createElement('h1');logo.innerHTML=pixelText('PLATINUM DICT');logo.setAttribute('aria-label','Platinum Dict');logo.tabIndex=-1;logo.setAttribute('autofocus','');
    const subtitle=document.createElement('p');subtitle.textContent=lang?'Lexical workspace':'Лексикографическое пространство';main.append(logo,subtitle);
    if(choose){
      const choices=document.createElement('div');choices.className='pd-choice';
@@ -141,7 +151,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    flight.layout(books);
  }
  addEventListener('resize',layoutFlights);
- function openMenu(){flashcards?.close();closeScope();draw();if(!dialog.open)dialog.showModal();requestAnimationFrame(layoutFlights);audio.sync();}
+ function openMenu(){flashcards?.close();closeScope();const focused=document.activeElement;if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement||focused instanceof HTMLSelectElement)focused.blur();draw();if(!dialog.open)dialog.showModal();dialog.scrollTop=0;dialog.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});requestAnimationFrame(layoutFlights);audio.sync();}
  dialog.addEventListener('close',()=>{audio.stop();flight.stop();});
  dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});
  document.body.append(dialog);delete root.dataset.pdBoot;openMenu();

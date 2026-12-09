@@ -69,6 +69,13 @@ try{
  await ev("window.confirm=()=>false;document.querySelector('#mobile-cloud-open').click()");
  assert.equal(await ev("!!document.querySelector('#mobile-cloud-open')"),true);
  assert.equal(await ev("localStorage.getItem('mobile-cloud-pending:"+k+"')"),'');
+ // Preserve all OPFS files, remove only saved link and mode, and reload.
+ await ev("localStorage.removeItem('cloudlink');localStorage.removeItem('src')");
+ await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'discover existing cache without saved link');
+ assert.equal(await ev("localStorage.getItem('cloudlink')"),k);
+ assert.equal(await ev("document.querySelectorAll('#mobile-cloud-list input').length"),8);
+ assert.equal(await ev("(async()=>{const r=await navigator.storage.getDirectory(),c=await r.getDirectoryHandle('cloud'),d=await c.getDirectoryHandle('d_testfixture');let n=0;for await(const _ of d.values())n++;return n})()"),9);
+ console.log('Lost cloud preference recovered from existing OPFS without network or file deletion PASS');
  assert.equal(cloud.length,0);assert.equal(errors.length,0,errors.join(';'));
  console.log('Mobile offline startup, selection of >6, observed counts, presets, interrupted recovery, heavy warning and preservation of OPFS: PASS');
 }finally{ws?.close();browser.kill();await new Promise(r=>srv.close(r));await wait(300);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:200});}

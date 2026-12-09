@@ -24,7 +24,7 @@ import {
   type Entry,
 } from './storage/folder';
 import {
-  clearCloud, cloudCapabilities, cloudEntries, cloudSupported, googleKey, hasBuiltinGoogleKey, isGoogle, listCloud, normalizeLink, planSync, setGoogleKey, syncCloud,
+  clearCloud, cloudCapabilities, cloudEntries, discoverCachedClouds, cloudSupported, googleKey, hasBuiltinGoogleKey, isGoogle, listCloud, normalizeLink, planSync, setGoogleKey, syncCloud,
   type CloudItem,
 } from './storage/cloud';
 import { groupLabel, assign, loadLayout, move, moveGroup, newGroupId, saveLayout, shiftGroup, guessLang } from './ui/layout';
@@ -823,8 +823,9 @@ async function start() {
   }
   q.placeholder = tr('Сначала выберите папку со словарями');
   const cl = store.get(CLOUD_KEY);
-  if (store.get('src') === 'cloud' && cl && cloudSupported()) {
-    if (!await openCachedCloud(cl)) cloudScreen('Нет сохранённой библиотеки. Подключитесь к облаку для загрузки.');
+  if (store.get('src') === 'cloud' && cloudSupported()) {
+    if(cl&&await openCachedCloud(cl))return;
+    if(!await recoverCachedClouds())cloudScreen(tr('Нет сохранённой библиотеки в этом хранилище.'));
     return;
   }
   const h = await loadHandle();
@@ -837,6 +838,7 @@ async function start() {
     appendHome();
     return;
   }
+  if(cloudSupported()&&!store.get('src')&&await recoverCachedClouds())return;
   dropScreen();
 }
 
@@ -846,6 +848,8 @@ function dropScreen() {
     ${canPick() ? '<button class="btn" id="pick">'+tr('Выбрать папку…')+'</button>' : ''}
     <button class="btn ${canPick() ? 'alt' : ''}" id="pick2">${canPick() ? tr('Другой способ') : tr('Выбрать папку…')}</button>
     <p>${tr('Или перетащите папку со словарями сюда.')}</p>
+    ${cloudSupported()?'<p><button class="btn alt" id="recover-cloud">'+tr('Найти скачанные словари')+'</button></p>':''}
+    ${standaloneStorageNotice()}
     <p><button class="btn alt" id="cloudbtn" style="margin-top:6px">${tr('☁ Подключить из облака по ссылке')}</button></p>
     ${canPick() ? '' : '<p>'+tr('Этот браузер не умеет запоминать папку: придётся выбирать её при каждом запуске. В Chrome и Edge этого не нужно.')+'</p>'}
     ${import.meta.env.DEV ? `<div class="devbox">Разработка: <input id="devf" value="${esc(new URLSearchParams(location.search).get('dev') ?? 'GrandRobert')}" size="30"> <button class="btn alt" id="dev" style="margin:0">Загрузить из F:\\словари</button></div>` : ''}
@@ -854,6 +858,7 @@ function dropScreen() {
   const pk = document.getElementById('pick');
   if (pk) pk.onclick = pick;
   $('#cloudbtn').onclick = () => cloudScreen();
+  document.getElementById('recover-cloud')?.addEventListener('click',()=>void recoverCachedClouds().then(ok=>{if(!ok)cloudScreen(tr('Нет сохранённой библиотеки в этом хранилище.'));}));
   $('#pick2').onclick = () => $<HTMLInputElement>('#fallback').click();
   if (import.meta.env.DEV) {
     $('#dev').onclick = () => devLoad($<HTMLInputElement>('#devf').value);
@@ -901,6 +906,25 @@ const CLOUD_KEY = 'cloudlink';
 const mb = (n: number) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + tr(' МБ');
 let cloudAbort: AbortController | null = null;
 
+function standaloneStorageNotice(){
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ const standalone=matchMedia('(display-mode: standalone)').matches||(navigator as Navigator&{standalone?:boolean}).standalone===true;
+ return ios&&standalone?'<p class="hint">'+tr('На iPhone приложение с экрана «Домой» хранит словари отдельно от браузера. Если библиотека уже скачана в Safari, откройте её там. Не удаляйте сохранённые данные.')+'</p>':'';
+}
+async function recoverCachedClouds():Promise<boolean>{
+ const gen=++cloudGen;
+ cloudAbort?.abort();
+ const cached=await discoverCachedClouds().catch(()=>[]);
+ if(gen!==cloudGen)return true;
+ if(!cached.length)return false;
+ if(cached.length===1)return openCachedCloud(cached[0].link,tr('Скачанная библиотека восстановлена.'));
+ out.innerHTML='<div class="drop"><h2>'+tr('Скачанные библиотеки')+'</h2><p>'+tr('Выберите существующую библиотеку. Повторная загрузка не нужна.')+'</p><div id="cached-cloud-list"></div><button class="btn alt" id="cached-cloud-back">'+tr('Назад')+'</button></div>';
+ const list=$('#cached-cloud-list');
+ for(const item of cached){const b=document.createElement('button');b.type='button';b.className='btn alt';b.textContent=item.name+' · '+mb(item.bytes);b.onclick=()=>void openCachedCloud(item.link).then(ok=>{if(!ok)cloudScreen(tr('Нет сохранённой библиотеки в этом хранилище.'));});list.append(b);}
+ $('#cached-cloud-back').onclick=()=>cloudScreen();
+ return true;
+}
+
 // The entire downloaded collection stays on disk. A small active subset keeps iOS
 // from having to build a multi-million-entry in-memory index on every launch.
 async function openCachedCloud(link:string, notice=''):Promise<boolean> {
@@ -909,6 +933,7 @@ async function openCachedCloud(link:string, notice=''):Promise<boolean> {
   const cached=await cloudEntries(link).catch(()=>null);
   if(gen!==cloudGen)return true;
   if(!cached)return false;
+  store.set(CLOUD_KEY,link);store.set('src','cloud');
   await openCloudEntries(link,cached,notice);
   return true;
 }
@@ -1027,6 +1052,8 @@ function cloudScreen(msg = '', busy = false) {
     <div><button class="btn" id="cgo" ${busy ? 'disabled' : ''}>${tr('Подключить')}</button><button class="btn alt" id="cback">${busy ? tr('Отмена') : tr('Назад')}</button></div>
     ${msg ? `<p class="cerr">${esc(msg)}</p>` : ''}
     <div id="cprog"></div>
+    ${!busy?standaloneStorageNotice():''}
+    ${!busy&&cloudSupported()?'<p><button class="btn alt" id="recover-cloud">'+tr('Найти скачанные словари')+'</button></p>':''}
     ${saved && !busy ? '<p><button class="btn alt" id="copen">Открыть уже скачанное (без интернета)</button></p>' : ''}
     ${saved && !busy ? '<p><button class="btn alt" id="cclear" style="margin-top:22px">'+tr('Удалить скачанное из браузера')+'</button></p>' : ''}
   </div>`;
@@ -1040,6 +1067,7 @@ function cloudScreen(msg = '', busy = false) {
     if (isGoogle(link) && !googleKey()) { cloudScreen(tr('Для Google Диска нужен ключ API: раскройте «Ключ для Google Диска» и вставьте его.')); return; }
     openCloud(link);
   };
+  document.getElementById('recover-cloud')?.addEventListener('click',()=>void recoverCachedClouds().then(ok=>{if(!ok)cloudScreen(tr('Нет сохранённой библиотеки в этом хранилище.'));}));
   const co=document.getElementById('copen');
   if(co)co.onclick=()=>void openCachedCloud(saved).then(ok=>{if(!ok)cloudScreen('Нет сохранённых словарей.');});
   const cc = document.getElementById('cclear');

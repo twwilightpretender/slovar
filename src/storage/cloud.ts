@@ -377,6 +377,30 @@ export async function syncCloud(
   return failed;
 }
 
+/** Read-only discovery of existing caches when the saved link was lost.
+ * Never creates directories, downloads, reads article bodies, or deletes data.
+ * This only inspects the current origin's current storage container.
+ */
+export async function discoverCachedClouds():Promise<{link:string;name:string;files:number;bytes:number}[]> {
+ const result:{link:string;name:string;files:number;bytes:number}[]=[];
+ let root:FileSystemDirectoryHandle;
+ try{root=await (await navigator.storage.getDirectory()).getDirectoryHandle('cloud');}catch{return result;}
+ for await(const handle of root.values()){
+  if(handle.kind!=='directory')continue;
+  const dir=handle as FileSystemDirectoryHandle,m=await readManifest(dir);
+  if(!m||typeof m.link!=='string'||typeof m.name!=='string'||!m.items||typeof m.items!=='object'||Array.isArray(m.items))continue;
+  const link=normalizeLink(m.link);
+  if(!link||linkId(link)!==handle.name)continue;
+  let files=0,bytes=0;
+  for(const [path,it] of Object.entries(m.items)){
+   if(!it||typeof it.stored!=='string'||!/^f[0-9a-f]+_[0-9]+$/i.test(it.stored)||!path||!Number.isSafeInteger(it.size)||it.size<0)continue;
+   try{const file=await (await dir.getFileHandle(it.stored)).getFile();if(file.size!==it.size)continue;files++;bytes+=file.size;}catch{/* missing file */}
+  }
+  if(files)result.push({link,name:m.name,files,bytes});
+ }
+ return result.sort((a,b)=>a.name.localeCompare(b.name));
+}
+
 /** Скачанные файлы как записи для загрузки словарей. null — ничего не скачано. */
 export async function cloudEntries(link: string): Promise<{ name: string; entries: Entry[] } | null> {
   let dir: FileSystemDirectoryHandle;

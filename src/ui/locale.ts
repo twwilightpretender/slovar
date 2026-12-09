@@ -1,5 +1,12 @@
 // Only authored, explicitly marked UI labels are translated. Lexical data never enters this function.
 export const english:Record<string,string>={
+ "Нет сохранённой библиотеки в этом хранилище.": "No saved library in this storage container.",
+ "Найти скачанные словари": "Find downloaded dictionaries",
+ "На iPhone приложение с экрана «Домой» хранит словари отдельно от браузера. Если библиотека уже скачана в Safari, откройте её там. Не удаляйте сохранённые данные.": "On iPhone, a Home Screen web app has separate storage from the browser. If your library is already downloaded in Safari, open it there. Do not delete saved data.",
+ "Скачанная библиотека восстановлена.": "Downloaded library restored.",
+ "Скачанные библиотеки": "Downloaded libraries",
+ "Выберите существующую библиотеку. Повторная загрузка не нужна.": "Choose an existing library. No new download is needed.",
+
  "Настройки": "Settings",
  "Закрыть": "Close",
  "Справка": "Help",

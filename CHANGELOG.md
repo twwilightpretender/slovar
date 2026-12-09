@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0 — mobile hotfix
+
+- Launcher palette opens only on explicit activation, with neutral focus on menu return.
+- Recover downloaded cloud libraries from current OPFS storage when saved preferences are missing; explain separate iOS Home Screen storage.
+
 ## 1.0.0 — Platinum Dict
 
 - New pixel-art workspace and persistent Classic alternative.
