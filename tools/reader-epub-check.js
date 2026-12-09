@@ -20,7 +20,7 @@ function zip(entries){
   return Buffer.concat([...local,cd,end]);
 }
 const chapter=(title,body)=>'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>'+title+'</title></head><body>'+body+'</body></html>';
-const fixture=()=>zip([
+export const fixture=()=>zip([
   ['mimetype','application/epub+zip',true],
   ['META-INF/container.xml','<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>'],
   ['OPS/book.opf','<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Essai fictif</dc:title><dc:creator>Auteur témoin</dc:creator><dc:language>fr</dc:language></metadata><manifest><item id="nav" href="toc.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="two" href="Text/Deux.xhtml" media-type="application/xhtml+xml"/><item id="one" href="Text/Un.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="one"/><itemref idref="two"/></spine></package>'],

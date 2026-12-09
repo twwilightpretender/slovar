@@ -41,7 +41,7 @@ export async function checkStabilization({send,evaluate,query,click,profile,url}
   assert.ok(Object.keys(reader).length>0);
   for(const value of ['{','null','{}','[null]']){
     await evaluate(value=>{for(const key of ['off','recent','loads'])localStorage.setItem(key,value);},value);
-    await send('Page.navigate',{url});
+    await send('Page.navigate',{url:url+'?platinum=0'});
     await query('!!window.__dbg && !!document.querySelector("#reader-open")');
     await evaluate(()=>{if(document.querySelector('#reader-panel').hidden)document.querySelector('#reader-open').click();});
     await query('!document.querySelector("#reader-panel").hidden');
@@ -83,7 +83,7 @@ export async function checkStabilization({send,evaluate,query,click,profile,url}
       }
     };
   }`});
-  await send('Page.navigate',{url});await query('!!window.__dbg && window.__stabilizationInjected');
+  await send('Page.navigate',{url:url+'?platinum=0'});await query('!!window.__dbg && window.__stabilizationInjected');
   await drop(folders[0]);
   try{await query('!!document.querySelector("#worker-retry")');}
   catch(error){console.error(await evaluate(()=>({ready:window.__dbg.state.ready,sources:window.__dbg.state.sources.length,text:document.querySelector('#out')?.textContent,workers:String(window.Worker).slice(0,100)})));throw error;}

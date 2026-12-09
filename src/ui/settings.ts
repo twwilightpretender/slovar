@@ -1,6 +1,7 @@
+import {preferenceGet} from '../private/profile-storage';
 /** Parse each preference independently; never clear storage on malformed data. */
 export function setting<T>(key:string, valid:(value:unknown)=>value is T, fallback:T):T {
-  try { const value:unknown=JSON.parse(localStorage.getItem(key)??'null'); return valid(value)?value:fallback; }
+  try { const value:unknown=JSON.parse(preferenceGet(key)??'null'); return valid(value)?value:fallback; }
   catch { return fallback; }
 }
 export const strings=(v:unknown):v is string[]=>Array.isArray(v)&&v.every(x=>typeof x==='string');

@@ -1,3 +1,4 @@
+import {tr} from './locale';
 // EPUB text import. No archive member is mounted as HTML or requested over HTTP.
 const MAX_FILE=100*1024*1024, MAX_MEMBER=8*1024*1024, MAX_TEXT=20*1024*1024;
 const PART_LENGTH=60000, MAX_PARTS=1200;
@@ -8,7 +9,7 @@ function fail(s:string):never{throw new Error(s)}
 const view=(b:Uint8Array)=>new DataView(b.buffer,b.byteOffset,b.byteLength);
 const utf8=new TextDecoder('utf-8',{fatal:true});
 const bytes=async(f:Blob,a:number,b:number)=>{
-  if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<a||b>f.size)fail('Повреждённый архив EPUB.');
+  if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b)||a<0||b<a||b>f.size)fail(tr('Повреждённый архив EPUB.'));
   return new Uint8Array(await f.slice(a,b).arrayBuffer());
 };
 function crc32(data:Uint8Array){
@@ -17,18 +18,18 @@ function crc32(data:Uint8Array){
   return (crc^-1)>>>0;
 }
 function archivePath(name:string){
-  if(!name||name.startsWith('/')||name.includes('\\')||/[\u0000-\u001f]/u.test(name)||name.split('/').some(s=>s==='.'||s==='..'||!s))fail('Недопустимый путь внутри EPUB.');
+  if(!name||name.startsWith('/')||name.includes('\\')||/[\u0000-\u001f]/u.test(name)||name.split('/').some(s=>s==='.'||s==='..'||!s))fail(tr('Недопустимый путь внутри EPUB.'));
   return name;
 }
 function hrefPath(base:string,href:string):string{
   const path=href.split(/[?#]/,1)[0];
   if(!path)return base;
-  if(path.startsWith('/')||/^[a-z][a-z0-9+.-]*:/i.test(path)||path.includes('\\'))fail('Внешняя или абсолютная ссылка в EPUB.');
+  if(path.startsWith('/')||/^[a-z][a-z0-9+.-]*:/i.test(path)||path.includes('\\'))fail(tr('Внешняя или абсолютная ссылка в EPUB.'));
   const result=base.split('/').slice(0,-1);
   for(const raw of path.split('/')){
     const p=decodeURIComponent(raw);
-    if(p.includes('/')||p.includes('\\')||/[\u0000-\u001f]/u.test(p))fail('Недопустимый путь EPUB.');
-    if(p==='..'){if(!result.length)fail('Путь за пределами EPUB.');result.pop();}
+    if(p.includes('/')||p.includes('\\')||/[\u0000-\u001f]/u.test(p))fail(tr('Недопустимый путь EPUB.'));
+    if(p==='..'){if(!result.length)fail(tr('Путь за пределами EPUB.'));result.pop();}
     else if(p&&p!=='.')result.push(p);
   }
   return archivePath(result.join('/'));
@@ -36,23 +37,23 @@ function hrefPath(base:string,href:string):string{
 class EpubZip{
   private constructor(private file:Blob,private members:Map<string,Member>,private directory:number){}
   static async open(file:Blob){
-    if(file.size<22||file.size>MAX_FILE)fail('EPUB должен быть не больше 100 МиБ.');
+    if(file.size<22||file.size>MAX_FILE)fail(tr('EPUB должен быть не больше 100 МиБ.'));
     const tail=await bytes(file,Math.max(0,file.size-65557),file.size),v=view(tail);
     let pos=tail.length-22;
     while(pos>=0&&(v.getUint32(pos,true)!==0x06054b50||pos+22+v.getUint16(pos+20,true)!==tail.length))pos--;
-    if(pos<0)fail('Не найден каталог ZIP.');
+    if(pos<0)fail(tr('Не найден каталог ZIP.'));
     const count=v.getUint16(pos+10,true),length=v.getUint32(pos+12,true),offset=v.getUint32(pos+16,true);
-    if(v.getUint16(pos+4,true)||v.getUint16(pos+6,true)||v.getUint16(pos+8,true)!==count||count>10000||length>8*1024*1024||offset+length>file.size-tail.length+pos)fail('Многотомный ZIP, ZIP64 или слишком большой каталог не поддерживается.');
+    if(v.getUint16(pos+4,true)||v.getUint16(pos+6,true)||v.getUint16(pos+8,true)!==count||count>10000||length>8*1024*1024||offset+length>file.size-tail.length+pos)fail(tr('Многотомный ZIP, ZIP64 или слишком большой каталог не поддерживается.'));
     const cd=await bytes(file,offset,offset+length),d=view(cd),members=new Map<string,Member>();
     let p=0;
     for(let i=0;i<count;i++){
-      if(p+46>cd.length||d.getUint32(p,true)!==0x02014b50)fail('Повреждённый каталог ZIP.');
+      if(p+46>cd.length||d.getUint32(p,true)!==0x02014b50)fail(tr('Повреждённый каталог ZIP.'));
       const nl=d.getUint16(p+28,true),el=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),end=p+46+nl+el+cl;
-      if(end>cd.length||d.getUint16(p+34,true)!==0)fail('Повреждённый каталог ZIP.');
+      if(end>cd.length||d.getUint16(p+34,true)!==0)fail(tr('Повреждённый каталог ZIP.'));
       const name=utf8.decode(cd.subarray(p+46,p+46+nl));
       if(!name.endsWith('/')){
         const key=archivePath(name);
-        if(members.has(key))fail('Повторяющийся путь в EPUB.');
+        if(members.has(key))fail(tr('Повторяющийся путь в EPUB.'));
         members.set(key,{flags:d.getUint16(p+8,true),method:d.getUint16(p+10,true),crc:d.getUint32(p+16,true),packed:d.getUint32(p+20,true),size:d.getUint32(p+24,true),offset:d.getUint32(p+42,true)});
       }
       p=end;
@@ -62,13 +63,13 @@ class EpubZip{
   has(name:string){return this.members.has(name);}
   async read(name:string){
     const e=this.members.get(name);
-    if(!e)throw new Error('В EPUB нет файла: '+name);
-    if(e.flags&1)fail('Зашифрованный EPUB не поддерживается.');
-    if(e.size>MAX_MEMBER||e.packed>MAX_MEMBER||![0,8].includes(e.method))fail('Слишком большой или неподдерживаемый раздел EPUB.');
+    if(!e)throw new Error(tr('В EPUB нет файла: ')+name);
+    if(e.flags&1)fail(tr('Зашифрованный EPUB не поддерживается.'));
+    if(e.size>MAX_MEMBER||e.packed>MAX_MEMBER||![0,8].includes(e.method))fail(tr('Слишком большой или неподдерживаемый раздел EPUB.'));
     const h=view(await bytes(this.file,e.offset,e.offset+30));
-    if(h.getUint32(0,true)!==0x04034b50||h.getUint16(8,true)!==e.method||(h.getUint16(6,true)&1))fail('Повреждённый раздел EPUB.');
+    if(h.getUint32(0,true)!==0x04034b50||h.getUint16(8,true)!==e.method||(h.getUint16(6,true)&1))fail(tr('Повреждённый раздел EPUB.'));
     const nl=h.getUint16(26,true),start=e.offset+30+nl+h.getUint16(28,true);
-    if(utf8.decode(await bytes(this.file,e.offset+30,e.offset+30+nl))!==name||start+e.packed>this.directory)fail('Несогласованный каталог EPUB.');
+    if(utf8.decode(await bytes(this.file,e.offset+30,e.offset+30+nl))!==name||start+e.packed>this.directory)fail(tr('Несогласованный каталог EPUB.'));
     const raw=await bytes(this.file,start,start+e.packed);
     let data:Uint8Array;
     if(e.method===0)data=raw;
@@ -77,14 +78,14 @@ class EpubZip{
       const out=new Uint8Array(e.size);let used=0;
       try{
         for(;;){const {done,value}=await stream.read();if(done)break;
-          if(used+value.length>out.length){await stream.cancel();fail('Превышен размер раздела EPUB.');}
+          if(used+value.length>out.length){await stream.cancel();fail(tr('Превышен размер раздела EPUB.'));}
           out.set(value,used);used+=value.length;
         }
       }finally{stream.releaseLock();}
-      if(used!==out.length)fail('Неверный размер раздела EPUB.');
+      if(used!==out.length)fail(tr('Неверный размер раздела EPUB.'));
       data=out;
     }
-    if(data.length!==e.size||crc32(data)!==e.crc)fail('Контрольная сумма раздела EPUB не совпадает.');
+    if(data.length!==e.size||crc32(data)!==e.crc)fail(tr('Контрольная сумма раздела EPUB не совпадает.'));
     return data;
   }
 }
@@ -94,7 +95,7 @@ function xml(data:Uint8Array):Document{
   if(data[0]===0xff&&data[1]===0xfe)s=new TextDecoder('utf-16le',{fatal:true}).decode(data);
   else if(data[0]===0xfe&&data[1]===0xff)s=new TextDecoder('utf-16be',{fatal:true}).decode(data);
   else s=utf8.decode(data);
-  if(/<!ENTITY/i.test(s)||/<!DOCTYPE[^>]*\[/i.test(s))fail('XML с объявлениями сущностей не поддерживается.');
+  if(/<!ENTITY/i.test(s)||/<!DOCTYPE[^>]*\[/i.test(s))fail(tr('XML с объявлениями сущностей не поддерживается.'));
   s=s.replace(/<!DOCTYPE[^>]*>/gi,'');
   // EPUB 2 often uses XHTML named entities from its external DTD. Resolve
   // only isolated HTML entity names, never load the DTD or parse book HTML.
@@ -108,7 +109,7 @@ function xml(data:Uint8Array):Document{
     entities.set(entity,encoded);return encoded;
   });
   const doc=new DOMParser().parseFromString(s,'application/xml');
-  if(doc.getElementsByTagNameNS('*','parsererror').length)fail('Не удалось прочитать XML/XHTML EPUB.');
+  if(doc.getElementsByTagNameNS('*','parsererror').length)fail(tr('Не удалось прочитать XML/XHTML EPUB.'));
   return doc;
 }
 const all=(root:Document|Element,name:string)=>Array.from(root.getElementsByTagNameNS('*',name));
@@ -154,20 +155,20 @@ export function splitBookText(text:string,max=PART_LENGTH):string[]{
 }
 export async function importEpub(file:File):Promise<ImportedBook>{
   const zip=await EpubZip.open(file);
-  if(utf8.decode(await zip.read('mimetype')).trim()!=='application/epub+zip')fail('Это не EPUB.');
+  if(utf8.decode(await zip.read('mimetype')).trim()!=='application/epub+zip')fail(tr('Это не EPUB.'));
   if(zip.has('META-INF/encryption.xml')){
     const enc=xml(await zip.read('META-INF/encryption.xml'));
     for(const entry of all(enc,'EncryptionMethod')){
       const alg=entry.getAttribute('Algorithm');
       // Obfuscated fonts are irrelevant to a text-only reader.
-      if(alg!=='http://www.idpf.org/2008/embedding'&&alg!=='http://ns.adobe.com/pdf/enc#RC')fail('EPUB с DRM не поддерживается.');
+      if(alg!=='http://www.idpf.org/2008/embedding'&&alg!=='http://ns.adobe.com/pdf/enc#RC')fail(tr('EPUB с DRM не поддерживается.'));
     }
   }
   const container=xml(await zip.read('META-INF/container.xml'));
   const opf=archivePath(first(container,'rootfile')?.getAttribute('full-path')||'');
   const packageDoc=xml(await zip.read(opf));
   const metadata=first(packageDoc,'metadata'),manifest=first(packageDoc,'manifest'),spine=first(packageDoc,'spine');
-  if(!metadata||!manifest||!spine)throw new Error('Неполный OPF EPUB.');
+  if(!metadata||!manifest||!spine)throw new Error(tr('Неполный OPF EPUB.'));
   const title=label(first(metadata,'title')?.textContent)||file.name.replace(/\.epub$/i,'');
   const author=all(metadata,'creator').map(e=>label(e.textContent)).filter(Boolean).join('; ').slice(0,500);
   const language=label(first(metadata,'language')?.textContent).toLowerCase();
@@ -196,22 +197,22 @@ export async function importEpub(file:File):Promise<ImportedBook>{
   for(const ref of all(spine,'itemref')){
     if(ref.getAttribute('linear')==='no')continue;
     const item=items.get(ref.getAttribute('idref')||'');
-    if(!item||item.getAttribute('media-type')!=='application/xhtml+xml')fail('В EPUB есть неподдерживаемая часть основного текста.');
+    if(!item||item.getAttribute('media-type')!=='application/xhtml+xml')fail(tr('В EPUB есть неподдерживаемая часть основного текста.'));
     const path=hrefPath(opf,item.getAttribute('href')||'');
     const data=await zip.read(path);sourceBytes+=data.length;
-    if(sourceBytes>MAX_TEXT*3)fail('Слишком большой объём XHTML.');
+    if(sourceBytes>MAX_TEXT*3)fail(tr('Слишком большой объём XHTML.'));
     const doc=xml(data),body=first(doc,'body');
-    if(!body)fail('В главе EPUB нет body.');
+    if(!body)fail(tr('В главе EPUB нет body.'));
     const text=chapterText(body);
     if(!text)continue;
     total+=text.length;
-    if(total>MAX_TEXT)fail('Превышен лимит текста EPUB (20 млн символов).');
+    if(total>MAX_TEXT)fail(tr('Превышен лимит текста EPUB (20 млн символов).'));
     number++;
-    const chapter=toc.get(path)||label(first(body,'h1')?.textContent)||label(first(body,'h2')?.textContent)||'Раздел '+number;
+    const chapter=toc.get(path)||label(first(body,'h1')?.textContent)||label(first(body,'h2')?.textContent)||tr('Раздел ')+number;
     const chunks=splitBookText(text);
     for(let i=0;i<chunks.length;i++)parts.push({title:chapter+(chunks.length>1?' · '+(i+1)+'/'+chunks.length:''),chapter,path,part:i+1,totalParts:chunks.length,text:chunks[i]});
-    if(parts.length>MAX_PARTS)fail('Слишком много разделов EPUB.');
+    if(parts.length>MAX_PARTS)fail(tr('Слишком много разделов EPUB.'));
   }
-  if(!parts.length)fail('В EPUB нет читаемого текста. Иллюстрации и сканы пока не поддерживаются.');
+  if(!parts.length)fail(tr('В EPUB нет читаемого текста. Иллюстрации и сканы пока не поддерживаются.'));
   return {title,author:author||undefined,language:language||undefined,parts};
 }

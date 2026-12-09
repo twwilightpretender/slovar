@@ -84,7 +84,7 @@ const server=createServer(async (req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/slovar/';
-const browser=spawn(edge,['--headless','--disable-background-networking','--disable-component-update','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,url],{windowsHide:true,stdio:['ignore','ignore','pipe']});
+const browser=spawn(edge,['--headless','--disable-background-networking','--disable-component-update','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,url+'?platinum=0'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
 let browserLog='';
 browser.stderr.on('data',chunk=>{browserLog=(browserLog+chunk).slice(-6000)});
 browser.on('error',error=>{browserLog+=String(error)});
@@ -198,7 +198,7 @@ try{
     await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     await send('Page.navigate',{url:new URL('../outside',url).href});
     await until(async()=>{try{return await evaluate(async app=>{if(location.pathname!=='/outside'||!navigator.serviceWorker)return false;const r=await navigator.serviceWorker.getRegistration(app);return !!r?.active&&!r.waiting&&!r.installing;},url);}catch{return false;}},'waiting shell activates after last old page closes');
-    await send('Page.navigate',{url});
+    await send('Page.navigate',{url:url+'?platinum=0'});
     await query('document.title.endsWith(" 2")');
     await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     await send('Page.reload');await query('document.title.endsWith(" 2")');
@@ -212,7 +212,9 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_EXT_ROOT){
+  if(process.env.SLOVAR_PLATINUM_AUDIT_ONLY){
+    const {checkPlatinumAudit}=await import('./platinum-audit-check.js');await checkPlatinumAudit({send,evaluate,query,profile,url,click});
+  } else if(process.env.SLOVAR_EXT_ROOT){
     const {extended}=await import('./extended-perf.js');await extended({send,evaluate,query});
   } else if(process.env.SLOVAR_PERF_ROOT){
     const {perf}=await import('./perf-real-library.js'); await perf({send,evaluate,query,profile});

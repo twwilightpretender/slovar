@@ -1,3 +1,4 @@
+import {tr} from './locale';
 import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
 import { openPdf, pdfText } from './reader-pdf';
 import { splitBookText } from './reader-epub';
@@ -16,7 +17,7 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
   async function close(){clear();const old=pdf;pdf=undefined;sourceId='';await old?.loadingTask.destroy().catch(()=>{});}
   async function show(blob:Blob,book:ReaderBookRef,id:string,text:string,zoom:number){
     clear();const request=serial;
-    const status=document.createElement('p');status.className='reader-pdf-status';status.textContent='Открытие страницы PDF…';host.append(status);
+    const status=document.createElement('p');status.className='reader-pdf-status';status.textContent=tr('Открытие страницы PDF…');host.append(status);
     try{
       if(sourceId!==book.id||!pdf){
         const old=pdf;pdf=undefined;sourceId='';await old?.loadingTask.destroy().catch(()=>{});
@@ -116,10 +117,10 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
         clickTimer=window.setTimeout(show,350);
       };
       textLayer.ondblclick=()=>clearTimeout(clickTimer);
-      status.textContent=!mapped.text?'На странице нет текстового слоя.':!valid||!aligned?'Текстовый слой не удалось точно сопоставить с сохранённым текстом. Цитаты доступны в текстовом режиме.':'';
+      status.textContent=!mapped.text?tr('На странице нет текстового слоя.'):!valid||!aligned?tr('Текстовый слой не удалось точно сопоставить с сохранённым текстом. Цитаты доступны в текстовом режиме.'):'';
       status.hidden=!status.textContent;
       page.cleanup();changed();
-    }catch(e){if(request===serial){status.textContent='Не удалось показать PDF: '+(e instanceof Error?e.message:String(e));host.replaceChildren(status);changed();}}
+    }catch(e){if(request===serial){status.textContent=tr('Не удалось показать PDF: ')+(e instanceof Error?e.message:String(e));host.replaceChildren(status);changed();}}
   }
   return {show,close,clear,selection:()=>selectionFor(),range:(a:number,b:number)=>rangeFor(a,b),ready:()=>!!surface&&!!host.querySelector('canvas'),visible:()=>!host.hidden,visibleOffset:()=>visibleOffset()};
 }

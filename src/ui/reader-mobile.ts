@@ -1,3 +1,4 @@
+import {tr} from './locale';
 export function attachMobileReader(panel:HTMLElement,bar:HTMLElement){
   const media=matchMedia('(max-width: 700px), (max-width: 1030px) and (max-height: 500px)');
   const header=panel.querySelector<HTMLElement>('.reader-header')!;
@@ -6,15 +7,24 @@ export function attachMobileReader(panel:HTMLElement,bar:HTMLElement){
   const toggle=header.querySelector<HTMLButtonElement>('#reader-settings-toggle')!;
   const row=header.querySelector<HTMLElement>('.reader-mobile-document')!;
   const button=(id:string)=>panel.querySelector<HTMLElement>('#reader-'+id)!;
-  row.append(button('document'),button('edit'));
-  title.append(button('dictionary'),button('close'),toggle);
+  const compact=document.documentElement.dataset.platinum==='1';
+  if(compact){
+    // Leave the document picker in its original library/settings section.
+    row.hidden=true;
+    row.classList.add('reader-document-in-menu');
+    title.append(button('dictionary'),button('edit'),button('close'),toggle);
+  }else{
+    row.append(button('document'),button('edit'));
+    title.append(button('dictionary'),button('close'),toggle);
+  }
   panel.append(bar);
-  const dictionary=button('dictionary');dictionary.textContent='Словари';
+  const dictionary=button('dictionary');dictionary.textContent=tr('Словари');
   function setOpen(open:boolean){
     panel.toggleAttribute('data-reader-settings-open',open);
     toggle.setAttribute('aria-expanded',String(open));
   }
   toggle.onclick=()=>setOpen(!panel.hasAttribute('data-reader-settings-open'));
+  if(compact)button('document').addEventListener('change',()=>{setOpen(false);toggle.focus({preventScroll:true});});
   settings.addEventListener('click',event=>{
     const target=(event.target as Element).closest('button');
     if(target&&target.matches('#reader-all-books,#reader-import,#reader-add,#reader-rename,#reader-biblio,#reader-clear,#reader-delete,#reader-export,[data-workspace-action]'))setOpen(false);

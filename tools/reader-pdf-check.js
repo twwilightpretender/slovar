@@ -4,7 +4,7 @@ import path from 'node:path';
 
 // A deterministic three-page PDF, including a deliberately empty page.
 // No copyrighted test content, no network sources.
-function pdfFixture(blank=false){
+export function pdfFixture(blank=false){
   const stream=text=>{const body=text?'BT /F1 14 Tf 50 700 Td ('+text+') Tj ET':'';return '<< /Length '+Buffer.byteLength(body)+' >>\nstream\n'+body+'\nendstream';};
   const objects=[
     '<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /S /r >> 1 << /S /D /St 17 >>] >> >>',

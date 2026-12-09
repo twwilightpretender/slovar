@@ -1,0 +1,5 @@
+#out .sug { position:static; margin-top:12px; }
+#out .sug .row { width:100%; background:transparent; color:inherit; border:0; text-align:start; }
+#out .sug .row:is(:hover,:focus-visible) { background:var(--accent-soft); }
+#out .card > header { cursor:default; }
+.workspace-tabs button:disabled, aside button:disabled { opacity:.5; cursor:default; }

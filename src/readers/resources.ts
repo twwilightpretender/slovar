@@ -37,6 +37,7 @@ export class NameIndex<T> {
   fallback(name: string): T | undefined { return this.base.get(baseName(normName(name))); }
   get(name: string): T | undefined { return this.exact(name) ?? this.fallback(name); }
   get size() { return this.full.size; }
+  names(){return [...this.full.keys()];}
 }
 
 /* ---------- ZIP (ресурсы DSL: «*.dsl.files.zip») ---------- */
@@ -111,6 +112,7 @@ export class Zip {
     })());
   }
 
+  async names(){return (await this.load()).names();}
   async read(name: string): Promise<Resource | null> {
     const ent = (await this.load()).get(name);
     if (!ent) return null;

@@ -1,3 +1,4 @@
+import {preferenceGet,preferenceSet} from '../private/profile-storage';
 import { guessLang } from './layout';
 export const languages:Record<string,string>={fr:'Французский',de:'Немецкий',en:'Английский',ru:'Русский',la:'Латынь',grc:'Греческий',other:'Не определён'};
 export const types:Record<string,string>={translation:'Переводной',definition:'Толковый',philosophy:'Философия / гуманитарные науки',historical:'Исторический',etymology:'Этимологический',synonyms:'Синонимы / антонимы',thesaurus:'Тезаурус',usage:'Сочетаемость / употребление',other:'Не определён'};
@@ -8,7 +9,7 @@ const a=Object.keys(aliases).sort((a,b)=>b.length-a.length).join('|');
 const pair=new RegExp('(?:^|[^\\p{L}])('+a+')\\s*[-_–→↔]\\s*('+a+')(?!\\p{L})','gu');
 const key='library-meta-v1';
 const saved:Record<string,Metadata>=Object.create(null);
-try{const data=JSON.parse(localStorage.getItem(key)||'{}');for(const [id,m] of Object.entries(data))if(m&&typeof m==='object'&&Object.hasOwn(languages,(m as Metadata).from)&&Object.hasOwn(languages,(m as Metadata).to)&&Object.hasOwn(types,(m as Metadata).type)&&((m as Metadata).bidirectional===undefined||typeof (m as Metadata).bidirectional==='boolean'))saved[id]=m as Metadata;}catch{}
+try{const data=JSON.parse(preferenceGet(key)||'{}');for(const [id,m] of Object.entries(data))if(m&&typeof m==='object'&&Object.hasOwn(languages,(m as Metadata).from)&&Object.hasOwn(languages,(m as Metadata).to)&&Object.hasOwn(types,(m as Metadata).type)&&((m as Metadata).bidirectional===undefined||typeof (m as Metadata).bidirectional==='boolean'))saved[id]=m as Metadata;}catch{}
 export function inferredMetadata(id:string,title:string,declared?:string,thesaurus=false):Metadata{
  const path=fold(id),name=fold(title),both=path+' '+name;
  const folders=path.split(/[\\/]/).slice(0,-1);
@@ -45,4 +46,4 @@ export function inferredMetadata(id:string,title:string,declared?:string,thesaur
  return {from:Object.hasOwn(languages,from)?from:'other',to,type,...(bidirectional&&from!==to&&to!=='other'?{bidirectional:true}:{})};
 }
 export function metadata(id:string,inferred:Metadata){return {value:saved[id]||inferred,manual:Object.hasOwn(saved,id)};}
-export function setMetadata(id:string,m:Metadata|undefined){if(m)saved[id]=m;else delete saved[id];try{localStorage.setItem(key,JSON.stringify(saved));return true;}catch{return false;}}
+export function setMetadata(id:string,m:Metadata|undefined){if(m)saved[id]=m;else delete saved[id];try{preferenceSet(key,JSON.stringify(saved));return true;}catch{return false;}}

@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {writeFile} from 'node:fs/promises';
+
+export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}){
+ // Only the optional index preference is denied. Other persistence remains real.
+ await send('Page.enable');
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:"(()=>{const read=Storage.prototype.getItem,write=Storage.prototype.setItem;window.indexDenials=0;Storage.prototype.getItem=function(k){if(k==='pd-index-height'){window.indexDenials++;throw new DOMException('test storage denied','SecurityError')}return read.call(this,k)};Storage.prototype.setItem=function(k,v){if(k==='pd-index-height'){window.indexDenials++;throw new DOMException('test storage denied','SecurityError')}return write.call(this,k,v)}})()"});
+ await send('Page.navigate',{url:url+'?platinum=1'});
+ await query("!!window.__dbg&&document.querySelector('#pd-launcher')?.open");
+ assert.ok(await evaluate(()=>window.indexDenials>0),JSON.stringify(await evaluate(()=>({denials:window.indexDenials,href:location.href,method:Storage.prototype.getItem.toString().slice(0,200),pd:document.documentElement.dataset.platinum}))));
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await evaluate(()=>{document.querySelector('#pd-launcher button[aria-label=Компьютер]').click();document.querySelector('#pd-launcher [data-pd-action=search]').click();});
+ const first=path.join(profile,'audit-one.gls'),second=path.join(profile,'audit-two.gls');
+ await writeFile(first,'### Glossary section:\nPolish\nLanguage entry\n\npolish\nVerb entry\n\nalpha\nFirst example\n');
+ await writeFile(second,'### Glossary section:\nalpha\nSecond example\n');
+ const drag={items:[],files:[first,second],dragOperationsMask:1};
+ for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:720,y:350,data:drag});
+ await query('window.__dbg.state.ready&&window.__dbg.state.sources.length===2');
+ await evaluate(()=>window.__dbg.show('alpha'));
+ await query("document.querySelectorAll('#out .card').length===2");
+ const prior=await evaluate(()=>window.indexDenials);
+ await evaluate(()=>{const r=document.querySelector('.pd-index-resize');r.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));});
+ assert.ok(await evaluate(before=>window.indexDenials>before&&!!document.querySelector('.pd-source-index').dataset.pdSized,prior));
+ // Public card source fallback: stale identifier and exact heading, then case mismatch.
+ // Inject only synthetic card data in this disposable browser profile.
+ const source=await evaluate(()=>window.__dbg.state.sources.find(s=>s.main.name==='audit-one.gls'));
+ const card={id:'00000000-0000-4000-8000-000000000001',sourceId:source.id,sourceName:'Audit fixture',heading:'Polish',entryId:999999999,front:'Polish',back:'Language entry',deck:'Audit',createdAt:1,due:1,interval:0,reviews:0};
+ await evaluate(c=>localStorage.setItem('flashcards-v1',JSON.stringify([c])),card);
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await query("getComputedStyle(document.querySelector('.pd-mobile')).display!=='none'");
+ await evaluate(()=>document.querySelector('.pd-mobile [data-pd-action=cards]').click());
+ await query("document.querySelector('.pd-flash-word')?.textContent==='Polish'");
+ await evaluate(()=>Array.from(document.querySelectorAll('.pd-card-footer button')).find(b=>b.textContent==='К словарной статье').click());
+ await query("!document.querySelector('#pd-card-workspace').open&&document.querySelector('#out h1')?.textContent==='Polish'&&!!document.querySelector('#out .card .body')?.shadowRoot");
+ assert.ok(await evaluate(()=>{const t=document.querySelector('#out .card .body').shadowRoot.querySelector('.art').textContent;return t.includes('Language entry')&&!t.includes('Verb entry');}));
+ // Verify repeat entry into reader is idempotent on desktop and does not lose text.
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await query("typeof document.querySelector('#reader-open').onclick==='function'");
+ await evaluate(()=>document.querySelector('.pd-nav [data-pd-action=reader]').click());
+ await query("document.querySelector('.workspace').dataset.reader==='reading'");
+ await evaluate(()=>{document.querySelector('#reader-text').value='Audit reader text';document.querySelector('#reader-text').dispatchEvent(new Event('input',{bubbles:true}));});
+ await evaluate(()=>document.querySelector('.pd-nav [data-pd-action=reader]').click());
+ assert.equal(await evaluate(()=>document.querySelector('.workspace').dataset.reader),'reading');
+ assert.equal(await evaluate(()=>document.querySelector('#reader-text').value),'Audit reader text');
+ console.log('Public Platinum: index storage denied, case-sensitive card fallback, repeated reader selection PASS');
+}

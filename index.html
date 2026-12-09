@@ -10,6 +10,19 @@
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
 <link rel="apple-touch-icon" href="app-icon-192.png">
 <script>
+  // Platinum and Classic retain separate identities and install manifests.
+  const publicShell=true, modeOverride=new URLSearchParams(location.search).get('platinum');
+  let savedInterface=null, savedLanguage=null;
+  try {savedInterface=localStorage.getItem('pd-interface');savedLanguage=localStorage.getItem('pd-lang');} catch(e){}
+  if(modeOverride==='1'||modeOverride!=='0'&&savedInterface!=='classic'&&publicShell){
+    const root=document.documentElement;
+    root.dataset.platinum='1';root.dataset.pdBoot='pending';root.lang=savedLanguage==='en'?'en':'ru';document.title='Platinum Dict';
+    document.head.querySelectorAll('link[rel="manifest"],link[rel="icon"],link[rel="apple-touch-icon"]').forEach(node=>node.remove());
+    for(const [rel,href,type,sizes] of [['manifest','manifest.webmanifest','application/manifest+json',''],['icon','favicon-32.png','image/png','32x32'],['icon','icon-192.png','image/png','192x192'],['apple-touch-icon','apple-touch-icon.png','image/png','180x180']]){
+      const link=document.createElement('link');link.rel=rel;link.href='./assets/platinum-brand/'+href;if(type)link.type=type;if(sizes)link.setAttribute('sizes',sizes);document.head.append(link);
+    }
+    setTimeout(()=>{if(root.dataset.pdBoot==='pending')delete root.dataset.pdBoot;},12000);
+  }
   // тема и оформление до отрисовки, чтобы не мигало; верхняя планка окна приложения красится в цвет фона
   try {
     const t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
@@ -26,156 +39,163 @@
     document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? L[3] : L[2];
   } catch (e) {}
 </script>
+<style>
+#pd-boot{display:none}
+html[data-pd-boot=pending] #pd-boot{display:grid!important;position:fixed;inset:0;z-index:9999;place-content:center;text-align:center;gap:12px;background:#16221c;color:#e8e1cf;font:600 16px system-ui,sans-serif}
+#pd-boot strong{font-size:clamp(24px,5vw,36px);letter-spacing:.08em}
+#pd-boot small{color:#a3afa0;font-size:13px;font-weight:400}
+</style>
 </head>
 <body>
+<div id="pd-boot" hidden role="status"><strong>PLATINUM DICT</strong><small data-ui-label>Loading · Загрузка…</small></div>
 <div id="scrim"></div>
 <aside>
-  <button type="button" class="brand" id="brand-home" title="На главную" aria-label="Главная страница словаря"><img src="app-icon-192.png" alt="" width="30" height="30"> Словарь</button>
-  <button type="button" class="chip" data-workspace-action="library" data-ui-icon="library">Библиотека словарей</button>
+  <button data-ui-label type="button" class="brand" id="brand-home" title="На главную" aria-label="Главная страница словаря"><img src="app-icon-192.png" alt="" width="30" height="30"> Словарь</button>
+  <button data-ui-label type="button" class="chip" data-workspace-action="library" data-ui-icon="library">Библиотека словарей</button>
   <div id="dictlist"></div>
   <div class="status" id="status"></div>
   <div class="side-foot">
-    <button class="chip" id="settingsbtn" title="Настройки"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Настройки</button>
+    <button data-ui-label class="chip" id="settingsbtn" title="Настройки"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Настройки</button>
   </div>
 </aside>
 <dialog id="settings" aria-labelledby="settitle">
-  <div class="sethead"><h2 id="settitle">Настройки</h2><button class="chip" id="setclose" title="Закрыть (Esc)">✕</button></div>
+  <div class="sethead"><h2 data-ui-label id="settitle">Настройки</h2><button data-ui-label class="chip" id="setclose" title="Закрыть (Esc)">✕</button></div>
   <section>
-    <h3>Справка</h3>
-    <div class="srow"><span>Как пользоваться <small>подробное руководство: словари, Fr / De, тезаурусы, сравнение, чтение и заметки</small></span><a class="chip" id="helplink" href="help.html" target="_blank" rel="noopener">📖 Открыть</a></div>
+    <h3 data-ui-label>Справка</h3>
+    <div class="srow"><span data-ui-label>Как пользоваться <small data-ui-label>подробное руководство: словари, Fr / De, тезаурусы, сравнение, чтение и заметки</small></span><a data-ui-label class="chip" id="helplink" href="help.html" target="_blank" rel="noopener">📖 Открыть</a></div>
   </section>
   <section>
-    <h3>Оформление</h3>
-    <div class="srow"><span>Тема</span><button class="chip" id="theme">◐ Тема</button></div>
-    <div class="srow"><span>Цвет и фон <small>светлая или тёмная тема выбирается отдельно</small></span></div>
+    <h3 data-ui-label>Оформление</h3>
+    <div class="srow"><span data-ui-label>Тема</span><button data-ui-label class="chip" id="theme">◐ Тема</button></div>
+    <div class="srow"><span data-ui-label>Цвет и фон <small data-ui-label>светлая или тёмная тема выбирается отдельно</small></span></div>
     <div class="looks" id="looks"></div>
-    <div class="srow"><span>Размер текста</span><span class="pair"><button class="chip" id="fsm" title="Меньше">A−</button><button class="chip" id="fsp" title="Больше">A+</button></span></div>
-    <div class="srow"><span>Единый шрифт и размер в статьях <small>убирает собственные шрифты и размеры словарей, чтобы все статьи выглядели одинаково (транскрипция и символы остаются)</small></span><label class="sw"><input type="checkbox" id="unifont"><span></span></label></div>
-    <div class="srow"><span>Единые цвета в статьях <small>цвета текста всех словарей сводятся к нескольким оттенкам приложения (красный, зелёный, синий и т. д.); плашки с фоном не трогаются</small></span><label class="sw"><input type="checkbox" id="unicolor"><span></span></label></div>
-    <div class="srow"><span>Ширина панелей <small>панель словарей и область с текстом</small></span><button class="chip" id="resetsizes">Сбросить</button></div>
+    <div class="srow"><span data-ui-label>Размер текста</span><span class="pair"><button data-ui-label class="chip" id="fsm" title="Меньше">A−</button><button data-ui-label class="chip" id="fsp" title="Больше">A+</button></span></div>
+    <div class="srow"><span data-ui-label>Единый шрифт и размер в статьях <small data-ui-label>убирает собственные шрифты и размеры словарей, чтобы все статьи выглядели одинаково (транскрипция и символы остаются)</small></span><label class="sw"><input type="checkbox" id="unifont"><span></span></label></div>
+    <div class="srow"><span data-ui-label>Единые цвета в статьях <small data-ui-label>цвета текста всех словарей сводятся к нескольким оттенкам приложения (красный, зелёный, синий и т. д.); плашки с фоном не трогаются</small></span><label class="sw"><input type="checkbox" id="unicolor"><span></span></label></div>
+    <div class="srow"><span data-ui-label>Ширина панелей <small data-ui-label>панель словарей и область с текстом</small></span><button data-ui-label class="chip" id="resetsizes">Сбросить</button></div>
   </section>
   <section>
-    <h3>Словари</h3>
-    <details class="source-role-settings"><summary>Назначение словарей и тезаурусов</summary><p>Тезаурусы читаются из той же папки. Выберите, где показывать каждый источник.</p><div id="source-roles"></div><small id="source-role-status" role="status"></small></details>
-    <div class="srow"><span>Папка на компьютере <small>выбрать другую папку со словарями</small></span><button class="chip" id="folder">📁 Выбрать</button></div>
-    <div class="srow"><span>Облако <small>Яндекс.Диск или Google Диск по ссылке</small></span><button class="chip" id="cloud">☁ Подключить</button></div>
-    <div class="srow"><span>Умный библиотекарь <small>названия, языки, типы, подборки и академический порядок</small></span><button class="chip" id="smart-library-settings">Открыть</button></div>
-    <div class="srow"><span>Дубли и скрытые словари <small>найти одинаковые словари и скрыть лишние; вернуть скрытые</small></span><button class="chip" id="dups">Открыть</button></div>
-    <div class="srow"><span>Ранжировать по частоте использования <small>в статье выше идут словари, которыми вы пользуетесь чаще (по группам)</small></span><label class="sw"><input type="checkbox" id="rank"><span></span></label></div>
-    <div class="srow"><span>Статистика использования <small id="usagenote"></small></span><button class="chip" id="resetusage">Сбросить</button></div>
+    <h3 data-ui-label>Словари</h3>
+    <details class="source-role-settings"><summary data-ui-label>Назначение словарей и тезаурусов</summary><p data-ui-label>Тезаурусы читаются из той же папки. Выберите, где показывать каждый источник.</p><div id="source-roles"></div><small id="source-role-status" role="status"></small></details>
+    <div class="srow"><span data-ui-label>Папка на компьютере <small data-ui-label>выбрать другую папку со словарями</small></span><button data-ui-label class="chip" id="folder">📁 Выбрать</button></div>
+    <div class="srow"><span data-ui-label>Облако <small data-ui-label>Яндекс.Диск или Google Диск по ссылке</small></span><button data-ui-label class="chip" id="cloud">☁ Подключить</button></div>
+    <div class="srow"><span data-ui-label>Умный библиотекарь <small data-ui-label>названия, языки, типы, подборки и академический порядок</small></span><button data-ui-label class="chip" id="smart-library-settings">Открыть</button></div>
+    <div class="srow"><span data-ui-label>Дубли и скрытые словари <small data-ui-label>найти одинаковые словари и скрыть лишние; вернуть скрытые</small></span><button data-ui-label class="chip" id="dups">Открыть</button></div>
+    <div class="srow"><span data-ui-label>Ранжировать по частоте использования <small data-ui-label>в статье выше идут словари, которыми вы пользуетесь чаще (по группам)</small></span><label class="sw"><input type="checkbox" id="rank"><span></span></label></div>
+    <div class="srow"><span data-ui-label>Статистика использования <small id="usagenote"></small></span><button data-ui-label class="chip" id="resetusage">Сбросить</button></div>
   </section>
   <section>
-    <h3>Служебное</h3>
-    <div class="srow"><span>Диагностика <small>время загрузки, память, кэш, проблемные словари</small></span><button class="chip" id="diag">🩺 Открыть</button></div>
+    <h3 data-ui-label>Служебное</h3>
+    <div class="srow"><span data-ui-label>Диагностика <small data-ui-label>время загрузки, память, кэш, проблемные словари</small></span><button data-ui-label class="chip" id="diag">🩺 Открыть</button></div>
   </section>
 </dialog>
-<dialog id="library-dialog" aria-labelledby="library-title"><div class="workspace-dialog-head"><h2 id="library-title">Библиотека словарей</h2><button class="chip library-close" type="button">Закрыть</button></div><p class="fr-note">Классификация по языкам и типу не перемещает файлы и не меняет твои группы. Автоматические предположения можно уточнить.</p><div class="library-filters"><input class="library-search" type="search" placeholder="Название или путь…" aria-label="Поиск по библиотеке"><button class="chip library-duplicates" type="button">Дубли и скрытые</button></div><p class="library-status" role="status"></p><div class="library-results"></div></dialog>
-<dialog id="concept-dialog" aria-labelledby="concept-title"><div class="workspace-dialog-head"><h2 id="concept-title">Сравнение понятий</h2><button class="chip concept-close" type="button">Закрыть</button></div><form><div class="concept-inputs"></div><p><button class="btn" type="submit">Сопоставить статьи</button></p></form><p class="concept-status" role="status"></p><div class="concept-results"></div></dialog>
-<div id="resizer" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину панели. Двойной щелчок — вернуть как было"></div>
-<div class="mrz" id="mrzL" data-side="-1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
-<div class="mrz" id="mrzR" data-side="1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
+<dialog id="library-dialog" aria-labelledby="library-title"><div class="workspace-dialog-head"><h2 data-ui-label id="library-title">Библиотека словарей</h2><button data-ui-label class="chip library-close" type="button">Закрыть</button></div><p data-ui-label class="fr-note">Классификация по языкам и типу не перемещает файлы и не меняет твои группы. Автоматические предположения можно уточнить.</p><div class="library-filters"><input data-ui-label class="library-search" type="search" placeholder="Название или путь…" aria-label="Поиск по библиотеке"><button data-ui-label class="chip library-duplicates" type="button">Дубли и скрытые</button></div><p class="library-status" role="status"></p><div class="library-results"></div></dialog>
+<dialog id="concept-dialog" aria-labelledby="concept-title"><div class="workspace-dialog-head"><h2 data-ui-label id="concept-title">Сравнение понятий</h2><button data-ui-label class="chip concept-close" type="button">Закрыть</button></div><form><div class="concept-inputs"></div><p><button data-ui-label class="btn" type="submit">Сопоставить статьи</button></p></form><p class="concept-status" role="status"></p><div class="concept-results"></div></dialog>
+<div data-ui-label id="resizer" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину панели. Двойной щелчок — вернуть как было"></div>
+<div data-ui-label class="mrz" id="mrzL" data-side="-1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
+<div data-ui-label class="mrz" id="mrzR" data-side="1" role="separator" aria-orientation="vertical" tabindex="0" title="Потяните, чтобы изменить ширину области с текстом. Двойной щелчок — вернуть как было"></div>
 <div class="workspace" data-profile="dictionary">
 <section id="reader-panel" aria-labelledby="reader-title" hidden>
   <header class="reader-header">
-    <div class="reader-title-row"><button type="button" class="chip reader-menu" id="reader-menu" aria-label="Словари и настройки" aria-expanded="false" title="Показать список словарей"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 id="reader-title" tabindex="-1">Чтение</h2><button type="button" class="chip" id="reader-settings-toggle" aria-controls="reader-settings" aria-expanded="false" aria-label="Настройки чтения">⋯</button></div>
+    <div class="reader-title-row"><button data-ui-label type="button" class="chip reader-menu" id="reader-menu" aria-label="Словари и настройки" aria-expanded="false" title="Показать список словарей"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 data-ui-label id="reader-title" tabindex="-1">Чтение</h2><button data-ui-label type="button" class="chip" id="reader-settings-toggle" aria-controls="reader-settings" aria-expanded="false" aria-label="Настройки чтения">⋯</button></div>
     <div class="reader-mobile-document"></div>
     <div id="reader-settings">
-    <nav class="workspace-tabs" aria-label="Рабочее пространство"><button class="chip" type="button" data-workspace-action="dictionary" data-ui-icon="library">Словари</button><button class="chip" type="button" data-workspace-action="fr">Fr</button><button class="chip" type="button" data-workspace-action="de">De</button><button class="chip" type="button" data-workspace-action="en">En</button><button class="chip" type="button" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button class="chip" type="button" data-workspace-action="library" data-ui-icon="library">Библиотека</button></nav>
-    <h3 class="reader-menu-label">Документы и книги</h3>
+    <nav data-ui-label class="workspace-tabs" aria-label="Рабочее пространство"><button data-ui-label class="chip" type="button" data-workspace-action="dictionary" data-ui-icon="library">Словари</button><button class="chip" type="button" data-workspace-action="fr">Fr</button><button class="chip" type="button" data-workspace-action="de">De</button><button class="chip" type="button" data-workspace-action="en">En</button><button data-ui-label class="chip" type="button" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button data-ui-label class="chip" type="button" data-workspace-action="library" data-ui-icon="library">Библиотека</button></nav>
+    <h3 data-ui-label class="reader-menu-label">Документы и книги</h3>
     <div class="reader-tools reader-library">
-      <select id="reader-document" aria-label="Сохранённые тексты"></select>
-      <button type="button" class="chip" id="reader-add">Добавить</button>
-      <button type="button" class="chip" id="reader-rename">Переименовать</button>
-      <button type="button" class="chip" id="reader-biblio">Автор / источник</button>
-      <button type="button" class="chip" id="reader-delete">Удалить</button>
+      <select data-ui-label id="reader-document" aria-label="Сохранённые тексты"></select>
+      <button data-ui-label type="button" class="chip" id="reader-add">Добавить</button>
+      <button data-ui-label type="button" class="chip" id="reader-rename">Переименовать</button>
+      <button data-ui-label type="button" class="chip" id="reader-biblio">Автор / источник</button>
+      <button data-ui-label type="button" class="chip" id="reader-delete">Удалить</button>
     </div>
     <div class="reader-tools">
-      <button type="button" class="chip" id="reader-edit">Редактировать</button>
-      <button type="button" class="chip" id="reader-import">Открыть TXT</button>
+      <button data-ui-label type="button" class="chip" id="reader-edit">Редактировать</button>
+      <button data-ui-label type="button" class="chip" id="reader-import">Открыть TXT</button>
       <input type="file" id="reader-file" accept=".txt,text/plain" hidden>
-      <button type="button" class="chip" id="reader-export">Скачать TXT</button>
-      <button type="button" class="chip" id="reader-clear">Очистить</button>
-      <label class="reader-language"><input type="checkbox" id="reader-french" checked> Французский</label>
-      <label class="reader-language"><input type="checkbox" id="reader-german"> Немецкий</label>
-      <label class="reader-language"><input type="checkbox" id="reader-english"> Английский</label>
-      <button type="button" class="chip" id="reader-dictionary">К словарям</button>
-      <button type="button" class="chip" id="reader-close">Закрыть</button>
+      <button data-ui-label type="button" class="chip" id="reader-export">Скачать TXT</button>
+      <button data-ui-label type="button" class="chip" id="reader-clear">Очистить</button>
+      <label data-ui-label class="reader-language"><input type="checkbox" id="reader-french" checked> Французский</label>
+      <label data-ui-label class="reader-language"><input type="checkbox" id="reader-german"> Немецкий</label>
+      <label data-ui-label class="reader-language"><input type="checkbox" id="reader-english"> Английский</label>
+      <button data-ui-label type="button" class="chip" id="reader-dictionary">К словарям</button>
+      <button data-ui-label type="button" class="chip" id="reader-close">Закрыть</button>
     </div>
-    <h3 class="reader-menu-label">Оформление текста</h3>
+    <h3 data-ui-label class="reader-menu-label">Оформление текста</h3>
     <div class="reader-tools reader-preferences">
       <span id="reader-count"></span>
-      <label>Шрифт <input type="range" id="reader-size" min="14" max="34" value="19"></label>
-      <label>Ширина текста <input type="range" id="reader-width" min="30" max="65" value="45"></label>
+      <label data-ui-label>Шрифт <input type="range" id="reader-size" min="14" max="34" value="19"></label>
+      <label data-ui-label>Ширина текста <input type="range" id="reader-width" min="30" max="65" value="45"></label>
     </div>
     </div>
     <p id="reader-save" role="status"></p>
     <p id="reader-error" role="alert" hidden></p>
   </header>
-  <div id="reader-resizer" hidden role="separator" aria-orientation="vertical" aria-label="Ширина области чтения" aria-controls="reader-panel" tabindex="0" title="Потяните границу; двойной щелчок — вернуть ширину по умолчанию"></div>
-  <textarea id="reader-text" aria-label="Текст для чтения" placeholder="Вставьте текст или откройте файл TXT…" spellcheck="false"></textarea>
-  <div id="reader-page" aria-label="Текст для чтения" hidden></div>
+  <div data-ui-label id="reader-resizer" hidden role="separator" aria-orientation="vertical" aria-label="Ширина области чтения" aria-controls="reader-panel" tabindex="0" title="Потяните границу; двойной щелчок — вернуть ширину по умолчанию"></div>
+  <textarea data-ui-label id="reader-text" aria-label="Текст для чтения" placeholder="Вставьте текст или откройте файл TXT…" spellcheck="false"></textarea>
+  <div data-ui-label id="reader-page" aria-label="Текст для чтения" hidden></div>
 </section>
 <main>
   <div class="search">
-    <nav class="workspace-tabs" aria-label="Рабочее пространство">
-      <button type="button" class="chip" id="home-button" data-ui-icon="home" aria-label="Главная" title="Главная"></button>
-      <button type="button" class="chip" data-workspace-action="dictionary" data-ui-icon="library" aria-pressed="true">Словари</button>
-      <button type="button" id="reader-open" data-ui-icon="book" class="mode" aria-controls="reader-panel" aria-expanded="false">Чтение</button>
-      <span class="workspace-label">Лингвистика</span>
-      <button type="button" id="fr-open" class="mode" aria-label="Французский лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">Fr</button>
-      <button type="button" id="de-open" class="mode" aria-label="Немецкий лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">De</button>
-      <button type="button" id="en-open" class="mode" aria-label="Английский лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">En</button>
-      <span class="workspace-spacer"></span><button type="button" class="chip" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button type="button" class="chip" data-workspace-action="library" data-ui-icon="library">Библиотека</button>
+    <nav data-ui-label class="workspace-tabs" aria-label="Рабочее пространство">
+      <button data-ui-label type="button" class="chip" id="home-button" data-ui-icon="home" aria-label="Главная" title="Главная"></button>
+      <button data-ui-label type="button" class="chip" data-workspace-action="dictionary" data-ui-icon="library" aria-pressed="true">Словари</button>
+      <button data-ui-label type="button" id="reader-open" data-ui-icon="book" class="mode" aria-controls="reader-panel" aria-expanded="false">Чтение</button>
+      <span data-ui-label class="workspace-label">Лингвистика</span>
+      <button data-ui-label type="button" id="fr-open" class="mode" aria-label="Французский лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">Fr</button>
+      <button data-ui-label type="button" id="de-open" class="mode" aria-label="Немецкий лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">De</button>
+      <button data-ui-label type="button" id="en-open" class="mode" aria-label="Английский лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">En</button>
+      <span class="workspace-spacer"></span><button data-ui-label type="button" class="chip" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button data-ui-label type="button" class="chip" data-workspace-action="library" data-ui-icon="library">Библиотека</button>
     </nav>
     <div class="sbox">
-      <button type="button" class="menubtn" id="menubtn" aria-label="Словари и настройки" title="Словари"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button data-ui-label type="button" class="menubtn" id="menubtn" aria-label="Словари и настройки" title="Словари"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="q" autocomplete="off" spellcheck="false" placeholder="Слово…" disabled>
-      <button type="button" id="modeAll" class="mode sub" hidden title="Фраза: слова рядом, как написано. Все слова: слова в любом порядке в одной статье (точную фразу заключите в «кавычки»)">Фраза</button>
-      <button type="button" id="mode" class="mode" title="Переключить: поиск слов / поиск по тексту статей (быстро: Shift+Enter)">Слова</button>
+      <input data-ui-label id="q" autocomplete="off" spellcheck="false" placeholder="Слово…" disabled>
+      <button data-ui-label type="button" id="modeAll" class="mode sub" hidden title="Фраза: слова рядом, как написано. Все слова: слова в любом порядке в одной статье (точную фразу заключите в «кавычки»)">Фраза</button>
+      <button data-ui-label type="button" id="mode" class="mode" title="Переключить: поиск слов / поиск по тексту статей (быстро: Shift+Enter)">Слова</button>
       <kbd>/</kbd>
     </div>
     <div class="sug" id="sug"></div>
   </div>
   <div class="scope" id="scope"></div>
   <div class="recent" id="recent"></div>
-  <section id="reader-lookup" aria-label="Поиск по тексту чтения" hidden><p role="status"></p><div></div></section>
+  <section data-ui-label id="reader-lookup" aria-label="Поиск по тексту чтения" hidden><p role="status"></p><div></div></section>
   <div id="out"></div>
 </main>
 <section id="fr-panel" hidden aria-labelledby="fr-title">
-  <div id="fr-resizer" hidden role="separator" aria-orientation="vertical" aria-label="Ширина лингвистической панели" aria-controls="fr-panel" tabindex="0" title="Потяните, чтобы изменить ширину. Двойной щелчок — вернуть как было"></div>
+  <div data-ui-label id="fr-resizer" hidden role="separator" aria-orientation="vertical" aria-label="Ширина лингвистической панели" aria-controls="fr-panel" tabindex="0" title="Потяните, чтобы изменить ширину. Двойной щелчок — вернуть как было"></div>
   <div class="fr-bar">
     <header class="fr-header">
-      <h2 id="fr-title" class="fr-live" tabindex="-1">Французская морфология и спряжение</h2>
-      <div class="fr-actions"><button type="button" class="fr-action fr-expand">Развернуть</button><button type="button" class="fr-action fr-close">Закрыть</button></div>
+      <h2 data-ui-label id="fr-title" class="fr-live" tabindex="-1">Французская морфология и спряжение</h2>
+      <div class="fr-actions"><button data-ui-label type="button" class="fr-action fr-expand">Развернуть</button><button data-ui-label type="button" class="fr-action fr-close">Закрыть</button></div>
     </header>
-    <nav class="workspace-tabs" aria-label="Рабочее пространство"><button class="chip" type="button" data-workspace-action="dictionary" data-ui-icon="library">Словари</button><button class="chip" type="button" data-workspace-action="reader" data-ui-icon="book">Чтение</button><button class="chip" type="button" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button class="chip" type="button" data-workspace-action="library" data-ui-icon="library">Библиотека</button></nav>
-    <nav class="fr-languages" aria-label="Язык лингвистического профиля"><button type="button" data-profile-language="fr" aria-pressed="true">Fr · Français</button><button type="button" data-profile-language="de" aria-pressed="false">De · Deutsch</button><button type="button" data-profile-language="en" aria-pressed="false">En · English</button></nav>
-    <form class="fr-search sbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input aria-label="Французское слово" placeholder="Слово или форма…" required><button type="submit">Разобрать</button></form>
-    <nav class="fr-sections" aria-label="Разделы профиля" hidden></nav>
-      <button type="button" class="fr-action fr-update-needed" hidden>Обновить французский пакет</button>
+    <nav data-ui-label class="workspace-tabs" aria-label="Рабочее пространство"><button data-ui-label class="chip" type="button" data-workspace-action="dictionary" data-ui-icon="library">Словари</button><button data-ui-label class="chip" type="button" data-workspace-action="reader" data-ui-icon="book">Чтение</button><button data-ui-label class="chip" type="button" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button data-ui-label class="chip" type="button" data-workspace-action="library" data-ui-icon="library">Библиотека</button></nav>
+    <nav data-ui-label class="fr-languages" aria-label="Язык лингвистического профиля"><button type="button" data-profile-language="fr" aria-pressed="true">Fr · Français</button><button type="button" data-profile-language="de" aria-pressed="false">De · Deutsch</button><button type="button" data-profile-language="en" aria-pressed="false">En · English</button></nav>
+    <form class="fr-search sbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input data-ui-label aria-label="Французское слово" placeholder="Слово или форма…" required><button data-ui-label type="submit">Разобрать</button></form>
+    <nav data-ui-label class="fr-sections" aria-label="Разделы профиля" hidden></nav>
+      <button data-ui-label type="button" class="fr-action fr-update-needed" hidden>Обновить французский пакет</button>
   </div>
   <div class="fr-content">
     <p class="fr-live" role="status"></p>
     <div class="fr-result"></div>
     <footer class="fr-footer">
       <details class="fr-sources">
-        <summary>Источники и языковой пакет</summary>
+        <summary data-ui-label>Источники и языковой пакет</summary>
         <p class="fr-source-list">Morphalou 3.1 · ATILF / ORTOLANG · <a href="./fr/LICENSE.txt">LGPL-LR</a><br>
           Grammalecte 7.7 · <a href="./fr/Grammalecte-NOTICE.txt">MPL 2.0</a><br>
           Lefff 3.4 · <a href="./fr/Lefff-LICENSE.txt">LGPL-LR</a><br>
           UD French GSD r2.18 · <a href="./fr/UD-French-GSD-NOTICE.txt">CC BY-SA 4.0</a><br>
-          myThes 2.3 · Frédéric Labbé / Dicollecte · <a href="./fr/myThes-NOTICE.txt">Уведомление</a> ·
+          myThes 2.3 · Frédéric Labbé / Dicollecte · <a data-ui-label href="./fr/myThes-NOTICE.txt">Уведомление</a> ·
           <a href="./fr/myThes-LGPL-2.1.txt">LGPL 2.1+</a> ·
-          <a href="https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fr_FR">Исходные файлы</a>
+          <a data-ui-label href="https://github.com/LibreOffice/dictionaries/tree/79195b017e6d70151337856c59e7d13d311d6630/fr_FR">Исходные файлы</a>
           </p>
-        <p class="de-source-list" hidden>UniMorph · MucLex · Wiktionary<br><a href="./de/NOTICE.txt">Источники и лицензии CC BY-SA</a><br>Словоформы из открытых лексиконов; возможны пропуски и ошибки разметки.</p>
+        <p data-ui-label class="de-source-list" hidden>UniMorph · MucLex · Wiktionary<br><a data-ui-label href="./de/NOTICE.txt">Источники и лицензии CC BY-SA</a><br>Словоформы из открытых лексиконов; возможны пропуски и ошибки разметки.</p>
         <div class="en-source-list" hidden>
-          <p>AGID — Copyright 2000–2016 Kevin Atkinson · UniMorph CC BY-SA 3.0.<br>UK Advanced Cryptics Dictionary copyright (c) J Ross Beresford 1993–1999.<br>WordNet 1.6 Copyright 1997 by Princeton University. Все права защищены.</p>
-          <div class="reader-tools"><button type="button" class="fr-action" data-en-notice="NOTICE.txt">Источники и лицензии</button><button type="button" class="fr-action" data-en-notice="AGID-README.txt">AGID: полный оригинальный текст</button></div>
+          <p data-ui-label>AGID — Copyright 2000–2016 Kevin Atkinson · UniMorph CC BY-SA 3.0.<br>UK Advanced Cryptics Dictionary copyright (c) J Ross Beresford 1993–1999.<br>WordNet 1.6 Copyright 1997 by Princeton University. Все права защищены.</p>
+          <div class="reader-tools"><button data-ui-label type="button" class="fr-action" data-en-notice="NOTICE.txt">Источники и лицензии</button><button data-ui-label type="button" class="fr-action" data-en-notice="AGID-README.txt">AGID: полный оригинальный текст</button></div>
           <pre class="en-notice-text" hidden></pre>
         </div>
-        <button type="button" class="fr-action fr-update">Обновить пакет</button>
+        <button data-ui-label type="button" class="fr-action fr-update">Обновить пакет</button>
       </details>
       <span class="fr-status" role="status"></span>
     </footer>

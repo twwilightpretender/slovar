@@ -1,3 +1,4 @@
+import {tr} from '../ui/locale';
 import type {EnglishAnalysis} from './en';
 import {conjugateEnglish,englishSubjects,englishTenses,formChoices,type EnglishMood,type EnglishVoice,type FormChoices} from './en-conjugation';
 
@@ -5,7 +6,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag:K,text='',cls=''){
  const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;
 }
 export function englishConjugation(a:EnglishAnalysis){
- const panel=el('details','','de-paradigm en-conjugation');panel.append(el('summary','Времена и конструкции · грамматический генератор'));
+ const panel=el('details','','de-paradigm en-conjugation');panel.append(el('summary',tr('Времена и конструкции · грамматический генератор')));
  const content=el('div','','en-conjugation-content');panel.append(content);
  // Lazy UI: don't create 16 tense tables for every homonym until requested.
  panel.addEventListener('toggle',()=>{if(!panel.open||content.childElementCount)return;
@@ -17,12 +18,12 @@ export function englishConjugation(a:EnglishAnalysis){
    for(const [value,title] of options){const o=el('option',title);o.value=value;s.append(o);}
    s.onchange=()=>{change(s.value as T);render();};wrapper.append(s);controls.append(wrapper);return s;
   }
-  select<EnglishMood>('Форма',[['positive','Утверждение'],['negative','Отрицание'],['question','Вопрос']],v=>mode=v).className='en-tense-mood';
-  if(a.lemma!=='be')select<EnglishVoice>('Залог',[['active','Действительный'],['passive','Страдательный (если допустим)']],v=>voice=v).className='en-tense-voice';
-  const labels:Record<string,string>={BASE:'Основа','3SG':'3-е лицо',PST:'Past',PP:'Past Participle',ING:'-ing'};
+  select<EnglishMood>(tr('Форма'),[['positive',tr('Утверждение')],['negative',tr('Отрицание')],['question',tr('Вопрос')]],v=>mode=v).className='en-tense-mood';
+  if(a.lemma!=='be')select<EnglishVoice>(tr('Залог'),[['active',tr('Действительный')],['passive',tr('Страдательный (если допустим)')]],v=>voice=v).className='en-tense-voice';
+  const labels:Record<string,string>={BASE:tr('Основа'),'3SG':tr('3-е лицо'),PST:'Past',PP:'Past Participle',ING:'-ing'};
   for(const [tag,forms] of Object.entries(formChoices(a)))if(forms.length>1)select(labels[tag],forms.map(f=>[f,f]),v=>chosen[tag]=v).dataset.formTag=tag;
-  const explanation=el('p','Формы построены грамматическими правилами на основе доступных словоформ. Это не цитаты из корпуса. Выбирай согласованные варианты по значению (например lay / lain или lied / lied). Пассив зависит от переходности и значения; некоторые конструкции редки или неестественны, особенно у глаголов состояния.','fr-note');
-  const passiveNote=el('p','Редкие пассивные конструкции Future / Conditional Continuous и Perfect Continuous не генерируются.','fr-note');passiveNote.hidden=true;
+  const explanation=el('p',tr('Формы построены грамматическими правилами на основе доступных словоформ. Это не цитаты из корпуса. Выбирай согласованные варианты по значению (например lay / lain или lied / lied). Пассив зависит от переходности и значения; некоторые конструкции редки или неестественны, особенно у глаголов состояния.'),'fr-note');
+  const passiveNote=el('p',tr('Редкие пассивные конструкции Future / Conditional Continuous и Perfect Continuous не генерируются.'),'fr-note');passiveNote.hidden=true;
   function render(){
    passiveNote.hidden=voice!=='passive';tables.replaceChildren();
    for(const t of englishTenses){
@@ -33,7 +34,7 @@ export function englishConjugation(a:EnglishAnalysis){
     englishSubjects.forEach((s,i)=>{const tr=el('tr'),th=el('th',s.label),td=el('td',values[i]||'—');th.scope='row';td.lang='en';tr.append(th,td);body.append(tr);});
     box.append(h,table);tables.append(box);
    }
-   if(!tables.childElementCount)tables.append(el('p','Недостаточно исходных словоформ для генерации.','fr-note'));
+   if(!tables.childElementCount)tables.append(el('p',tr('Недостаточно исходных словоформ для генерации.'),'fr-note'));
   }
   content.append(controls,explanation,passiveNote,tables);render();
  });

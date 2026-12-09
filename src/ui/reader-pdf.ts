@@ -1,3 +1,4 @@
+import {tr} from './locale';
 import { getDocument, GlobalWorkerOptions, type PDFPageProxy } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { splitBookText, type ImportedBook, type BookPart } from './reader-epub';
@@ -29,34 +30,34 @@ export function pdfText(content:Awaited<ReturnType<PDFPageProxy["getTextContent"
   return {text,items};
 }
 export async function openPdf(file:Blob,visual=false){
-  if(file.size>LIMIT)throw new Error('PDF должен быть не больше 100 МиБ.');
+  if(file.size>LIMIT)throw new Error(tr('PDF должен быть не больше 100 МиБ.'));
   const data=new Uint8Array(await file.arrayBuffer());
   const base=new URL(import.meta.env.BASE_URL,document.baseURI);
   const local=(path:string)=>new URL('assets/pdf-support/'+path+'/',base).href;
-  const task=getDocument({data,enableXfa:false,useWasm:visual,useWorkerFetch:true,
+  const task=getDocument({data,enableXfa:false,useWasm:visual&&import.meta.env.MODE!=='private-unified',useWorkerFetch:true,
     cMapUrl:local('cmaps'),cMapPacked:true,standardFontDataUrl:local('standard_fonts'),
     wasmUrl:local('wasm'),iccUrl:local('iccs'),disableFontFace:!visual,useSystemFonts:visual,stopAtErrors:!visual});
   let locked=false;
   task.onPassword=()=>{locked=true;void task.destroy().catch(()=>{});};
-  try{return await task.promise;}catch(e){await task.destroy().catch(()=>{});if(locked)throw new Error('PDF защищён паролем; такой импорт не поддерживается.');throw e;}
+  try{return await task.promise;}catch(e){await task.destroy().catch(()=>{});if(locked)throw new Error(tr('PDF защищён паролем; такой импорт не поддерживается.'));throw e;}
 }
 export async function importPdf(file:File,progress:(done:number,total:number)=>void, cancelled:()=>boolean):Promise<ImportedBook>{
   const pdf=await openPdf(file);
   try{
-    if(pdf.numPages>MAX_PAGES)throw new Error('PDF содержит более 2000 страниц.');
+    if(pdf.numPages>MAX_PAGES)throw new Error(tr('PDF содержит более 2000 страниц.'));
     const [meta,labels]=await Promise.all([pdf.getMetadata().catch(()=>null),pdf.getPageLabels().catch(()=>null)]);
     const info=meta?.info as Record<string,unknown>|undefined;
     const title=label(info?.Title)||file.name.replace(/\.pdf$/i,'');
     const author=label(info?.Author)||undefined;
     const parts:BookPart[]=[];let total=0;
     for(let n=1;n<=pdf.numPages;n++){
-      if(cancelled())throw new Error('Импорт отменён.');
+      if(cancelled())throw new Error(tr('Импорт отменён.'));
       progress(n,pdf.numPages);
       const page=await pdf.getPage(n);
       try{
         const content=await page.getTextContent({includeMarkedContent:false});
         const {text}=pdfText(content);
-        total+=text.length;if(total>MAX_TEXT)throw new Error('Превышен лимит текста PDF (20 млн символов).');
+        total+=text.length;if(total>MAX_TEXT)throw new Error(tr('Превышен лимит текста PDF (20 млн символов).'));
         const printed=labels?.[n-1];
         const chapter='Страница '+n+(printed&&printed!==String(n)?' (метка PDF: '+printed+')':'');
         const chunks=splitBookText(text);
@@ -66,7 +67,7 @@ export async function importPdf(file:File,progress:(done:number,total:number)=>v
     }
     return {title,author,parts,format:'pdf'};
   }catch(e){
-    if(cancelled())throw new Error('Импорт отменён.');
+    if(cancelled())throw new Error(tr('Импорт отменён.'));
     throw e;
   }finally{await pdf.loadingTask.destroy().catch(()=>{});}
 }

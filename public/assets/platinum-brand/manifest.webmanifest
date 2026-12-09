@@ -1,0 +1,29 @@
+{
+  "name": "Platinum Dict",
+  "short_name": "Platinum Dict",
+  "description": "Lexical research workspace",
+  "id": "../../?platinum=1",
+  "start_url": "../../",
+  "scope": "../../",
+  "display": "standalone",
+  "background_color": "#16221c",
+  "theme_color": "#16221c",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -655,7 +655,7 @@ async function article(h: string, enabled: boolean[], exact = false): Promise<Ar
 async function readPart(di: number, os: number[], want: string): Promise<ArticlePart> {
   const exact = os.filter((o) => headword(o).toLowerCase() === want);
   const use = (exact.length ? exact : os).slice(0, 8);
-  const all = await Promise.all(use.map(async (o) => ({ h: headword(o), html: await readEntry(di, E[o]) })));
+  const all = await Promise.all(use.map(async (o) => ({ h: headword(o), html: await readEntry(di, E[o]),entryId:E[o] })));
   // несколько заголовков/синонимов могут вести на одну и ту же статью
   const seen = new Set<string>();
   const entries = all.filter((e) => !seen.has(e.html) && !!seen.add(e.html));
@@ -869,7 +869,7 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
       if(!Number.isInteger(m.entry)||m.entry<0||m.entry>=reader.headwords.length)throw new Error('Нет такой статьи.');
       const html=await readEntry(di,m.entry);
       if(m.generation!==thematicGeneration)throw new Error('Источник изменился.');
-      post({t:'source-entry',id:m.id,parts:[{dict:di,entries:[{h:reader.headwords[m.entry],html}]}]});
+      post({t:'source-entry',id:m.id,parts:[{dict:di,entries:[{h:reader.headwords[m.entry],html,entryId:m.entry}]}]});
     }
     else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
     else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact) });

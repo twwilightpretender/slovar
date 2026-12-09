@@ -1,0 +1,148 @@
+import {tr} from './locale';
+// Opt-in integration: existing search, library, reader and profiles remain authoritative.
+import './platinum.css';
+import {installSourceIndex} from './platinum-index';
+import {coverReserve,launcherCovers} from './platinum-covers';
+import {pixelText} from './platinum-pixel';
+import {MenuAudio} from './platinum-audio';
+import {BookFlight} from './platinum-flight';
+import {flashcardsAvailable,countersAvailable,counterNotice,platinumPreference,savePlatinumPreference,flushPreferences} from '../private/profile-storage';
+import type {installFlashcards} from './platinum-cards';
+import {configureInterface} from './interface-mode';
+export const platinumPreview=configureInterface();
+type Action='home'|'search'|'library'|'linguistics'|'reader'|'compare'|'settings'|'cards';
+const names:Record<Action,[string,string]>={home:['Меню','Menu'],search:['Поиск','Search'],library:['Библиотека','Library'],linguistics:['Лингвистика','Linguistics'],reader:['Читалка','Reader'],compare:['Сравнение','Compare'],settings:['Настройки','Settings'],cards:['Карточки слов','Flashcards']};
+const paths:Record<Action,string>={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',library:'M4 3h4v18H4zM11 3h4v18h-4zM18 5l3-1 2 16-3 1z',linguistics:'M3 20 9 4l6 16M5 15h8M16 8h6M19 8v12',reader:'M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-6-1-10 2zM12 6v15',compare:'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',settings:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',cards:'M4 5h14v16H4zM7 2h14v16M7 10h8m-8 4h6'};
+const svg=(p:string)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';
+const btn=(label:string,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;return b;};
+const el=(id:string)=>document.getElementById(id);
+const click=(id:string)=>el(id)?.click();
+export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode){
+ if(!platinumPreview)return;
+ document.title='Platinum Dict';
+ const override=new URLSearchParams(location.search).get('pixel');
+ const workspaceLanguage=document.documentElement.lang;
+ let lang:0|1=workspaceLanguage==='en'?1:0,pixelNav=override===null?platinumPreference('pd-pixel','1')==='1':override!=='0';
+ let active:Action='search';let motion=platinumPreference('pd-motion','1')==='1';
+ const root=document.documentElement;
+ const dialog=document.createElement('dialog');dialog.id='pd-launcher';dialog.setAttribute('aria-label','Platinum Dict');
+ const audio=new MenuAudio(()=>dialog.open);audio.enabled=platinumPreference('pd-sound','0')==='1';
+ // Saved sound is a preference, not permission to autoplay before a gesture.
+ dialog.addEventListener('pointerdown',()=>{if(audio.enabled)void audio.unlock();},{once:true});
+ dialog.addEventListener('keydown',()=>{if(audio.enabled)void audio.unlock();},{once:true});
+ const flight=new BookFlight(dialog);
+ const pixelButton=(label:string,cls='')=>{const b=btn('',cls);b.innerHTML=pixelText(label);b.setAttribute('aria-label',label);return b;};
+ const aside=document.querySelector<HTMLElement>('body > aside')!;
+ const out=el('out')!;
+ const nav=document.createElement('nav');nav.className='pd-nav';nav.setAttribute('aria-label','Рабочее пространство');
+ const mobile=document.createElement('nav');mobile.className='pd-mobile';mobile.setAttribute('aria-label','Мобильная навигация');
+ const brand=el('brand-home')!;
+ brand.replaceChildren();const mark=document.createElement('img');mark.src=coverReserve;mark.alt='';mark.className='pd-cover';brand.append(mark);const wordmark=document.createElement('span');wordmark.className='pd-wordmark';wordmark.textContent='Platinum Dict';brand.append(wordmark);
+ brand.title='Меню';brand.onclick=()=>openMenu();
+ const scope=btn(tr('Словари для поиска'),'pd-scope');
+ const dictlist=el('dictlist')!,placeholder=document.createComment('Original dictionary-list position');dictlist.before(placeholder);
+ const panel=document.createElement('section');panel.className='pd-scope-panel';panel.hidden=true;panel.id='pd-scope-panel';
+ const panelHead=document.createElement('div');panelHead.className='pd-scope-head';
+ const filter=document.createElement('input');filter.type='search';filter.placeholder=tr('Найти словарь…');filter.setAttribute('aria-label',tr('Фильтр словарей'));
+ const all=btn(tr('Все')),none=btn(tr('Ни одного'));all.onclick=()=>onAll(true);none.onclick=()=>onAll(false);panelHead.append(filter,all,none);panel.append(panelHead);
+ const applyFilter=()=>{const q=filter.value.trim().toLowerCase();for(const row of dictlist.querySelectorAll<HTMLElement>('.dict'))row.toggleAttribute('data-pd-filtered',!!q&&!row.textContent?.toLowerCase().includes(q));};
+ filter.oninput=applyFilter;new MutationObserver(applyFilter).observe(dictlist,{childList:true});
+ const closeScope=()=>{if(panel.hidden)return;panel.hidden=true;placeholder.after(dictlist);filter.value='';applyFilter();scope.setAttribute('aria-expanded','false');};
+ scope.setAttribute('aria-controls',panel.id);scope.setAttribute('aria-expanded','false');
+ scope.onclick=()=>{if(!panel.hidden){closeScope();return;}panel.hidden=false;panel.append(dictlist);scope.setAttribute('aria-expanded','true');};
+ new MutationObserver(()=>{if(document.body.classList.contains('drawer'))closeScope();}).observe(document.body,{attributes:true,attributeFilter:['class']});
+ const controls=document.createElement('div');controls.className='pd-controls';controls.append(scope);el('scope')?.after(controls);controls.after(panel);
+ const sourceIndex=installSourceIndex(aside,out,document.querySelector<HTMLElement>('.search')!,()=>lang,onJump);
+ const fontToggle=btn('','pd-font-toggle');
+ const updateFont=()=>{root.dataset.pdChrome=pixelNav?'pixel':'editorial';fontToggle.textContent=pixelNav?(lang?'Aa · Editorial type':'Aa · Обычный шрифт'):(lang?'Aa · Pixel type':'Aa · Пиксельный шрифт');fontToggle.setAttribute('aria-pressed',String(pixelNav));const b=el('pd-settings-font');if(b)b.textContent=pixelNav?(lang?'Interface font: pixel':'Шрифт интерфейса: пиксельный'):(lang?'Interface font: editorial':'Шрифт интерфейса: обычный');};
+ fontToggle.onclick=()=>{pixelNav=!pixelNav;savePlatinumPreference('pd-pixel',pixelNav?'1':'0');refreshNav();updateFont();};
+ updateFont();aside.querySelector('.side-foot')?.before(fontToggle);
+ const settingsFont=btn('Шрифт интерфейса: пиксельный','chip');settingsFont.id='pd-settings-font';settingsFont.onclick=()=>fontToggle.click();el('settings')?.querySelector('#settitle')?.after(settingsFont);updateFont();
+ const activate=(a:Action)=>{
+   // The navigation buttons are actions, not a request to type.
+   const focused=document.activeElement;
+   if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement)focused.blur();
+   if(a!=='cards')flashcards?.close();
+   if(a!=='library'){const lib=el('library-dialog') as HTMLDialogElement|null;if(lib?.open)lib.close();}
+   if(a==='home'){openMenu();return;}
+   if(dialog.open)dialog.close();audio.stop();closeScope();
+   active=a;refreshNav();
+   if(a==='cards'){flashcards?.open();return;}
+   if(a==='search')onSearch();
+   if(a==='library'){(el('q') as HTMLInputElement|null)?.blur();onLibrary();}
+   if(a==='linguistics'){if(el('fr-panel')?.hidden)click('fr-open');else el('fr-title')?.focus();}
+   if(a==='reader'&&document.querySelector<HTMLElement>('.workspace')?.dataset.reader!=='reading')click('reader-open');
+   if(a==='compare')document.querySelector<HTMLButtonElement>('[data-workspace-action=compare]')?.click();
+   if(a==='settings')click('settingsbtn');
+ };
+ const item=(a:Action,cls:string)=>{
+   const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=svg(paths[a]);const span=document.createElement('span');span.textContent=names[a][lang];b.append(span);b.title=names[a][lang];b.setAttribute('aria-label',names[a][lang]);
+   if(a===active)b.setAttribute('aria-current','page');
+   if((a==='cards'&&!flashcardsAvailable())||(a==='reader'&&!readerAvailable)){b.disabled=true;b.title=a==='cards'?'Карточки недоступны на текущем сервере':'Читалка недоступна в текущей серверной сборке';}
+   if(cls==='pd-game'||pixelNav){span.innerHTML=pixelText(names[a][lang]);}b.onclick=()=>{audio.tone();activate(a);};return b;
+ };
+ function refreshNav(){
+   nav.replaceChildren(...(['home','search','library','linguistics','reader','compare','settings'] as Action[]).map(a=>item(a,'pd-nav-item')));
+   mobile.replaceChildren(...(['search','library','cards'] as Action[]).map(a=>item(a,'pd-nav-item')));
+ }
+ aside.insertBefore(nav,aside.querySelector('.pd-source-index'));document.body.append(mobile);refreshNav();
+ const mobileHome=btn('←','pd-mobile-home');mobileHome.title='Меню';mobileHome.setAttribute('aria-label','Меню');mobileHome.onclick=()=>openMenu();document.querySelector('.sbox')?.prepend(mobileHome);
+ const updateActive=()=>{const workspace=document.querySelector<HTMLElement>('.workspace');if(!workspace)return;const next=flashcards?.view.open?'cards':(el('library-dialog') as HTMLDialogElement|null)?.open?'library':workspace.dataset.reader==='reading'?'reader':workspace.dataset.profile!=='dictionary'?'linguistics':'search';if(next!==active){active=next;refreshNav();}};
+ const workspace=document.querySelector('.workspace');if(workspace)new MutationObserver(updateActive).observe(workspace,{attributes:true,attributeFilter:['data-profile','data-reader']});
+ for(const id of ['library-dialog','settings','concept-dialog','pd-card-workspace'])el(id)?.addEventListener('close',updateActive);
+ // The launcher is a native dialog, so it leaves the actual workspace and its state intact.
+ let choose=true;
+ const draw=()=>{
+   flight.clear();dialog.replaceChildren();const top=document.createElement('div');top.className='pd-launch-top';
+   const language=pixelButton(lang?'EN / RU':'RU / EN');language.onclick=()=>{lang=lang===0?1:0;savePlatinumPreference('pd-lang',lang?'en':'ru');refreshNav();updateFont();sourceIndex.refreshLanguage();draw();};
+   const theme=pixelButton(root.dataset.theme==='dark'?(lang?'LIGHT':'СВЕТ'):(lang?'DARK':'ТЬМА'));theme.setAttribute('aria-label','Тема / Theme');theme.onclick=()=>{click('theme');draw();audio.sync();};
+   const palette=document.createElement('select');palette.setAttribute('aria-label','Цветовая палитра / Color palette');
+   const labels:Record<string,[string,string]>={platinum:['Platinum','Platinum'],classic:['Классика','Classic'],graphite:['Графит','Graphite'],paper:['Бумага','Paper'],forest:['Лес','Forest'],ocean:['Океан','Ocean'],sakura:['Сакура','Sakura'],sunset:['Закат','Sunset'],night:['Ночь','Night'],violet:['Пастель','Soft']};
+   for(const [id,label] of Object.entries(labels))palette.add(new Option(label[lang],id));palette.value=getPalette();palette.onchange=()=>{onPalette(palette.value);draw();};
+   const sound=pixelButton(audio.enabled?(lang?'SOUND ON':'ЗВУК ВКЛ'):(lang?'SOUND OFF':'ЗВУК ВЫКЛ'));sound.setAttribute('aria-pressed',String(audio.enabled));sound.title=lang?'Menu music':'Музыка меню';sound.onclick=()=>{audio.enabled=!audio.enabled;if(audio.enabled)void audio.unlock().then(()=>{savePlatinumPreference('pd-sound',audio.enabled?'1':'0');draw();});else{savePlatinumPreference('pd-sound','0');audio.stop();draw();}};
+   const paletteWrap=document.createElement('label');paletteWrap.className='pd-palette-wrap';const paletteLabel=document.createElement('span');paletteLabel.innerHTML=pixelText(labels[palette.value]?.[lang]||'Platinum');paletteWrap.append(paletteLabel,palette);top.append(paletteWrap,theme,sound,language);
+   const main=document.createElement('div');main.className='pd-launch-main';const logo=document.createElement('h1');logo.innerHTML=pixelText('PLATINUM DICT');logo.setAttribute('aria-label','Platinum Dict');
+   const subtitle=document.createElement('p');subtitle.textContent=lang?'Lexical workspace':'Лексикографическое пространство';main.append(logo,subtitle);
+   if(choose){
+     const choices=document.createElement('div');choices.className='pd-choice';
+     for(const [label,isMobile] of [[lang?'Desktop':'Компьютер',false],[lang?'Mobile':'Телефон',true]] as const){const b=btn(label,'pd-game');b.innerHTML=pixelText(label);b.setAttribute('aria-label',label);b.onclick=()=>{audio.tone();choose=false;dialog.dataset.layout=isMobile?'mobile':'desktop';draw();};choices.append(b);}main.append(choices);
+   }else{
+     const menu=document.createElement('div');menu.className='pd-menu';const small=dialog.dataset.layout==='mobile'||innerWidth<=820;
+     const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','settings'];
+     for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
+     const back=pixelButton(lang?'Choose workspace':'Выбрать режим','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
+   }
+   const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0 RC';foot.className='pd-preview-label';
+   const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
+   launcherCovers().forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');img.style.setProperty('--duration',[24,28,26,30,31,27,33,35,38][i]+'s');img.style.setProperty('--delay',[-3,-7,-8,-12,-4,-11,-14,-19,-23][i]+'s');field.append(img);});
+   const motionButton=pixelButton(motion?(lang?'Motion on':'Анимация вкл'):(lang?'Motion off':'Анимация выкл'));motionButton.className='pd-back';motionButton.onclick=()=>{motion=!motion;savePlatinumPreference('pd-motion',motion?'1':'0');dialog.dataset.motion=motion?'on':'off';draw();};foot.append(' · ',motionButton);
+   if((lang?'en':'ru')!==workspaceLanguage){
+     const apply=pixelButton(lang?'Apply language':'Применить язык','pd-back');
+     apply.title=lang?'Reload workspace with the chosen language':'Перезагрузить рабочее пространство с выбранным языком';
+     apply.onclick=async()=>{apply.disabled=true;const ok=await flushPreferences();if(ok)location.reload();else{apply.disabled=false;apply.title=lang?'Sync failed; try again':'Не удалось сохранить настройки; повторите';}};
+     foot.append(' · ',apply);
+   }
+   if(countersAvailable())foot.append(counterNotice(!!lang,()=>{
+     // Keep the launcher open underneath the native settings dialog.
+     click('settingsbtn');
+     const row=el('settings')?.querySelector<HTMLElement>('[data-counter-control]');
+     row?.querySelector('input')?.focus({preventScroll:true});row?.scrollIntoView({block:'center'});
+   }));
+   dialog.append(field,top,main,foot);dialog.dataset.motion=motion?'on':'off';requestAnimationFrame(layoutFlights);audio.sync();
+ };
+ function layoutFlights(){
+   if(!dialog.open)return;const field=dialog.querySelector<HTMLElement>('.pd-books'),main=dialog.querySelector<HTMLElement>('.pd-launch-main'),top=dialog.querySelector<HTMLElement>('.pd-launch-top'),foot=dialog.querySelector<HTMLElement>('.pd-preview-label');if(!field||!main||!top||!foot)return;
+   const box=field.getBoundingClientRect(),W=box.width,items=[...main.children].map(e=>e.getBoundingClientRect());
+   const l=Math.min(...items.map(r=>r.left))-box.left,r=Math.max(...items.map(r=>r.right))-box.left,t=Math.min(...items.map(r=>r.top))-box.top,b=Math.max(...items.map(r=>r.bottom))-box.top,y0=top.getBoundingClientRect().bottom-box.top+8,y1=foot.getBoundingClientRect().top-box.top-8;
+   const books=[...field.querySelectorAll<HTMLImageElement>('.pd-book-float')];
+   function lane(img:HTMLImageElement,area:number[],preferred:number,reverse=false,gap=6){const [x0,yy0,x1,yy1]=area;const w=Math.floor(Math.min(preferred,x1-x0-2*gap-12,(yy1-yy0-2*gap-5)/1.25));if(w<23){img.style.setProperty('--flight-visible','hidden');return;}const lx=x0+gap,rx=x1-gap-w,ty=yy0+gap,by=yy1-gap-w*1.25,mx=(lx+rx)/2,my=(ty+by)/2;let pts=[[lx,my],[mx,ty],[rx,my],[mx,by]];if(reverse)pts=pts.reverse();pts.forEach(([x,y],i)=>{img.style.setProperty('--fx'+i,x+'px');img.style.setProperty('--fy'+i,y+'px');});img.style.setProperty('--flight-width',w+'px');img.style.setProperty('--flight-visible','visible');img.dataset.flightBounds=[x0+gap,yy0+gap,x1-gap,yy1-gap].join(',');}
+   if(Math.min(l,W-r)>=145)books.forEach((img,i)=>{const j=Math.floor(i/2),side=i%2,rows=side?Math.floor(books.length/2):Math.ceil(books.length/2),row=(y1-y0)/rows;lane(img,[side?r+10:10,y0+j*row,side?W-10:l-10,y0+(j+1)*row],80,!!side);img.dataset.flightBounds=[side?r+16:16,y0+6,side?W-16:l-16,y1-6].join(',');});
+   else{const areas=[[8,y0,W/2-5,t-5],[W/2+5,y0,W-8,t-5],[8,b+5,W/2-5,y1],[W/2+5,b+5,W-8,y1]];books.forEach((img,i)=>{if(i<4)lane(img,areas[i],48,!!(i%2));else img.style.setProperty('--flight-visible','hidden');});if(!books.some(img=>img.style.getPropertyValue('--flight-visible')==='visible')){lane(books[0],[2,y0,l-2,y1],27,false,3);lane(books[1],[r+2,y0,W-2,y1],27,true,3);}}
+   flight.layout(books);
+ }
+ addEventListener('resize',layoutFlights);
+ function openMenu(){flashcards?.close();closeScope();draw();if(!dialog.open)dialog.showModal();requestAnimationFrame(layoutFlights);audio.sync();}
+ dialog.addEventListener('close',()=>{audio.stop();flight.stop();});
+ dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});
+ document.body.append(dialog);delete root.dataset.pdBoot;openMenu();
+}

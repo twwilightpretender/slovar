@@ -1,3 +1,4 @@
+import {tr} from '../ui/locale';
 import { synonyms } from './client';
 import type { SynonymEntry } from './fr';
 
@@ -23,8 +24,8 @@ export async function showSynonyms(
   lookup= synonyms, language='fr', source='myThes 2.3',
 ) {
   const entries = await lookup(word);
-  const missing='В '+source+' нет списка синонимов для этого слова.';
-  const update='Обновите '+(language==='de'?'немецкий':'французский')+' пакет, чтобы открыть синонимы.';
+  const missing=tr('В ')+source+tr(' нет списка синонимов для этого слова.');
+  const update=tr('Обновите ')+(language==='de'?tr('немецкий'):tr('французский'))+tr(' пакет, чтобы открыть синонимы.');
   if (!entries) { element.textContent = update; return; }
   const label = (tag: 'h3' | 'h4' | 'summary', value: string) =>
     Object.assign(document.createElement(tag), {textContent:value});
@@ -45,20 +46,20 @@ export async function showSynonyms(
         const heading = label('h4', entries.length > 1 ? head + ' · ' + sourceLabel : sourceLabel);
         heading.lang = language;
         const values = words.filter(word => key(word));
-        list.append(heading, values.length ? links(values) : paragraph('В этой группе нет слов.'));
+        list.append(heading, values.length ? links(values) : paragraph(tr('В этой группе нет слов.')));
       }
     }
     return list;
   }
 
-  element.replaceChildren(paragraph(source+' · группы и пометы источника'));
+  element.replaceChildren(paragraph(source+tr(' · группы и пометы источника')));
   if (entries.length) {
     const groups = document.createElement('div');
     const poses = [...new Set(entries.flatMap(([, rows]) => rows.flatMap(([label]) => parts(label))))];
     if (poses.length) {
       const filter = document.createElement('select');
-      filter.setAttribute('aria-label', 'Часть речи в синонимах');
-      filter.add(new Option('Все части речи', ''));
+      filter.setAttribute('aria-label', tr('Часть речи в синонимах'));
+      filter.add(new Option(tr('Все части речи'), ''));
       for (const pos of poses) filter.add(new Option(pos));
       filter.onchange = () => groups.replaceChildren(sourceGroups(entries, filter.value));
       element.append(filter);
@@ -67,14 +68,14 @@ export async function showSynonyms(
     element.append(groups);
   } else {
     element.append(paragraph(missing));
-    if (lemmas.length) element.append(paragraph('Проверить синонимы для начальной формы'), ...lemmas.map(lemma =>
+    if (lemmas.length) element.append(paragraph(tr('Проверить синонимы для начальной формы')), ...lemmas.map(lemma =>
       button(lemma, () => selectLemma(lemma))));
   }
 
   const comparison = document.createElement('details');
   comparison.className = 'fr-synonym-compare';
   const form = document.createElement('form');
-  const inputs = ['Первое слово', 'Второе слово', 'Третье слово (необязательно)'].map((name, i) => {
+  const inputs = [tr('Первое слово'), tr('Второе слово'), tr('Третье слово (необязательно)')].map((name, i) => {
     const input = document.createElement('input');
     input.setAttribute('aria-label', name);
     input.placeholder = name;
@@ -83,7 +84,7 @@ export async function showSynonyms(
     input.lang = language;
     return input;
   });
-  const submit = Object.assign(document.createElement('button'), {type:'submit', className:'fr-action', textContent:'Сравнить'});
+  const submit = Object.assign(document.createElement('button'), {type:'submit', className:'fr-action', textContent:tr('Сравнить')});
   const status = paragraph('');
   status.setAttribute('role', 'status');
   const output = document.createElement('div');
@@ -97,10 +98,10 @@ export async function showSynonyms(
     const id = ++sequence;
     output.replaceChildren();
     if (queries.length < 2 || new Set(queries.map(key)).size !== queries.length) {
-      status.textContent = 'Введите два или три разных слова.';
+      status.textContent = tr('Введите два или три разных слова.');
       return;
     }
-    status.textContent = 'Чтение пакета…';
+    status.textContent = tr('Чтение пакета…');
     try {
       const results = await Promise.all(queries.map(lookup));
       if (id !== sequence) return;
@@ -110,8 +111,8 @@ export async function showSynonyms(
       for (const set of sets) for (const value of set.keys()) counts.set(value, (counts.get(value) ?? 0) + 1);
       const comparable = sets.filter(set => set.size).length >= 2;
       status.textContent = comparable
-        ? 'Общие встречаются хотя бы в двух найденных списках. «Только в этом списке» относится к найденным записям '+source+'.'
-        : 'Для сравнения нужны как минимум два найденных списка.';
+        ? tr('Общие встречаются хотя бы в двух найденных списках. «Только в этом списке» относится к найденным записям ')+source+'.'
+        : tr('Для сравнения нужны как минимум два найденных списка.');
       output.replaceChildren(...queries.map((query, i) => {
         const column = document.createElement('div');
         const title = label('h3', query);
@@ -122,20 +123,20 @@ export async function showSynonyms(
         else if (comparable) {
           const byCount = (shared: boolean) => [...set].filter(([key]) =>
             (counts.get(key)! > 1) === shared).map(([, word]) => word);
-          column.append(label('h4', 'Общие'), links(byCount(true)), label('h4', 'Только в этом списке'), links(byCount(false)));
+          column.append(label('h4', tr('Общие')), links(byCount(true)), label('h4', tr('Только в этом списке')), links(byCount(false)));
         }
         const rows = results[i];
         if (rows?.length) {
           const original = document.createElement('details');
-          original.append(label('summary', 'Группы источника'), sourceGroups(rows));
+          original.append(label('summary', tr('Группы источника')), sourceGroups(rows));
           column.append(original);
         }
         return column;
       }));
     } catch (error) {
-      if (id === sequence) status.textContent = 'Не удалось сравнить слова. ' + String(error);
+      if (id === sequence) status.textContent = tr('Не удалось сравнить слова. ') + String(error);
     }
   };
-  comparison.append(label('summary', 'Сравнить слова'), form, status, output);
+  comparison.append(label('summary', tr('Сравнить слова')), form, status, output);
   element.append(comparison);
 }

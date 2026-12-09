@@ -1,3 +1,5 @@
+import {tr,uiEnglish} from './locale';
+import {readerStorage} from './reader-storage';
 import type {ReaderDocument} from './reader-files';
 import {readBookSection} from './reader-book-store';
 
@@ -5,18 +7,18 @@ const positionsKey='reader-book-position-v1:',marksKey='reader-bookmarks-v1:';
 type Mark={id:string;documentId:string;offset:number;title:string;created:string};
 type Position={documentId:string;fraction:number};
 const button=(text:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:text});
-function read<T>(key:string,fallback:T):T{try{return JSON.parse(localStorage.getItem(key)??'null')??fallback;}catch{return fallback;}}
+function read<T>(key:string,fallback:T):T{try{return JSON.parse(readerStorage.getItem(key)??'null')??fallback;}catch{return fallback;}}
 export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLElement,current:()=>ReaderDocument,
   documents:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,jump:(offset:number,length?:number)=>boolean|Promise<boolean>,report:(s:string)=>void,originalOffset?:()=>number|undefined){
-  const open=button('Книга');open.id='reader-book-tools';nav.insertBefore(open,nav.lastElementChild);
-  const allBooks=button('Книги');allBooks.id='reader-all-books';
+  const open=button(uiEnglish()?'Book':'Книга');open.id='reader-book-tools';nav.insertBefore(open,nav.lastElementChild);
+  const allBooks=button(tr('Книги'));allBooks.id='reader-all-books';
   panel.querySelector('.reader-library')?.append(allBooks);
   const dialog=document.createElement('dialog');dialog.id='reader-book-dialog';dialog.className='reader-book-dialog';
-  const heading=document.createElement('h3'),close=button('Закрыть'),head=document.createElement('header');
+  const heading=document.createElement('h3'),close=button(tr('Закрыть')),head=document.createElement('header');
   heading.id='reader-book-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
   head.append(heading,close);dialog.append(head);
   const tabs=document.createElement('div');tabs.className='reader-tools reader-book-tabs';
-  const contents=button('Оглавление'),search=button('Поиск'),bookmarks=button('Закладки'),library=button('Книги');
+  const contents=button(tr('Оглавление')),search=button(tr('Поиск')),bookmarks=button(tr('Закладки')),library=button(tr('Книги'));
   tabs.append(contents,search,bookmarks,library);dialog.append(tabs);
   const body=document.createElement('div');body.className='reader-book-dialog-body';dialog.append(body);
   panel.append(dialog);
@@ -34,24 +36,24 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
     generation++;mode=next;body.replaceChildren();
     for(const [tab,id] of [[contents,'contents'],[search,'search'],[bookmarks,'bookmarks'],[library,'library']] as const)
       tab.setAttribute('aria-pressed',String(mode===id));
-    heading.textContent=book()?.title||'Книги';
+    heading.textContent=book()?.title||tr('Книги');
     for(const tab of [contents,search,bookmarks])tab.disabled=!book();
   }
   async function go(id:string,offset?:number,length?:number){
     generation++;dialog.close();
-    if(await navigate(id)){if(offset!==undefined&&!await jump(offset,length))report('Не удалось перейти к выбранному фрагменту.');}
-    else report('Не удалось открыть выбранный раздел.');
+    if(await navigate(id)){if(offset!==undefined&&!await jump(offset,length))report(tr('Не удалось перейти к выбранному фрагменту.'));}
+    else report(tr('Не удалось открыть выбранный раздел.'));
   }
   function showContents(){
     reset('contents');const list=sections();
-    const filter=document.createElement('input');filter.type='search';filter.placeholder='Название главы или номер страницы';filter.setAttribute('aria-label','Фильтр оглавления');
+    const filter=document.createElement('input');filter.type='search';filter.placeholder=tr('Название главы или номер страницы');filter.setAttribute('aria-label',tr('Фильтр оглавления'));
     const results=document.createElement('div');body.append(filter,results);
     const render=()=>{
       const q=filter.value.trim().toLocaleLowerCase();results.replaceChildren();
       for(const d of list){
         const name=sectionName(d),b=d.book!;
         if(q&&!(name+' '+b.number+' '+(b.page??'')+' '+(b.pageLabel??'')).toLocaleLowerCase().includes(q))continue;
-        const el=row(name,'Раздел '+b.number+' / '+b.total,()=>void go(d.id));
+        const el=row(name,tr('Раздел ')+b.number+' / '+b.total,()=>void go(d.id));
         if(d.id===current().id)el.setAttribute('aria-current','location');
         results.append(el);
       }
@@ -62,15 +64,15 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
     reset('search');
     const form=document.createElement('form');form.className='reader-tools reader-book-search';
     const input=document.createElement('input');input.type='search';input.maxLength=160;input.required=true;
-    input.placeholder='Слово или фраза во всей книге';input.setAttribute('aria-label','Поиск по книге');
-    const submit=Object.assign(button('Найти'),{type:'submit'}),status=document.createElement('p'),results=document.createElement('div');
+    input.placeholder=tr('Слово или фраза во всей книге');input.setAttribute('aria-label',tr('Поиск по книге'));
+    const submit=Object.assign(button(tr('Найти')),{type:'submit'}),status=document.createElement('p'),results=document.createElement('div');
     status.setAttribute('role','status');form.append(input,submit);body.append(form,status,results);
     form.onsubmit=async e=>{
       e.preventDefault();const q=input.value.trim();if(!q)return;
       const id=++generation,list=sections();results.replaceChildren();let matches=0,visited=0;
       const pattern=q.split(/\s+/u).map(s=>s.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&')).join('\\s+');
       const re=new RegExp(pattern,'giu');
-      status.textContent='Поиск…';
+      status.textContent=tr('Поиск…');
       try{
         for(const d of list){
           if(id!==generation||!dialog.open)return;
@@ -82,18 +84,18 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
             results.append(row(sectionName(d),(at>45?'…':'')+excerpt+'…',()=>void go(d.id,at,match[0].length)));
             if(++matches===200)break;
           }
-          visited++;status.textContent='Найдено: '+matches+' · просмотрено '+visited+' / '+list.length;
-          if(matches>=200){status.textContent='Первые 200 совпадений; уточните запрос.';return;}
+          visited++;status.textContent=tr('Найдено: ')+matches+tr(' · просмотрено ')+visited+' / '+list.length;
+          if(matches>=200){status.textContent=tr('Первые 200 совпадений; уточните запрос.');return;}
         }
-        status.textContent=matches?'Найдено совпадений: '+matches:'Ничего не найдено.';
-      }catch{if(id===generation)status.textContent='Не удалось прочитать один из разделов; поиск неполный.';}
+        status.textContent=matches?tr('Найдено совпадений: ')+matches:tr('Ничего не найдено.');
+      }catch{if(id===generation)status.textContent=tr('Не удалось прочитать один из разделов; поиск неполный.');}
     };
   }
   function marks(id:string):Mark[]{
     const value=read<unknown>(marksKey+id,[]);
     return Array.isArray(value)?value.filter(m=>m&&typeof m.id==='string'&&typeof m.documentId==='string'&&Number.isInteger(m.offset)&&m.offset>=0&&typeof m.title==='string'&&typeof m.created==='string'):[];
   }
-  function writeMarks(id:string,value:Mark[]){try{localStorage.setItem(marksKey+id,JSON.stringify(value));return true;}catch{report('Не удалось сохранить закладки.');return false;}}
+  function writeMarks(id:string,value:Mark[]){try{readerStorage.setItem(marksKey+id,JSON.stringify(value));return true;}catch{report(tr('Не удалось сохранить закладки.'));return false;}}
   function visibleOffset(){
     const original=originalOffset?.();if(original!==undefined)return original;
     const bounds=page.getBoundingClientRect();
@@ -104,31 +106,31 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
   }
   function showMarks(){
     reset('bookmarks');const b=book();if(!b)return;
-    const add=button('Добавить закладку в текущем месте');body.append(add);
+    const add=button(tr('Добавить закладку в текущем месте'));body.append(add);
     add.onclick=()=>{
-      const name=prompt('Название закладки',sectionName(current()));if(name===null)return;
+      const name=prompt(tr('Название закладки'),sectionName(current()));if(name===null)return;
       const next=[...marks(b.id),{id:crypto.randomUUID(),documentId:current().id,offset:visibleOffset(),title:name.trim().slice(0,160)||sectionName(current()),created:new Date().toISOString()}];
       if(writeMarks(b.id,next))showMarks();
     };
     const list=marks(b.id);
-    if(!list.length){const p=document.createElement('p');p.textContent='Нет закладок в этой книге.';body.append(p);}
+    if(!list.length){const p=document.createElement('p');p.textContent=tr('Нет закладок в этой книге.');body.append(p);}
     for(const m of list){
       const d=documents().find(x=>x.id===m.documentId&&x.book?.id===b.id);if(!d)continue;
       const wrapper=document.createElement('div');wrapper.className='reader-book-mark';
       const link=row(m.title,sectionName(d),()=>void go(d.id,m.offset));
-      const remove=button('Удалить');remove.onclick=()=>{if(writeMarks(b.id,marks(b.id).filter(x=>x.id!==m.id)))showMarks();};
+      const remove=button(tr('Удалить'));remove.onclick=()=>{if(writeMarks(b.id,marks(b.id).filter(x=>x.id!==m.id)))showMarks();};
       wrapper.append(link,remove);body.append(wrapper);
     }
   }
   function showLibrary(){
-    reset('library');heading.textContent='Мои книги';
+    reset('library');heading.textContent=tr('Мои книги');
     const groups=new Map<string,ReaderDocument[]>();
     for(const d of documents())if(d.book){const a=groups.get(d.book.id)||[];a.push(d);groups.set(d.book.id,a);}
-    if(!groups.size){const p=document.createElement('p');p.textContent='Импортируйте EPUB или PDF через кнопку «Открыть TXT / EPUB / PDF».';body.append(p);}
+    if(!groups.size){const p=document.createElement('p');p.textContent=tr('Импортируйте EPUB или PDF через кнопку «Открыть TXT / EPUB / PDF».');body.append(p);}
     for(const [id,list] of groups){
       const pos=read<Position|null>(positionsKey+id,null);
       const target=list.find(d=>d.id===pos?.documentId)||list.find(d=>d.book!.number===1)||list[0];
-      const detail=[target.author,target.book?.format==='pdf'?'PDF':'EPUB','Продолжить: '+sectionName(target)+(pos?.documentId===target.id?' · '+Math.round((target.book!.number-1+Math.max(0,Math.min(1,Number(pos.fraction)||0)))/target.book!.total*100)+'% по разделам':'')].filter(Boolean).join(' · ');
+      const detail=[target.author,target.book?.format==='pdf'?'PDF':'EPUB',tr('Продолжить: ')+sectionName(target)+(pos?.documentId===target.id?' · '+Math.round((target.book!.number-1+Math.max(0,Math.min(1,Number(pos.fraction)||0)))/target.book!.total*100)+tr('% по разделам'):'')].filter(Boolean).join(' · ');
       body.append(row(target.book!.title,detail,()=>void go(target.id)));
     }
   }
@@ -138,8 +140,8 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
   allBooks.onclick=()=>{showLibrary();if(!dialog.open)dialog.showModal();};
   function remember(doc:ReaderDocument,fraction:number){
     if(!doc.book)return;
-    try{localStorage.setItem(positionsKey+doc.book.id,JSON.stringify({documentId:doc.id,fraction:Math.max(0,Math.min(1,fraction))}));}catch{/* view remains saved separately */}
+    try{readerStorage.setItem(positionsKey+doc.book.id,JSON.stringify({documentId:doc.id,fraction:Math.max(0,Math.min(1,fraction))}));}catch{/* view remains saved separately */}
   }
-  function forget(id:string){try{localStorage.removeItem(positionsKey+id);localStorage.removeItem(marksKey+id);}catch{/* local storage unavailable */}}
+  function forget(id:string){try{readerStorage.removeItem(positionsKey+id);readerStorage.removeItem(marksKey+id);}catch{/* local storage unavailable */}}
   return {remember,forget,close:()=>{if(dialog.open)dialog.close();}};
 }

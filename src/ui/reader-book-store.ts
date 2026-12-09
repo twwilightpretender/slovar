@@ -1,13 +1,15 @@
+import {tr} from './locale';
+import {readerResourceName} from './reader-storage';
 // Separate immutable book sections from legacy editable TXT and annotation storage.
 const DB='slovar-reader-books-v1', STORE='sections';
 export interface StoredBookSection { id:string; bookId:string; text:string }
 let connection:Promise<IDBDatabase>|undefined;
 function db(){
   return connection??=new Promise<IDBDatabase>((resolve,reject)=>{
-    const req=indexedDB.open(DB,1);
+    const req=indexedDB.open(readerResourceName(DB),1);
     req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});
     req.onerror=()=>{connection=undefined;reject(req.error);};
-    req.onblocked=()=>{connection=undefined;reject(new Error('Хранилище книг заблокировано другой вкладкой.'));};
+    req.onblocked=()=>{connection=undefined;reject(new Error(tr('Хранилище книг заблокировано другой вкладкой.')));};
     req.onsuccess=()=>{const value=req.result;value.onversionchange=()=>{value.close();connection=undefined;};resolve(value);};
   });
 }
@@ -15,15 +17,15 @@ async function transaction<T>(mode:IDBTransactionMode,run:(s:IDBObjectStore)=>()
   const database=await db();
   return new Promise((resolve,reject)=>{
     const tx=database.transaction(STORE,mode);
-    tx.onabort=()=>reject(tx.error??new Error('Операция с книгой отменена.'));
-    tx.onerror=()=>reject(tx.error??new Error('Не удалось записать книгу.'));
+    tx.onabort=()=>reject(tx.error??new Error(tr('Операция с книгой отменена.')));
+    tx.onerror=()=>reject(tx.error??new Error(tr('Не удалось записать книгу.')));
     let result:()=>T;
     try{result=run(tx.objectStore(STORE));}catch(e){tx.abort();reject(e);return;}
     tx.oncomplete=()=>{try{resolve(result());}catch(e){reject(e);}};
   });
 }
 export async function putBookSections(sections:StoredBookSection[],original?:Blob){
-  if(!sections.length||new Set(sections.map(s=>s.id)).size!==sections.length)throw new Error('Некорректные разделы книги.');
+  if(!sections.length||new Set(sections.map(s=>s.id)).size!==sections.length)throw new Error(tr('Некорректные разделы книги.'));
   await transaction('readwrite',s=>{for(const section of sections)s.add(section);if(original)s.add({id:'pdf:'+sections[0].bookId,bookId:sections[0].bookId,blob:original});return ()=>undefined;});
 }
 export async function readBookSection(id:string,bookId:string):Promise<string>{
@@ -31,7 +33,7 @@ export async function readBookSection(id:string,bookId:string):Promise<string>{
     const req=s.get(id);
     return ()=>{
       const value=req.result as StoredBookSection|undefined;
-      if(!value||value.id!==id||value.bookId!==bookId||typeof value.text!=='string')throw new Error('Раздел книги не найден в локальном хранилище.');
+      if(!value||value.id!==id||value.bookId!==bookId||typeof value.text!=='string')throw new Error(tr('Раздел книги не найден в локальном хранилище.'));
       return value.text;
     };
   });

@@ -1,3 +1,5 @@
+import {tr} from './locale';
+import {readerStorage} from './reader-storage';
 import './reader.css';
 import {bookLanguage,type ReaderLanguage} from '../linguistics/languages';
 import { rememberHomeDocument } from './home';
@@ -15,7 +17,7 @@ const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 
 export async function attachReader(lookup: (word: string, language:ReaderLanguage) => void, closeProfile: () => void,
-  resetLookup: () => void) {
+  resetLookup: () => void, privateReader=false) {
   const get = <T extends HTMLElement>(id: string) => document.getElementById('reader-' + id) as T;
   const panel = get('panel'), workspace = panel.parentElement!;
   const trigger = get<HTMLButtonElement>('open'), editor = get<HTMLTextAreaElement>('text'), page = get('page');
@@ -43,8 +45,16 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   let wordsOnPage: HTMLElement[] = [], active = -1;
   let library = defaultLibrary, libraryRaw: string | null = null;
   let libraryReadable = true, busy = false, importStatus = '';
+  if(privateReader){
+    const help=document.createElement('p');help.className='reader-local-notice';
+    help.textContent=tr('Книги, позиция и заметки сохраняются только в этом браузере, отдельно для аккаунта. При поиске выбранное слово или фраза отправляется словарному серверу. На общем компьютере используйте отдельный профиль браузера.');
+    get('settings').append(help);
+    // Always permit an explicit return to the text from compact dictionary mode.
+    const back=Object.assign(document.createElement('button'),{type:'button',className:'chip pd-reader-return',textContent:tr('К тексту')});
+    back.onclick=()=>showReading();document.querySelector('.search')?.before(back);
+  }
   attachResearchArchive(get('settings'),()=>!busy&&flushDocument(),showError);
-  try{await startReaderSession();if(Object.keys(localStorage).some(k=>k.startsWith('reader-book-operation-v1:')))await withBookOperationLock(reconcileBookOperations);}catch(e){showError(String(e));}
+  try{await startReaderSession();if(readerStorage.keys().some(k=>k.startsWith('reader-book-operation-v1:')))await withBookOperationLock(reconcileBookOperations);}catch(e){showError(String(e));}
   const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
   function updateHome(remember=false){
     if(remember&&libraryReadable&&(currentDocument().book||editor.value.trim()))rememberHomeDocument(currentDocument(),library.documents);
@@ -54,32 +64,33 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     clearTimeout(lookupTimer);
     trackPosition();
     if(compact())setView('dictionary');
+    if(privateReader&&phrase.length>256){showError(tr('Для словарного поиска выделите слово или короткую фразу (до 256 символов).'));return;}
     lookup(phrase,language());
   },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}});
   const mobile=attachMobileReader(panel,research.bar);
   const bookNav=document.createElement('div');bookNav.className='reader-tools reader-book-nav';bookNav.hidden=true;
   const bookButton=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const previous=bookButton('‹'),next=bookButton('›'),bookProgress=document.createElement('span');
-  previous.setAttribute('aria-label','Предыдущий раздел книги');next.setAttribute('aria-label','Следующий раздел книги');
+  previous.setAttribute('aria-label',tr('Предыдущий раздел книги'));next.setAttribute('aria-label',tr('Следующий раздел книги'));
   bookProgress.setAttribute('aria-live','polite');bookNav.append(previous,bookProgress,next);
   panel.querySelector('.reader-header')!.append(bookNav);
   const bookTools=attachBookTools(panel,bookNav,page,currentDocument,()=>library.documents,switchDocument,jumpToOffset,showError,()=>originalMode?(pdfViewer?.visibleOffset()??0):undefined);
   const pdfBar=document.createElement('div');pdfBar.className='reader-tools reader-pdf-bar';pdfBar.hidden=true;
-  const originalBtn=bookButton('Оригинал PDF'),textBtn=bookButton('Текст'),minus=bookButton('−'),fit=bookButton('100%'),plus=bookButton('+');
+  const originalBtn=bookButton(tr('Оригинал PDF')),textBtn=bookButton(tr('Текст')),minus=bookButton('−'),fit=bookButton('100%'),plus=bookButton('+');
   originalBtn.id='reader-pdf-mode';textBtn.id='reader-pdf-text';minus.id='reader-pdf-minus';fit.id='reader-pdf-fit';plus.id='reader-pdf-plus';
-  minus.setAttribute('aria-label','Уменьшить страницу PDF');plus.setAttribute('aria-label','Увеличить страницу PDF');fit.setAttribute('aria-label','Подогнать PDF по ширине');
+  minus.setAttribute('aria-label',tr('Уменьшить страницу PDF'));plus.setAttribute('aria-label',tr('Увеличить страницу PDF'));fit.setAttribute('aria-label',tr('Подогнать PDF по ширине'));
   const attach=Object.assign(document.createElement('input'),{type:'file',accept:'.pdf,application/pdf',hidden:true});
   const viewMenu=document.createElement('div');viewMenu.className='reader-tools reader-pdf-zoom';viewMenu.hidden=true;
-  const zoomLabel=document.createElement('h3');zoomLabel.className='reader-menu-label';zoomLabel.textContent='Масштаб PDF';zoomLabel.hidden=true;
+  const zoomLabel=document.createElement('h3');zoomLabel.className='reader-menu-label';zoomLabel.textContent=tr('Масштаб PDF');zoomLabel.hidden=true;
   viewMenu.append(minus,fit,plus,attach);get('settings').append(zoomLabel,viewMenu);
   pdfBar.append(originalBtn,textBtn);bookNav.insertBefore(pdfBar,next);
-  originalBtn.title='Показать оригинальную страницу PDF';textBtn.title='Переключиться в текстовый режим';
+  originalBtn.title=tr('Показать оригинальную страницу PDF');textBtn.title=tr('Переключиться в текстовый режим');
   originalBtn.onclick=()=>setPdfMode(true);textBtn.onclick=()=>setPdfMode(false);
   minus.onclick=()=>setZoom(Math.max(.75,zoom-.25));plus.onclick=()=>setZoom(Math.min(3,zoom+.25));fit.onclick=()=>setZoom(1);
   function setZoom(value:number){zoom=value;pdfKey='';syncPdf();saveView();}
   function setPdfMode(value:boolean){
     if(currentDocument().book?.format!=='pdf')return;
-    if(originalMode!==value){trackPosition();originalMode=value;try{localStorage.setItem('reader-pdf-mode:'+currentDocument().book!.id,value?'original':'text');}catch{/* optional */}}
+    if(originalMode!==value){trackPosition();originalMode=value;try{readerStorage.setItem('reader-pdf-mode:'+currentDocument().book!.id,value?'original':'text');}catch{/* optional */}}
     renderMode();restorePosition();saveView();
   }
   function syncPdf(){
@@ -106,8 +117,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     try{
       if(pdfBlobId!==book.id){const blob=await readPdfOriginal(book.id);if(request!==pdfSerial)return;pdfBlob=blob;pdfBlobId=book.id;}
       if(!pdfBlob){
-        const p=document.createElement('p');p.className='reader-pdf-status';p.textContent='Эта книга была импортирована без исходного PDF. Подключите тот же файл, чтобы показать оригинальные страницы.';
-        const button=bookButton('Подключить исходный PDF');button.id='reader-pdf-attach';button.onclick=()=>attach.click();pdfHost.replaceChildren(p,button);return;
+        const p=document.createElement('p');p.className='reader-pdf-status';p.textContent=tr('Эта книга была импортирована без исходного PDF. Подключите тот же файл, чтобы показать оригинальные страницы.');
+        const button=bookButton(tr('Подключить исходный PDF'));button.id='reader-pdf-attach';button.onclick=()=>attach.click();pdfHost.replaceChildren(p,button);return;
       }
       const module=await import('./reader-pdf-original');if(request!==pdfSerial)return;
       pdfViewer??=module.createPdfOriginal(pdfHost,word=>{
@@ -115,30 +126,30 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       },()=>{research.refresh();});
       const scroll=pdfScroll;await pdfViewer.show(pdfBlob,book,doc.id,editor.value,zoom);
       if(request===pdfSerial)pdfHost.scrollTop=scroll;
-    }catch(e){if(request===pdfSerial){pdfKey='';showError('Не удалось открыть оригинал: '+String(e));}}
+    }catch(e){if(request===pdfSerial){pdfKey='';showError(tr('Не удалось открыть оригинал: ')+String(e));}}
   }
   attach.onchange=async()=>{
     const selected=attach.files?.[0];attach.value='';const book=currentDocument().book;if(!selected||!book||busy)return;
     const request=++fileRequest;setBusy(true);
     try{
-      const imported=await (await import('./reader-pdf')).importPdf(selected,(done,total)=>{importStatus='Проверка исходного PDF: '+done+' / '+total;notice();},()=>request!==fileRequest);
+      const imported=await (await import('./reader-pdf')).importPdf(selected,(done,total)=>{importStatus=tr('Проверка исходного PDF: ')+done+' / '+total;notice();},()=>request!==fileRequest);
       const old=library.documents.filter(d=>d.book?.id===book.id).sort((a,b)=>a.book!.number-b.book!.number);
-      if(old.length!==imported.parts.length)throw new Error('Количество разделов отличается. Импортируйте файл как новую книгу.');
-      for(let i=0;i<old.length;i++){const part=imported.parts[i];if(old[i].book!.page!==part.page||old[i].book!.pageLabel!==part.pageLabel||await readBookSection(old[i].id,book.id)!==part.text)throw new Error('Текст или метки страниц отличаются. Импортируйте файл как новую книгу.');}
+      if(old.length!==imported.parts.length)throw new Error(tr('Количество разделов отличается. Импортируйте файл как новую книгу.'));
+      for(let i=0;i<old.length;i++){const part=imported.parts[i];if(old[i].book!.page!==part.page||old[i].book!.pageLabel!==part.pageLabel||await readBookSection(old[i].id,book.id)!==part.text)throw new Error(tr('Текст или метки страниц отличаются. Импортируйте файл как новую книгу.'));}
       if(request!==fileRequest)return;
-      if(!confirm('Текст и страницы совпадают. Это тот же PDF и то же издание?'))return;
+      if(!confirm(tr('Текст и страницы совпадают. Это тот же PDF и то же издание?')))return;
       if(request!==fileRequest||currentDocument().book?.id!==book.id)return;
       await withBookOperationLock(async()=>{
-        if(localStorage.getItem(libraryKey)!==libraryRaw)throw new Error('Каталог изменился. Перезагрузите страницу.');
+        if(readerStorage.getItem(libraryKey)!==libraryRaw)throw new Error(tr('Каталог изменился. Перезагрузите страницу.'));
         await putPdfOriginal(book.id,selected);
       });pdfBlob=selected;pdfBlobId=book.id;pdfKey='';error.hidden=true;
-    }catch(e){showError('Не удалось подключить исходный PDF: '+(e instanceof Error?e.message:String(e)));}
+    }catch(e){showError(tr('Не удалось подключить исходный PDF: ')+(e instanceof Error?e.message:String(e)));}
     finally{setBusy(false);}
   };
   let pdfResizeTimer=0;
   new ResizeObserver(()=>{clearTimeout(pdfResizeTimer);pdfResizeTimer=window.setTimeout(()=>{if(originalMode)void syncPdf();},160);}).observe(pdfHost);
   file.accept='.txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf';
-  get('import').textContent='Открыть TXT / EPUB / PDF';
+  get('import').textContent=tr('Открыть TXT / EPUB / PDF');editor.placeholder=tr('Вставьте текст или откройте TXT, EPUB или PDF…');
   function adjacent(delta:number){
     const doc=currentDocument();if(!doc.book)return;
     const target=library.documents.find(d=>d.book?.id===doc.book!.id&&d.book.number===doc.book!.number+delta);
@@ -154,7 +165,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     bookProgress.textContent=book.format==='pdf'?String(book.page)+' / '+String(library.documents.filter(d=>d.book?.id===book.id).at(-1)?.book?.page??book.total)+(book.totalParts>1?' · '+book.part+'/'+book.totalParts:''):book.number+' / '+book.total;
   }
   async function jumpToOffset(offset:number,length=0){
-    if(originalMode){await pendingPdf;const r=pdfViewer?.range(offset,offset+length);if(r){r.startContainer.parentElement?.scrollIntoView({block:'center'});if(length){const s=getSelection();s?.removeAllRanges();s?.addRange(r);}trackPosition();return true;}if(offset||length)showError('Страница открыта. Точное выделение недоступно в оригинале; при необходимости выберите «Текст».');return true;}
+    if(originalMode){await pendingPdf;const r=pdfViewer?.range(offset,offset+length);if(r){r.startContainer.parentElement?.scrollIntoView({block:'center'});if(length){const s=getSelection();s?.removeAllRanges();s?.addRange(r);}trackPosition();return true;}if(offset||length)showError(tr('Страница открыта. Точное выделение недоступно в оригинале; при необходимости выберите «Текст».'));return true;}
     if(editing||page.hidden||!Number.isInteger(offset)||offset<0||offset>editor.value.length||offset+length>editor.value.length)return false;
     const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);let start=0,a:Node|undefined,b:Node|undefined,ao=0,bo=0;
     for(let n=walker.nextNode();n;n=walker.nextNode()){const len=n.textContent?.length??0;
@@ -178,22 +189,22 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
 
 
   function notice() {
-    const text = busy ? (importStatus||'Загрузка книги…') : textError || viewError || (dirty ? 'Сохранение…' : currentDocument().book?'Раздел книги хранится в этом браузере.':'Текст хранится в этом браузере.');
+    const text = busy ? (importStatus||tr('Загрузка книги…')) : textError || viewError || (dirty ? tr('Сохранение…') : currentDocument().book?tr('Раздел книги хранится в этом браузере.'):tr('Текст хранится в этом браузере.'));
     if (saveStatus.textContent !== text) saveStatus.textContent = text;
     saveStatus.toggleAttribute("data-important",!!(busy||textError||viewError||dirty));
   }
   function readDocument(id: string) {
-    const text = localStorage.getItem(textKey(id)) ?? '';
+    const text = readerStorage.getItem(textKey(id)) ?? '';
     let state: Record<string, unknown> = {};
-    try { state = JSON.parse(localStorage.getItem(viewKey(id)) ?? '{}') ?? {}; }
-    catch { viewError = 'Не удалось восстановить позицию чтения.'; }
+    try { state = JSON.parse(readerStorage.getItem(viewKey(id)) ?? '{}') ?? {}; }
+    catch { viewError = tr('Не удалось восстановить позицию чтения.'); }
     return { text, state };
   }
   async function readImportedDocument(doc:ReaderDocument){
     if(!doc.book)return readDocument(doc.id);
     const {state}=readDocument(doc.id);
     const lang=bookLanguage(doc.book.language);
-    const saved=localStorage.getItem('reader-book-language-v1:'+doc.book.id);
+    const saved=readerStorage.getItem('reader-book-language-v1:'+doc.book.id);
     const text=await readBookSection(doc.id,doc.book.id);
     const legacyChoice=state.english===undefined&&(typeof state.french==='boolean'||typeof state.german==='boolean')?{english:false}:{};
     return {text,state:{editing:false,...flags(lang),...state,...legacyChoice,...(saved!==null?flags(bookLanguage(saved)):{})}};
@@ -204,7 +215,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     rendered = undefined;
     readingScroll = Math.max(0, Number(state.readingScroll) || 0);
     pdfScroll=Math.max(0,Number(state.pdfScroll)||0);zoom=Math.max(.75,Math.min(3,Number(state.pdfZoom)||1));
-    const book=currentDocument().book;originalMode=book?.format==='pdf'&&(localStorage.getItem('reader-pdf-mode:'+book.id)==='original');pdfKey='';
+    const book=currentDocument().book;originalMode=book?.format==='pdf'&&(readerStorage.getItem('reader-pdf-mode:'+book.id)==='original');pdfKey='';
     editorScroll = Math.max(0, Number(state.editorScroll) || 0);
     caret = Math.max(0, Number(state.caret) || 0);
     wordOffset = typeof state.wordOffset === 'number' && Number.isInteger(state.wordOffset) ? state.wordOffset : -1;
@@ -214,42 +225,42 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     french.checked = !english.checked&&!german.checked&&state.french !== false;
   }
   try {
-    libraryRaw = localStorage.getItem(libraryKey);
+    libraryRaw = readerStorage.getItem(libraryKey);
     library = parseReaderLibrary(libraryRaw);
   } catch {
     libraryReadable = false;
-    error.textContent = 'Не удалось восстановить список текстов.';
+    error.textContent = tr('Не удалось восстановить список текстов.');
     error.hidden = false;
   }
   try {
     if(currentDocument().book)trigger.disabled=true;
     const { text, state } = currentDocument().book?await readImportedDocument(currentDocument()):readDocument(library.active);
     applyDocument({ text, state });
-    opened = state.opened === true;
+    opened = !privateReader&&state.opened === true;
   } catch {
-    textError = 'Не удалось восстановить текст или позицию чтения.';
+    textError = tr('Не удалось восстановить текст или позицию чтения.');
     if(currentDocument().book)editing=false;
   }finally{trigger.disabled=false;}
   function saveText() {
     clearTimeout(textTimer);
     if (!dirty) return true;
-    if(currentDocument().book){textError='Раздел книги доступен только для чтения.';notice();return false;}
+    if(currentDocument().book){textError=tr('Раздел книги доступен только для чтения.');notice();return false;}
     updateCount();
     try {
       const key = textKey(library.active);
-      if ((localStorage.getItem(key) ?? '') !== savedText) {
-        textError = 'Текст изменился в другой вкладке. Скачайте свои изменения перед перезагрузкой.';
+      if ((readerStorage.getItem(key) ?? '') !== savedText) {
+        textError = tr('Текст изменился в другой вкладке. Скачайте свои изменения перед перезагрузкой.');
         notice();
         return false;
       }
-      localStorage.setItem(key, editor.value);
+      readerStorage.setItem(key, editor.value);
       savedText = editor.value;
       dirty = false;
       textError = '';
     } catch (reason) {
       textError = reason instanceof DOMException && reason.name === 'QuotaExceededError'
-        ? 'Хранилище заполнено. Скачайте текст, чтобы сохранить изменения.'
-        : 'Не удалось сохранить текст. Скачайте TXT.';
+        ? tr('Хранилище заполнено. Скачайте текст, чтобы сохранить изменения.')
+        : tr('Не удалось сохранить текст. Скачайте TXT.');
     }
     notice();
     if(!dirty)updateHome(true);
@@ -258,7 +269,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function saveView() {
     clearTimeout(positionTimer);
     try {
-      localStorage.setItem(viewKey(library.active), JSON.stringify({
+      readerStorage.setItem(viewKey(library.active), JSON.stringify({
         opened, editing, readingScroll, editorScroll, caret, wordOffset, pdfScroll,pdfZoom:zoom,...flags(language()),
       }));
       viewError = '';
@@ -267,7 +278,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       const fraction=available>0?(originalMode?pdfScroll:readingScroll)/available:0;
       bookTools.remember(currentDocument(),fraction);
     } catch {
-      viewError = 'Не удалось сохранить позицию чтения.';
+      viewError = tr('Не удалось сохранить позицию чтения.');
     }
     notice();
     return !viewError;
@@ -320,12 +331,12 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     page.lang = editor.lang;
     editor.hidden = !editing;
     page.hidden = editing||(currentDocument().book?.format==='pdf'&&originalMode);
-    edit.textContent = editing ? 'Читать' : 'Редактировать';
+    edit.textContent = editing ? tr('Читать') : tr('Редактировать');
     const book=currentDocument().book;
-    edit.textContent=editing?'Читать':'Редактировать';
+    edit.textContent=editing?tr('Читать'):tr('Редактировать');
     page.toggleAttribute('data-empty-pdf',book?.format==='pdf'&&!editor.value);
     edit.hidden=!!book;edit.disabled=busy||!!book||(editing&&!editor.value);
-    download.textContent=book?'Скачать раздел TXT':'Скачать TXT';
+    download.textContent=book?tr('Скачать раздел TXT'):tr('Скачать TXT');
     download.disabled=busy||!editor.value;
     clear.disabled=busy||!!book||!editor.value;
     get<HTMLButtonElement>('rename').disabled=busy;
@@ -348,7 +359,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function updateCount() {
     let total = 0;
     for (const _ of editor.value.matchAll(words)) total++;
-    count.textContent = 'Слов: ' + total.toLocaleString('ru');
+    count.textContent = tr('Слов: ') + total.toLocaleString('ru');
   }
   function applyWidth() {
     workspace.style.setProperty('--reader-width', width.value + '%');
@@ -360,7 +371,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   size.value = getComputedStyle(panel).getPropertyValue('--fs').trim().replace(/px$/, '');
   const applySize = () => panel.style.setProperty('--reader-size', size.value + 'px');
   try {
-    const saved = JSON.parse(localStorage.getItem(preferencesKey) ?? '{}');
+    const saved = JSON.parse(readerStorage.getItem(preferencesKey) ?? '{}');
     if (Number.isFinite(saved?.size)) { size.value = String(saved.size); applySize(); }
     if (Number.isFinite(saved?.width)) width.value = String(saved.width);
   } catch { /* use the default controls */ }
@@ -368,11 +379,11 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   size.oninput = applySize;
   width.oninput = applyWidth;
   function savePreferences() {
-    try { localStorage.setItem(preferencesKey, JSON.stringify({
+    try { readerStorage.setItem(preferencesKey, JSON.stringify({
       size: panel.style.getPropertyValue('--reader-size') ? size.valueAsNumber : null,
       width: width.valueAsNumber,
     })); }
-    catch { showError('Не удалось сохранить настройки чтения.'); }
+    catch { showError(tr('Не удалось сохранить настройки чтения.')); }
   }
   size.onchange = width.onchange = savePreferences;
   let drag: {pointer:number;x:number;percent:number;space:number}|undefined;
@@ -434,7 +445,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     document.body.classList.remove('drawer');
     renderDivider();
     trigger.setAttribute('aria-expanded', String(opened && (view === 'reading' || !compact())));
-    trigger.textContent = view === 'dictionary' ? 'К тексту' : 'Чтение';
+    trigger.textContent = view === 'dictionary' ? tr('К тексту') : tr('Чтение');
     if (view === 'reading') {restorePosition();void syncPdf();}
     else {research.closeNotes();if(view==='off'){pdfSerial++;pdfKey='';if(pdfViewer){void pdfViewer.close();pdfViewer=undefined;}pdfBlob=undefined;pdfBlobId='';}}
     saveView();
@@ -513,7 +524,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function languageChanged(active:HTMLInputElement){
     if(active.checked)for(const other of Object.values(controls))if(other!==active)other.checked=false;
     clearTimeout(lookupTimer);resetLookup();
-    const book=currentDocument().book;if(book)try{localStorage.setItem('reader-book-language-v1:'+book.id,language());}catch{/* section language remains saved */}
+    const book=currentDocument().book;if(book)try{readerStorage.setItem('reader-book-language-v1:'+book.id,language());}catch{/* section language remains saved */}
     renderMode();saveView();
   }
   for(const control of Object.values(controls))control.onchange=()=>languageChanged(control);
@@ -539,19 +550,19 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   }
   function saveLibrary(next: ReaderLibrary) {
     try {
-      if (!libraryReadable || localStorage.getItem(libraryKey) !== libraryRaw) {
-        showError('Список текстов изменился. Скачайте несохранённый текст и перезагрузите страницу.');
+      if (!libraryReadable || readerStorage.getItem(libraryKey) !== libraryRaw) {
+        showError(tr('Список текстов изменился. Скачайте несохранённый текст и перезагрузите страницу.'));
         return false;
       }
       const raw = JSON.stringify(next);
-      localStorage.setItem(libraryKey, raw);
+      readerStorage.setItem(libraryKey, raw);
       libraryRaw = raw;
       library = next;
       renderDocuments();
       updateHome();
       return true;
     } catch {
-      showError('Не удалось сохранить список текстов. Проверьте свободное место в хранилище браузера.');
+      showError(tr('Не удалось сохранить список текстов. Проверьте свободное место в хранилище браузера.'));
       return false;
     }
   }
@@ -577,9 +588,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   }
   function removeDocumentFiles(id: string) {
     try {
-      localStorage.removeItem(textKey(id));
-      localStorage.removeItem(viewKey(id));
-    } catch { showError('Не удалось удалить данные текста из хранилища.'); }
+      readerStorage.removeItem(textKey(id));
+      readerStorage.removeItem(viewKey(id));
+    } catch { showError(tr('Не удалось удалить данные текста из хранилища.')); }
   }
   function newDocument(title: string): ReaderDocument {
     return { id: crypto.randomUUID(), title };
@@ -588,9 +599,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     if (busy||!flushDocument()) return;
     const doc = newDocument(title);
     try {
-      if (text) localStorage.setItem(textKey(doc.id), text);
+      if (text) readerStorage.setItem(textKey(doc.id), text);
     } catch {
-      showError('Не удалось сохранить новый текст. Проверьте свободное место в хранилище браузера.');
+      showError(tr('Не удалось сохранить новый текст. Проверьте свободное место в хранилище браузера.'));
       return;
     }
     if (!saveLibrary({ active: doc.id, documents: [...library.documents, doc] })) {
@@ -611,19 +622,19 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       showDocument(data);return true;
     };
     if(!doc.book){
-      try{return apply(readDocument(id));}catch{showError('Не удалось открыть сохранённый текст.');return false;}
+      try{return apply(readDocument(id));}catch{showError(tr('Не удалось открыть сохранённый текст.'));return false;}
     }
     const request=++fileRequest;
     setBusy(true);
     try{
       const data=await readImportedDocument(doc);
       return request===fileRequest&&opened?apply(data):false;
-    }catch(e){showError('Не удалось открыть раздел книги: '+String(e));return false;}
+    }catch(e){showError(tr('Не удалось открыть раздел книги: ')+String(e));return false;}
     finally{setBusy(false);}
   }
   documents.onchange=()=>switchDocument(documents.value);
   get('add').onclick = () => {
-    const title = prompt('Название нового текста', 'Текст для чтения')?.trim().slice(0, 120);
+    const title = prompt(tr('Название нового текста'), 'Текст для чтения')?.trim().slice(0, 120);
     if (title) addDocument(title);
   };
   function renameDocument(title: string) {
@@ -632,7 +643,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   }
   get('rename').onclick = () => {
     const doc=currentDocument(),book=doc.book;
-    const title=prompt(book?'Название книги':'Название текста',book?.title??doc.title)?.trim().slice(0,240);
+    const title=prompt(book?tr('Название книги'):tr('Название текста'),book?.title??doc.title)?.trim().slice(0,240);
     if(!title)return;
     if(book){
       if(saveLibrary({...library,documents:library.documents.map(d=>d.book?.id===book.id?{...d,title:title+' — '+d.book.chapter+(d.book.totalParts>1?' · '+d.book.part+'/'+d.book.totalParts:''),book:{...d.book,title}}:d)})){renderBookNav();research.refresh();error.hidden=true;}
@@ -640,9 +651,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   };
   get('biblio').onclick = () => {
     const doc=currentDocument();
-    const author=prompt('Автор',doc.author??'');if(author===null)return;
+    const author=prompt(tr('Автор'),doc.author??'');if(author===null)return;
     const book=doc.book;
-    const source=prompt('Источник, издание или библиографическая ссылка',book?(book.publication??book.sourceName??doc.source?.split(' · ')[0]??''):(doc.source??''));if(source===null)return;
+    const source=prompt(tr('Источник, издание или библиографическая ссылка'),book?(book.publication??book.sourceName??doc.source?.split(' · ')[0]??''):(doc.source??''));if(source===null)return;
     const updated=library.documents.map(item=>{
       if(!book)return item.id===doc.id?{...item,author:author.trim(),source:source.trim()}:item;
       if(item.book?.id!==book.id)return item;
@@ -654,7 +665,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   get('delete').onclick = async () => {
     if(busy)return;
     const doc=currentDocument(),book=doc.book;
-    if(!confirm(book?'Удалить книгу «'+book.title+'» со всеми разделами? Цитаты сохранятся.':'Удалить текст «'+doc.title+'»?'))return;
+    if(!confirm(book?tr('Удалить книгу «')+book.title+tr('» со всеми разделами? Цитаты сохранятся.'):tr('Удалить текст «')+doc.title+tr('»?')))return;
     const removed=library.documents.filter(d=>book?d.book?.id===book.id:d.id===doc.id);
     const ids=new Set(removed.map(d=>d.id));
     const remaining=library.documents.filter(d=>!ids.has(d.id));
@@ -665,13 +676,13 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if(!saveLibrary({active:target.id,documents:remaining})){if(book)await reconcileBookOperations();return;}
       showDocument(data);
       for(const id of ids)removeDocumentFiles(id);
-      if(book){bookTools.forget(book.id);try{localStorage.removeItem('reader-book-language-v1:'+book.id);localStorage.removeItem('reader-pdf-mode:'+book.id);}catch{/* ignore */}
+      if(book){bookTools.forget(book.id);try{readerStorage.removeItem('reader-book-language-v1:'+book.id);readerStorage.removeItem('reader-pdf-mode:'+book.id);}catch{/* ignore */}
         await reconcileBookOperations();}
       documents.focus({preventScroll:true});
     };
     setBusy(true);
     const remove=async()=>{if(book)await reconcileBookOperations();await apply(target.book?await readImportedDocument(target):readDocument(target.id));};
-    try{if(book)await withBookOperationLock(remove);else await remove();}catch(e){showError('Удаление остановлено: '+String(e));}finally{setBusy(false);}
+    try{if(book)await withBookOperationLock(remove);else await remove();}catch(e){showError(tr('Удаление остановлено: ')+String(e));}finally{setBusy(false);}
   };
   get('import').onclick = () => file.click();
   async function addBook(selected:File,request:number){
@@ -681,7 +692,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     let ids:string[]=[];
     try{
       const pdf=/\.pdf$/i.test(selected.name);
-      const book=pdf?await (await import('./reader-pdf')).importPdf(selected,(done,total)=>{importStatus='Извлечение текста PDF: '+done+' / '+total;notice();},()=>request!==fileRequest||!opened):await importEpub(selected);
+      const book=pdf?await (await import('./reader-pdf')).importPdf(selected,(done,total)=>{importStatus=tr('Извлечение текста PDF: ')+done+' / '+total;notice();},()=>request!==fileRequest||!opened):await importEpub(selected);
       if(request!==fileRequest||!opened)return;
       await reconcileBookOperations();
       if(libraryRaw===null&&!saveLibrary(library))return;
@@ -696,13 +707,13 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       await putBookSections(docs.map((d,i)=>({id:d.id,bookId,text:book.parts[i].text})),pdf?selected:undefined);
       if(request!==fileRequest||!opened)return;
       if(!saveLibrary({active:docs[0].id,documents:[...library.documents,...docs]}))return;
-      if(pdf)try{localStorage.setItem('reader-pdf-mode:'+bookId,'original');}catch{/* manual toggle */}
+      if(pdf)try{readerStorage.setItem('reader-pdf-mode:'+bookId,'original');}catch{/* manual toggle */}
       const lang=bookLanguage(book.language);
       showDocument({text:book.parts[0].text,state:{editing:false,...flags(lang)}});
       get('title').focus({preventScroll:true});
-    }catch(e){if(request===fileRequest&&opened)showError('Не удалось открыть книгу: '+(e instanceof Error?e.message:String(e)));}
+    }catch(e){if(request===fileRequest&&opened)showError(tr('Не удалось открыть книгу: ')+(e instanceof Error?e.message:String(e)));}
     finally{
-      try{await reconcileBookOperations();}catch{showError('Незавершённая операция сохранена в журнале; автоматическая очистка остановлена.');}
+      try{await reconcileBookOperations();}catch{showError(tr('Незавершённая операция сохранена в журнале; автоматическая очистка остановлена.'));}
     }
     }).catch(e=>showError(String(e))).finally(()=>setBusy(false));
   }
@@ -723,11 +734,11 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         renameDocument(title);
       } else addDocument(title, text);
     } catch {
-      if (id === fileRequest && opened) showError('Не удалось открыть файл. Выберите PDF, EPUB без DRM или TXT в UTF-8/UTF-16.');
+      if (id === fileRequest && opened) showError(tr('Не удалось открыть файл. Выберите PDF, EPUB без DRM или TXT в UTF-8/UTF-16.'));
     }
   };
   clear.onclick = () => {
-    if (busy||currentDocument().book||!confirm('Очистить сохранённый текст?')) return;
+    if (busy||currentDocument().book||!confirm(tr('Очистить сохранённый текст?'))) return;
     fileRequest++;
     error.hidden = true;
     replace('', true);
@@ -794,7 +805,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   return {async openDocument(id?:string){
     if(busy||!libraryReadable)return false;
     if(id&&!library.documents.some(d=>d.id===id))return false;
-    if(localStorage.getItem(libraryKey)!==libraryRaw){showReading();showError('Библиотека изменилась в другой вкладке. Перезагрузите страницу.');return false;}
+    if(readerStorage.getItem(libraryKey)!==libraryRaw){showReading();showError(tr('Библиотека изменилась в другой вкладке. Перезагрузите страницу.'));return false;}
     showReading();
     return id?await switchDocument(id):true;
   }};

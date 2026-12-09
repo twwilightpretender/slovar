@@ -1,3 +1,5 @@
+import {preferenceSet} from '../private/profile-storage';
+import {tr} from './locale';
 import {setting,record,strings,stringMap} from './settings';
 /** Группы словарей и их порядок. Хранится в localStorage; ключ словаря — путь его файла. */
 export interface Group {
@@ -18,11 +20,15 @@ const LANG_NAMES: Record<string, string> = {
 };
 const LANG_ORDER = ['fr', 'la', 'grc', 'de', 'en', 'ru', 'other'];
 
+export function groupLabel(group:Group){
+  return group.id.startsWith('auto:') && group.name===LANG_NAMES[group.id.slice(5)] ? tr(group.name) : group.name;
+}
+
 export function loadLayout(): Layout {
   return setting(KEY,(v):v is Layout=>record(v)&&Array.isArray(v.groups)&&v.groups.every(g=>record(g)&&typeof g.id==='string'&&typeof g.name==='string'&&(g.collapsed===undefined||typeof g.collapsed==='boolean'))&&strings(v.order)&&stringMap(v.of)&&typeof v.scope==='string', {groups:[],of:{},order:[],scope:''});
 }
 export function saveLayout(l: Layout) {
-  try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* ok */ }
+  try { preferenceSet(KEY, JSON.stringify(l)); } catch { /* ok */ }
 }
 
 const LANG_WORDS: Record<string, string> = {

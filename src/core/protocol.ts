@@ -35,7 +35,7 @@ export interface FtHit {
 
 export interface ArticlePart {
   dict: number;
-  entries: { h: string; html: string }[];
+  entries: { h: string; html: string; entryId?:number }[];
 }
 
 export interface ThematicEntry {
@@ -52,6 +52,8 @@ export interface ThematicHit extends ThematicEntry {
 import type {TableauIndex} from './robert-tableaux';
 
 import type {LexResult} from './renaissance';
+export const browsePageSize = 80;
+
 export type Req =
   | {t:'lex-index';id:number;generation:number;sourceId:string;key:string}
   | { t: 'robert-tableaux'; id: number; generation:number; sourceId:string }

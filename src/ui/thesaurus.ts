@@ -1,3 +1,5 @@
+import {tr} from './locale';
+import {preferenceGet,preferenceSet} from '../private/profile-storage';
 import { thematicStyle } from '../core/thematic-source';
 import type { LexicalGroup } from './thesaurus-format';
 import { thematicMentions, registerThesaurusRefresh, type ThematicLookup } from './thematic-mentions';
@@ -10,7 +12,7 @@ const valid = (value: unknown): value is SourceRole =>
   value === 'dictionary' || value === 'thesaurus' || value === 'both';
 const roles = new Map<string,SourceRole>();
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
+  const saved = JSON.parse(preferenceGet(storageKey) || '{}');
   for (const [id, role] of Object.entries(saved)) if (valid(role)) roles.set(id,role);
 } catch { /* a bad preference must not hide dictionaries */ }
 export const defaultRole = (id: string,title=''): SourceRole => {
@@ -24,11 +26,11 @@ export const roleLabels: Record<SourceRole,string> = {
 };
 export function resetRole(id:string){
   roles.delete(id);
-  try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; } catch { return false; }
+  try { preferenceSet(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; } catch { return false; }
 }
 export function setRole(id: string, role: SourceRole) {
   roles.set(id,role); // An explicit choice remains explicit when inference improves.
-  try { localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; }
+  try { preferenceSet(storageKey,JSON.stringify(Object.fromEntries(roles))); return true; }
   catch { return false; }
 }
 
@@ -60,14 +62,14 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
   const section = document.createElement('section');
   section.className = 'card fr-local-thesauri';
   const heading = document.createElement('h4');
-  heading.textContent = 'Мои тезаурусы';
+  heading.textContent = tr('Мои тезаурусы');
   const note = document.createElement('p');
   note.className = 'fr-note';
-  note.textContent = 'Оригинальные статьи локальных источников. Их содержание не смешивается автоматически с данными открытого тезауруса.';
+  note.textContent = tr('Оригинальные статьи локальных источников. Их содержание не смешивается автоматически с данными открытого тезауруса.');
   const refresh = document.createElement('button');
   refresh.type = 'button';
   refresh.className = 'fr-action';
-  refresh.textContent = 'Обновить';
+  refresh.textContent = tr('Обновить');
   const status = document.createElement('p');
   status.className = 'fr-note';
   status.setAttribute('role','status');
@@ -77,16 +79,16 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
   let sequence = 0;
   async function load() {
     const id=++sequence;
-    status.textContent='Поиск в локальных тезаурусах…';
+    status.textContent=tr('Поиск в локальных тезаурусах…');
     results.replaceChildren();
     try {
       const result=await lookup(word,language);
       if(id!==sequence) return;
       section.hidden=!result.unavailable&&!result.count&&thematic.available(language,'dornseiff');
-      if(result.unavailable) status.textContent='Локальные словари ещё не готовы. После загрузки нажмите «Обновить».';
-      else if(!result.count) status.textContent='Назначьте нужному словарю роль «Тезаурус» или «Словарь и тезаурус» в настройках.';
-      else if(!result.articles.length) status.textContent='В выбранных тезаурусах нет статьи для этого слова.';
-      else status.textContent='Найдено статей: '+result.articles.length;
+      if(result.unavailable) status.textContent=tr('Локальные словари ещё не готовы. После загрузки нажмите «Обновить».');
+      else if(!result.count) status.textContent=tr('Назначьте нужному словарю роль «Тезаурус» или «Словарь и тезаурус» в настройках.');
+      else if(!result.articles.length) status.textContent=tr('В выбранных тезаурусах нет статьи для этого слова.');
+      else status.textContent=tr('Найдено статей: ')+result.articles.length;
       const sources=new Map<string,LocalThesaurusArticle[]>();
       for(const entry of result.articles) {
         const entries=sources.get(entry.source) || [];
@@ -97,13 +99,13 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
         const card=document.createElement('details');
         card.className='fr-thesaurus-source';
         const title=document.createElement('summary');
-        title.textContent=entries[0].source+(entries[0].thematic?' · Тематический тезаурус':'');
+        title.textContent=entries[0].source+(entries[0].thematic?tr(' · Тематический тезаурус'):'');
         card.append(title);
         for(const entry of entries){
           const body=document.createElement('div');
           body.className='fr-local-article';
           body.lang=language;
-          body.textContent=entry.text || 'В статье нет извлекаемого текста.';
+          body.textContent=entry.text || tr('В статье нет извлекаемого текста.');
           if(entry.groups?.length){
             const structured=document.createElement('div');
             structured.className='fr-thesaurus-structured';
@@ -115,7 +117,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
                 const line=document.createElement('div');line.className='fr-thesaurus-row fr-thesaurus-'+row.kind;
                 if(row.kind==='synonym'||row.kind==='antonym'){
                   const tag=document.createElement('span');tag.className='fr-thesaurus-label';
-                  tag.lang='ru';tag.textContent=row.kind==='synonym'?'Синонимы':'Антонимы';line.append(tag);
+                  tag.lang='ru';tag.textContent=row.kind==='synonym'?tr('Синонимы'):tr('Антонимы');line.append(tag);
                   const text=document.createElement('p');
                   const words=[row.text];
                   while(group.rows[i+1]?.kind===row.kind)words.push(group.rows[++i].text);
@@ -127,7 +129,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
             }
             const original=document.createElement('details');
             original.className='fr-thesaurus-original';
-            const label=document.createElement('summary');label.textContent='Исходная статья · '+entry.heading;
+            const label=document.createElement('summary');label.textContent=tr('Исходная статья · ')+entry.heading;
             original.append(label,body);
             card.append(structured,original);
           }else{card.append(body);}
@@ -135,7 +137,7 @@ export function localThesauri(element: HTMLElement, word: string, lookup: (word:
         results.append(card);
       }
     } catch (error) {
-      if(id===sequence)status.textContent='Не удалось прочитать локальные тезаурусы: '+String(error);
+      if(id===sequence)status.textContent=tr('Не удалось прочитать локальные тезаурусы: ')+String(error);
     }
   }
   refresh.onclick=()=>void load();

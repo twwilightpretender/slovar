@@ -48,7 +48,7 @@ globalThis.__journalDeps={libraryKey:catalogKey,parseReaderLibrary:raw=>{const x
     for(const k of keys)if(records.has(k)&&records.get(k)!==bookId)throw Error('owner');
     for(const k of keys)records.delete(k);
   }};
-const moduleSource='const {libraryKey,parseReaderLibrary,removeJournalRecords}=globalThis.__journalDeps;\n'+isolated;
+const moduleSource='const {libraryKey,parseReaderLibrary,removeJournalRecords}=globalThis.__journalDeps;const readerStorage={getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),removeItem:k=>localStorage.removeItem(k),keys:()=>Object.keys(localStorage)};const readerResourceName=n=>n;\n'+isolated;
 const journal=await import('data:text/javascript;base64,'+Buffer.from(moduleSource).toString('base64'));
 const catalog=documents=>data.set(catalogKey,JSON.stringify({active:'legacy',documents:[{id:'legacy',title:'Empty'},...documents]}));
 catalog([]);records.set(id(2),id(20));records.set('pdf:'+id(20),id(20));records.set(id(3),id(30));

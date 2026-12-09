@@ -15,8 +15,11 @@ export interface Prepared {
  * Очистка и подготовка HTML из словаря. Скрипты, формы и внешние адреса убираются; ссылки entry:// и
  * относительные становятся переходами по словарю; картинки и звук запрашиваются у словаря по имени.
  */
-export function prepare(html: string, unify = false): Prepared {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
+export function prepare(html: string, unify = false, privateMode = false): Prepared {
+  // Template contents have an inert owner document, including during parsing.
+  const template = privateMode ? document.createElement('template') : undefined;
+  if (template) template.innerHTML = html;
+  const doc = template?.content ?? new DOMParser().parseFromString(html, 'text/html');
   const links: string[] = [];
   const styles: string[] = [];
   // Drop inert subtrees and foreign namespaces before collecting CSS or serializing.
@@ -26,7 +29,7 @@ export function prepare(html: string, unify = false): Prepared {
     const href = l.getAttribute('href');
     if (href && rel.includes('stylesheet') && !rel.includes('alternate')) links.push(href);
   });
-  doc.querySelectorAll('style').forEach((s) => { if (s.textContent) styles.push(s.textContent); });
+  if (!privateMode) doc.querySelectorAll('style').forEach((s) => { if (s.textContent) styles.push(s.textContent); });
   doc.querySelectorAll('script,style,link,meta,base,iframe,object,embed,form,title,noscript,audio,video,source,frame,frameset,portal,applet,textarea,input,button,select,option').forEach((e) => e.remove());
 
   doc.querySelectorAll('font[color]').forEach((f) => ((f as HTMLElement).style.color = f.getAttribute('color')!));
@@ -72,7 +75,20 @@ export function prepare(html: string, unify = false): Prepared {
   });
   doc.querySelectorAll('a.ref:not([data-w])').forEach((a) => a.setAttribute('data-w', (a.textContent ?? '').trim())); // ссылки DSL: адрес = текст
   doc.querySelectorAll('img:not([src]):not([data-res])').forEach((e) => e.remove());
-  return { body: doc.body.innerHTML, links, styles };
+  if (template) {
+    doc.querySelectorAll('img').forEach(el => el.remove());
+    doc.querySelectorAll('[href],[data-res],[data-snd]').forEach(el => {
+      for (const attr of ['href','data-res','data-snd']) el.removeAttribute(attr);
+    });
+    // Preserve native typography. Dictionary CSS never supplies resource URLs.
+    for (const el of doc.querySelectorAll<HTMLElement>('[style]')) {
+      for (const name of Array.from(el.style)) {
+        if (!/^(?:font-(?:family|size|weight|style|variant)|color|background-color|text-(?:align|indent|decoration-line)|vertical-align|line-height|white-space|letter-spacing|padding|width)$/.test(name))
+          el.style.removeProperty(name);
+      }
+    }
+  }
+  return { body: template ? template.innerHTML : (doc as Document).body.innerHTML, links, styles };
 }
 
 function decodeSafe(s: string): string {

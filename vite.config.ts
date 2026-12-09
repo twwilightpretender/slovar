@@ -84,9 +84,41 @@ function walkAssets(directory: string): string[] {
     .sort();
 }
 
-export default defineConfig({
+// The private build reuses index.html and its dictionary workspace without the local bootstrap.
+function privateEntry(unified: boolean): Plugin {
+  let output: string;
+  return {
+    name: 'private-dictionary-entry',
+    configResolved(config) { output=path.resolve(config.root,config.build.outDir); },
+    closeBundle() { if(unified){
+      for(const dir of ['fr','de','en','en-lex','en-plus','licenses','fonts'])fs.cpSync(path.resolve('public',dir),path.join(output,dir),{recursive:true});
+      for(const folder of ['cmaps','standard_fonts','wasm','iccs'])fs.cpSync(path.resolve('node_modules/pdfjs-dist',folder),path.join(output,'assets/pdf-support',folder),{recursive:true});
+      fs.copyFileSync(path.resolve('node_modules/pdfjs-dist/LICENSE'),path.join(output,'assets/pdf-support/LICENSE'));
+      fs.cpSync(path.resolve('public/assets/platinum-brand'),path.join(output,'assets/platinum-brand'),{recursive:true});
+    } },
+    transformIndexHtml: {
+      order: 'pre',
+      handler: html => {
+        if (unified) {
+          html=html.replaceAll("localStorage.getItem('theme')","null").replaceAll("localStorage.getItem('look')","null").replaceAll("localStorage.getItem('style')","null").replaceAll("localStorage.getItem('pd-interface')","null").replaceAll("localStorage.getItem('pd-lang')","null").replace("const publicShell=true","const publicShell=false");
+          const themeScript = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+          if (!themeScript) throw Error('Missing theme bootstrap');
+          const hash = createHash('sha256').update(themeScript.replaceAll('\r\n','\n')).digest('base64');
+          const policy = `default-src 'none'; script-src 'self' 'sha256-${hash}'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'`;
+          html = html.replace('<head>', `<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="${policy}">`);
+        }
+        return html.replace('/src/main.ts', unified ? '/src/private/bootstrap.ts' : '/src/private/main.ts')
+          .replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>\s*/g, '')
+          .replace('src="app-icon-192.png"', 'src="/public/app-icon-192.png"');
+      },
+    },
+  };
+}
+
+export default defineConfig(({mode}) => ({
   base: './', // сайт живёт в подпапке (имя.github.io/slovar/), абсолютные пути не годятся
-  plugins: [devDicts(), offlineShell()],
+  publicDir: ['private','private-unified'].includes(mode) ? false : 'public',
+  plugins: ['private','private-unified'].includes(mode) ? [privateEntry(mode === 'private-unified')] : [devDicts(), offlineShell()],
   worker: { format: 'es' },
-  build: { target: 'es2022' },
-});
+  build: { target: 'es2022', outDir: mode === 'private-unified' ? 'server/client/unified-dist' : mode === 'private' ? 'server/client/dist' : 'dist' },
+}));

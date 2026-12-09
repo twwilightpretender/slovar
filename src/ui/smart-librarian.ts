@@ -1,3 +1,4 @@
+import {preferenceGet,preferenceSet} from '../private/profile-storage';
 import type {Metadata} from './library-meta';
 import {languages,inferredMetadata} from './library-meta';
 import type {Collection} from './library-collections';
@@ -16,8 +17,8 @@ function valid(v:unknown):v is Catalog{
  typeof c.academic==='boolean'&&Array.isArray(c.members)&&c.members.every(x=>typeof x==='string');
 }
 let state:State={current:empty(),previous:null};
-try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&valid(v.current)&&(v.previous===null||valid(v.previous)))state=v;}catch{}
-function persist(next:State){try{localStorage.setItem(KEY,JSON.stringify(next));state=next;memberSet=new Set(next.current.members);return true;}catch{return false;}}
+try{const v=JSON.parse(preferenceGet(KEY)||'null');if(v&&valid(v.current)&&(v.previous===null||valid(v.previous)))state=v;}catch{}
+function persist(next:State){try{preferenceSet(KEY,JSON.stringify(next));state=next;memberSet=new Set(next.current.members);return true;}catch{return false;}}
 export const smartName=(id:string)=>Object.hasOwn(state.current.names,id)?state.current.names[id]:undefined;
 export const smartGroups=()=>state.current.groups;
 export const canUndoSmart=()=>state.previous!==null;

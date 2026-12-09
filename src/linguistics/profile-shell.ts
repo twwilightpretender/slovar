@@ -1,3 +1,5 @@
+import {tr} from '../ui/locale';
+import {preferenceGet,preferenceSet,preferenceRemove} from '../private/profile-storage';
 export type ProfileMode = 'dictionary' | 'split' | 'expanded';
 
 export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onClose: () => void, otherTriggers: HTMLButtonElement[] = [], activeTrigger=()=>trigger) {
@@ -15,7 +17,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
   const storageKey = 'fr-split-width';
   let preferred: number | undefined;
   try {
-    const value = Number(localStorage.getItem(storageKey));
+    const value = Number(preferenceGet(storageKey));
     if (Number.isFinite(value) && value > 0) preferred = value;
   } catch { /* storage unavailable */ }
   const reader = workspace.querySelector<HTMLElement>('#reader-panel')!;
@@ -35,8 +37,8 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
   function saveWidth(value: number | undefined) {
     preferred = value;
     try {
-      if (value === undefined) localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey, String(value));
+      if (value === undefined) preferenceRemove(storageKey);
+      else preferenceSet(storageKey, String(value));
     } catch { /* storage unavailable */ }
     applyWidth();
   }
@@ -97,7 +99,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     for (const handle of document.querySelectorAll<HTMLElement>('#resizer,.mrz')) handle.inert = overlay;
     for(const button of [trigger,...otherTriggers])button.setAttribute('aria-expanded',String(visible && activeTrigger()===button));
     close.textContent = compact() ? 'К словарям' : 'Закрыть';
-    expand.textContent = mode === 'expanded' ? 'Рядом со статьёй' : 'Развернуть';
+    expand.textContent = mode === 'expanded' ? tr('Рядом со статьёй') : tr('Развернуть');
     expand.hidden = compact();
     document.documentElement.classList.toggle('profile-overlay', overlay);
     if (!overlay && window.scrollY !== articleScroll) window.scrollTo({top:articleScroll,behavior:'instant'});

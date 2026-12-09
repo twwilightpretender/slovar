@@ -1,3 +1,5 @@
+import {browsePageSize} from '../core/protocol';
+
 /** Worker-owned order: duplicate labels keep their original entry indices. */
 export class SourceBrowse {
  private order?:Uint32Array;
@@ -24,7 +26,7 @@ export class SourceBrowse {
    }
    matching=this.filtered.order;
   }
-  const items=Array.from(matching.subarray(start,start+80),entry=>({entry,h:this.words[entry]}));
+  const items=Array.from(matching.subarray(start,start+browsePageSize),entry=>({entry,h:this.words[entry]}));
   return {total:matching.length,offset:start,items};
  }
 }

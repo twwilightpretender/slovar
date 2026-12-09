@@ -1,3 +1,4 @@
+import {readerResourceName} from './reader-storage';
 // Reader annotations are separate from dictionary caches and legacy reader text.
 export interface ReaderNote {
   id:string; documentId:string; title:string; language:string; author?:string; source?:string;
@@ -9,7 +10,7 @@ const DB='slovar-reader-research-v1', STORE='notes';
 let connection:Promise<IDBDatabase>|undefined;
 function db(){
   return connection??=new Promise<IDBDatabase>((resolve,reject)=>{
-    const req=indexedDB.open(DB,1);
+    const req=indexedDB.open(readerResourceName(DB),1);
     req.onupgradeneeded=()=>{
       const store=req.result.createObjectStore(STORE,{keyPath:'id'});
       store.createIndex('documentId','documentId');

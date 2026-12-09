@@ -230,6 +230,19 @@ class Mdd {
   }
 }
 
+// Server-side export of typography only; never materialize audio or images.
+export async function* mdxTypography(f:File){
+  const c=await parse(f,()=>{},true),r=new Records(f,c);
+  const total=c.rDec[c.rDec.length-1],sorted=Float64Array.from(c.offsets).sort();
+  for(let i=0;i<c.headwords.length;i++){
+    const name=c.headwords[i];if(!/\.(?:css|ttf|otf|woff2?)$/i.test(name))continue;
+    const off=c.offsets[i];let lo=0,hi=sorted.length;
+    while(lo<hi){const m=(lo+hi)>>1;if(sorted[m]<=off)lo=m+1;else hi=m;}
+    const end=lo<sorted.length?sorted[lo]:total;
+    if(end>off&&end-off<=8*1024*1024)yield {name,data:await r.range(off,end)};
+  }
+}
+
 class MdxReader implements Reader {
   private rec: Records;
   private mdd: Mdd;
