@@ -823,16 +823,22 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         const text=d.book?await readBookSection(d.id,d.book.id):d.id===library.active?editor.value:readDocument(d.id).text;
         chars+=text.length;if(chars>20000000)throw Error('Text exceeds 20 million characters');
         const last=sections.at(-1),b=d.book;
-        if(b&&b.part>1&&last?.group===b.path)last.text+=text;else sections.push({title:b?.chapter??d.title,id:d.id,group:b?.path,text});
+        if(b&&b.part>1&&last?.group===b.path){last.parts!.push({id:d.id,start:last.text.length});last.text+=text;}else sections.push({title:b?.chapter??d.title,id:d.id,group:b?.path,text,parts:[{id:d.id,start:0}]});
       }
       check();if(readerStorage.getItem(libraryKey)!==snapshot)throw Error('Reader library changed');
       return {title:first.book?.title??first.title,author:first.author,language:first.book?.language??(first.id===library.active?language():undefined),sections};
     },
-    async openDocument(id?:string){
+    async openDocument(id?:string,offset?:number){
     if(busy||!libraryReadable)return false;
     if(id&&!library.documents.some(d=>d.id===id))return false;
     if(readerStorage.getItem(libraryKey)!==libraryRaw){showReading();showError(tr('Библиотека изменилась в другой вкладке. Перезагрузите страницу.'));return false;}
     showReading();
-    return id?await switchDocument(id):true;
+    const ok=id?await switchDocument(id):true;
+    if(ok&&offset!==undefined&&Number.isSafeInteger(offset)&&offset>=0&&offset<=editor.value.length){
+      if(editing){caret=offset;editor.setSelectionRange(offset,offset);editor.focus({preventScroll:true});}
+      else{renderText();let i=wordsOnPage.findIndex(w=>Number(w.dataset.offset)+(w.textContent?.length??0)>offset);if(i<0)i=wordsOnPage.length-1;if(i>=0){select(i,true);wordsOnPage[i].scrollIntoView({block:'center'});}}
+      trackPosition();saveView();
+    }
+    return ok;
   }};
 }

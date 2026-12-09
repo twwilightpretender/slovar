@@ -1,5 +1,6 @@
 // Only authored, explicitly marked UI labels are translated. Lexical data never enters this function.
 export const english:Record<string,string>={
+ "Показать ещё статьи":"Show more entries",
  "Анализировать книгу":"Analyze book",
  "Аналитика":"Analytics",
  "К загрузке (известный размер)":"To download (known size)",

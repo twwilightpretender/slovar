@@ -582,6 +582,18 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     if(p.oed){const b=document.createElement('button');b.className='historical-open';b.textContent='OED Historical Explorer';b.onclick=()=>openHistorical(art);root.append(b);}
     if(isTlf(sourceSnapshot[p.dict].main.name)){formatTlf(art);if(uniFont)art.classList.add('tlf-unified');}
     root.append(art);
+    const continuation=parts.find(part=>part.dict===p.dict)?.more;
+    if(continuation&&!privateMode){
+      const more=document.createElement('button');more.type='button';more.className='article-more';
+      more.textContent=tr('Показать ещё статьи')+' · '+continuation.loaded+'/'+continuation.total;
+      more.onclick=async()=>{more.disabled=true;try{
+        const updated=await article(h,sourceSnapshot.map((_,di)=>di===p.dict),lookup?.exact,continuation.loaded+8);
+        if(mine!==articleSeq||resourceGeneration!==ingestGeneration||!host.isConnected)return;
+        if(!updated.length)throw Error('Article unavailable');
+        await show(h,original,sourceSnapshot[p.dict].id,{...lookup,parts:parts.map(part=>part.dict===p.dict?updated[0]:part)},true);
+      }catch(e){if(host.isConnected){more.disabled=false;more.textContent=tr('Не удалось прочитать статью: ')+String(e);}}};
+      root.append(more);
+    }
     if(platinumPreview&&flashcards){const entries=Array.from(art.children).filter((n):n is HTMLElement=>n instanceof HTMLElement&&n.classList.contains('entry'));if(entries.length===p.refs.length)flashcards.attach(host,entries.flatMap((node,j)=>p.refs[j].failed?[]:[{node,ref:{sourceId:sourceSnapshot[p.dict].id,sourceName:dictName(p.dict),heading:p.refs[j].heading,...(p.refs[j].entryId===undefined?{}:{entryId:p.refs[j].entryId})}}]));}
     host.classList.toggle('cle-native',p.cle);
     host.classList.toggle('oed-native',p.oed);
@@ -656,8 +668,8 @@ async function openLex(di:number,kind:string,key:string){
     filter.oninput=()=>{limit=100;render();};more.onclick=()=>{limit+=100;render();};dlg.append(filter,list,more);render();
   }catch(e){if(dlg?.open){const status=dlg.querySelector('[role=status]');if(status)status.textContent=String(e);}else console.warn('Lexical navigation',e);}
 }
-async function article(h: string, enabled: boolean[], exact?: boolean) {
-  return (await call<Extract<Res, {t: 'article'}>>({t:'article', h, enabled, exact})).parts;
+async function article(h: string, enabled: boolean[], exact?: boolean,limit?:number) {
+  return (await call<Extract<Res, {t: 'article'}>>({t:'article', h, enabled, exact,limit})).parts;
 }
 
 async function lookupThesauri(word: string,language?:string): Promise<LocalThesaurusResult> {
@@ -1189,7 +1201,7 @@ async function runCloudSync(link:string){
   await openCloudEntries(link,have);
   if (failed.length) {
     const names = failed.map((f) => f.path.slice(f.path.lastIndexOf('/') + 1));
-    $('#status').textContent = `⚠ Не скачано (${failed.length}): ${names.join(', ')}. Облако не отдало файл. Повторите через «☁ Облако». ` + $('#status').textContent;
+    $('#status').textContent = `⚠ Не скачано (${failed.length}): ${names.join(', ')}. Не удалось полностью обновить комплект; предыдущая версия сохранена, если она была скачана. Повторите через «☁ Облако». ` + $('#status').textContent;
   }
 }
 
@@ -2327,7 +2339,7 @@ const coverage=!privateMode?attachCoverage({
  readBook:(id,check)=>readerController?readerController.coverageBook(id,check):Promise.reject(Error('Reader not ready')),
  lookup:(generation,sourceIds,words,detail)=>call<Extract<Res,{t:'coverage'}>>({t:'coverage',generation,sourceIds,words,detail}),
  lemmas:coverageLemmas,
- openSection:id=>readerController?.openDocument(id)??Promise.resolve(false),
+ openSection:(id,offset)=>readerController?.openDocument(id,offset)??Promise.resolve(false),
  openWord:async(generation,id,heading,word,card,deck)=>{
    const snapshot=sources,i=snapshot.findIndex(s=>s.id===id);
    if(i<0||generation!==thematicGeneration)throw Error('Dictionary changed');

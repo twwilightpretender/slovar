@@ -82,6 +82,21 @@ await pick('Beta.mdx');await ev("window.confirm=()=>true");await click('#sm-rest
 await until(()=>ev("!!document.querySelector('#mobile-cloud-open')&&!document.querySelector('#storage-manager').open"),'restore sync');
 assert.deepEqual((await ev("window.downloads")).sort(),['Beta.1.mdd','Beta.mdd','Beta.mdx','Gamma.gls']);
 await open();assert.equal(await state('Beta.mdx'),'downloaded');assert.deepEqual((await snapshot()).m.excluded,[]);
+// Updating two owned MDX components must never publish half a revision.
+const oldGroup=await snapshot();
+const newer=extraPayload.map(f=>['Beta.mdx','Beta.mdd'].includes(f.name)?{...f,modified:'2026-02-01'}:f);
+const newMock=mock.replace(fixtureJson,JSON.stringify(newer)).replace("modified:'2026-01-01'","modified:f.modified||'2026-01-01'");
+await close();await ev(newMock);
+await ev("(()=>{const base=window.fetch,delay=window.setTimeout;window.setTimeout=(fn,ms,...a)=>delay(fn,[1500,3000,4500,6000].includes(ms)?1:ms,...a);window.fetch=async(input,opts)=>{const u=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);if(u.hostname==='storage-fixture.test'&&decodeURIComponent(u.pathname.slice(1))==='Beta.mdd')return new Response('',{status:404});return base(input,opts);};})()");
+await click('#mobile-cloud-sync');await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'failed grouped revision');
+const failedGroup=await snapshot();
+for(const name of ['Beta.mdx','Beta.mdd','Beta.1.mdd']){assert.deepEqual(failedGroup.m.items[name],oldGroup.m.items[name]);assert.ok(failedGroup.files.includes(oldGroup.m.items[name].stored));}
+await ev(newMock);await click('#mobile-cloud-sync');await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'complete grouped revision');
+const committedGroup=await snapshot();
+for(const name of ['Beta.mdx','Beta.mdd']){assert.equal(committedGroup.m.items[name].modified,'2026-02-01');assert.notEqual(committedGroup.m.items[name].stored,oldGroup.m.items[name].stored);assert.ok(!committedGroup.files.includes(oldGroup.m.items[name].stored));}
+await open();assert.equal(await state('Beta.mdx'),'downloaded');
+// Later fixture scenarios expect the original dates; restore original versions.
+await close();await ev(mockExtra);await click('#mobile-cloud-sync');await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'restore fixture dates');await open();
 // A stale plan cannot delete a dictionary changed by another writer.
 await pick('Alpha.gls');await ev("(async()=>{const r=await navigator.storage.getDirectory(),d=await(await r.getDirectoryHandle('cloud')).getDirectoryHandle('d_testfixture'),m=JSON.parse(await(await(await d.getFileHandle('manifest.json')).getFile()).text()),w=await(await d.getFileHandle(m.items['Alpha.gls'].stored)).createWritable();await w.write('changed');await w.close();})()");
 await click('#sm-remove');await until(()=>ev("!document.querySelector('#sm-refresh').disabled&&document.querySelector('#sm-status').textContent.length>0"),'stale plan rejected');
@@ -139,6 +154,22 @@ await click('#cstorage');await until(()=>ev("!document.querySelector('#sm-refres
 await pick('Alpha.gls');await ev("window.confirm=()=>true");await click('#sm-remove');
 await until(async()=>await state('Alpha.gls')==='removed'&&await ev("!document.querySelector('#sm-refresh').disabled&&window.__dbg.state.ready"),'active index refreshed after failed switch');
 await check("!window.__dbg.state.sources.some(s=>s.id==='Alpha.gls')",'deleted source not left active');
+// Google origin policy and real StarDict paired update: the old index/body
+// must remain readable after a failed download of the replacement body.
+await close();
+const starIdx=(off,len)=>{const b=Buffer.alloc(14);b.write('alpha');b.writeUInt32BE(off,6);b.writeUInt32BE(len,10);return b;};
+const starFiles=(rev)=>[
+ ['Pair.ifo',Buffer.from('StarDict\nbookname=Pair\nwordcount=1\nsametypesequence=m\n')],
+ ['Pair.idx',starIdx(rev===1?0:5,5)],
+ ['Pair.dict',Buffer.from(rev===1?'FIRSTwrong':'wrongFINAL')]
+].map(([name,b],i)=>({id:'f'+i,name,size:b.length,base64:b.toString('base64'),modifiedTime:rev===1?'2026-01-01':'2026-02-01'}));
+const googleMock=(rev,fail)=>"(()=>{const data="+JSON.stringify(starFiles(rev))+",native=window.fetch.bind(window);window.googlePolicies=[];window.fetch=async(input,opts)=>{const u=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);if(u.hostname!=='www.googleapis.com')return native(input,opts);window.googlePolicies.push(opts?.referrerPolicy);if(u.pathname.endsWith('/star-pair'))return Response.json({name:'Pair fixture',mimeType:'application/vnd.google-apps.folder'});if(u.searchParams.get('alt')==='media'){const id=u.pathname.split('/').pop(),f=data.find(x=>x.id===id);if("+JSON.stringify(fail)+"&&id==='f2')return new Response('',{status:404});return new Response(Uint8Array.from(atob(f.base64),c=>c.charCodeAt(0)));}return Response.json({files:data.map(f=>({...f,mimeType:'application/octet-stream'}))});};})()";
+const googleLink='https://drive.google.com/drive/folders/star-pair';
+const connectGoogle=async()=>{const before=await ev('window.__dbg.state.thematicGeneration');await ev("document.querySelector('#cloud').click();");await until(()=>ev("!!document.querySelector('#clink')"),'Google screen');await ev("localStorage.setItem('gkey','fixture-not-real-key');document.querySelector('#clink').value="+JSON.stringify(googleLink)+";document.querySelector('#cgo').click();");await until(()=>ev("window.__dbg.state.ready&&window.__dbg.state.sources.some(s=>s.id==='Pair.ifo')&&!document.querySelector('#clink')&&window.__dbg.state.thematicGeneration!=="+JSON.stringify(before)),'Google StarDict ready');};
+const alpha=()=>ev("(async()=>{const r=await window.__dbg.call({t:'article',h:'alpha',enabled:[true],exact:true});return r.parts.flatMap(p=>p.entries).map(e=>e.html).join(' ');})()");
+await ev(googleMock(1,false));await connectGoogle();assert.match(await alpha(),/FIRST/);assert.ok((await ev("window.googlePolicies")).every(x=>x==='origin'));
+await ev(googleMock(2,true));await connectGoogle();assert.match(await alpha(),/FIRST/);assert.ok(!(await alpha()).includes('wrong'));
+await ev(googleMock(2,false));await connectGoogle();assert.match(await alpha(),/FINAL/);assert.ok((await ev("window.googlePolicies")).every(x=>x==='origin'));
 if(process.env.SLOVAR_STORAGE_SCREENSHOT){const {writeFile}=await import('node:fs/promises');const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(process.env.SLOVAR_STORAGE_SCREENSHOT,Buffer.from(shot.data,'base64'));}
 console.log('Storage manager: real OPFS, legacy manifest, multi-library, names, cancellation, MDX/MDD grouped eviction, shared assets, settings, Safari writer fallback, cross-tab lock, interrupted manifest recovery, offline reload, ordinary sync skip, exact missing-file repair, restoration, stale plan, remove all, desktop settings, responsive layout, dynamic companion exclusion, stale remote listing, first manifest, isolated corruption, StarDict completeness and failed switch PASS');
 assert.equal(errors.length,0,errors.join(';'));

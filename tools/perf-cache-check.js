@@ -3,7 +3,9 @@ import {mdxFixture} from './mdx-fixture.js';
 export async function checkPerfCache({evaluate}){
  const mdx1=[...mdxFixture([['alias','@@@LINK=concept'],['concept','definition']]).bytes];
  const mdx2=[...mdxFixture([['alias','@@@LINK=conceptual'],['conceptual','definition']]).bytes];
- const result=await evaluate(async(mdx1,mdx2)=>{
+ const same1=[...mdxFixture([['alpha','body']]).bytes],same2=[...mdxFixture([['delta','body']]).bytes];
+ assert.equal(same1.length,same2.length);
+ const result=await evaluate(async(mdx1,mdx2,same1,same2)=>{
   const dbg=window.__dbg,call=m=>dbg.call(m),sleep=ms=>new Promise(r=>setTimeout(r,ms));
   function gls(id,entries,mtime=123){return {id,format:'gls',folder:'',main:new File(['### Glossary section:\n',...entries],id,{lastModified:mtime}),mdd:[],aux:{},res:{}};}
   const mdx=(bytes,mtime)=>({id:'redirect.mdx',format:'mdx',folder:'',main:new File([new Uint8Array(bytes)],'redirect.mdx',{lastModified:mtime}),mdd:[],aux:{},res:{}});
@@ -47,7 +49,14 @@ export async function checkPerfCache({evaluate}){
   if(!(await redirect()).includes('concept')||!(await redirect()).includes('concept'))throw Error('redirect cache');
   await load([mdx(mdx2,101)]);
   const changed=await redirect();if(!changed.includes('conceptual')||changed.includes('concept'))throw Error('stale redirect cache');
-  return {total:first.total,chunks:2,warm:!!warm.phases.merged||warm.phases.merged===0,legacy:fromLegacy.phases.merged!==undefined,recovery:recovered.phases.merged===undefined,rollback:afterAbort.phases.merged!==undefined};
- },mdx1,mdx2);
+  await load([mdx(same1,101)]);const aSearch=await call({t:'search',q:'alpha',enabled:[true]});if(!aSearch.items.some(x=>x.h==='alpha'))throw Error('MDX original');
+  const sameChanged=await load([mdx(same2,101)]);if(sameChanged.phases.merged!==undefined||!(await call({t:'search',q:'delta',enabled:[true]})).items.some(x=>x.h==='delta'))throw Error('same-size/mtime MDX not invalidated');
+  await load(normal);
+  const old=call({t:'search',q:'wordxxxxxx',enabled:[true,true]});
+  const newer=call({t:'search',q:'conceptual',enabled:[true,true]});
+  const latest=await newer;await old;
+  if(!latest.items.some(x=>x.h==='conceptual'))throw Error('latest search was lost');
+  return {sameSizeMtimeMDX:true,latestSearch:true,total:first.total,chunks:2,warm:!!warm.phases.merged||warm.phases.merged===0,legacy:fromLegacy.phases.merged!==undefined,recovery:recovered.phases.merged===undefined,rollback:afterAbort.phases.merged!==undefined};
+ },mdx1,mdx2,same1,same2);
  assert.equal(result.total,250006);console.log('Merged index + search regression',JSON.stringify(result));
 }

@@ -19,7 +19,7 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
  await evaluate(()=>{document.querySelector('#pd-launcher button[aria-label=Компьютер]').click();document.querySelector('#pd-launcher [data-pd-action=search]').click();});
  const a=path.join(profile,'English-A.gls'),b=path.join(profile,'English-B.gls'),epub=path.join(profile,'coverage.epub');
- await writeFile(a,'### Glossary section:\nalpha\nFirst letter\n\ncafe\nCoffee place\n\nwalk\nMove on foot\n\nbeta\nSecond letter\n\nwell‑being\nWelfare\n\nre‐entry\nReentering\n');
+ await writeFile(a,'### Glossary section:\nalpha\nFirst letter\n\ncafe\nCoffee place\n\nwalk\nMove on foot\n\nbeta\nSecond letter\n\nwell‑being\nWelfare\n\nre‐entry\nReentering\n\n'+Array.from({length:10},(_,i)=>'homonym\nDefinition '+(i+1)+'\n\n').join(''));
  await writeFile(b,'### Glossary section:\nalpha\nFirst letter\n\nslouch\nStooped posture\n');
  await writeFile(epub,fixture());
  for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:720,y:350,data:{items:[],files:[a,b],dragOperationsMask:1}});
@@ -94,6 +94,36 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  await click('#coverage-run');await query("document.querySelectorAll('.coverage-metrics strong').length===8");
  assert.equal(await evaluate(()=>document.querySelector('.coverage-metrics strong').textContent),'300');
  await click('#coverage-close');
+ // Unsegmented TXT with no language metadata must not report false coverage.
+ await click('.pd-nav [data-pd-action=coverage]');
+ const chinese=path.join(profile,'chinese.txt');await writeFile(chinese,'我正在读一本书。');
+ await upload('#coverage-file',chinese);await query("document.querySelector('#coverage-book-title').textContent.includes('chinese.txt')&&!document.querySelector('#coverage-run').disabled");
+ await click('#coverage-run');await query("document.querySelector('#coverage-status').textContent.includes('сегментации')");
+ assert.equal(await evaluate(()=>document.querySelectorAll('.coverage-metrics').length),0);
+ await click('#coverage-close');
+ // Ordinary article UI explicitly exposes and opens the ninth and tenth homonyms.
+ await evaluate(()=>window.__dbg.show('homonym'));
+ await query("!!document.querySelector('#out .body')?.shadowRoot?.querySelector('.article-more')");
+ assert.equal(await evaluate(()=>document.querySelector('#out .body').shadowRoot.querySelectorAll('.entry').length),8);
+ await evaluate(()=>document.querySelector('#out .body').shadowRoot.querySelector('.article-more').click());
+ await query("document.querySelector('#out .body')?.shadowRoot?.querySelectorAll('.entry').length===10");
+ assert.ok(await evaluate(()=>document.querySelector('#out .body').shadowRoot.textContent.includes('Definition 10')));
+ // An EPUB section split into two stored parts must jump to the second part.
+ const long=path.join(profile,'long.epub');await writeFile(long,zip([
+ ['mimetype','application/epub+zip',true],
+ ['META-INF/container.xml','<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>'],
+ ['OPS/book.opf','<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Long coverage fixture</dc:title><dc:language>en</dc:language></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>'],
+ ['OPS/a.xhtml',xhtml('<p>'+'alpha '.repeat(11000)+'slouch.</p>')]
+ ]));
+ await evaluate(()=>document.querySelector('.pd-nav [data-pd-action=reader]').click());await upload('#reader-file',long);
+ await query("document.querySelector('#reader-document optgroup[label=\"Long coverage fixture\"]')?.children.length===2&&!document.querySelector('#reader-document').disabled");
+ await click('#reader-coverage');await query("document.querySelector('#coverage-book-title').textContent.includes('Long coverage fixture')&&!document.querySelector('#coverage-run').disabled");
+ await click('#coverage-run');await query("document.querySelectorAll('.coverage-metrics strong').length===8");
+ await evaluate(()=>Array.from(document.querySelectorAll('#coverage-matrix .coverage-word')).find(b=>b.textContent==='slouch').click());
+ await query("!!document.querySelector('#coverage-detail details button')");
+ await evaluate(()=>{const d=document.querySelector('#coverage-detail details');d.open=true;d.querySelector('button').click();});
+ await query("!document.querySelector('#coverage-workspace').open&&document.querySelector('#reader-document').value===document.querySelector('#reader-document optgroup[label=\"Long coverage fixture\"]').children[1].value");
+ await query("document.activeElement?.textContent==='slouch'");
  await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  console.log('Coverage: actual EPUB, literal/normalized/candidate matrix, exact stats, hidden script, filters, cards, offline package, mobile, Bibliotheca chapter/whole book and cancellation PASS');
 }

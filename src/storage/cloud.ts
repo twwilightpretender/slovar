@@ -133,7 +133,7 @@ async function apiJson(url: string, signal?: AbortSignal): Promise<any> {
 }
 
 async function gJson(url: string, signal?: AbortSignal): Promise<any> {
-  const r = await fetch(url, { signal, referrerPolicy: 'no-referrer' });
+  const r = await fetch(url, { signal, referrerPolicy: 'origin' });
   if (r.ok) return r.json();
   let reason = '';
   try { reason = (await r.json())?.error?.errors?.[0]?.reason ?? ''; } catch { /* без тела */ }
@@ -309,7 +309,8 @@ async function fetchToFile(
         const href = await downloadHref(link, item, att.signal);
         bump();
         // без Referer: Яндекс отдаёт 403 (а браузер показывает это как ошибку CORS), если запрос идёт с адреса github.io
-        const res = await fetch(href, written ? { headers: { Range: `bytes=${written}-` }, signal: att.signal, referrerPolicy: 'no-referrer' } : { signal: att.signal, referrerPolicy: 'no-referrer' });
+        const policy:ReferrerPolicy=isGoogle(link)?'origin':'no-referrer';
+        const res = await fetch(href, written ? { headers: { Range: `bytes=${written}-` }, signal: att.signal, referrerPolicy:policy } : { signal: att.signal, referrerPolicy:policy });
         bump();
         if (written && res.status !== 206) { // сервер не умеет докачку: начинаем файл заново
           await w.reset();
@@ -349,7 +350,7 @@ async function fetchToFile(
         signal?.removeEventListener('abort', onOuter);
       }
     }
-    if (item.size && written !== item.size) throw new Error(`размер файла не совпал (${written} из ${item.size})`);
+    if (written !== item.size) throw new Error(`размер файла не совпал (${written} из ${item.size})`);
     await w.close();
   } catch (e) {
     try { await w.abort(); } catch { /* уже закрыт */ }
@@ -381,7 +382,7 @@ export async function planSync(link: string, remote: { name: string; items: Clou
   return { todo, gone, bytes: todo.reduce((s, it) => s + it.size, 0), manifest: m };
 }
 
-/** Приводит локальную копию в соответствие с облаком. Манифест обновляется после каждого файла. */
+/** Приводит локальную копию в соответствие с облаком. Манифест обновляется атомарно по комплектам словарных файлов. */
 export async function syncCloud(
   link: string, remote: { name: string; items: CloudItem[] }, onProgress: (p: Progress) => void, signal?: AbortSignal, revision?:string,
 ): Promise<{ path: string; message: string }[]> {
@@ -401,60 +402,58 @@ async function syncCloudLocked(link:string,remote:{name:string;items:CloudItem[]
   const reserved=new Set<string>();
   for await(const h of dir.values())reserved.add(h.name);
   for(const item of Object.values(m.items))reserved.add(item.stored);
-  const garbage:string[]=[];
-  for(const p of plan.gone){
-   const item=m.items[p];
-   if(validStored(item)&&Object.values(m.items).filter(x=>x.stored===item.stored).length===1)garbage.push(item.stored);
-   delete m.items[p];
+  // Connect the old and new owned components of each source. A source
+  // transitions as a unit, including removed/added companions and aliases.
+  // Shared loose resources remain independent (not offsets into article bodies).
+  const remotePaths=new Set(remote.items.map(it=>it.path));
+  const pending=new Map(plan.todo.map(it=>[it.path,it]));
+  const gone=new Set(plan.gone);
+  const parent=new Map<string,string>();
+  function root(p:string):string{let r=parent.get(p);if(!r){parent.set(p,p);return p;}while(r!==parent.get(r))r=parent.get(r)!;parent.set(p,r);return r;}
+  function connect(paths:string[]){if(!paths.length)return;const first=root(paths[0]);for(const p of paths.slice(1))parent.set(root(p),first);}
+  for(const paths of [Object.keys(m.items),[...remotePaths]]){
+   const entries=paths.map(path=>({path,file:new File([],path.split('/').at(-1)!)})),byFile=new Map(entries.map(e=>[e.file,e.path]));
+   for(const src of groupSources(entries))connect([src.main,...src.mdd,...Object.values(src.aux)].map(f=>byFile.get(f)!));
   }
-  if(plan.gone.length)await writeManifest(dir,m);
-  for(const name of garbage)try{await dir.removeEntry(name);}catch{/* retained orphan, never guessed */}
-  const queue = [...plan.todo].sort((a, b) => b.size - a.size); // крупные первыми
-  let done = 0, fileNo = 0;
-  const total = plan.bytes;
-  const files = queue.length;
-  let last = 0;
-  let note = '';
-  const report = (file: string, force = false) => {
-    const now = performance.now();
-    if (force || now - last > 120) { last = now; onProgress({ done, total, file, fileNo, files, note }); }
-  };
-  await navigator.storage.persist?.().catch(() => false); // просим не вытеснять скачанное
-  const failed: { path: string; message: string }[] = [];
-  // запись манифеста строго по очереди: синхронный доступ к файлу в Safari не допускает двух писателей сразу
-  let manifestChain: Promise<void> = Promise.resolve();
-  const saveManifest = () => (manifestChain = manifestChain.catch(() => {}).then(() => writeManifest(dir, m)));
-  const worker = async () => {
-    while (queue.length) {
-      const it = queue.shift()!;
-      const prev = m.items[it.path];
-      signal?.throwIfAborted();
-      if(!validPath(it.path))throw Error('Invalid cloud file path');
-      let version=prev?Number(prev.stored.split('_')[1])+1:0;
-      if(!Number.isSafeInteger(version))version=0;
-      let stored=storedName(it.path,version);
-      while(reserved.has(stored))stored=storedName(it.path,++version);
-      reserved.add(stored);
-      try {
-        await fetchToFile(link, it, dir, stored, (n) => { done += n; note = ''; report(it.path); }, (msg) => { note = msg; report(it.path, true); }, signal);
-      } catch (e) {
-        if (signal?.aborted) {try{await dir.removeEntry(stored);}catch{/* partial file retained */}throw e;}
-        // один недоступный файл не должен останавливать остальные
-        failed.push({ path: it.path, message: (e as Error).message || String(e) });
-        try { await dir.removeEntry(stored); } catch { /* недописанный файл уже убран */ }
-        continue;
-      }
-      m.items[it.path] = { ...it, stored };
-      fileNo++;
-      await saveManifest();
-      // Keep old data until the new manifest is committed.
-      if(prev&&!Object.values(m.items).some(x=>x.stored===prev.stored))try{await dir.removeEntry(prev.stored);}catch{/* old copy retained */}
-      report(it.path, true);
-    }
-  };
-  const workers=await Promise.allSettled([worker(), worker()]);
-  await saveManifest();
-  for(const result of workers)if(result.status==='rejected')throw result.reason;
+  const groups=new Map<string,string[]>();
+  for(const p of [...pending.keys(),...gone]){const k=root(p),g=groups.get(k)??[];g.push(p);groups.set(k,g);}
+  const queue=[...groups.values()].sort((a,b)=>b.reduce((n,p)=>n+(pending.get(p)?.size??0),0)-a.reduce((n,p)=>n+(pending.get(p)?.size??0),0));
+  let done=0,fileNo=0,last=0,note='';
+  const total=plan.bytes,files=plan.todo.length;
+  const report=(file:string,force=false)=>{const now=performance.now();if(force||now-last>120){last=now;onProgress({done,total,file,fileNo,files,note});}};
+  await navigator.storage.persist?.().catch(()=>false);
+  const failed:{path:string;message:string}[]=[];
+  for(const group of queue){
+   signal?.throwIfAborted();
+   const staged=new Map<string,CloudItem&{stored:string}>();
+   const attempted:string[]=[];
+   const downloads=group.flatMap(p=>pending.has(p)?[pending.get(p)!]:[]);
+   const discard=async()=>{for(const stored of attempted)try{await dir.removeEntry(stored);}catch{/* unreferenced staging file */}};
+   const work=async()=>{while(downloads.length){
+    signal?.throwIfAborted();const it=downloads.shift()!,prev=m.items[it.path];
+    let version=prev?Number(prev.stored.split('_')[1])+1:0;if(!Number.isSafeInteger(version))version=0;
+    let stored=storedName(it.path,version);while(reserved.has(stored))stored=storedName(it.path,++version);reserved.add(stored);attempted.push(stored);
+    try{await fetchToFile(link,it,dir,stored,n=>{done+=n;note='';report(it.path);},msg=>{note=msg;report(it.path,true);},signal);staged.set(it.path,{...it,stored});fileNo++;report(it.path,true);}
+    catch(e){if(signal?.aborted)throw e;failed.push({path:it.path,message:String(e)});}
+   }};
+   const outcomes=await Promise.allSettled([work(),work()]);
+   const rejected=outcomes.find(r=>r.status==='rejected');
+   if(rejected||signal?.aborted||group.some(p=>pending.has(p)&&!staged.has(p))){
+    await discard();if(rejected?.status==='rejected')throw rejected.reason;signal?.throwIfAborted();
+    for(const p of group)if(!failed.some(f=>f.path===p))failed.push({path:p,message:'Dictionary group update deferred; previous revision kept.'});
+    continue;
+   }
+   const next:Manifest={...m,items:Object.assign(Object.create(null),m.items)};
+   const garbage:string[]=[];
+   for(const p of group){if(m.items[p])garbage.push(m.items[p].stored);if(gone.has(p))delete next.items[p];else next.items[p]=staged.get(p)!;}
+   // Commit both verified snapshots before deleting any old components.
+   // If writing fails the staging files must remain: primary may already
+   // reference them, and recovery must be able to read either generation.
+   await commitSelection(dir,next);m.items=next.items;
+   const referenced=new Set(Object.values(m.items).map(it=>it.stored));
+   for(const stored of garbage)if(!referenced.has(stored))try{await dir.removeEntry(stored);}catch{/* retained orphan */}
+  }
+  if(!queue.length)await commitSelection(dir,m);
   return failed;
 }
 

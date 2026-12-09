@@ -1,6 +1,6 @@
 import {spelling} from './normalize';
 export const MAX_COVERAGE_TYPES=100000,MAX_COVERAGE_TOKENS=2500000,MAX_COVERAGE_CHARS=20000000,MAX_COVERAGE_SOURCES=128;
-export interface CoverageSection {title:string;text:string;id?:string;group?:string}
+export interface CoverageSection {title:string;text:string;id?:string;group?:string;parts?:{id:string;start:number}[]}
 export interface CoverageBook {title:string;author?:string;language?:string;sections:CoverageSection[]}
 export interface CoverageWord {word:string;count:number;sections:Map<number,number>;contexts:{section:number;start:number;end:number}[];lemmas?:string[]}
 export interface CoverageCorpus {words:CoverageWord[];tokens:number;sectionTokens:number[]}

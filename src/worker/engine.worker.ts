@@ -212,7 +212,7 @@ async function mergedPut(sig: string, data: ReadyMerged): Promise<void> {
   }
 }
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
-async function indexFileDigest(f: File): Promise<string> {
+async function indexFileDigest(f: Blob): Promise<string> {
   const block = 4 * 1024 * 1024, parts: string[] = [];
   for (let i = 0; i < f.size; i += block)
     parts.push(hex(await crypto.subtle.digest('SHA-256', await f.slice(i, i + block).arrayBuffer())));
@@ -220,7 +220,25 @@ async function indexFileDigest(f: File): Promise<string> {
 }
 async function sourceSignature(src: Source): Promise<string | undefined> {
   const metadata = src.main.size + ':' + src.main.lastModified;
-  if (src.format !== 'stardict') return metadata;
+  if (src.format !== 'stardict') {
+    try {
+      if(!crypto.subtle)return undefined;
+      // MDX offsets depend on its header, key blocks and record-block table.
+      // Other formats may contain offsets throughout the file.
+      let data:Blob=src.main;
+      if(src.format==='mdx'&&!/gdos|green.*dictionary.*slang/i.test(src.main.name)){
+        const f=src.main,u32=async(at:number)=>new DataView(await f.slice(at,at+4).arrayBuffer()).getUint32(0);
+        const u64=(d:DataView,p:number)=>d.getUint32(p)*4294967296+d.getUint32(p+4);
+        const start=8+await u32(0),kh=new DataView(await f.slice(start,start+40).arrayBuffer());
+        const records=start+44+u64(kh,24)+u64(kh,32);
+        if(!Number.isSafeInteger(records)||records+32>f.size)return undefined;
+        const rh=new DataView(await f.slice(records,records+32).arrayBuffer()),end=records+32+u64(rh,16);
+        if(!Number.isSafeInteger(end)||end>f.size)return undefined;
+        data=f.slice(0,end);
+      }
+      return 'content3:'+metadata+':'+await indexFileDigest(data);
+    }catch{return undefined;}
+  }
   const indexFiles = [['ifo', src.main], ['idx', src.aux['idx'] ?? src.aux['idx.gz'] ?? src.aux['idx.dz']],
     ['syn', src.aux['syn'] ?? src.aux['syn.dz'] ?? src.aux['syn.gz']]] as const;
   try {
@@ -230,7 +248,7 @@ async function sourceSignature(src: Source): Promise<string | undefined> {
     return 'sd2:' + JSON.stringify([signatures, body ? [body.size, body.lastModified] : null]);
   } catch { return undefined; } // no reliable signature: open without either cache
 }
-/** Non-StarDict signatures retain compatibility; StarDict invalidates both caches. */
+/** Source content signatures invalidate both levels of index cache. */
 function mergedSig(): string {
   return MERGED_VERSION + '|' + VERSION + '|' + dicts.map(d => d.src.id + ':' + (d.sig ?? (d.src.main.size + ':' + d.src.main.lastModified)) + ':' + (d.reader ? d.reader.headwords.length : 'x')).join('|');
 }
@@ -332,7 +350,7 @@ async function load(id: number, sources: Source[]) {
   const sig = mergedSig();
   const tm = performance.now();
   const count = dicts.reduce((sum, d) => sum + (d.reader?.headwords.length ?? 0), 0);
-  const cacheable = dicts.every(d => d.src.format !== 'stardict' || !d.reader || d.sig !== undefined);
+  const cacheable = dicts.every(d => !d.reader || d.sig !== undefined);
   const m = cacheable ? await mergedGet(sig, count) : null;
   if (mine !== loadSeq) throw new Error('Список словарей изменился.');
   let phases: { keys: number; sort: number; merged?: number };
@@ -571,7 +589,10 @@ function coverageLookup(m:Extract<Req,{t:'coverage'}>){
  }
  return {matches,headings};
 }
+let searchEpoch=0;
 async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fuzzy: boolean }> {
+  const epoch=++searchEpoch,generation=thematicGeneration;
+  const stale=()=>epoch!==searchEpoch||generation!==thematicGeneration;
   const k = key(q);
   if (!k) return { items: [], fuzzy: false };
   // l'opportunité → opportunité: сразу, если апостроф был; без апострофа («lopportunite») — только если иначе ничего не нашлось
@@ -585,6 +606,7 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
   }
   const viaForm = (i: Hit, u: string) => i.form !== undefined && i.mk === u;
   await addRedirects(items, used, enabled);
+  if(stale())return {items:[],fuzzy:false};
   withAllDicts(items, enabled);
   const exact = items.some((i) => i.k === used || viaForm(i, used));
   const prefOf = (i: Hit, u: string) =>
@@ -599,7 +621,9 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
   const max = k.length > 7 ? 2 : 1;
   const near: { kk: string; d: number; cp: number }[] = [];
   let prev = '';
+  let deadline=performance.now()+12;
   for (let p = lowerBound(k[0]); p < order.length; p++) {
+    if((p&1023)===0&&performance.now()>deadline){await new Promise<void>(r=>setTimeout(r,0));if(stale())return {items:[],fuzzy:false};deadline=performance.now()+12;}
     const o = order[p],
       kk = K[o];
     if (kk[0] !== k[0]) break;
@@ -657,7 +681,7 @@ async function readEntry(di: number, ei: number, depth = 0): Promise<string> {
   return html;
 }
 
-async function article(h: string, enabled: boolean[], exact = false): Promise<ArticlePart[]> {
+async function article(h: string, enabled: boolean[], exact = false,limit=8): Promise<ArticlePart[]> {
   const want = exact ? spelling(h) : h.toLowerCase();
   const keys = new Set(exact ? [key(h), key(want)] : [key(h)]);
   const perDict = new Map<number, number[]>();
@@ -675,7 +699,7 @@ async function article(h: string, enabled: boolean[], exact = false): Promise<Ar
       .sort((a, b) => a[0] - b[0])
       .map(async ([di, os]): Promise<ArticlePart> => {
         try {
-          return await readPart(di, os, h.toLowerCase());
+          return await readPart(di, os, h.toLowerCase(),limit);
         } catch (e) { // один неисправный словарь (файл удалён или изменился) не должен ронять остальные карточки
           const msg = (e instanceof Error ? e.message : String(e)).replace(/[<>&]/g, '');
           return { dict: di, entries: [{ h, html: '<p><i>Не удалось прочитать статью из этого словаря: ' + msg + '. Возможно, файл изменился или был перемещён: подключите папку заново.</i></p>' }] };
@@ -684,14 +708,16 @@ async function article(h: string, enabled: boolean[], exact = false): Promise<Ar
   );
 }
 
-async function readPart(di: number, os: number[], want: string): Promise<ArticlePart> {
+async function readPart(di: number, os: number[], want: string,limit:number): Promise<ArticlePart> {
   const exact = os.filter((o) => headword(o).toLowerCase() === want);
-  const use = (exact.length ? exact : os).slice(0, 8);
-  const all = await Promise.all(use.map(async (o) => {const html=await readEntry(di,E[o]);return {h:displayHeading(di,E[o],html),html,entryId:E[o]};}));
+  const candidates=[...new Map((exact.length?exact:os).map(o=>[E[o],o])).values()];
+  const use=candidates.slice(0,Math.max(8,Number.isSafeInteger(limit)?limit:8));
+  const all:ArticlePart['entries']=[];
+  for(let i=0;i<use.length;i+=8)all.push(...await Promise.all(use.slice(i,i+8).map(async(o)=>{const html=await readEntry(di,E[o]);return {h:displayHeading(di,E[o],html),html,entryId:E[o]};})));
   // несколько заголовков/синонимов могут вести на одну и ту же статью
   const seen = new Set<string>();
   const entries = all.filter((e) => !seen.has(e.html) && !!seen.add(e.html));
-  return { dict: di, entries };
+  return { dict: di, entries,...(use.length<candidates.length?{more:{loaded:use.length,total:candidates.length}}:{}) };
 }
 
 /* ---------- упоминания в тематических тезаурусах ---------- */
@@ -905,7 +931,7 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
     }
     else if(m.t==='coverage')post({t:'coverage',id:m.id,...coverageLookup(m)});
     else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
-    else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact) });
+    else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact,m.limit) });
     else if (m.t === 'thematic-search') post({ t: 'thematic-search', id: m.id, hits: await thematicSearch(m) });
     else if (m.t === 'thematic-article') post({ t: 'thematic-article', id: m.id, article: await thematicArticle(m) });
     else if (m.t === 'stats') post({ t: 'stats', id: m.id, ...stats() });

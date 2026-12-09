@@ -43,5 +43,5 @@
 
 .art .lex-toolbar{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 .65em;padding:.35em 0;border-bottom:1px solid var(--line);font:500 .84em system-ui,sans-serif}.art .lex-toolbar a{color:var(--accent)}.art .lex-link[role=button]{cursor:pointer;text-decoration:underline dotted;text-underline-offset:.2em}
 
-.historical-open{font:500 .9rem system-ui;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:8px;padding:.5em .8em;margin:0 0 1em;cursor:pointer}
+.historical-open,.article-more{font:500 .9rem system-ui;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:8px;padding:.5em .8em;margin:0 0 1em;cursor:pointer}
 .art.tlf-native{line-height:1.55}.art.tlf-native:not(.tlf-unified){font-family:Georgia,"Times New Roman",serif}.art.tlf-native .m{margin:.65em 0}.art.tlf-native .tlf-head{font-size:1.15em;font-weight:600}.art.tlf-native .tlf-sense{margin-top:1.15em}.art.tlf-native .tlf-quote{border-left:2px solid var(--line);padding-left:.8em;margin-bottom:.15em}.art.tlf-native .tlf-citation{font-size:.9em;color:var(--muted);padding-left:1em;margin-top:0}.tlf-glyph{display:inline;padding:0 2px;background:transparent;border:0;cursor:zoom-in;vertical-align:baseline}

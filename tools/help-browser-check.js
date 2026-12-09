@@ -11,7 +11,7 @@ export async function checkHelp({send,evaluate,query,click}){
  assert.equal(info.target,'_blank');
  assert.match(info.summary,/тезаурусы/);
  const cached=await evaluate(async url=>{
-   const cacheNames=(await caches.keys()).filter(n=>n.startsWith('slovar-shell-'));
+   const cacheNames=(await caches.keys()).filter(n=>n.startsWith('slovar-scoped-shell:'+encodeURIComponent(new URL('./',location.href).href)+':'));
    for(const name of cacheNames){const hit=await (await caches.open(name)).match(url);if(hit&&(await hit.text()).includes('Цитаты и исследовательские заметки'))return true;}
    return false;
  },info.url);

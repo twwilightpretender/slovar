@@ -18,7 +18,12 @@ export async function starCacheCheck({evaluate}){
   const b1=await load(b);if(b1.phases.merged!==undefined||!(await search('delta')).some(x=>x.h==='delta')||(await search('alpha')).some(x=>x.h==='alpha'))throw Error('changed idx not invalidated');
   if(!(await article('delta')).some(x=>x.includes('first')))throw Error('changed idx body');
   const c1=await load(c);if(c1.phases.merged!==undefined||!(await search('other')).some(x=>x.h==='delta')||(await search('alias')).some(x=>x.h==='delta'))throw Error('changed syn not invalidated');
-  return {unchangedCache:true,sameSizeMtimeIdx:true,sameSizeMtimeSyn:true,body:true};
+  const dsl=(word)=>({id:'same.dsl',format:'dsl',folder:'',main:file('#NAME "Test"\n'+word+'\n  body\n','same.dsl'),mdd:[],aux:{},res:{}});
+  const d1=dsl('alpha'),d2=dsl('delta');if(d1.main.size!==d2.main.size)throw Error('DSL fixture size');
+  await load(d1);if(!(await search('alpha')).some(x=>x.h==='alpha'))throw Error('DSL original');
+  const dw=await load(d1);if(dw.phases.merged===undefined)throw Error('DSL unchanged cache missed');
+  const dc=await load(d2);if(dc.phases.merged!==undefined||!(await search('delta')).some(x=>x.h==='delta')||(await search('alpha')).some(x=>x.h==='alpha'))throw Error('DSL same size/mtime not invalidated');
+  return {unchangedCache:true,sameSizeMtimeIdx:true,sameSizeMtimeSyn:true,sameSizeMtimeDSL:true,body:true};
  });
  assert.ok(result.body);console.log('STARDICT CACHE',JSON.stringify(result));
 }

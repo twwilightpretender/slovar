@@ -1,7 +1,9 @@
 // Vite injects the content hash and required files of the production shell.
-const CACHE = 'slovar-shell-build';
+const BUILD = 'slovar-shell-build';
 const SHELL = /* build shell */ [];
 const scope = self.registration.scope;
+const PREFIX='slovar-scoped-shell:'+encodeURIComponent(scope)+':';
+const CACHE=PREFIX+BUILD;
 const index = new URL('index.html', scope).href;
 
 self.addEventListener('install', event => {
@@ -14,7 +16,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const prior = (await caches.keys()).filter(key => key.startsWith('slovar-shell-') && key !== CACHE);
+    const prior = (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE);
     // Keep the preceding shell for pages with a lazy worker still unopened.
     await Promise.all(prior.slice(0, -1).map(key => caches.delete(key)));
     await self.clients.claim();
@@ -36,7 +38,7 @@ self.addEventListener('fetch', event => {
     const hit = await cache.match(request);
     if (hit) return hit;
     if (path.startsWith(root+'assets/')) {
-      for (const name of (await caches.keys()).filter(key => key.startsWith('slovar-shell-') && key !== CACHE).reverse()){
+      for (const name of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE).reverse()){
         const previous = await (await caches.open(name)).match(request);
         if (previous) return previous;
       }

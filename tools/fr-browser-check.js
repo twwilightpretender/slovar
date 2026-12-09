@@ -180,6 +180,7 @@ try{
   async function checkPwaUpdate(){
     await query('!!navigator.serviceWorker.controller');
     assert.equal(await evaluate(async()=>await (await fetch('assets/__pwa-lazy-0.txt')).text()),'shell-0');
+    const foreign=await evaluate(async()=>{const name='slovar-scoped-shell:'+encodeURIComponent(new URL('/other-app/',location.href).href)+':foreign-build';const c=await caches.open(name);await c.put(new URL('/other-app/index.html',location.href),new Response('foreign shell'));return name;});
     failAsset=true;newShell=1;
     const update=()=>evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await update();await wait(800);
@@ -189,15 +190,18 @@ try{
     await query('!document.querySelector("#pwa-update-notice").hidden');
     const oldTitle=await run('document.title');
     newShell=2;await update();
-    await query("(async()=>{const cache=await caches.open('slovar-shell-regression-v3');return !!(await cache.match(new URL('assets/__pwa-lazy-2.txt',location.href)));})()");
+    await query("(async()=>{const cache=await caches.open('slovar-scoped-shell:'+encodeURIComponent(new URL('./',location.href).href)+':slovar-shell-regression-v3');return !!(await cache.match(new URL('assets/__pwa-lazy-2.txt',location.href)));})()");
     await wait(400);
     assert.equal(await run('document.title'),oldTitle);
+    assert.equal(await evaluate(async n=>await (await (await caches.open(n)).match(new URL('/other-app/index.html',location.href))).text(),foreign),'foreign shell');
+
     await send('Network.enable');
     await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     assert.equal(await evaluate(async()=>await (await fetch('assets/__pwa-lazy-0.txt')).text()),'shell-0');
     await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
     await send('Page.navigate',{url:new URL('../outside',url).href});
     await until(async()=>{try{return await evaluate(async app=>{if(location.pathname!=='/outside'||!navigator.serviceWorker)return false;const r=await navigator.serviceWorker.getRegistration(app);return !!r?.active&&!r.waiting&&!r.installing;},url);}catch{return false;}},'waiting shell activates after last old page closes');
+    assert.equal(await evaluate(async n=>await (await (await caches.open(n)).match(new URL('/other-app/index.html',location.href))).text(),foreign),'foreign shell');
     await send('Page.navigate',{url:url+'?platinum=0'});
     await query('document.title.endsWith(" 2")');
     await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});

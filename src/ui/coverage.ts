@@ -26,7 +26,7 @@ interface Actions {
  lookup:(generation:number,ids:string[],rows:{word:string;lemmas?:string[]}[],detail?:boolean)=>Promise<{matches:Uint8Array;headings?:string[]}>;
  lemmas:(words:string[])=>Promise<import('../linguistics/en').CoverageLemmas|undefined>;
  openWord:(generation:number,id:string,heading:string,word:string,card:boolean,deck:string)=>Promise<void>;
- openSection:(id:string)=>Promise<boolean>;
+ openSection:(id:string,offset?:number)=>Promise<boolean>;
 }
 interface Result {book:CoverageBook;sections:CoverageSection[];corpus:CoverageCorpus;dicts:CoverageSource[];generation:number;matrix:Uint8Array;summary:ReturnType<typeof summarizeCoverage>;morphology:boolean}
 export function importedCoverage(book:ImportedBook):CoverageBook{
@@ -49,7 +49,7 @@ export function attachCoverage(actions:Actions){
  const file=el('input');file.type='file';file.accept='.epub,.txt,application/epub+zip,text/plain';file.id='coverage-file';file.hidden=true;
  const importBtn=button(t('Открыть EPUB / TXT','Open EPUB / TXT'),()=>file.click(),'coverage-import');
  const bookLine=el('div');bookLine.id='coverage-book-title';bookLine.className='coverage-book-title';
- const lang=el('select');lang.id='coverage-language';lang.setAttribute('aria-label',t('Язык анализа','Analysis language'));for(const [v,n] of [['',t('Не выбран','Not selected')],['en','English'],['fr','Français'],['de','Deutsch'],['other',t('Другой','Other')]])lang.add(option(v,n));
+ const lang=el('select');lang.id='coverage-language';lang.setAttribute('aria-label',t('Язык анализа','Analysis language'));for(const [v,n] of [['',t('Не выбран','Not selected')],['en','English'],['fr','Français'],['de','Deutsch'],['zh','中文'],['ja','日本語'],['other',t('Другой','Other')]])lang.add(option(v,n));
  const scope=el('select');scope.id='coverage-section';scope.setAttribute('aria-label',t('Раздел книги','Book section'));
  const sourceBox=el('details');sourceBox.className='coverage-sources';
  const sourceSummary=el('summary');const sourceRows=el('div');sourceRows.id='coverage-source-list';
@@ -95,7 +95,7 @@ export function attachCoverage(actions:Actions){
   renderSources();
  }
  function setBook(value:CoverageBook,group=''){
-  book=value;const code=value.language?.toLowerCase().split(/[-_]/)[0]||'';lang.value=['en','fr','de',''].includes(code)?code:'other';bookLine.textContent=[value.title,value.author,value.language].filter(Boolean).join(' · ');
+  book=value;const code=value.language?.toLowerCase().split(/[-_]/)[0]||'';lang.value=['en','fr','de','zh','ja',''].includes(code)?code:'other';bookLine.textContent=[value.title,value.author,value.language].filter(Boolean).join(' · ');
   scope.replaceChildren(option('',t('Вся книга / текст','Entire book / text')));
   for(const [i,s] of value.sections.entries())scope.add(option(String(i+1),(i+1)+'. '+s.title));
   if(group){const idx=value.sections.findIndex(s=>s.group===group);if(idx>=0)scope.value=String(idx+1);}
@@ -131,9 +131,13 @@ export function attachCoverage(actions:Actions){
   if(!book||busy)return;
   const generation=actions.generation();if(generation===undefined)return;
   const b=book,dicts=available.filter(s=>selected.has(s.id));
-  if(/^(zh|ja|th|lo|km|my)(?:[-_]|$)/i.test(b.language||'')){status.textContent=t('Для этого языка ещё нужна отдельная сегментация текста.','This language requires segmentation that is not implemented yet.');return;}
+  if(/^(zh|ja|th|lo|km|my)(?:[-_]|$)/i.test(b.language||'')||/^(zh|ja|th|lo|km|my)$/.test(lang.value)){status.textContent=t('Для этого языка ещё нужна отдельная сегментация текста.','This language requires segmentation that is not implemented yet.');return;}
   if(!dicts.length||dicts.length>MAX_COVERAGE_SOURCES)return;
   const sections=scope.value?[b.sections[Number(scope.value)-1]]:b.sections;
+  // Detect unsegmented runs independently of unreliable/missing metadata.
+  if(sections.some(s=>/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]{2,}/u.test(s.text))){
+   status.textContent=t('В тексте обнаружена письменность, требующая отдельной сегментации. Анализ пока не поддерживается.','Text contains a script requiring segmentation. Analysis is not supported yet.');return;
+  }
   const mine=++revision;busy=true;invalidate();progress.removeAttribute('value');
   const current=()=>{if(mine!==revision||generation!==actions.generation())throw Error(t('Анализ прерван: библиотека изменилась или запрос отменён.','Analysis interrupted: library changed or request canceled.'));};
   const check=async()=>{await pause();current();};
@@ -218,7 +222,7 @@ export function attachCoverage(actions:Actions){
    activeWord=i;const row=corpus.words[i];detail.hidden=false;detail.replaceChildren(el('h4',row.word+' · '+num(row.count)));
    if(row.lemmas?.length)detail.append(el('p',t('Возможные леммы: ','Candidate lemmas: ')+row.lemmas.join(', ')));
    const contexts=el('details');contexts.append(el('summary',t('Контексты (могут содержать спойлеры)','Contexts (may contain spoilers)')));
-   for(const c of row.contexts){const s=sections[c.section],p=el('p');p.append(el('small',s.title+' · '),document.createTextNode(s.text.slice(Math.max(0,c.start-85),c.start)),el('mark',s.text.slice(c.start,c.end)),document.createTextNode(s.text.slice(c.end,c.end+85)));if(s.id)p.append(' ',button(t('К разделу','Open section'),()=>{void actions.openSection(s.id!).then(ok=>{if(ok)dialog.close();}).catch(e=>status.textContent=String(e));}));contexts.append(p);}
+   for(const c of row.contexts){const s=sections[c.section],p=el('p');p.append(el('small',s.title+' · '),document.createTextNode(s.text.slice(Math.max(0,c.start-85),c.start)),el('mark',s.text.slice(c.start,c.end)),document.createTextNode(s.text.slice(c.end,c.end+85)));if(s.id)p.append(' ',button(t('К разделу','Open section'),()=>{const part=s.parts?.slice().reverse().find(p=>p.start<=c.start);dialog.close();void actions.openSection(part?.id??s.id!,c.start-(part?.start??0)).then(ok=>{if(!ok){dialog.showModal();status.textContent=t('Не удалось открыть раздел.','Could not open section.');}}).catch(e=>{if(!dialog.open)dialog.showModal();status.textContent=String(e);});}));contexts.append(p);}
    detail.append(contexts);
    const grouped=el('div');grouped.className='coverage-detail-sources';detail.append(grouped);
    try{

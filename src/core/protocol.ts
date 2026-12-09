@@ -36,6 +36,7 @@ export interface FtHit {
 export interface ArticlePart {
   dict: number;
   entries: { h: string; html: string; entryId?:number }[];
+  more?:{loaded:number;total:number};
 }
 
 export interface ThematicEntry {
@@ -62,7 +63,7 @@ export type Req =
   | { t: 'browse'; id: number; generation: number; sourceId: string; offset: number; prefix: string; locale: string }
   | { t: 'source-entry'; id: number; generation: number; sourceId: string; entry: number }
   | { t: 'search'; id: number; q: string; enabled: boolean[] }
-  | { t: 'article'; id: number; h: string; enabled: boolean[]; exact?: boolean }
+  | { t: 'article'; id: number; h: string; enabled: boolean[]; exact?: boolean; limit?:number }
   | { t: 'thematic-search'; id: number; generation: number; q: string; sourceIds: string[] }
   | ({ t: 'thematic-article'; id: number } & ThematicEntry)
   | { t: 'resource'; id: number; dict: number; name: string }
