@@ -235,7 +235,10 @@ async function readManifest(dir: FileSystemDirectoryHandle): Promise<Manifest | 
    return parseManifest(await f.text());
   }catch(e){if(!(e instanceof DOMException&&e.name==='NotFoundError'))problem=e;}
  }
- if(problem)throw Error('Cloud manifest could not be recovered; cached files were not changed.');
+ if(problem){
+  let hasPayload=false;for await(const h of dir.values())if(h.name!=='manifest.json'&&h.name!=='manifest.previous.json'){hasPayload=true;break;}
+  if(hasPayload)throw Error('Cloud manifest could not be recovered; cached files were not changed.');
+ }
  return null;
 }
 async function writeRaw(dir:FileSystemDirectoryHandle,name:string,raw:string){
@@ -255,6 +258,8 @@ async function writeManifest(dir: FileSystemDirectoryHandle, m: Manifest): Promi
   let previous:Manifest|undefined;
   try{previous=parseManifest(await (await (await dir.getFileHandle('manifest.json')).getFile()).text());}catch{/* missing or interrupted primary */}
   if(previous)await writeRaw(dir,'manifest.previous.json',JSON.stringify(previous));
+  else {let fallback=false;try{parseManifest(await (await (await dir.getFileHandle('manifest.previous.json')).getFile()).text());fallback=true;}catch{/* first initialization */}
+   if(!fallback)await writeRaw(dir,'manifest.previous.json',raw);}
  }
  await writeRaw(dir,'manifest.json',raw);
 }
@@ -272,6 +277,17 @@ async function downloadHref(link: string, item: CloudItem, signal?: AbortSignal)
   return (await apiJson(`${API}/download?${q}`, signal)).href;
 }
 
+function effectiveExclusions(m:Manifest|null,remote:CloudItem[]):Set<string>{
+ const excluded=new Set(m?.excluded??[]);if(!excluded.size)return excluded;
+ const known=new Set([...Object.keys(m?.items??{}),...remote.map(it=>it.path)]);
+ const entries=[...known].map(path=>({path,file:new File([],path.split('/').at(-1)!)}));
+ const paths=new Map(entries.map(e=>[e.file,e.path]));
+ const sources=groupSources(entries),owners=new Map<File,number>();
+ const owned=(src:ReturnType<typeof groupSources>[number])=>new Set([src.main,...src.mdd,...Object.values(src.aux)]);
+ for(const src of sources)for(const f of owned(src))owners.set(f,(owners.get(f)??0)+1);
+ for(const src of sources)if(excluded.has(src.id))for(const f of owned(src))if(owners.get(f)===1)excluded.add(paths.get(f)!);
+ return excluded;
+}
 /** Скачивает файл в OPFS потоком; при обрыве докачивает с места остановки (Range). */
 async function fetchToFile(
   link: string, item: CloudItem, dir: FileSystemDirectoryHandle, stored: string,
@@ -342,6 +358,10 @@ async function fetchToFile(
 }
 
 /** Что нужно скачать/удалить, чтобы локальная копия совпала с облаком. */
+export async function cloudRevision(link:string):Promise<string>{
+ let dir:FileSystemDirectoryHandle;try{dir=await dirFor(link,false);}catch(e){if(e instanceof DOMException&&e.name==='NotFoundError')return '';throw e;}
+ const m=await readManifest(dir);return m?JSON.stringify(m):'';
+}
 export async function planSync(link: string, remote: { name: string; items: CloudItem[] }) {
   const remotePaths=new Set<string>();
   for(const it of remote.items){if(!validPath(it.path)||!Number.isSafeInteger(it.size)||it.size<0||remotePaths.has(it.path))throw Error('Cloud contains an ambiguous or invalid file path. Cached files were not changed.');remotePaths.add(it.path);}
@@ -350,7 +370,7 @@ export async function planSync(link: string, remote: { name: string; items: Clou
   if(m&&linkId(m.link)!==linkId(link))throw Error('Cloud library identity mismatch');
   const have = m?.items ?? {};
   const same = (a: CloudItem, b?: CloudItem) => !!b && a.size === b.size && a.md5 === b.md5 && a.modified === b.modified;
-  const excluded=new Set(m?.excluded??[]),todo:CloudItem[]=[];
+  const excluded=effectiveExclusions(m,remote.items),todo:CloudItem[]=[];
   for(const it of remote.items){
     if(excluded.has(it.path))continue;
     const cached=Object.hasOwn(have,it.path)?have[it.path]:undefined;
@@ -363,9 +383,12 @@ export async function planSync(link: string, remote: { name: string; items: Clou
 
 /** Приводит локальную копию в соответствие с облаком. Манифест обновляется после каждого файла. */
 export async function syncCloud(
-  link: string, remote: { name: string; items: CloudItem[] }, onProgress: (p: Progress) => void, signal?: AbortSignal,
+  link: string, remote: { name: string; items: CloudItem[] }, onProgress: (p: Progress) => void, signal?: AbortSignal, revision?:string,
 ): Promise<{ path: string; message: string }[]> {
-  return withCloudMutation(link,()=>syncCloudLocked(link,remote,onProgress,signal));
+  return withCloudMutation(link,async()=>{
+  if(revision!==undefined&&revision!==await cloudRevision(link))remote=await listCloud(link,signal);
+  return syncCloudLocked(link,remote,onProgress,signal);
+ });
 }
 async function syncCloudLocked(link:string,remote:{name:string;items:CloudItem[]},onProgress:(p:Progress)=>void,signal?:AbortSignal):Promise<{path:string;message:string}[]>{
   signal?.throwIfAborted();
@@ -374,6 +397,7 @@ async function syncCloudLocked(link:string,remote:{name:string;items:CloudItem[]
   const m: Manifest = plan.manifest ?? { link, name: remote.name, items: Object.create(null) };
   m.items=Object.assign(Object.create(null),m.items);
   m.name = remote.name;
+  if(!plan.manifest)await writeManifest(dir,m);
   const reserved=new Set<string>();
   for await(const h of dir.values())reserved.add(h.name);
   for(const item of Object.values(m.items))reserved.add(item.stored);
@@ -510,13 +534,13 @@ export interface CloudStorageRow {id:string;folder:string;name:string;label?:str
 export interface CloudStorageLibrary {link:string;name:string;rows:CloudStorageRow[];bytes:number;otherBytes:number;token:string}
 async function inspectCloud(dir:FileSystemDirectoryHandle,m:Manifest):Promise<CloudStorageLibrary>{
  const excluded=new Set(m.excluded??[]),entries:Entry[]=[],actual=new Map<string,number>(),modified=new Map<string,number>(),pathOf=new Map<File,string>();
- const storedOwners=new Map<string,number>();
+ const storedOwners=new Map<string,number>(),physicalSizes=new Map<string,number>();
  for(const [path,it] of Object.entries(m.items)){
   if(!validStored(it)||!validPath(path))continue;
   let file=new File([],path.slice(path.lastIndexOf('/')+1));
   storedOwners.set(it.stored,(storedOwners.get(it.stored)??0)+1);
   try{
-   const f=await (await dir.getFileHandle(it.stored)).getFile();actual.set(path,f.size);modified.set(path,f.lastModified);
+   const f=await (await dir.getFileHandle(it.stored)).getFile();actual.set(path,f.size);modified.set(path,f.lastModified);physicalSizes.set(it.stored,f.size);
    if(path===DISPLAY_NAMES_FILE&&f.size===it.size&&f.size<=512*1024)file=new File([f],path);
   }catch{/* missing */}
   entries.push({path,file});pathOf.set(file,path);
@@ -530,27 +554,30 @@ async function inspectCloud(dir:FileSystemDirectoryHandle,m:Manifest):Promise<Cl
   const bytes=paths.reduce((sum,p)=>{return sum+(actual.get(p)??0);},0);
   const expected=paths.reduce((sum,p)=>sum+m.items[p].size,0);
   const mainExcluded=excluded.has(src.id);
-  const allPresent=paths.length>0&&paths.includes(src.id)&&paths.every(p=>!excluded.has(p)&&actual.get(p)===m.items[p].size);
+  const has=(f:File|undefined)=>{const p=f&&pathOf.get(f);return !!p&&!excluded.has(p)&&actual.get(p)===m.items[p].size;};
+  const mandatory=src.format!=='stardict'||(has(src.aux.idx??src.aux['idx.gz']??src.aux['idx.dz'])&&has(src.aux.dict??src.aux['dict.dz']));
+  const allPresent=mandatory&&paths.length>0&&paths.includes(src.id)&&paths.every(p=>!excluded.has(p)&&actual.get(p)===m.items[p].size);
   const state:CloudStorageRow['state']=mainExcluded?'removed':allPresent?'downloaded':actual.has(src.id)?'partial':'missing';
   return {id:src.id,folder:src.folder,name:src.main.name,label:labels.get(nameKey(src.id)),format:src.format,paths,bytes,expected,state};
  });
  let bytes=0;
  // Include actual orphan files in the footprint, but never delete them by guessing ownership.
- for await(const h of dir.values())if(h.kind==='file'){try{bytes+=(await (h as FileSystemFileHandle).getFile()).size;}catch{/* changed */}}
+ for await(const h of dir.values())if(h.kind==='file'){try{bytes+=physicalSizes.get(h.name)??(await (h as FileSystemFileHandle).getFile()).size;}catch{/* changed */}}
  const assigned=rows.reduce((n,r)=>n+r.bytes,0);
  // Include physical state in the optimistic token: concurrent sync/deletion must invalidate the plan.
  const token=JSON.stringify([m,[...actual.entries()].sort(),[...modified.entries()].sort()]);
  return {link:m.link,name:m.name,rows,bytes,otherBytes:Math.max(0,bytes-assigned),token};
 }
-export async function inspectCloudStorage():Promise<CloudStorageLibrary[]>{
+export async function inspectCloudStorage(onError?:(name:string)=>void):Promise<CloudStorageLibrary[]>{
  const result:CloudStorageLibrary[]=[];
  let root:FileSystemDirectoryHandle;
  try{root=await (await navigator.storage.getDirectory()).getDirectoryHandle('cloud');}catch{return result;}
  for await(const h of root.values()){
   if(h.kind!=='directory')continue;
-  const dir=h as FileSystemDirectoryHandle,m=await readManifest(dir);
-  if(!m||normalizeLink(m.link)!==m.link||linkId(m.link)!==h.name)continue;
-  result.push(await inspectCloud(dir,m));
+  try{const dir=h as FileSystemDirectoryHandle,m=await readManifest(dir);
+   if(!m||normalizeLink(m.link)!==m.link||linkId(m.link)!==h.name)continue;
+   result.push(await inspectCloud(dir,m));
+  }catch{onError?.(h.name);}
  }
  return result.sort((a,b)=>a.name.localeCompare(b.name));
 }

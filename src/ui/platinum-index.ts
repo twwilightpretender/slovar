@@ -26,17 +26,18 @@ export function installSourceIndex(aside:HTMLElement,out:HTMLElement,search:HTML
  const prev=button('‹'),next=button('›');prev.className=next.className='pd-index-step';
  const drop=document.createElement('details');drop.className='pd-index-drop';
  const summary=document.createElement('summary');const current=document.createElement('span');current.className='pd-index-current';
+ const position=document.createElement('span');position.className='pd-index-position';position.setAttribute('aria-hidden','true');
  const chevron=document.createElement('span');chevron.textContent='⌄';chevron.setAttribute('aria-hidden','true');
- summary.append(current,chevron);const choices=document.createElement('div');choices.className='pd-index-choices';drop.append(summary,choices);compact.append(prev,drop,next);search.append(compact);
+ summary.append(current,position,chevron);const choices=document.createElement('div');choices.className='pd-index-choices';drop.append(summary,choices);compact.append(prev,drop,next);search.append(compact);
  aside.insertBefore(section,aside.querySelector('#dictlist'));
  let cards:HTMLElement[]=[],selected=-1,frame=0;
- const setText=()=>{title.textContent=lang()?'Found in dictionaries':'Найдено в словарях';list.setAttribute('aria-label',title.textContent);choices.setAttribute('aria-label',title.textContent);prev.setAttribute('aria-label',lang()?'Previous dictionary':'Предыдущий словарь');next.setAttribute('aria-label',lang()?'Next dictionary':'Следующий словарь');};
+ const setText=()=>{title.textContent=lang()?'Found in dictionaries':'Найдено в словарях';list.setAttribute('aria-label',title.textContent);choices.setAttribute('aria-label',title.textContent);summary.title=lang()?'Jump to dictionary article':'Перейти к статье словаря';prev.setAttribute('aria-label',lang()?'Previous dictionary':'Предыдущий словарь');next.setAttribute('aria-label',lang()?'Next dictionary':'Следующий словарь');};
  const name=(card:HTMLElement)=>card.querySelector('header b')?.textContent?.trim()||'';
  const cover=(card:HTMLElement)=>{const img=card.querySelector<HTMLImageElement>('header img.pd-cover');if(!img)return;const copy=img.cloneNode(false) as HTMLImageElement;copy.alt='';return copy;};
  function mark(i:number){
   if(i<0||i>=cards.length)return;selected=i;
   for(const node of [list,choices])Array.from(node.children).forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');});
-  current.textContent=name(cards[i]);summary.querySelector('img')?.remove();const img=cover(cards[i]);if(img)summary.prepend(img);
+  current.textContent=name(cards[i]);position.textContent=(i+1)+'/'+cards.length;summary.setAttribute('aria-label',(lang()?'Jump to dictionary article: ':'Перейти к статье словаря: ')+current.textContent+' ('+(i+1)+'/'+cards.length+')');summary.querySelector('img')?.remove();const img=cover(cards[i]);if(img)summary.prepend(img);
   prev.disabled=i===0;next.disabled=i===cards.length-1;
   const item=list.children[i] as HTMLElement|undefined;if(item&&list.clientHeight){const top=item.offsetTop-list.offsetTop; // use rectangles to avoid scrolling the page
    const ir=item.getBoundingClientRect(),lr=list.getBoundingClientRect();if(ir.top<lr.top)list.scrollTop-=lr.top-ir.top;else if(ir.bottom>lr.bottom)list.scrollTop+=ir.bottom-lr.bottom;void top;}

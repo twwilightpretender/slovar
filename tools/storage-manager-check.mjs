@@ -42,8 +42,11 @@ const click=async selector=>ev('document.querySelector('+JSON.stringify(selector
 const snapshot=()=>ev("(async()=>{const r=await navigator.storage.getDirectory(),d=await(await r.getDirectoryHandle('cloud')).getDirectoryHandle('d_testfixture'),m=JSON.parse(await(await(await d.getFileHandle('manifest.json')).getFile()).text()),files=[];for await(const h of d.values())files.push(h.name);return {m,files};})()");
 const close=async()=>ev("document.querySelector('#storage-manager .workspace-dialog-head button').click()");
 const mock=`(()=>{const fixtures=${fixtureJson},native=window.fetch.bind(window);window.downloads=[];window.fetch=async (input,opts)=>{const u=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);if(u.hostname==='cloud-api.yandex.net'){if(u.pathname.endsWith('/download'))return Response.json({href:'https://storage-fixture.test/'+encodeURIComponent(u.searchParams.get('path').slice(1))});return Response.json({name:'Main fixture',type:'dir',_embedded:{total:fixtures.length,items:fixtures.map(f=>({name:f.name,type:'file',size:f.size,md5:'',modified:'2026-01-01'}))}});}if(u.hostname==='storage-fixture.test'){const name=decodeURIComponent(u.pathname.slice(1)),f=fixtures.find(x=>x.name===name);window.downloads.push(name);if(!f)return new Response('',{status:404});return new Response(Uint8Array.from(atob(f.base64),c=>c.charCodeAt(0)));}return native(input,opts);};})()`;
-await send('Page.reload',{ignoreCache:true});await open();
+await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!document.querySelector('.mobile-source img.pd-cover')"),'picker covers');const betaPickerCover=await ev("Array.from(document.querySelectorAll('.mobile-source')).find(x=>x.textContent.includes('Beta displayed name'))?.querySelector('img.pd-cover')?.src");
+await open();
 assert.equal(await ev("document.querySelector('#sm-library').options.length"),2);
+assert.ok(betaPickerCover&&betaPickerCover.startsWith('data:image/svg+xml,'));
+assert.equal(await ev("document.querySelector('[data-source=\"Beta.mdx\"] img.pd-cover').src"),betaPickerCover);
 assert.equal(await ev("document.querySelectorAll('#sm-list [data-source]').length"),3);
 assert.equal(await state('Gamma.gls'),'missing');
 await check("document.querySelector('#sm-list').textContent.includes('Beta displayed name')",'cached display label');
@@ -69,23 +72,37 @@ await close();
 // preserve the explicit eviction, not automatically restore the dictionary.
 await ev("(async()=>{const r=await navigator.storage.getDirectory(),d=await(await r.getDirectoryHandle('cloud')).getDirectoryHandle('d_testfixture'),w=await(await d.getFileHandle('manifest.json')).createWritable();await w.write('{');await w.close();})()");
 await send('Page.reload',{ignoreCache:true});await open();assert.equal(await state('Beta.mdx'),'removed');
-await ev(mock);await click('#sm-sync');await until(()=>ev("!!document.querySelector('#mobile-cloud-open')&&!document.querySelector('#storage-manager').open"),'normal sync');
+const extraBytes=mdxFixture([['\\more.css',Buffer.from('p{font-weight:normal}')]],{mdd:true}).bytes;
+const extra={name:'Beta.1.mdd',base64:extraBytes.toString('base64'),size:extraBytes.length};
+const extraPayload=[...payload,extra],mockExtra=mock.replace(fixtureJson,JSON.stringify(extraPayload));
+await ev(mockExtra);await click('#sm-sync');await until(()=>ev("!!document.querySelector('#mobile-cloud-open')&&!document.querySelector('#storage-manager').open"),'normal sync');
 assert.deepEqual(await ev("window.downloads"),['Gamma.gls'],'normal sync repairs missing physical file without restoring evicted dictionary');
 await open();assert.equal(await state('Gamma.gls'),'downloaded');assert.equal(await state('Beta.mdx'),'removed');
 await pick('Beta.mdx');await ev("window.confirm=()=>true");await click('#sm-restore');
 await until(()=>ev("!!document.querySelector('#mobile-cloud-open')&&!document.querySelector('#storage-manager').open"),'restore sync');
-assert.deepEqual((await ev("window.downloads")).sort(),['Beta.mdd','Beta.mdx','Gamma.gls']);
+assert.deepEqual((await ev("window.downloads")).sort(),['Beta.1.mdd','Beta.mdd','Beta.mdx','Gamma.gls']);
 await open();assert.equal(await state('Beta.mdx'),'downloaded');assert.deepEqual((await snapshot()).m.excluded,[]);
 // A stale plan cannot delete a dictionary changed by another writer.
 await pick('Alpha.gls');await ev("(async()=>{const r=await navigator.storage.getDirectory(),d=await(await r.getDirectoryHandle('cloud')).getDirectoryHandle('d_testfixture'),m=JSON.parse(await(await(await d.getFileHandle('manifest.json')).getFile()).text()),w=await(await d.getFileHandle(m.items['Alpha.gls'].stored)).createWritable();await w.write('changed');await w.close();})()");
 await click('#sm-remove');await until(()=>ev("!document.querySelector('#sm-refresh').disabled&&document.querySelector('#sm-status').textContent.length>0"),'stale plan rejected');
 assert.equal((await snapshot()).m.excluded.length,0);assert.equal(await state('Alpha.gls'),'partial');
-await close();await ev(mock);await ev("document.querySelector('#mobile-cloud-sync').click()");await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'repair changed file');
+await close();await ev(mockExtra);await ev("document.querySelector('#mobile-cloud-sync').click()");await until(()=>ev("!!document.querySelector('#mobile-cloud-open')"),'repair changed file');
 assert.deepEqual(await ev("window.downloads"),['Alpha.gls']);
 await open();assert.equal(await state('Alpha.gls'),'downloaded');
+// The old cloud listing must be refreshed under the mutation lock.
+await close();await ev(mockExtra);
+await ev("(()=>{const base=window.fetch;window.listCalls=0;window.fetch=async (input,opts)=>{const u=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);const r=await base(input,opts);if(u.hostname==='cloud-api.yandex.net'&&!u.pathname.endsWith('/download')){window.listCalls++;if(window.listCalls===1){const data=await r.json();data._embedded.items=data._embedded.items.filter(f=>f.name!=='Alpha.gls');data._embedded.total=data._embedded.items.length;return Response.json(data);}}return r;};window.lockReady=false;void navigator.locks.request('slovar-cloud:d_testfixture',async()=>{window.lockReady=true;await new Promise(r=>window.releaseCloudLock=r);});})()");
+await until(()=>ev("window.lockReady"),'stale listing lock');
+await click('#mobile-cloud-sync');await until(()=>ev("window.listCalls===1&&!!document.querySelector('#cbar')"),'old cloud list planned');
+const oldAlpha=(await snapshot()).m.items['Alpha.gls'].stored;
+await ev("(async()=>{const r=await navigator.storage.getDirectory(),d=await(await r.getDirectoryHandle('cloud')).getDirectoryHandle('d_testfixture'),m=JSON.parse(await(await(await d.getFileHandle('manifest.json')).getFile()).text()),w=await(await d.getFileHandle('manifest.json')).createWritable();m.name='Newer concurrent revision';await w.write(JSON.stringify(m));await w.close();window.releaseCloudLock();})()");
+await until(()=>ev("window.listCalls>=2&&!!document.querySelector('#mobile-cloud-open')"),'refreshed listing applied');
+assert.equal((await snapshot()).m.items['Alpha.gls'].stored,oldAlpha);
+assert.ok((await snapshot()).files.includes(oldAlpha));
+await open();
 // Remove all dictionaries, preserve common resources and the other library, and ensure the empty library remains manageable.
 await click('#sm-select-visible');await click('#sm-remove');await until(()=>ev("document.querySelectorAll('#sm-list [data-state=removed]').length===3&&!document.querySelector('#sm-refresh').disabled"),'remove all');
-snap=await snapshot();assert.equal(snap.m.excluded.length,4);assert.ok(snap.files.includes(initial.m.items['shared.css'].stored));
+snap=await snapshot();assert.equal(snap.m.excluded.length,5);assert.ok(snap.files.includes(initial.m.items['shared.css'].stored));
 await close();await until(()=>ev("!!document.querySelector('#cstorage')"),'empty library screen');
 await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!document.querySelector('#cstorage')"),'empty library retained after reload');await click('#cstorage');
 await until(()=>ev("document.querySelectorAll('#sm-list [data-state=removed]').length===3"),'all removed visible after reload');
@@ -99,8 +116,31 @@ await send('Page.reload',{ignoreCache:true});await until(()=>ev("!!window.__dbg&
 await ev("document.querySelector('#settingsbtn').click();document.querySelector('#storage-settings').click()");
 await until(()=>ev("document.querySelector('#storage-manager').open&&!document.querySelector('#sm-refresh').disabled"),'desktop settings entry');
 await check("document.querySelector('#storage-manager').scrollWidth<=document.querySelector('#storage-manager').clientWidth+2",'desktop overflow');
+// An unreadable cache does not hide healthy libraries, and an IFO without IDX/DICT is incomplete.
+await ev("(async()=>{const r=await navigator.storage.getDirectory(),cloud=await r.getDirectoryHandle('cloud');const write=async(d,n,v)=>{const w=await(await d.getFileHandle(n,{create:true})).createWritable();await w.write(v);await w.close();};const bad=await cloud.getDirectoryHandle('d_brokenfixture',{create:true});await write(bad,'manifest.json','{');await write(bad,'fa_0','orphan');const star=await cloud.getDirectoryHandle('d_starfixture',{create:true});await write(star,'fa_0','test');await write(star,'manifest.json',JSON.stringify({name:'Star fixture',link:'https://disk.yandex.ru/d/starfixture',items:{'Star.ifo':{path:'Star.ifo',stored:'fa_0',size:4,md5:'',modified:'2026-01-01'}}}));const fresh=await cloud.getDirectoryHandle('d_firstfixture',{create:true});await write(fresh,'manifest.json','{');})()");
+await click('#sm-refresh');await until(()=>ev("!document.querySelector('#sm-refresh').disabled&&document.querySelector('#sm-library').options.length===3"),'healthy libraries after isolated corruption');
+await check("document.querySelector('#sm-status').textContent.includes('d_brokenfixture')",'corruption reported separately');
+await ev("document.querySelector('#sm-library').value='https://disk.yandex.ru/d/starfixture';document.querySelector('#sm-library').dispatchEvent(new Event('change'))");
+assert.equal(await state('Star.ifo'),'partial');
+await close();
+// First-time sync through Safari writer: the backup must exist before any actual download.
+await ev(mockExtra);await ev("(()=>{const base=window.fetch;window.firstBackupVerified=false;window.fetch=async(input,opts)=>{const u=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);if(u.hostname==='cloud-api.yandex.net'&&u.pathname.endsWith('/download')){const r=await navigator.storage.getDirectory(),d=await(await r.getDirectoryHandle('cloud')).getDirectoryHandle('d_firstfixture'),m=JSON.parse(await(await(await d.getFileHandle('manifest.previous.json')).getFile()).text());window.firstBackupVerified=m.link==='https://disk.yandex.ru/d/firstfixture';}return base(input,opts);};})()");
+await ev("document.querySelector('#clink').value='https://disk.yandex.ru/d/firstfixture';document.querySelector('#cgo').click()");
+await until(()=>ev("window.__dbg.state.ready&&window.__dbg.state.sources.some(s=>s.id==='Alpha.gls')"),'first cache initialization');
+await check("window.firstBackupVerified",'verified first manifest fallback before download');
+assert.equal(await ev("localStorage.getItem('cloudlink')"),'https://disk.yandex.ru/d/firstfixture');
+// Attempt B without a cache, leave A active, then remove A's dictionary.
+await ev("window.fetch=async()=>new Response(JSON.stringify({message:'fixture unavailable'}),{status:404});document.querySelector('#cloud').click();");
+await until(()=>ev("!!document.querySelector('#clink')"),'switch cloud screen');
+await ev("document.querySelector('#clink').value='https://disk.yandex.ru/d/failedfixture';document.querySelector('#cgo').click()");
+await until(()=>ev("!!document.querySelector('#cstorage')&&!document.querySelector('#cgo').disabled"),'failed switch');
+assert.equal(await ev("localStorage.getItem('cloudlink')"),'https://disk.yandex.ru/d/firstfixture');
+await click('#cstorage');await until(()=>ev("!document.querySelector('#sm-refresh').disabled&&document.querySelector('#sm-library').value==='https://disk.yandex.ru/d/firstfixture'"),'actual active library selected');
+await pick('Alpha.gls');await ev("window.confirm=()=>true");await click('#sm-remove');
+await until(async()=>await state('Alpha.gls')==='removed'&&await ev("!document.querySelector('#sm-refresh').disabled&&window.__dbg.state.ready"),'active index refreshed after failed switch');
+await check("!window.__dbg.state.sources.some(s=>s.id==='Alpha.gls')",'deleted source not left active');
 if(process.env.SLOVAR_STORAGE_SCREENSHOT){const {writeFile}=await import('node:fs/promises');const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(process.env.SLOVAR_STORAGE_SCREENSHOT,Buffer.from(shot.data,'base64'));}
-console.log('Storage manager: real OPFS, legacy manifest, multi-library, names, cancellation, MDX/MDD grouped eviction, shared assets, settings, Safari writer fallback, cross-tab lock, interrupted manifest recovery, offline reload, ordinary sync skip, exact missing-file repair, restoration, stale plan, remove all, desktop settings and responsive layout PASS');
+console.log('Storage manager: real OPFS, legacy manifest, multi-library, names, cancellation, MDX/MDD grouped eviction, shared assets, settings, Safari writer fallback, cross-tab lock, interrupted manifest recovery, offline reload, ordinary sync skip, exact missing-file repair, restoration, stale plan, remove all, desktop settings, responsive layout, dynamic companion exclusion, stale remote listing, first manifest, isolated corruption, StarDict completeness and failed switch PASS');
 assert.equal(errors.length,0,errors.join(';'));
 
 }finally{ws?.close();browser.kill();await new Promise(r=>srv.close(r));await wait(300);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:200});}

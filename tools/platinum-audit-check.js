@@ -33,6 +33,24 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await query('window.__dbg.state.ready&&window.__dbg.state.sources.length===2');
  await evaluate(()=>window.__dbg.show('alpha'));
  await query("document.querySelectorAll('#out .card').length===2");
+ // Two sources with the identical GLS internal title must still have distinct stable covers.
+ const covers=await evaluate(()=>Array.from(document.querySelectorAll('#out .card')).map(card=>({id:window.__dbg.state.sources[Number(card.querySelector('.body').dataset.dict)].id,src:card.querySelector('header img.pd-cover').src})));
+ assert.equal(new Set(covers.map(c=>c.src)).size,2);
+ assert.ok(covers.every(c=>c.src.startsWith('data:image/svg+xml,')));
+ assert.equal(await evaluate(()=>Array.from(document.querySelectorAll('.pd-index-list img.pd-cover')).length),2);
+ assert.deepEqual(await evaluate(()=>Array.from(document.querySelectorAll('.pd-index-list img.pd-cover')).map(i=>i.src)),covers.map(c=>c.src));
+ await query("document.querySelector('.pd-scope').textContent.includes('2')");
+ await evaluate(()=>document.querySelector('.pd-nav [data-pd-action=library]').click());
+ await query("document.querySelector('#library-dialog').open");
+ for(const cover of covers)assert.equal(await evaluate(id=>Array.from(document.querySelectorAll('.library-item')).find(r=>r.dataset.id===id).querySelector('img.pd-cover').src,cover.id),cover.src);
+ assert.ok(await evaluate(()=>Array.from(document.querySelectorAll('.pd-library-tools>button')).filter(b=>b.hidden).length>=2));
+ await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await query("innerWidth===390");
+ const geometry=await evaluate(()=>{const input=document.querySelector('.library-search'),box=input.closest('.library-filters');return {input:input.clientWidth,box:box.clientWidth,flex:getComputedStyle(input).flex,width:getComputedStyle(input).width,padding:getComputedStyle(box).padding,viewport:innerWidth};});assert.ok(geometry.input>=geometry.box-44,JSON.stringify(geometry));
+ assert.ok(await evaluate(()=>document.querySelector('#library-dialog').scrollWidth<=document.querySelector('#library-dialog').clientWidth+2));
+ await evaluate(()=>document.querySelector('#library-dialog .library-close').click());
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+
  const prior=await evaluate(()=>window.indexDenials);
  await evaluate(()=>{const r=document.querySelector('.pd-index-resize');r.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));});
  assert.ok(await evaluate(before=>window.indexDenials>before&&!!document.querySelector('.pd-source-index').dataset.pdSized,prior));
@@ -45,6 +63,8 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await query("getComputedStyle(document.querySelector('.pd-mobile')).display!=='none'");
  await evaluate(()=>document.querySelector('.pd-mobile [data-pd-action=cards]').click());
  await query("document.querySelector('.pd-flash-word')?.textContent==='Polish'");
+ assert.equal(await evaluate(()=>document.querySelector('.pd-card-source-line img.pd-cover').src),covers.find(c=>c.id===source.id).src);
+
  await evaluate(()=>Array.from(document.querySelectorAll('.pd-card-footer button')).find(b=>b.textContent==='К словарной статье').click());
  await query("!document.querySelector('#pd-card-workspace').open&&document.querySelector('#out h1')?.textContent==='Polish'&&!!document.querySelector('#out .card .body')?.shadowRoot");
  assert.ok(await evaluate(()=>{const t=document.querySelector('#out .card .body').shadowRoot.querySelector('.art').textContent;return t.includes('Language entry')&&!t.includes('Verb entry');}));
@@ -57,5 +77,10 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await evaluate(()=>document.querySelector('.pd-nav [data-pd-action=reader]').click());
  assert.equal(await evaluate(()=>document.querySelector('.workspace').dataset.reader),'reading');
  assert.equal(await evaluate(()=>document.querySelector('#reader-text').value),'Audit reader text');
- console.log('Public Platinum: index storage denied, case-sensitive card fallback, repeated reader selection PASS');
+ await evaluate(()=>{const page=document.querySelector('#reader-page');if(page.hidden)document.querySelector('#reader-edit').click();});
+ await query("!document.querySelector('#reader-page').hidden&&document.querySelector('#reader-page').textContent.includes('Audit reader text')");
+ assert.ok(await evaluate(()=>{const p=document.querySelector('#reader-page');return p.scrollWidth<=p.clientWidth+2&&parseFloat(getComputedStyle(p).paddingLeft)>=18;}));
+ if(process.env.SLOVAR_POLISH_SHOT){const {data}=await send('Page.captureScreenshot',{format:'png'});await writeFile(process.env.SLOVAR_POLISH_SHOT,Buffer.from(data,'base64'));}
+
+ console.log('Public Platinum: unique source covers, consistent library/index/cards, mobile controls, scope summary, index storage denied, case-sensitive card fallback, repeated reader selection PASS');
 }

@@ -28,3 +28,11 @@
 :root[data-theme=dark] .sm-danger:not(:disabled){color:#ffaaaa}
 #storage-manager button:disabled{opacity:.5;cursor:default}
 @media(max-width:600px){#storage-manager{width:98vw;max-width:98vw;padding:12px;max-height:94dvh}.sm-summary{grid-template-columns:1fr 1fr}.sm-summary>div:first-child{grid-column:1/-1}.sm-summary strong{font-size:19px}.sm-row{gap:7px;padding:10px 7px;grid-template-columns:22px minmax(0,1fr) minmax(76px,auto)}.sm-size{max-width:112px}.sm-toolbar button,.sm-selection button,.sm-footer button{min-height:38px}.sm-footer{bottom:-12px}#storage-manager[open] .workspace-dialog-head{top:-12px}.sm-selection span{margin-left:0}}
+
+#storage-manager .sm-row:has(.pd-cover){grid-template-columns:22px 30px minmax(0,1fr) minmax(94px,auto)}
+#storage-manager .sm-name small:first-of-type{font-size:12px;color:var(--text);margin-top:3px}
+#storage-manager .sm-row[data-state=downloaded] .sm-name small:first-of-type{color:var(--accent)}
+#storage-manager .sm-row[data-state=removed] .sm-name small:first-of-type{color:var(--muted)}
+@media(max-width:600px){#storage-manager .sm-row:has(.pd-cover){grid-template-columns:20px 24px minmax(0,1fr) minmax(78px,auto)}#storage-manager .sm-row .pd-cover{width:24px;height:30px}}
+
+:root[data-platinum][data-pd-chrome=pixel] #storage-manager :is(.sm-toolbar button,.sm-toolbar select,.sm-selection button,.sm-footer button,.workspace-dialog-head>button){font-family:var(--pd-ui);font-size:13px;font-weight:400}

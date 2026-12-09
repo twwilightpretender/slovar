@@ -1,5 +1,12 @@
 // Only authored, explicitly marked UI labels are translated. Lexical data never enters this function.
 export const english:Record<string,string>={
+ "К загрузке (известный размер)":"To download (known size)",
+ "Главное меню": "Main menu",
+ "Все включённые": "All enabled",
+ "словарей для поиска": "search dictionaries",
+ "На устройстве": "On device",
+ "Размер известных файлов": "Known file size",
+ "Не удалось прочитать отдельные библиотеки: ": "Could not read individual libraries: ",
  "Б": "B",
  "Квота сайта — оценка браузера, а не свободное место устройства.": "The site quota is a browser estimate, not the free space on the device.",
  "Локальное хранилище": "Local storage",

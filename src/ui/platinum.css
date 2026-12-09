@@ -485,3 +485,29 @@
 :root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace :is(.pd-deck-option,.pd-study-deck-name,.pd-deck-breakdown p>span){font:400 15px/1.45 var(--pd-ui);letter-spacing:.015em}
 :root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace .pd-study-deck-name{font-size:inherit}
 @media(max-width:480px){.pd-deck-suggestions,.pd-deck-picker-list{max-height:185px}}
+
+/* Keep the pixel chrome; let reading surfaces and mobile controls breathe. */
+:root[data-platinum] .pd-scope{max-width:100%;text-align:left;overflow-wrap:anywhere}
+:root[data-platinum] .pd-scope::after{content:'  ⌄'}
+:root[data-platinum] .pd-scope[aria-expanded=true]::after{content:'  ⌃'}
+:root[data-platinum] #reader-panel #reader-page{padding-inline:max(18px,calc((100% - 65ch)/2))}
+:root[data-platinum] #reader-panel #reader-text:focus-visible{outline:2px solid transparent;box-shadow:inset 3px 0 var(--accent)}
+:root[data-platinum] #reader-panel #reader-page:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+:root[data-platinum] #library-dialog .pd-library-tools>button[hidden]{display:none}
+:root[data-platinum] .mobile-source:has(.pd-cover){display:grid;grid-template-columns:22px 28px minmax(0,1fr);align-items:center;gap:8px}
+@media(max-width:820px){
+ :root[data-platinum] #library-dialog .library-filters>input,
+ :root[data-platinum] #library-dialog .library-filters>select{flex:1 1 100%;width:100%;max-width:100%}
+ :root[data-platinum] #library-dialog .pd-library-tools>button{flex:0 1 auto;padding-inline:12px}
+ :root[data-platinum] .pd-mobile-home{min-width:40px;min-height:40px}
+ #pd-launcher .pd-launch-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-width:380px;margin-inline:auto}
+ #pd-launcher .pd-launch-top>button{width:100%;min-height:36px}
+}
+
+.pd-index-position{font:11px system-ui,sans-serif;color:var(--muted);white-space:nowrap;flex:none}
+:root[data-platinum] .pd-mobile-home svg{width:20px;height:20px}
+@media(max-width:820px){#pd-launcher .pd-palette-wrap>.pd-palette-trigger{width:100%}}
+
+:root[data-platinum] .library-browser>h3 .pd-cover,:root[data-platinum] .concept-source summary .pd-cover{vertical-align:middle;margin-inline:0 .55em}
+
+@media(forced-colors:active){:root[data-platinum] #reader-panel #reader-text:focus-visible{outline:2px solid Highlight;outline-offset:-2px}}

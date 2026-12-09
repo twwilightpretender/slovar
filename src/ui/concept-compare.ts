@@ -1,6 +1,7 @@
 import {tr} from './locale';
+import {coverById} from './platinum-covers';
 import { languages } from './library-meta';
-export interface ConceptArticle {source:string;heading:string;text:string}
+export interface ConceptArticle {sourceId:string;source:string;heading:string;text:string}
 export interface ConceptResult {articles:ConceptArticle[];searched:number;unavailable?:boolean}
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>Object.assign(document.createElement(tag),{textContent:text});
 export function attachConceptCompare(dialog:HTMLDialogElement,lookup:(word:string,language:string)=>Promise<ConceptResult>,openWord:(word:string)=>void){
@@ -32,7 +33,7 @@ export function attachConceptCompare(dialog:HTMLDialogElement,lookup:(word:strin
        else if(!res.articles.length)col.append(el('p',tr('Нет точной статьи. Проверь исходный язык источников в библиотеке.')));
        for(const entry of res.articles){
          const card=el('details');card.className='card concept-source';
-         const head=el('summary',entry.source+' · '+entry.heading);const body=el('div',entry.text);body.className='concept-text';
+         const head=el('summary',entry.source+' · '+entry.heading);if(document.documentElement.dataset.platinum){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(entry.sourceId);head.prepend(img);}const body=el('div',entry.text);body.className='concept-text';
          card.append(head,body);col.append(card);
        }
        if(res.articles.length){const button=el('button',tr('В словарях'));button.type='button';button.className='chip';button.onclick=()=>{dialog.close();openWord(item.word);};col.append(button);}

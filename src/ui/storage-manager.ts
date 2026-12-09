@@ -1,5 +1,6 @@
 import {canManageCloud,changeCloudStorage,inspectCloudStorage,type CloudStorageLibrary,type CloudStorageRow} from '../storage/cloud';
 import {tr,uiEnglish} from './locale';
+import {coverById} from './platinum-covers';
 import './storage-manager.css';
 
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>Object.assign(document.createElement(tag),{textContent:text});
@@ -70,9 +71,9 @@ export function attachStorageManager(actions:Actions){
    const row=el('label');row.className='sm-row';row.dataset.source=r.id;row.dataset.state=r.state;
    const check=el('input');check.type='checkbox';check.checked=selected.has(r.id);check.disabled=busy||!selectable(r);check.setAttribute('aria-label',display(r));
    check.onchange=()=>{if(check.checked)selected.add(r.id);else selected.delete(r.id);updateButtons();};
-   const text=el('span');text.className='sm-name';text.append(el('strong',display(r)),el('small',r.id));
-   const metrics=el('span');metrics.className='sm-size';metrics.append(el('strong',fmt(r.bytes)),el('small',tr(states[r.state])+(r.state!=='downloaded'?' · '+fmt(r.expected):'')));
-   row.append(check,text,metrics);list.append(row);
+   const text=el('span');text.className='sm-name';text.append(el('strong',display(r)),el('small',tr(states[r.state])),el('small',r.id));
+   const metrics=el('span');metrics.className='sm-size';metrics.append(el('strong',fmt(r.bytes)),el('small',tr('На устройстве')));if(r.state!=='downloaded')metrics.append(el('small',tr('Размер известных файлов')+': '+fmt(r.expected)));
+   row.append(check);if(document.documentElement.dataset.platinum){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(r.id);row.append(img);}row.append(text,metrics);list.append(row);
   }
   if(!rows.length)list.append(el('p',tr(lib?'Нет словарей по этому фильтру.':'Скачанных библиотек в этом хранилище нет.')));
   info.textContent=(lib?lib.rows.length+' '+tr('словарей в списке')+' · '+tr('Общие и прочие файлы')+': '+fmt(lib.otherBytes)+'. ':'')+(persisted===false?tr('Браузер может освободить хранилище автоматически.')+' ':'')+tr('Удалённые копии не скачиваются при обычном обновлении. Общие ресурсы не удаляются.')+' '+tr('Квота сайта — оценка браузера, а не свободное место устройства.');
@@ -83,20 +84,21 @@ export function attachStorageManager(actions:Actions){
  }
  function updateButtons(){
   const rows=chosen(),editable=canManageCloud()&&!busy&&!actions.busy();
-  selection.textContent=rows.length+' '+tr('выбрано')+' · '+fmt(rows.reduce((n,r)=>n+r.bytes,0));
+  const restoring=rows.length>0&&rows.every(r=>r.state==='removed');
+  selection.textContent=rows.length+' '+tr('выбрано')+' · '+(restoring?tr('К загрузке (известный размер)')+': '+fmt(rows.reduce((n,r)=>n+r.expected,0)):tr('На устройстве')+': '+fmt(rows.reduce((n,r)=>n+r.bytes,0)));
   remove.disabled=!editable||!rows.length||rows.some(r=>!selectable(r)||r.state==='removed'&&r.bytes===0);
   restore.disabled=!editable||!rows.length||rows.some(r=>!selectable(r)||r.state!=='removed');
   none.disabled=busy||!selected.size;
  }
- async function load(message=''){
+ async function load(message='',preferActive=false){
   const mine=++request,previous=library.value;busy=true;status.textContent=tr('Проверяю хранилище…');render();
   try{
-   const [items,e,p]=await Promise.all([inspectCloudStorage(),navigator.storage?.estimate?.().catch(()=>undefined),navigator.storage?.persisted?.().catch(()=>undefined)]);
+   const broken:string[]=[];const [items,e,p]=await Promise.all([inspectCloudStorage(name=>broken.push(name)),navigator.storage?.estimate?.().catch(()=>undefined),navigator.storage?.persisted?.().catch(()=>undefined)]);
    if(mine!==request)return;
    libraries=items;estimate=e;persisted=p;
    library.replaceChildren(...items.map(l=>new Option(l.name+' · '+fmt(l.bytes),l.link)));
-   library.value=[previous,actions.activeLink(),items[0]?.link].find(k=>items.some(l=>l.link===k))??'';
-   selected.clear();status.textContent=message;
+   library.value=[...(preferActive?[actions.activeLink(),previous]:[previous,actions.activeLink()]),items[0]?.link].find(k=>items.some(l=>l.link===k))??'';
+   selected.clear();status.textContent=[message,broken.length?tr('Не удалось прочитать отдельные библиотеки: ')+broken.join(', '):''].filter(Boolean).join(' · ');
   }catch(e){if(mine===request){libraries=[];selected.clear();library.replaceChildren();status.textContent=tr('Не удалось прочитать хранилище: ')+String(e);}}
   finally{if(mine===request){busy=false;render();}}
  }
@@ -122,5 +124,5 @@ export function attachStorageManager(actions:Actions){
  library.onchange=()=>{selected.clear();render();};search.oninput=render;state.onchange=render;sort.onchange=render;
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
  dialog.addEventListener('close',()=>{request++;busy=false;});
- return {open(){if(dialog.open)return;dialog.showModal();void load();}};
+ return {open(){if(dialog.open)return;dialog.showModal();void load('',true);}};
 }

@@ -40,6 +40,9 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  brand.replaceChildren();const mark=document.createElement('img');mark.src=coverReserve;mark.alt='';mark.className='pd-cover';brand.append(mark);const wordmark=document.createElement('span');wordmark.className='pd-wordmark';wordmark.textContent='Platinum Dict';brand.append(wordmark);
  brand.title='Меню';brand.onclick=()=>openMenu();
  const scope=btn(tr('Словари для поиска'),'pd-scope');
+ const scopeNode=el('scope');
+ const refreshScope=()=>{scope.textContent=scopeNode?.dataset.pdScope||tr('Словари для поиска');scope.title=tr('Словари для поиска');};
+ if(scopeNode)new MutationObserver(refreshScope).observe(scopeNode,{attributes:true,attributeFilter:['data-pd-scope']});refreshScope();
  const dictlist=el('dictlist')!,placeholder=document.createComment('Original dictionary-list position');dictlist.before(placeholder);
  const panel=document.createElement('section');panel.className='pd-scope-panel';panel.hidden=true;panel.id='pd-scope-panel';
  const panelHead=document.createElement('div');panelHead.className='pd-scope-head';
@@ -86,7 +89,8 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    mobile.replaceChildren(...(['search','library','cards'] as Action[]).map(a=>item(a,'pd-nav-item')));
  }
  aside.insertBefore(nav,aside.querySelector('.pd-source-index'));document.body.append(mobile);refreshNav();
- const mobileHome=btn('←','pd-mobile-home');mobileHome.title='Меню';mobileHome.setAttribute('aria-label','Меню');mobileHome.onclick=()=>openMenu();document.querySelector('.sbox')?.prepend(mobileHome);
+ const mobileHome=btn('','pd-mobile-home');mobileHome.innerHTML=svg(paths.home);mobileHome.title=tr('Главное меню');mobileHome.setAttribute('aria-label',tr('Главное меню'));mobileHome.onclick=()=>openMenu();document.querySelector('.sbox')?.prepend(mobileHome);
+ const drawerButton=el('menubtn');if(drawerButton){drawerButton.title=tr('Словари и настройки');drawerButton.setAttribute('aria-label',drawerButton.title);}
  const updateActive=()=>{const workspace=document.querySelector<HTMLElement>('.workspace');if(!workspace)return;const next=flashcards?.view.open?'cards':(el('library-dialog') as HTMLDialogElement|null)?.open?'library':workspace.dataset.reader==='reading'?'reader':workspace.dataset.profile!=='dictionary'?'linguistics':'search';if(next!==active){active=next;refreshNav();}};
  const workspace=document.querySelector('.workspace');if(workspace)new MutationObserver(updateActive).observe(workspace,{attributes:true,attributeFilter:['data-profile','data-reader']});
  for(const id of ['library-dialog','settings','concept-dialog','pd-card-workspace'])el(id)?.addEventListener('close',updateActive);

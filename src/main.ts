@@ -13,7 +13,7 @@ import {installInterfaceSwitch} from './ui/interface-mode';
 import {installFlashcards} from './ui/platinum-cards';
 import {exactCardParts,type Flashcard} from './core/flashcards';
 import {catalogueLanguage} from './core/usage-analytics';
-import {coverByName,coverReserve} from './ui/platinum-covers';
+import {coverById,coverReserve} from './ui/platinum-covers';
 import { renderHome } from './ui/home';
 import { attachLibrary,type LibraryRow } from './ui/library';
 import {attachStorageManager} from './ui/storage-manager';
@@ -28,7 +28,7 @@ import {
   type Entry,
 } from './storage/folder';
 import {
-  cloudCapabilities, cloudEntries, discoverCachedClouds, cloudSupported, googleKey, hasBuiltinGoogleKey, isGoogle, listCloud, normalizeLink, planSync, setGoogleKey, syncCloud,
+  cloudCapabilities, cloudEntries, cloudRevision, discoverCachedClouds, cloudSupported, googleKey, hasBuiltinGoogleKey, isGoogle, listCloud, normalizeLink, planSync, setGoogleKey, syncCloud,
   type CloudItem,
 } from './storage/cloud';
 import { groupLabel, assign, loadLayout, move, moveGroup, newGroupId, saveLayout, shiftGroup, guessLang } from './ui/layout';
@@ -128,7 +128,7 @@ let folderName = '';
 const off = new Set<string>(setting('off',strings,[]));
 const lay = loadLayout();
 
-const pdIcon=(i:number)=>{const url=coverByName(origName(i))||coverByName(dictName(i))||coverReserve;return '<img class="pd-cover" alt="" src="'+esc(url)+'">';};
+const pdIcon=(i:number)=>{const url=coverById(sources[i].id)||coverReserve;return '<img class="pd-cover" alt="" src="'+esc(url)+'">';};
 const COLORS = ['--d1', '--d2', '--d3', '--d4', '--d5', '--d6', '--d7', '--d8'];
 const color = (i: number) => `var(${COLORS[i % COLORS.length]})`;
 const FMT: Record<string, string> = { mdx: 'MDict', dsl: 'DSL', stardict: 'StarDict', slob: 'Slob', bgl: 'BGL', gls: 'GLS' };
@@ -204,6 +204,7 @@ function displayOrder(): number[] {
 
 /* ---------- загрузка словарей ---------- */
 let activeDirectory:FileSystemDirectoryHandle|undefined;
+let activeCloudLink:string|undefined;
 let deletingSource=false;
 let mobileSelection: Set<string> | undefined;
 const mobileCloud = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (touchUI && innerWidth <= 900);
@@ -218,7 +219,7 @@ let mobileLoadAttempt:{link:string;ids:string[]}|undefined;
 async function ingest(entries: Entry[], label: string, root?:FileSystemDirectoryHandle) {
   if (privateMode) return;
   const generation = ++ingestGeneration;
-  if(!label.startsWith('☁ ')){mobileSelection=undefined;mobileLoadAttempt=undefined;mobileSwitch.hidden=true;}
+  if(!label.startsWith('☁ ')){activeCloudLink=undefined;mobileSelection=undefined;mobileLoadAttempt=undefined;mobileSwitch.hidden=true;}
   activeDirectory=root??(entries===lastEntries?activeDirectory:undefined);
   articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
   out.replaceChildren(); stopSound(); res.reset();
@@ -331,6 +332,7 @@ function dictRow(i: number): string {
 }
 
 function renderDicts() {
+  renderScopeSummary();
   const idx = new Map(sources.map((s, i) => [s.id, i]));
   const favMode = lay.scope === FAV_SCOPE;
   let html = folderName ? `<div class="folder-name" data-ui-icon="folder">${esc(folderName)}</div>` : '';
@@ -352,7 +354,14 @@ function renderDicts() {
   refreshHome();
 }
 
+function renderScopeSummary(){
+  const group=lay.scope===FAV_SCOPE?tr('Избранные'):lay.scope.startsWith('lib:')?collection(lay.scope)?.name:lay.groups.find(g=>g.id===lay.scope);
+  const label=(typeof group==='object'?groupLabel(group):group)||tr('Все включённые');
+  const count=mask().filter((on,i)=>on&&status[i]?.s==='ready').length;
+  $('#scope').dataset.pdScope=label+' · '+count+' '+tr('словарей для поиска');
+}
 function renderScope() {
+  renderScopeSummary();
   const el = $('#scope');
   const have = lay.groups.filter((g) => Object.entries(lay.of).some(([id, gid]) => gid === g.id && sources.some((s) => s.id === id)));
   const favs = favCount() ? [{ id: FAV_SCOPE, name: tr('★ Избранные') }] : [];
@@ -912,6 +921,7 @@ const CLOUD_KEY = 'cloudlink';
 const mb = (n: number) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + tr(' МБ');
 let cloudAbort: AbortController | null = null;
 let cloudSyncing=false;
+let cloudDraft:string|undefined;
 
 function standaloneStorageNotice(){
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
@@ -945,7 +955,7 @@ async function openCachedCloud(link:string, notice=''):Promise<boolean> {
     if(!known)return false;
     store.set(CLOUD_KEY,link);store.set('src','cloud');
     mobileSelection=undefined;mobileLoadAttempt=undefined;
-    await ingest([], '☁ '+tr('Скачанная библиотека'));
+    activeCloudLink=link;cloudDraft=undefined;await ingest([], '☁ '+tr('Скачанная библиотека'));
     cloudScreen(tr('Нет скачанных словарей. Их можно вернуть в хранилище.'));return true;
   }
   store.set(CLOUD_KEY,link);store.set('src','cloud');
@@ -953,6 +963,7 @@ async function openCachedCloud(link:string, notice=''):Promise<boolean> {
   return true;
 }
 async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]},notice='') {
+  activeCloudLink=link;cloudDraft=undefined;store.set(CLOUD_KEY,link);store.set('src','cloud');
   const allFiles=groupSources(cached.entries),all=allFiles.filter(s=>!hidden[s.id]&&s.format!=='bgl');
   mobileSwitch.disabled=false;
   mobileSwitch.hidden=!mobileCloud()||!all.length;
@@ -1021,7 +1032,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
       const est=estimates.get(src.id)!;
       const detail=document.createElement('small');detail.textContent=(est.basis==='estimated'?'≈ ':'')+format(est.count)+' заголовков · '+(FMT[src.format]||src.format)+' · '+mb(src.main.size);
       const folder=document.createElement('small');folder.textContent=src.folder;text.append(detail,folder);
-      row.append(box,text);list.append(row);
+      row.append(box);if(platinumPreview){const img=document.createElement('img');img.className='pd-cover';img.alt='';img.src=coverById(src.id);row.append(img);}row.append(text);list.append(row);
     }
   }
   if(pending.length){
@@ -1060,11 +1071,11 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
 }
 const mobileSwitch=document.createElement('button');
 mobileSwitch.className='chip';mobileSwitch.textContent='Выбрать скачанные словари';mobileSwitch.hidden=true;
-mobileSwitch.onclick=()=>{closeDrawer();void openCachedCloud(store.get(CLOUD_KEY)).then(ok=>{if(!ok)cloudScreen('Нет сохранённой библиотеки.');});};
+mobileSwitch.onclick=()=>{closeDrawer();void openCachedCloud(activeCloudLink??store.get(CLOUD_KEY)).then(ok=>{if(!ok)cloudScreen('Нет сохранённой библиотеки.');});};
 $('#dictlist').before(mobileSwitch);
 function cloudScreen(msg = '', busy = false) {
   mobileSwitch.disabled=busy;
-  const saved = store.get(CLOUD_KEY);
+  const saved = cloudDraft??store.get(CLOUD_KEY);
   out.innerHTML = `<div class="drop cloud"><h2>${tr('Словари из облака')}</h2>
     <p>${tr('Вставьте ссылку на папку Яндекс.Диска или Google Диска (доступ «по ссылке»). Нужные файлы скачаются один раз в память этого браузера, дальше словари работают быстро и без интернета.')}</p>
     <input id="clink" class="linkin" placeholder="https://disk.yandex.ru/d/…  или  https://drive.google.com/drive/folders/…" value="${esc(saved)}" spellcheck="false" ${busy ? 'disabled' : ''}>
@@ -1101,10 +1112,8 @@ async function openCloud(link: string) {
   try{await runCloudSync(link);}finally{cloudSyncing=false;}
 }
 async function runCloudSync(link:string){
-  activeDirectory=undefined;
+  cloudDraft=link;
   if (!cloudSupported()) { cloudScreen(tr('В этом браузере нет нужного хранилища для облака. Откройте «Диагностику» в настройках и пришлите отчёт.')); return; }
-  store.set(CLOUD_KEY, link);
-  store.set('src', 'cloud');
   cloudAbort?.abort(); // прежний запуск (если был) прекращаем
   const gen = ++cloudGen;
   const stale = () => gen !== cloudGen;
@@ -1116,14 +1125,15 @@ async function runCloudSync(link:string){
   prog.innerHTML = '<p>'+tr('Получаю список файлов…')+'</p>';
   q.placeholder = tr('Подключаю облако…');
   const fromCache = async (why: string) => {
-    const have = await cloudEntries(link);
+    const have = await cloudEntries(link).catch(()=>null);
     if (!have) return false;
     if(stale())return true;
     await openCloudEntries(link,have,why);
     return true;
   };
-  let remote: { name: string; items: CloudItem[] };
+  let remote: { name: string; items: CloudItem[] },revision:string;
   try {
+    revision=await cloudRevision(link);
     remote = await listCloud(link, signal, (folders,files)=>{
       if(!stale()&&prog.isConnected)prog.textContent='Обход облака: '+folders+' папок, '+files+' файлов';
     });
@@ -1158,7 +1168,7 @@ async function runCloudSync(link:string){
         bar.style.width = (p.total ? Math.min(100, (p.done / p.total) * 100) : 100).toFixed(1) + '%';
         tx.textContent = `${mb(p.done)} из ${mb(p.total)} · готово файлов: ${p.fileNo} из ${p.files} · ${p.file.slice(p.file.lastIndexOf('/') + 1)}` + (p.note ? `
 ⚠ ${p.note}` : '');
-      }, signal);
+      }, signal,revision);
     } catch (e) {
       if (stale()) return;
       if (signal.aborted) { if (await fromCache(tr('Обновление отменено.'))) return; cloudScreen(); return; }
@@ -2126,16 +2136,16 @@ function applyLibraryChange(){
   if(q.value.trim())void renderSug();else reshow();
 }
 const storageManager=privateMode?undefined:attachStorageManager({
- activeLink:()=>store.get('src')==='cloud'?store.get(CLOUD_KEY):'',
+ activeLink:()=>activeCloudLink??'',
  local:()=>lastLabel&&!lastLabel.startsWith('☁ ')?{name:lastLabel,count:sources.length,bytes:lastEntries.reduce((n,e)=>n+e.file.size,0)}:undefined,
  name:(row,link)=>{
-  const active=store.get('src')==='cloud'&&store.get(CLOUD_KEY)===link;
+  const active=activeCloudLink===link;
   const i=active?sources.findIndex(s=>s.id===row.id):-1;
   return i>=0?dictName(i):names[row.id]||(active?folderNames.get(nameKey(row.id)):undefined)||row.label||smartName(row.id)||row.name.replace(/\.(mdx|dsl(\.dz)?|ifo|slob|bgl|gls)$/i,'');
  },
  busy:()=>cloudSyncing,
  changed:async link=>{
-  if(store.get('src')!=='cloud'||store.get(CLOUD_KEY)!==link)return;
+  if(activeCloudLink!==link)return;
   if(!await openCachedCloud(link)){
    mobileSelection=undefined;mobileLoadAttempt=undefined;
    await ingest([],lastLabel.startsWith('☁ ')?lastLabel:'☁ '+tr('Скачанная библиотека'));
@@ -2221,7 +2231,7 @@ async function compareLookup(word:string,language:string):Promise<ConceptResult>
   if(!searched)return {articles:[],searched};
   const found=await article(word,available,true);
   if(snapshot!==sources)return {articles:[],searched,unavailable:true};
-  return {searched,articles:found.flatMap(part=>part.entries.map(e=>({source:dictName(part.dict),heading:e.h,text:articleText(e.html)})))};
+  return {searched,articles:found.flatMap(part=>part.entries.map(e=>({sourceId:snapshot[part.dict].id,source:dictName(part.dict),heading:e.h,text:articleText(e.html)})))};
 }
 const concept=attachConceptCompare($<HTMLDialogElement>('#concept-dialog'),compareLookup,w=>{frenchProfile.close(false);void show(w);});
 const profileTriggers=Object.fromEntries(profileLanguages.map(lang=>[lang,$<HTMLButtonElement>('#'+lang+'-open')])) as Record<ProfileLanguage,HTMLButtonElement>;

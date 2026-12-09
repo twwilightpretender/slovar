@@ -1,5 +1,5 @@
 import {tr} from './locale';
-import {coverByName,coverReserve} from './platinum-covers';
+import {coverById,coverReserve} from './platinum-covers';
 import {browsePageSize} from '../core/protocol';
 import { languages,types,type Metadata } from './library-meta';
 import { roleLabels,type SourceRole } from './thesaurus';
@@ -66,7 +66,7 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
    const name=el('input');name.type='text';name.placeholder=tr('Название рабочего набора');name.maxLength=100;name.value=existing?.name||'';name.setAttribute('aria-label',tr('Название рабочего набора'));
    const members=new Set(existing?.members||[]);const list=el('div');list.className='pd-group-members';
    const f=el('input');f.type='search';f.placeholder=tr('Найти словарь…');f.setAttribute('aria-label',tr('Фильтр состава набора'));
-   const available=rows();for(const r of available){const label=el('label');const c=el('input');c.type='checkbox';c.checked=members.has(r.id);c.onchange=()=>{if(c.checked)members.add(r.id);else members.delete(r.id);};label.append(c,document.createTextNode(r.name));list.append(label);}
+   const available=rows();for(const r of available){const label=el('label');const c=el('input');c.type='checkbox';c.checked=members.has(r.id);c.onchange=()=>{if(c.checked)members.add(r.id);else members.delete(r.id);};label.append(c);if(platinum){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(r.id);label.append(img);}label.append(document.createTextNode(r.name));list.append(label);}
    f.oninput=()=>{const q=f.value.toLowerCase();for(const label of Array.from(list.children) as HTMLElement[])label.hidden=!(label.textContent||'').toLowerCase().includes(q);};
    const message=el('p');message.setAttribute('role','status');
    const bar=el('div');bar.className='library-controls';
@@ -97,7 +97,7 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
   mode(true);browser.replaceChildren();
   const row=rows().find(r=>r.id===id);
   const back=btn(tr('← Библиотека'),()=>{clearTimeout(browseTimer);browseId='';request++;mode(false);render();});
-  const heading=el('h3',row?.name||id);
+  const heading=el('h3',row?.name||id);if(platinum){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(id);heading.prepend(img);}
   const input=el('input');input.type='search';input.maxLength=100;input.value=prefix;input.placeholder=tr('Начало заголовка…');input.setAttribute('aria-label',tr('Фильтр заголовков'));
   const info=el('p',tr('Загрузка заголовков…'));info.setAttribute('role','status');
   const list=el('div');list.className='library-headwords';
@@ -127,7 +127,7 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
    const all=rows().sort((a,b)=>smartAcademic(a.id)&&smartAcademic(b.id)?academicCompare(a,b):Number(smartAcademic(b.id))-Number(smartAcademic(a.id))||a.name.localeCompare(b.name,undefined,{sensitivity:'base'})),q=search.value.toLowerCase().trim();
    const members=collection(group.value)?.members;
    const filtered=all.filter(r=>(!members||members.includes(r.id))&&(!q||(r.name+' '+r.id).toLowerCase().includes(q))&&(((!language.value||r.meta.from===language.value)&&(!target.value||r.meta.to===target.value))||(r.meta.bidirectional&&(!language.value||r.meta.to===language.value)&&(!target.value||r.meta.from===target.value)))&&(!type.value||r.meta.type===type.value)&&(!filter.value||(filter.value==='enabled'?r.enabled:filter.value==='disabled'?!r.enabled:filter.value==='favorite'?r.favorite:r.status==='error'||r.status==='skipped')));
-   selectedRows=filtered;save.disabled=!filtered.length;activate.disabled=remove.disabled=!collection(group.value);edit.disabled=!editableCollection(group.value);updateTabs();
+   selectedRows=filtered;save.disabled=!filtered.length;activate.disabled=remove.disabled=!collection(group.value);edit.disabled=!editableCollection(group.value);if(platinum){activate.hidden=!collection(group.value);edit.hidden=!editableCollection(group.value);}updateTabs();
    status.textContent=filtered.length+tr(' из ')+all.length+tr(' источников · ')+all.filter(r=>r.enabled).length+tr(' включено');
    result.replaceChildren();
    if(!filtered.length){result.append(el('p',tr('Нет подходящих источников.')));return;}
@@ -138,7 +138,7 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
      for(const r of filtered.slice(shown,shown+80)){
        const card=el('section');card.className='library-item card';card.dataset.id=r.id;
        const title=el('h3',r.name),sub=el('p',r.format+' · '+(r.count===undefined?r.status:r.count.toLocaleString('ru')+tr(' заголовков'))+(r.bytes === undefined ? '' : ' · '+(r.bytes/1048576).toFixed(1)+tr(' МБ основных файлов')));
-       if(document.documentElement.dataset.platinum){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverByName(r.original)||coverByName(r.name)||coverReserve;title.prepend(img);}
+       if(document.documentElement.dataset.platinum){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(r.id)||coverReserve;title.prepend(img);}
        sub.className='fr-note';
        const states:Record<string,string>={ready:tr('Готов'),queued:tr('В очереди'),indexing:tr('Индексация'),error:tr('Ошибка'),skipped:tr('Не поддерживается')};
        const pair=el('p',(tr(languages[r.meta.from]||r.meta.from))+(r.meta.bidirectional?' ↔ ':' → ')+(tr(languages[r.meta.to]||r.meta.to))+' · '+(tr(types[r.meta.type]||r.meta.type))+' · '+(states[r.status]||r.status));pair.className='library-summary';

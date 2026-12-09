@@ -2,7 +2,7 @@ import {tr} from './locale';
 import {type Flashcard,type Rating,reviewCard,validCard,difficult,forgottenToday,studyStats} from '../core/flashcards';
 import {flashcardsAvailable,readFlashcards,writeFlashcard,deleteFlashcard,platinumPreference,savePlatinumPreference} from '../private/profile-storage';
 import {pixelText} from './platinum-pixel';
-import {coverByName,coverReserve} from './platinum-covers';
+import {coverById,coverReserve} from './platinum-covers';
 type Ref={sourceId:string;sourceName:string;heading:string;entryId?:number};
 type Entry={node:HTMLElement;ref:Ref};
 type SelectedQuote={host:HTMLElement;entry:Entry;quote:string};
@@ -195,7 +195,7 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   back.placeholder=tr('Выдели нужное значение в статье или введи его здесь');
   const deckInput=el('input');deckInput.id='pd-deck-input';deckInput.maxLength=80;deckInput.value=existing?.deck||deck||'Общее';
   const deckControl=deckField(deckInput);
-  const source=el('p',existing?.sourceName||entries[0]?.ref.sourceName||'');source.className='pd-card-source';
+  const source=el('p',existing?.sourceName||entries[0]?.ref.sourceName||'');source.className='pd-card-source pd-card-source-line';const refId=existing?.sourceId||entries[0]?.ref.sourceId;if(refId){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(refId);source.prepend(img);}
   const message=el('p');message.setAttribute('role','status');message.className='pd-card-message';
   picker.onchange=()=>{front.value=entries[Number(picker.value)]?.ref.heading.slice(0,256)||'';back.value='';};
   const save=button(tr('Сохранить'),()=>{
@@ -264,7 +264,7 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   const savedIndex=rows.findIndex(c=>c.id===chosen);index=savedIndex>=0?savedIndex:Math.max(0,Math.min(index,rows.length-1));const c=rows[index];chosen=c.id;
   const progress=el('div');progress.className='pd-card-progress';const bar=el('progress');bar.max=rows.length;bar.value=index+1;progress.append(el('span',(index+1)+' / '+rows.length),bar);view.append(progress);
   const face=button('',()=>{if(Date.now()-lastSwipe<400)return;flipped=!flipped;render(true);},'pd-flash-face');face.setAttribute('aria-label',c.front+(flipped?' — '+c.back+tr('. Скрыть значение.'):tr('. Показать значение.')));
-  const source=el('span');source.className='pd-card-source-line';const img=el('img');img.className='pd-cover';img.alt='';img.src=coverByName(c.sourceName)||coverReserve;source.append(img,el('span',c.sourceName));
+  const source=el('span');source.className='pd-card-source-line';const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(c.sourceId)||coverReserve;source.append(img,el('span',c.sourceName));
   const word=el('strong',c.front);word.className='pd-flash-word';
   face.append(source,word);if(flipped){const answer=el('span',c.back);answer.className='pd-flash-answer';face.append(answer);}
   face.append(el('small',flipped?tr('Нажми, чтобы перевернуть'):tr('Нажми, чтобы увидеть значение')));view.append(face);
