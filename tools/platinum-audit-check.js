@@ -48,8 +48,22 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await query("innerWidth===390");
  const geometry=await evaluate(()=>{const input=document.querySelector('.library-search'),box=input.closest('.library-filters');return {input:input.clientWidth,box:box.clientWidth,flex:getComputedStyle(input).flex,width:getComputedStyle(input).width,padding:getComputedStyle(box).padding,viewport:innerWidth};});assert.ok(geometry.input>=geometry.box-44,JSON.stringify(geometry));
  assert.ok(await evaluate(()=>document.querySelector('#library-dialog').scrollWidth<=document.querySelector('#library-dialog').clientWidth+2));
+ // Actual Platinum advanced tools and pixel controls at narrow widths.
+ await evaluate(()=>{const extra=document.querySelector('.pd-lib-extra');extra.open=true;[...extra.querySelectorAll('button')].find(b=>b.textContent==='Проверка словаря').click();});
+ await query("document.activeElement===document.querySelector('.library-diagnostics h3')");
+ await evaluate(()=>{const panel=document.querySelector('.library-diagnostics');panel.querySelectorAll('select')[1].value='16';[...panel.querySelectorAll('button')].find(b=>b.textContent==='Проверить').click();});
+ await query("document.querySelector('.library-diagnostics [role=status]').textContent==='Проверка завершена'");
+ for(const width of [320,390,844,1440]){
+   await send('Emulation.setDeviceMetricsOverride',{width,height:width>390?900:568,deviceScaleFactor:1,mobile:width<1030});
+   await query('innerWidth==='+width);
+   const layout=await evaluate(()=>{const d=document.querySelector('#library-dialog');return {client:d.clientWidth,scroll:d.scrollWidth};});
+   assert.ok(layout.scroll<=layout.client+2,JSON.stringify({width,...layout}));
+ }
+ await evaluate(()=>document.querySelector('.library-diagnostics > button').click());
+ await query("document.querySelectorAll('.library-item').length===2");
  await evaluate(()=>document.querySelector('#library-dialog .library-close').click());
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+
 
  const prior=await evaluate(()=>window.indexDenials);
  await evaluate(()=>{const r=document.querySelector('.pd-index-resize');r.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));});

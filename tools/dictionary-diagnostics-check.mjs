@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import {rolldown} from 'rolldown';
+import {mdxFixture} from './mdx-fixture.js';
+import {syntheticWorker} from './synthetic-worker.mjs';
+
+const {call,cancel}=await syntheticWorker();
+const src=(id,format,body)=>({id,format,main:new File([body],id,{lastModified:1}),folder:'',aux:{},res:{},mdd:[]});
+const secret='PRIVATE_SAMPLE_MARKER';
+const entries=[['a123456',"<title>alpha — Green’s Dictionary of Slang</title>"+secret],['sources_12',secret],
+ ['alpha','@@@LINK=a123456'],['absent','@@@LINK=elsewhere'],['ambiguous','@@@LINK=cafe'],['café',secret],
+ ['cafe',secret],['cafe',secret],['ab12cd34ef56',secret],['bad�','body�']];
+const mdx=src('GDOS2024.mdx','mdx',mdxFixture(entries,{title:'GDOS 2024'}).bytes);
+const broken=src('=broken.ifo','stardict','');
+const other=src('other.gls','gls','### Glossary section:\nelsewhere\n'+secret+'\n');
+const unsupported=src('example.bgl','bgl','test');
+const damagedBlock=mdxFixture([['entry',secret]]);
+damagedBlock.bytes.fill(0xff,damagedBlock.recordStart+8);
+const damaged=src('damaged.mdx','mdx',damagedBlock.bytes);
+const dsl=src('resources.dsl','dsl','picture\n [s]found.png[/s] [s]missing.png[/s] [s]missing.wav[/s] [s]фото.png[/s]\n');
+dsl.res['art/found.png']=new File(['test'],'found.png');
+const sources=[mdx,broken,other,unsupported,dsl,damaged];
+const loaded=await call({t:'load',sources});
+const inspect=(sourceId,sampleLimit,onProgress)=>call({t:'diagnose',sourceId,generation:loaded.id,sampleLimit},onProgress).then(r=>r.report);
+const r=await inspect(mdx.id,16);
+assert.deepEqual([r.records,r.visible,r.hidden,r.attempted,r.skippedHidden,r.indexComplete],[10,8,2,8,2,true]);
+for(const [code,count] of Object.entries({opaque:1,sameKey:2,articleReplacement:1,headingReplacement:1,missingRedirect:1,ambiguousRedirect:1}))assert.equal(r.findings[code].count,count,code);
+assert.equal(r.findings.sameKey.kind,'observation');
+assert.equal(r.findings.missingRedirect.kind,'fault');
+assert.equal(r.findings.opaque.kind,'heuristic');
+assert.deepEqual(r.findings.missingRedirect.entries,[4]);
+assert.doesNotMatch(JSON.stringify(r),new RegExp(secret+'|a123456|elsewhere|café'));
+const summary=await inspect(mdx.id,0);
+assert.equal(summary.attempted,0);assert.equal(summary.findings.missingRedirect,undefined);
+const missing=await inspect(broken.id,0);
+assert.deepEqual(Object.keys(missing.findings).sort(),['emptyMain','missingBody','missingIndex','openFailed']);
+assert.equal((await inspect(unsupported.id,16)).reader,'unsupported');
+assert.equal((await inspect(damaged.id,16)).findings.articleRead.count,1);
+const resources=await inspect(dsl.id,16);
+assert.deepEqual([resources.resourceChecks,resources.skippedResourceRefs,resources.findings.missingResource?.count],[3,1,2]);
+const batch=src('selection.gls','gls','### Glossary section:\n'+Array.from({length:200},(_,i)=>'word'+i+'\n'+secret+'\n\n').join(''));
+const v=await call({t:'load',sources:[batch]});
+const args={t:'diagnose',generation:v.id,sourceId:batch.id,sampleLimit:16};
+assert.equal((await call(args)).report.attempted,16);
+const partial=await call(args,m=>{if(m.phase==='articles'&&m.done===3)cancel(m.id);});
+assert.equal(partial.report.cancelled,true);assert.equal(partial.report.attempted,3);
+await assert.rejects(call({...args,sampleLimit:256}),/Invalid/);
+let reload;
+await assert.rejects(call(args,m=>{if(!reload)reload=call({t:'load',sources:[other]});}),/changed/);
+await reload;await assert.rejects(call(args),/changed/);
+
+const bundle=await rolldown({input:'src/core/dictionary-diagnostics.ts'});
+const {output}=await bundle.generate({format:'esm'});await bundle.close();
+const {diagnosticCsv}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
+assert.doesNotMatch(diagnosticCsv(r),new RegExp(secret+'|a123456|elsewhere|café'));
+assert.match(diagnosticCsv(missing),/"'=broken\.ifo"/);
+assert.match(diagnosticCsv({...missing,sourceId:'  @x,"y"'}),/"'  @x,""y"""/);
+console.log('PASS dictionary diagnostics: real readers, hidden records, scoped redirects and homonyms, files, resources, bounded samples, cancellation, reload, private exports');

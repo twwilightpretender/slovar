@@ -22,7 +22,7 @@ export class EngineClient {
     const worker=this.create(); this.worker=worker;
     worker.onmessage=({data:m}:MessageEvent<Res>)=>{
       if(this.worker!==worker)return;
-      if(m.t==='dict'||m.t==='ft') { this.receive(m); return; }
+      if(m.t==='dict'||m.t==='ft'||m.t==='diagnostic-progress') { this.receive(m); return; }
       const request=this.pending.get(m.id); this.pending.delete(m.id);
       if(m.t==='fail')request?.reject(new Error(m.message));else request?.resolve(m);
     };

@@ -361,6 +361,7 @@
 :root[data-platinum][data-pd-chrome=pixel] .pd-scope,
 :root[data-platinum][data-pd-chrome=pixel] .pd-scope-head button,
 :root[data-platinum][data-pd-chrome=pixel] .pd-font-toggle,
+:root[data-platinum][data-pd-chrome=pixel] #library-dialog .library-diagnostics button,
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog :is(.library-close,.pd-library-tools>button,.pd-lib-tabs>button,.pd-lib-extra summary,.pd-lib-extra button,.pd-group-editor button,.library-browser>.library-controls button,.library-browser>.chip,.library-results>.chip,.pd-catalog-details button:not([aria-pressed])),
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .library-filters select,
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .pd-library-tools select:has(option[value=""]:checked),

@@ -87,9 +87,10 @@ const store = {
 let seq = 0;
 let onDict: (idx: number, s: DictStatus) => void = () => {};
 const streams = new Map<number, (m: Extract<Res, { t: 'ft' }>) => void>();
+const diagnosticProgress=new Map<number,(phase:'index'|'articles',done:number,total:number)=>void>();
 const engine = new EngineClient(
   () => new Worker(new URL('./worker/engine.worker.ts', import.meta.url), {type:'module'}),
-  m => { if(m.t==='dict')onDict(m.idx,m.status); else if(m.t==='ft')streams.get(m.id)?.(m); },
+  m => { if(m.t==='dict')onDict(m.idx,m.status); else if(m.t==='diagnostic-progress')diagnosticProgress.get(m.id)?.(m.phase,m.done,m.total); else if(m.t==='ft')streams.get(m.id)?.(m); },
   error => workerFailed(error),
 );
 type NoId<T> = T extends unknown ? Omit<T, 'id'> : never;
@@ -1510,7 +1511,9 @@ async function showDiag() {
   const text = await report();
   out.innerHTML = `<div class="result"><h1>${tr('Диагностика')}</h1><p class="sub">${tr('Для проверки на всей библиотеке: нажмите «Сбросить кэш…», дождитесь строки «Готово» и скопируйте отчёт.')}</p>
     <section class="card"><div class="body" style="padding:18px 22px"><pre class="diag">${esc(text)}</pre>
+    ${privateMode?'':'<button class="btn" id="dinspect">'+tr('Проверка словаря')+'</button>'}
     <button class="btn alt" id="dcopy" style="margin:12px 8px 0 0">${tr('Скопировать отчёт')}</button><button class="btn alt" id="dcold" style="margin:12px 0 0">${tr('Сбросить кэш индекса и перечитать')}</button></div></section></div>`;
+  if(!privateMode)$('#dinspect').onclick=()=>library.diagnostics();
   $('#dcopy').onclick = async () => { try { await navigator.clipboard.writeText(text); $('#dcopy').textContent = tr('Скопировано'); } catch { /* нет доступа к буферу */ } };
   $('#dcold').onclick = async () => {
     $('#dcold').textContent = tr('Перечитываю…');
@@ -2199,6 +2202,17 @@ const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,
         return report;
       }finally{deletingSource=false;}
     }};
+  },
+  inspect:privateMode?undefined:async(sourceId,sampleLimit,signal,progress)=>{
+    const generation=thematicGeneration,id=++seq;
+    if(generation===undefined||!ready)throw Error('Dictionary unavailable');
+    const cancel=()=>engine.post({t:'diagnostic-cancel',id});
+    signal.addEventListener('abort',cancel,{once:true});diagnosticProgress.set(id,progress);
+    try{
+      const response=await engine.call<Extract<Res,{t:'diagnosed'}>>({t:'diagnose',sourceId,generation,id,sampleLimit});
+      if(generation!==thematicGeneration)throw Error('Dictionary changed');
+      return response.report;
+    }finally{diagnosticProgress.delete(id);signal.removeEventListener('abort',cancel);}
   },
   browse:async(id,offset,prefix)=>{
     const generation=thematicGeneration,snapshot=sources;

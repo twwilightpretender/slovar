@@ -111,7 +111,7 @@ try{
   const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
     if(socket.readyState!==WebSocket.OPEN){reject(Error('Edge debugging connection is not open: '+method));return;}
     const requestId=++id;
-    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_SMART_ROOT||process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY?360000:30000);
+    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_SMART_ROOT||process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||(process.env.SLOVAR_PERF_CACHE_ONLY||process.env.SLOVAR_SYNTHETIC_BENCH)?360000:30000);
     pending.set(requestId,{resolve:value=>{clearTimeout(timeout);resolve(value);},reject:error=>{clearTimeout(timeout);reject(error);}});
     socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));
   });
@@ -226,6 +226,9 @@ try{
     const {extended}=await import('./extended-perf.js');await extended({send,evaluate,query});
   } else if(process.env.SLOVAR_PERF_ROOT){
     const {perf}=await import('./perf-real-library.js'); await perf({send,evaluate,query,profile});
+  } else if(process.env.SLOVAR_SYNTHETIC_BENCH){
+    const {syntheticBenchmark}=await import('./perf-cache-check.js');
+    console.log(JSON.stringify(await evaluate(syntheticBenchmark)));
   } else if(process.env.SLOVAR_PERF_CACHE_ONLY){
     const {checkPerfCache}=await import('./perf-cache-check.js'); await checkPerfCache({evaluate});
     const {starCacheCheck}=await import('./stardict-cache-check.js');await starCacheCheck({evaluate});

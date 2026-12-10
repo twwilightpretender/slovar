@@ -17,6 +17,43 @@ export async function checkLibraryStudio({send,evaluate,query,click}){
  await query('window.__dbg.state.ready && window.__dbg.state.sources.length===2');
  await click('main [data-workspace-action=library]');
  await query('document.querySelector("#library-dialog").open && document.querySelectorAll(".library-item").length===2');
+ await evaluate(()=>[...document.querySelectorAll('#library-dialog button')].find(b=>b.textContent==='Проверка словаря').click());
+ await query('document.activeElement===document.querySelector(".library-diagnostics h3")');
+ await evaluate(()=>{
+   const panel=document.querySelector('.library-diagnostics'),[source,limit]=panel.querySelectorAll('select');
+   source.value='en-en.gls';limit.value='16';
+   [...panel.querySelectorAll('button')].find(b=>b.textContent==='Проверить').click();
+ });
+ await query('document.querySelector(".library-diagnostics [role=status]").textContent==="Проверка завершена"');
+ const diagnosticText=await evaluate(()=>document.querySelector('.library-diagnostics').textContent);
+ assert.match(diagnosticText,/Попыток чтения статей 16/);
+ assert.doesNotMatch(diagnosticText,/Only primary|word001/);
+ // Capture the exact browser download blobs (no filesystem access or upload).
+ const exports=await evaluate(async()=>{
+   const blobs=[],names=[],create=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;
+   URL.createObjectURL=function(b){blobs.push(b);return create.call(URL,b);};
+   HTMLAnchorElement.prototype.click=function(){names.push(this.download);};
+   try{
+     const buttons=[...document.querySelectorAll('.library-diagnostics button')];
+     buttons.find(b=>b.textContent==='Скачать JSON').click();
+     buttons.find(b=>b.textContent==='Скачать CSV').click();
+     return {names,json:JSON.parse(await blobs[0].text()),csv:await blobs[1].text()};
+   }finally{URL.createObjectURL=create;HTMLAnchorElement.prototype.click=click;}
+ });
+ assert.deepEqual(exports.names,['dictionary-diagnostics.json','dictionary-diagnostics.csv']);
+ assert.equal(exports.json.sourceId,'en-en.gls');
+ assert.equal(exports.json.attempted,16);
+ assert.equal(exports.json.records,165);
+ assert.equal(exports.json.visible,165);
+ assert.doesNotMatch(JSON.stringify(exports.json)+exports.csv,/Only primary|word001/);
+ assert.match(exports.csv,/sourceId/);
+
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});
+ await query('innerWidth===320');
+ const diagLayout=await evaluate(()=>{const e=document.querySelector('#library-dialog'),box=e.getBoundingClientRect();return {width:e.clientWidth,scroll:e.scrollWidth,right:box.right,overflow:[...e.querySelectorAll('*')].filter(n=>n.getClientRects().length&&n.getBoundingClientRect().right>box.right+1).map(n=>({tag:n.tagName,cls:n.className,right:n.getBoundingClientRect().right,width:n.getBoundingClientRect().width,text:n.textContent.slice(0,100)})).slice(0,15)};});
+ assert.ok(diagLayout.scroll<=diagLayout.width+1,JSON.stringify(diagLayout));
+ await click('.library-diagnostics > button');
+ await send('Emulation.setDeviceMetricsOverride',{width:1450,height:950,deviceScaleFactor:1,mobile:false});
  const row='.library-item[data-id="en-en.gls"]';
  await click(row+' .library-rename');
  await evaluate(selector=>{const r=document.querySelector(selector);const field=r.querySelector('.library-naming input');field.value='Test renamed';[...r.querySelectorAll('button')].find(b=>b.textContent==='Сохранить название').click();},row);
