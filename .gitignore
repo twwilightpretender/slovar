@@ -2,3 +2,6 @@ node_modules
 dist
 *.log
 /server/client/unified-dist/
+
+# Personal local cover artwork and source mapping
+Slovar covers.json

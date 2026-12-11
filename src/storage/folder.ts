@@ -1,5 +1,6 @@
 import type { Source } from '../core/protocol';
 import { DISPLAY_NAMES_FILE } from './display-names';
+import { COVER_PACK_FILE } from './cover-pack';
 
 export interface Entry {
   path: string; // относительно выбранной папки, через /
@@ -10,7 +11,7 @@ export interface Entry {
 const RES = /\.(css|png|jpe?g|gif|bmp|svg|webp|ico|ttf|otf|woff2?|mp3|wav|ogg|spx|opus)$/i; // ресурсы статей рядом со словарём
 const WANTED = new RegExp(/\.(mdx|mdd|dsl|dz|gz|ifo|idx|dict|syn|slob|bgl|gls|zip)$/i.source + '|' + RES.source, 'i');
 
-export const isWanted = (name: string) => name === DISPLAY_NAMES_FILE || WANTED.test(name);
+export const isWanted = (name: string) => name === DISPLAY_NAMES_FILE || name === COVER_PACK_FILE || WANTED.test(name);
 
 /* ---------- запомненная папка (только Chrome/Edge) ---------- */
 function kv(): Promise<IDBDatabase> {
@@ -136,7 +137,7 @@ const MAIN: [RegExp, string][] = [
   [/\.gls$/i, 'gls'],
 ];
 
-export function groupSources(entries: Entry[]): Source[] {
+export function groupSources(entries: Entry[], {deferResources = false} = {}): Source[] {
   const byPath = new Map(entries.map((e) => [e.path, e.file]));
   const resEntries = entries.filter((e) => RES.test(e.path));
   /** Ресурсы в папке словаря и её подпапках: ключ — путь внутри папки, в нижнем регистре. */
@@ -174,7 +175,10 @@ export function groupSources(entries: Entry[]): Source[] {
       }
     }
     const folder = slash < 0 ? '' : e.path.slice(0, slash);
-    out.push({ id: e.path, format: fmt[1], folder, main: e.file, mdd, aux, res: resourcesIn(folder) });
+    const source = { id: e.path, format: fmt[1], folder, main: e.file, mdd, aux };
+    out.push(deferResources
+      ? { ...source, get res() { return resourcesIn(folder); } }
+      : { ...source, res: resourcesIn(folder) });
   }
   return out.sort((a, b) => a.id.localeCompare(b.id, 'ru'));
 }

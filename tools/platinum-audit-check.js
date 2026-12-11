@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {writeFile} from 'node:fs/promises';
+import {readFile,writeFile} from 'node:fs/promises';
 
 export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}){
  async function shot(name){
@@ -54,7 +54,13 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  const first=path.join(profile,'audit-one.gls'),second=path.join(profile,'audit-two.gls');
  await writeFile(first,'### Glossary section:\nPolish\nLanguage entry\n\npolish\nVerb entry\n\nalpha\nFirst example\n');
  await writeFile(second,'### Glossary section:\nalpha\nSecond example\n');
- const drag={items:[],files:[first,second],dragOperationsMask:1};
+ const packed=process.env.SLOVAR_TEST_COVER_PACK==='1'?{
+   'audit-one.gls':(await readFile(new URL('../src/assets/platinum-covers/089.png',import.meta.url))).toString('base64'),
+   'audit-two.gls':(await readFile(new URL('../src/assets/platinum-covers/090.png',import.meta.url))).toString('base64')
+ }:undefined;
+ const files=[first,second];
+ if(packed){const pack=path.join(profile,'Slovar covers.json');await writeFile(pack,JSON.stringify({version:1,covers:packed}));files.push(pack);}
+ const drag={items:[],files,dragOperationsMask:1};
  for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:720,y:350,data:drag});
  await query('window.__dbg.state.ready&&window.__dbg.state.sources.length===2');
  await evaluate(()=>window.__dbg.show('alpha'));
@@ -65,7 +71,8 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  // Two sources with the identical GLS internal title must still have distinct stable covers.
  const covers=await evaluate(()=>Array.from(document.querySelectorAll('#out .card')).map(card=>({id:window.__dbg.state.sources[Number(card.querySelector('.body').dataset.dict)].id,src:card.querySelector('header img.pd-cover').src})));
  assert.equal(new Set(covers.map(c=>c.src)).size,2);
- assert.ok(covers.every(c=>c.src.startsWith('data:image/svg+xml,')));
+ if(packed)for(const cover of covers)assert.equal(cover.src,'data:image/png;base64,'+packed[cover.id]);
+ else assert.ok(covers.every(c=>c.src.startsWith('data:image/svg+xml,')));
  assert.equal(await evaluate(()=>Array.from(document.querySelectorAll('.pd-index-list img.pd-cover')).length),2);
  assert.deepEqual(await evaluate(()=>Array.from(document.querySelectorAll('.pd-index-list img.pd-cover')).map(i=>i.src)),covers.map(c=>c.src));
  await query("document.querySelector('.pd-scope').textContent.includes('2')");
