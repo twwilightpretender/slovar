@@ -142,6 +142,59 @@ assert.deepEqual(await candidate.syncCloud(link,remote(),()=>{}),[]);
 assert.equal(await readArticle(reopened),glossary());
 console.log('PASS synthetic OPFS manifest from published writer, interruption before commit, old article, retry and rollback reader');
 
+const cover='Slovar covers.json',names='Slovar names.json',limit=512*1024;
+const listedFiles=[
+  {name:'synthetic.gls',size:10},{name:cover,size:limit+1},{name:names,size:limit},
+];
+let coverDownloads=0,streamCancelled=false;
+data.set('gkey','synthetic');
+globalThis.fetch=async input=>{
+  const url=new URL(input);
+  if(url.hostname==='www.googleapis.com'){
+    const obj=(f)=>({...f,size:String(f.size),id:f.name,mimeType:'application/octet-stream'});
+    const folder='application/vnd.google-apps.folder';
+    if(url.searchParams.get('alt')==='media'){
+      assert.equal(decodeURIComponent(url.pathname.split('/').at(-1)),'cover-fixture');
+      coverDownloads++;
+      return new Response(new ReadableStream({
+        start(controller){controller.enqueue(new Uint8Array(limit+1));},
+        cancel(){streamCancelled=true;},
+      }));
+    }
+    if(url.pathname.endsWith('/synthetic'))return Response.json({name:'Fixture',mimeType:folder});
+    assert.ok(url.searchParams.has('q'));
+    return Response.json({files:url.searchParams.get('q').startsWith("'nested'")
+      ?[obj({name:cover,size:10}),obj({name:names,size:10}),obj({name:'second.gls',size:9})]
+      :[...listedFiles.map(obj),{id:'nested',name:'nested',mimeType:folder}]});
+  }
+  assert.equal(url.hostname,'cloud-api.yandex.net');
+  const file=f=>({...f,type:'file'});
+  const items=url.searchParams.has('path')
+    ?[{name:cover,size:10},{name:names,size:10},{name:'second.gls',size:9}].map(file)
+    :[...listedFiles.map(file),{type:'dir',name:'nested',path:'/nested'}];
+  return Response.json({type:'dir',name:'Fixture',_embedded:{items,total:items.length}});
+};
+for(const provider of [link,'https://disk.yandex.ru/d/synthetic']){
+  const listed=await candidate.listCloud(provider);
+  assert.deepEqual(listed.items.map(it=>it.path).sort(),[names,'nested/second.gls','synthetic.gls'].sort());
+  assert.equal(listed.items.find(it=>it.path===names).size,limit);
+}
+const metadata=(path,size)=>({path,size,id:'cover-fixture',modified:'2026-02-01',md5:''});
+const ignored=[metadata('nested/'+cover,1),metadata(cover,limit+1),metadata('nested/'+names,1)];
+const planned=await candidate.planSync(link,{name:'Fixture',items:[...remote().items,...ignored]});
+assert.equal(planned.bytes,0,'ineligible metadata must not consume the preflight quota');
+assert.deepEqual(planned.todo,[]);
+const eligible=metadata(cover,limit);
+const eligibleRemote={name:'Fixture',items:[...remote().items,...ignored,eligible]};
+assert.equal((await candidate.planSync(link,eligibleRemote)).bytes,limit);
+const failure=await candidate.syncCloud(link,eligibleRemote,()=>{});
+assert.deepEqual(failure.map(f=>f.path),[cover]);
+assert.equal(coverDownloads,1,'overlimit body stops without retry');
+assert.ok(streamCancelled);
+assert.deepEqual((await candidate.cloudEntries(link)).entries.map(e=>e.path),[source]);
+assert.equal(await readArticle(candidate),glossary());
+console.log('PASS synthetic cloud providers, root metadata quota, and streamed overlimit cover rejected');
+
 // The caller awaits saveHandle before switching libraries. A request can have
 // succeeded while its transaction still has time to abort.
 let persisted={name:'previous'},transaction,closed=0;

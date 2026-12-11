@@ -1,13 +1,14 @@
 import type { Entry } from './folder';
 
 export const DISPLAY_NAMES_FILE = 'Slovar names.json';
+export const METADATA_MAX_BYTES = 512 * 1024;
 export const nameKey = (path: string) => path.normalize('NFC');
 
 /** Optional local display labels. They never alter source identity or dictionary contents. */
 export async function readDisplayNames(entries: Entry[]): Promise<Map<string, string>> {
   const result = new Map<string, string>();
   const manifests = entries.filter(e => e.path === DISPLAY_NAMES_FILE);
-  if (manifests.length !== 1 || manifests[0].file.size > 512 * 1024) return result;
+  if (manifests.length !== 1 || manifests[0].file.size > METADATA_MAX_BYTES) return result;
   try {
     const data: unknown = JSON.parse((await manifests[0].file.text()).replace(/^\uFEFF/, ''));
     if (!data || typeof data !== 'object' || !('version' in data) || data.version !== 1 ||

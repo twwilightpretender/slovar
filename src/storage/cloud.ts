@@ -1,5 +1,6 @@
 import { groupSources, isWanted, type Entry } from './folder';
-import {DISPLAY_NAMES_FILE,nameKey,readDisplayNames} from './display-names';
+import {DISPLAY_NAMES_FILE,METADATA_MAX_BYTES,nameKey,readDisplayNames} from './display-names';
+import {COVER_PACK_FILE} from './cover-pack';
 
 /*
  * Словари из облака (Яндекс.Диск и Google Диск, публичная ссылка на папку).
@@ -13,6 +14,15 @@ const API = 'https://cloud-api.yandex.net/v1/disk/public/resources';
 const GAPI = 'https://www.googleapis.com/drive/v3/files';
 /** Ключ API Google Drive (публичный, ограничен по адресу сайта в Google Cloud Console). Можно переопределить в настройках облака. */
 const GOOGLE_KEY = '';
+
+function isOptionalMetadata(path: string) {
+  const name = path.slice(path.lastIndexOf('/') + 1);
+  return name === COVER_PACK_FILE || name === DISPLAY_NAMES_FILE;
+}
+function allowsMetadata(path: string, size: number) {
+  return !isOptionalMetadata(path) ||
+    (!path.includes('/') && Number.isSafeInteger(size) && size >= 0 && size <= METADATA_MAX_BYTES);
+}
 
 export interface CloudItem {
   path: string; // относительно папки по ссылке, через /
@@ -163,7 +173,7 @@ async function listGoogle(link: string, signal?: AbortSignal): Promise<{ name: s
       for (const f of d.files ?? []) {
         const p = rel ? rel + '/' + f.name : f.name;
         if (f.mimeType === 'application/vnd.google-apps.folder') await walk(f.id, p);
-        else if (isWanted(f.name)) items.push({ path: p, size: Number(f.size ?? 0), md5: f.md5Checksum ?? '', modified: f.modifiedTime ?? '', id: f.id });
+        else if (isWanted(f.name) && allowsMetadata(p, Number(f.size))) items.push({ path: p, size: Number(f.size ?? 0), md5: f.md5Checksum ?? '', modified: f.modifiedTime ?? '', id: f.id });
       }
       token = d.nextPageToken ?? '';
       if (!token) break;
@@ -191,14 +201,15 @@ export async function listCloud(link: string, signal?: AbortSignal, progress?:(f
       const d=await apiJson(`${API}?${q}`,signal);
       if(!path)rootName=d.name||'';
       if(d.type==='file'){
-        if(isWanted(d.name))items.push({path:d.name,size:d.size,md5:d.md5??'',modified:d.modified??''});
+        const p=rel?rel+'/'+d.name:d.name;
+        if(isWanted(d.name)&&allowsMetadata(p,d.size))items.push({path:p,size:d.size,md5:d.md5??'',modified:d.modified??''});
         break;
       }
       const list:any[]=d._embedded?.items??[];
       for(const it of list){
         const p=rel?rel+'/'+it.name:it.name;
         if(it.type==='dir')next.push({path:it.path,rel:p});
-        else if(isWanted(it.name))items.push({path:p,size:it.size,md5:it.md5??'',modified:it.modified??''});
+        else if(isWanted(it.name)&&allowsMetadata(p,it.size))items.push({path:p,size:it.size,md5:it.md5??'',modified:it.modified??''});
       }
       offset+=list.length;
       if(!list.length||offset>=(d._embedded?.total??list.length))break;
@@ -294,6 +305,7 @@ async function fetchToFile(
   onBytes: (n: number) => void, onNote: (msg: string) => void, signal?: AbortSignal,
 ): Promise<void> {
   const w = await openSink(await dir.getFileHandle(stored, { create: true }));
+  const metadata = isOptionalMetadata(item.path);
   let written = 0;
   const STALL = 20000;// столько ждём байтов, потом считаем соединение зависшим (Яндекс иногда «подвешивает» поток)
   try {
@@ -304,6 +316,7 @@ async function fetchToFile(
       const onOuter = () => att.abort();
       signal?.addEventListener('abort', onOuter, { once: true });
       let timer = setTimeout(() => att.abort(), STALL);
+      let exceededMetadataSize = false;
       const bump = () => { clearTimeout(timer); timer = setTimeout(() => att.abort(), STALL); };
       try {
         const href = await downloadHref(link, item, att.signal);
@@ -332,16 +345,25 @@ async function fetchToFile(
             const { done, value } = await reader.read();
             if (done) break;
             bump();
+            if (metadata && written + bufLen + value.length > item.size) {
+              exceededMetadataSize = true;
+              throw new Error('Optional cloud metadata exceeded its listed size');
+            }
             buf.push(value); bufLen += value.length;
             if (bufLen >= 4 << 20) await flush();
           }
         } finally {
-          await flush(); // сохранить то, что успели получить, даже если поток оборвался
+          try {
+            if (exceededMetadataSize) {
+              att.abort();
+              void reader.cancel().catch(()=>{});
+            } else await flush(); // сохранить то, что успели получить, даже если поток оборвался
+          } finally { reader.releaseLock(); }
         }
         if (item.size && written < item.size) throw new Error('поток оборвался раньше конца файла');
         break;
       } catch (e) {
-        if (signal?.aborted) throw e;
+        if (signal?.aborted || exceededMetadataSize) throw e;
         if (attempt >= 4) throw e;
         onNote(`${item.path.slice(item.path.lastIndexOf('/') + 1)}: ${att.signal.aborted ? 'нет ответа' : (e as Error).message || 'ошибка сети'}, повтор ${attempt + 1} из 4`);
         await sleep(1500 * Math.min(attempt + 1, 4));
@@ -365,21 +387,22 @@ export async function cloudRevision(link:string):Promise<string>{
 }
 export async function planSync(link: string, remote: { name: string; items: CloudItem[] }) {
   const remotePaths=new Set<string>();
-  for(const it of remote.items){if(!validPath(it.path)||!Number.isSafeInteger(it.size)||it.size<0||remotePaths.has(it.path))throw Error('Cloud contains an ambiguous or invalid file path. Cached files were not changed.');remotePaths.add(it.path);}
+  const items=remote.items.filter(it=>allowsMetadata(it.path,it.size));
+  for(const it of items){if(!validPath(it.path)||!Number.isSafeInteger(it.size)||it.size<0||remotePaths.has(it.path))throw Error('Cloud contains an ambiguous or invalid file path. Cached files were not changed.');remotePaths.add(it.path);}
   const dir = await dirFor(link);
   const m = await readManifest(dir);
   if(m&&linkId(m.link)!==linkId(link))throw Error('Cloud library identity mismatch');
   const have = m?.items ?? {};
   const same = (a: CloudItem, b?: CloudItem) => !!b && a.size === b.size && a.md5 === b.md5 && a.modified === b.modified;
-  const excluded=effectiveExclusions(m,remote.items),todo:CloudItem[]=[];
-  for(const it of remote.items){
+  const excluded=effectiveExclusions(m,items),todo:CloudItem[]=[];
+  for(const it of items){
     if(excluded.has(it.path))continue;
     const cached=Object.hasOwn(have,it.path)?have[it.path]:undefined;
     if(same(it,cached)&&validStored(cached!)){try{if((await (await dir.getFileHandle(cached!.stored)).getFile()).size===it.size)continue;}catch{/* missing: fetch again */}}
     todo.push(it);
   }
   const gone = Object.keys(have).filter((p) => !excluded.has(p)&&!remotePaths.has(p));
-  return { todo, gone, bytes: todo.reduce((s, it) => s + it.size, 0), manifest: m };
+  return { todo, gone, bytes: todo.reduce((s, it) => s + it.size, 0), manifest: m, remotePaths };
 }
 
 /** Приводит локальную копию в соответствие с облаком. Манифест обновляется атомарно по комплектам словарных файлов. */
@@ -405,7 +428,7 @@ async function syncCloudLocked(link:string,remote:{name:string;items:CloudItem[]
   // Connect the old and new owned components of each source. A source
   // transitions as a unit, including removed/added companions and aliases.
   // Shared loose resources remain independent (not offsets into article bodies).
-  const remotePaths=new Set(remote.items.map(it=>it.path));
+  const {remotePaths}=plan;
   const pending=new Map(plan.todo.map(it=>[it.path,it]));
   const gone=new Set(plan.gone);
   const parent=new Map<string,string>();
@@ -489,7 +512,7 @@ export async function cloudEntries(link: string): Promise<{ name: string; entrie
   const m = await readManifest(dir);
   if (!m) return null;
   const excluded=new Set(m.excluded??[]);
-  const items = Object.entries(m.items).filter(([path,it])=>!excluded.has(path)&&validStored(it)), result: (Entry | undefined)[] = new Array(items.length);
+  const items = Object.entries(m.items).filter(([path,it])=>!excluded.has(path)&&validStored(it)&&allowsMetadata(path,it.size)), result: (Entry | undefined)[] = new Array(items.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(8, items.length) }, async () => {
     while (next < items.length) {
@@ -540,7 +563,7 @@ async function inspectCloud(dir:FileSystemDirectoryHandle,m:Manifest):Promise<Cl
   storedOwners.set(it.stored,(storedOwners.get(it.stored)??0)+1);
   try{
    const f=await (await dir.getFileHandle(it.stored)).getFile();actual.set(path,f.size);modified.set(path,f.lastModified);physicalSizes.set(it.stored,f.size);
-   if(path===DISPLAY_NAMES_FILE&&f.size===it.size&&f.size<=512*1024)file=new File([f],path);
+   if(path===DISPLAY_NAMES_FILE&&f.size===it.size&&f.size<=METADATA_MAX_BYTES)file=new File([f],path);
   }catch{/* missing */}
   entries.push({path,file});pathOf.set(file,path);
  }

@@ -1,16 +1,23 @@
 // Execute the bundled production message handler in-process. No simulated IndexedDB.
 import {rolldown} from 'rolldown';
 import {execFileSync} from 'node:child_process';
+import {resolve} from 'node:path';
 export const baseline='3815c1d242ebc0895be2d244523f8066268c1f51';
+let instance=0;
 export async function syntheticWorker(useBaseline=false){
  const entry='src/worker/engine.worker.ts';
+ let usedBaseline=false;
  // Read only the published worker entry. Its reader and normalization dependencies
  // are shared by both runs in this worktree.
  const plugins=useBaseline?[{name:'published-worker',load(id){
-  if(id.endsWith('/'+entry))return execFileSync('git',['show',baseline+':'+entry],{encoding:'utf8'});
+  if(resolve(id)===resolve(entry)){
+   usedBaseline=true;
+   return execFileSync('git',['show',baseline+':'+entry],{encoding:'utf8'});
+  }
  }}]:[];
  const bundle=await rolldown({input:entry,plugins});
  const {output}=await bundle.generate({format:'esm'});await bundle.close();
+ if(useBaseline&&!usedBaseline)throw Error('Published worker source was not bundled');
  let seq=0;
  const pending=new Map(),progress=new Map();
  globalThis.self={postMessage(message){
@@ -20,7 +27,7 @@ export async function syntheticWorker(useBaseline=false){
   pending.delete(message.id);progress.delete(message.id);
   if(message.t==='fail')req.reject(Error(message.message));else req.resolve(message);
  }};
- await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
+ await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64')+'#worker-'+(++instance));
  return {call(message,onProgress){
   const id=++seq;
   return new Promise((resolve,reject)=>{

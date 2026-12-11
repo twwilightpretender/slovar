@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import {readFile,writeFile} from 'node:fs/promises';
+import {writeFile} from 'node:fs/promises';
+import {fixturePng} from './cover-pack-fixture.mjs';
 
 export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}){
  async function shot(name){
@@ -55,8 +56,8 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await writeFile(first,'### Glossary section:\nPolish\nLanguage entry\n\npolish\nVerb entry\n\nalpha\nFirst example\n');
  await writeFile(second,'### Glossary section:\nalpha\nSecond example\n');
  const packed=process.env.SLOVAR_TEST_COVER_PACK==='1'?{
-   'audit-one.gls':(await readFile(new URL('../src/assets/platinum-covers/089.png',import.meta.url))).toString('base64'),
-   'audit-two.gls':(await readFile(new URL('../src/assets/platinum-covers/090.png',import.meta.url))).toString('base64')
+   'audit-one.gls':fixturePng(150),
+   'audit-two.gls':fixturePng(200)
  }:undefined;
  const files=[first,second];
  if(packed){const pack=path.join(profile,'Slovar covers.json');await writeFile(pack,JSON.stringify({version:1,covers:packed}));files.push(pack);}
@@ -134,7 +135,9 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await query("document.querySelector('.pd-flash-word')?.textContent==='Polish'");
  await fonts(['#pd-card-workspace h1','.pd-study-summary-label','.pd-card-footer button'],
    ['.pd-flash-word','.pd-card-source-line span','.pd-deck-option[data-deck-value="Audit"] span']);
- assert.equal(await evaluate(()=>document.querySelector('.pd-card-source-line img.pd-cover').src),covers.find(c=>c.id===source.id).src);
+ const savedCover=await evaluate(()=>document.querySelector('.pd-card-source-line img.pd-cover').src);
+ if(packed)assert.match(savedCover,/^data:image\/svg\+xml,/,'legacy cards cannot resolve custom artwork by relative ID');
+ else assert.equal(savedCover,covers.find(c=>c.id===source.id).src);
  await shot('06-mobile-cards');
 
  await evaluate(()=>Array.from(document.querySelectorAll('.pd-card-footer button')).find(b=>b.textContent==='К словарной статье').click());

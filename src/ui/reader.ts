@@ -695,9 +695,12 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     let ids:string[]=[];
     try{
       const pdf=/\.pdf$/i.test(selected.name);
-      const book=pdf?await (await import('./reader-pdf')).importPdf(selected,(done,total)=>{importStatus=tr('Извлечение текста PDF: ')+done+' / '+total;notice();},()=>request!==fileRequest||!opened):await importEpub(selected);
-      if(request!==fileRequest||!opened)return;
+      const cancelled=()=>request!==fileRequest||!opened;
+      const book=pdf?await (await import('./reader-pdf')).importPdf(selected,(done,total)=>{importStatus=tr('Извлечение текста PDF: ')+done+' / '+total;notice();},cancelled)
+        :await importEpub(selected,()=>{if(cancelled())throw new DOMException(tr('Импорт отменён.'),'AbortError');});
+      if(cancelled())return;
       await reconcileBookOperations();
+      if(cancelled())return;
       if(libraryRaw===null&&!saveLibrary(library))return;
       const bookId=crypto.randomUUID();
       const docs:ReaderDocument[]=book.parts.map((p,i)=>({
@@ -708,7 +711,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       ids=docs.map(d=>d.id);
       beginBookOperation('import',bookId,ids);
       await putBookSections(docs.map((d,i)=>({id:d.id,bookId,text:book.parts[i].text})),pdf?selected:undefined);
-      if(request!==fileRequest||!opened)return;
+      if(cancelled())return;
       if(!saveLibrary({active:docs[0].id,documents:[...library.documents,...docs]}))return;
       if(pdf)try{readerStorage.setItem('reader-pdf-mode:'+bookId,'original');}catch{/* manual toggle */}
       const lang=bookLanguage(book.language);

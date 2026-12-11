@@ -36,15 +36,17 @@ function hrefPath(base:string,href:string):string{
 }
 class EpubZip{
   private constructor(private file:Blob,private members:Map<string,Member>,private directory:number){}
-  static async open(file:Blob){
+  static async open(file:Blob,check:()=>void){
     if(file.size<22||file.size>MAX_FILE)fail(tr('EPUB должен быть не больше 100 МиБ.'));
     const tail=await bytes(file,Math.max(0,file.size-65557),file.size),v=view(tail);
+    check();
     let pos=tail.length-22;
     while(pos>=0&&(v.getUint32(pos,true)!==0x06054b50||pos+22+v.getUint16(pos+20,true)!==tail.length))pos--;
     if(pos<0)fail(tr('Не найден каталог ZIP.'));
     const count=v.getUint16(pos+10,true),length=v.getUint32(pos+12,true),offset=v.getUint32(pos+16,true);
     if(v.getUint16(pos+4,true)||v.getUint16(pos+6,true)||v.getUint16(pos+8,true)!==count||count>10000||length>8*1024*1024||offset+length>file.size-tail.length+pos)fail(tr('Многотомный ZIP, ZIP64 или слишком большой каталог не поддерживается.'));
     const cd=await bytes(file,offset,offset+length),d=view(cd),members=new Map<string,Member>();
+    check();
     let p=0;
     for(let i=0;i<count;i++){
       if(p+46>cd.length||d.getUint32(p,true)!==0x02014b50)fail(tr('Повреждённый каталог ZIP.'));
@@ -154,19 +156,21 @@ export function splitBookText(text:string,max=PART_LENGTH):string[]{
   return parts;
 }
 export async function importEpub(file:File,check:()=>void=()=>{}):Promise<ImportedBook>{
-  const zip=await EpubZip.open(file);
-  if(utf8.decode(await zip.read('mimetype')).trim()!=='application/epub+zip')fail(tr('Это не EPUB.'));
+  check();
+  const zip=await EpubZip.open(file,check);
+  const read=async(path:string)=>{check();const data=await zip.read(path);check();return data;};
+  if(utf8.decode(await read('mimetype')).trim()!=='application/epub+zip')fail(tr('Это не EPUB.'));
   if(zip.has('META-INF/encryption.xml')){
-    const enc=xml(await zip.read('META-INF/encryption.xml'));
+    const enc=xml(await read('META-INF/encryption.xml'));
     for(const entry of all(enc,'EncryptionMethod')){
       const alg=entry.getAttribute('Algorithm');
       // Obfuscated fonts are irrelevant to a text-only reader.
       if(alg!=='http://www.idpf.org/2008/embedding'&&alg!=='http://ns.adobe.com/pdf/enc#RC')fail(tr('EPUB с DRM не поддерживается.'));
     }
   }
-  const container=xml(await zip.read('META-INF/container.xml'));
+  const container=xml(await read('META-INF/container.xml'));
   const opf=archivePath(first(container,'rootfile')?.getAttribute('full-path')||'');
-  const packageDoc=xml(await zip.read(opf));
+  const packageDoc=xml(await read(opf));
   const metadata=first(packageDoc,'metadata'),manifest=first(packageDoc,'manifest'),spine=first(packageDoc,'spine');
   if(!metadata||!manifest||!spine)throw new Error(tr('Неполный OPF EPUB.'));
   const title=label(first(metadata,'title')?.textContent)||file.name.replace(/\.epub$/i,'');
@@ -177,7 +181,7 @@ export async function importEpub(file:File,check:()=>void=()=>{}):Promise<Import
   const nav=[...items.values()].find(e=>e.getAttribute('properties')?.split(/\s+/).includes('nav'));
   if(nav){
     const navPath=hrefPath(opf,nav.getAttribute('href')||'');
-    const doc=xml(await zip.read(navPath));
+    const doc=xml(await read(navPath));
     const section=all(doc,'nav').find(e=>e.getAttributeNS('http://www.idpf.org/2007/ops','type')?.split(/\s+/).includes('toc')||e.getAttribute('role')==='doc-toc');
     if(section)for(const a of all(section,'a')){
       const href=a.getAttribute('href'),name=label(a.textContent);if(!href||!name)continue;
@@ -186,7 +190,7 @@ export async function importEpub(file:File,check:()=>void=()=>{}):Promise<Import
   }else{
     const ncx=items.get(spine.getAttribute('toc')||'')||[...items.values()].find(e=>e.getAttribute('media-type')==='application/x-dtbncx+xml');
     if(ncx){
-      const p=hrefPath(opf,ncx.getAttribute('href')||''),doc=xml(await zip.read(p));
+      const p=hrefPath(opf,ncx.getAttribute('href')||''),doc=xml(await read(p));
       for(const point of all(doc,'navPoint')){
         const href=first(point,'content')?.getAttribute('src'),name=label(first(point,'navLabel')?.textContent);
         if(href&&name)try{const target=hrefPath(p,href);if(!toc.has(target))toc.set(target,name);}catch{/* external link */}
@@ -200,7 +204,7 @@ export async function importEpub(file:File,check:()=>void=()=>{}):Promise<Import
     const item=items.get(ref.getAttribute('idref')||'');
     if(!item||item.getAttribute('media-type')!=='application/xhtml+xml')fail(tr('В EPUB есть неподдерживаемая часть основного текста.'));
     const path=hrefPath(opf,item.getAttribute('href')||'');
-    const data=await zip.read(path);check();sourceBytes+=data.length;
+    const data=await read(path);sourceBytes+=data.length;
     if(sourceBytes>MAX_TEXT*3)fail(tr('Слишком большой объём XHTML.'));
     const doc=xml(data),body=first(doc,'body');
     if(!body)fail(tr('В главе EPUB нет body.'));

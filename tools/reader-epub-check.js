@@ -34,7 +34,7 @@ export async function checkEpub({send,evaluate,query,click,profile}){
   await click('#reader-open');
   await evaluate(()=>{const e=document.querySelector('#reader-text');e.value='Ancien texte conservé.';e.dispatchEvent(new Event('input',{bubbles:true}));});
   await query('localStorage.getItem("reader-text-v1")==="Ancien texte conservé."');
-  const epub=path.join(profile,'essai.epub');await writeFile(epub,fixture());
+  const epub=path.join(profile,'essai.epub'),epubBytes=fixture();await writeFile(epub,epubBytes);
   async function importFile(filename){
     const {root}=await send('DOM.getDocument');
     const {nodeId}=await send('DOM.querySelector',{nodeId:root.nodeId,selector:'#reader-file'});
@@ -89,5 +89,32 @@ export async function checkEpub({send,evaluate,query,click,profile}){
   await importFile(bad);
   await query('!document.querySelector("#reader-error").hidden && !document.querySelector("#reader-document").disabled');
   assert.equal(await evaluate(()=>document.querySelector('#reader-document').value),info.active);
-  console.log('EPUB: spine/TOC/author, bounded chapters, >6 MB in IndexedDB, legacy TXT, annotations, offline reload, phone layout and invalid import OK');
+  const cancelled=path.join(profile,'cancelled.epub');await writeFile(cancelled,epubBytes);
+  await evaluate(()=>{
+    const slice=Blob.prototype.slice;
+    window.fixtureEpubReads=0;
+    Blob.prototype.slice=function(...args){
+      const part=slice.apply(this,args);
+      if(this.name==='cancelled.epub'&&++window.fixtureEpubReads===1){
+        const buffer=part.arrayBuffer.bind(part);
+        part.arrayBuffer=async()=>{
+          await new Promise(resolve=>{window.releaseFixtureEpub=resolve;});
+          return buffer();
+        };
+      }
+      return part;
+    };
+    window.restoreFixtureEpub=()=>{Blob.prototype.slice=slice;};
+  });
+  try{
+    await importFile(cancelled);
+    await query('typeof window.releaseFixtureEpub==="function" && document.querySelector("#reader-document").disabled');
+    await click('#reader-close');
+    await evaluate(()=>window.releaseFixtureEpub());
+    await click('#reader-open');
+    await query('!document.querySelector("#reader-document").disabled');
+    assert.equal(await evaluate(()=>window.fixtureEpubReads),1,'closing the reader stops EPUB archive work');
+    assert.equal(await evaluate(()=>document.querySelector('#reader-document').value),info.active);
+  }finally{await evaluate(()=>{window.releaseFixtureEpub?.();window.restoreFixtureEpub();});}
+  console.log('EPUB: spine/TOC/author, bounded chapters, >6 MB in IndexedDB, legacy TXT, annotations, offline reload, phone layout, invalid import and cancellation OK');
 }

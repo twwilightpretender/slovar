@@ -4,7 +4,17 @@ const SHELL = /* build shell */ [];
 const scope = self.registration.scope;
 const PREFIX='slovar-scoped-shell:'+encodeURIComponent(scope)+':';
 const CACHE=PREFIX+BUILD;
+const META='slovar-scoped-shell-meta:'+encodeURIComponent(scope);
 const index = new URL('index.html', scope).href;
+const stateKey = new URL('__slovar_shell_state__', scope).href;
+
+async function shellState() {
+  try {
+    const state = await (await caches.match(stateKey, {cacheName:META}))?.json();
+    if (typeof state?.active === 'string' && state.active.startsWith(PREFIX) &&
+        (state.previous === null || typeof state.previous === 'string' && state.previous.startsWith(PREFIX))) return state;
+  } catch { /* Missing or unreadable metadata can be rebuilt on activation. */ }
+}
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -16,15 +26,22 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    if (!await caches.match(index, {cacheName:CACHE})) throw Error('Incomplete Slovar shell');
     const prior = (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE);
-    // A failed/interrupted addAll can leave an empty named cache. Keep the
-    // newest complete predecessor for lazy assets, including on rollback.
-    let retained = false;
-    for (const key of prior.reverse()) {
-      if (!retained && await (await caches.open(key)).match(index)) retained = true;
-      else await caches.delete(key);
+    const state = await shellState();
+    // Cache order is only a migration fallback for workers without activation metadata.
+    const candidates = state ? [state.active, state.previous] : [...prior].reverse();
+    let previous = null;
+    for (const name of candidates) {
+      if (prior.includes(name) && await caches.match(index, {cacheName:name})) {
+        previous = name;
+        break;
+      }
     }
     await self.clients.claim();
+    const meta = await caches.open(META);
+    await meta.put(stateKey, new Response(JSON.stringify({active:CACHE, previous})));
+    await Promise.allSettled(prior.filter(name => name !== previous).map(name => caches.delete(name)));
   })());
 });
 
@@ -43,8 +60,9 @@ self.addEventListener('fetch', event => {
     const hit = await cache.match(request);
     if (hit) return hit;
     if (path.startsWith(root+'assets/')) {
-      for (const name of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE).reverse()){
-        const previous = await (await caches.open(name)).match(request);
+      const state = await shellState();
+      if (state?.active === CACHE && state.previous) {
+        const previous = await caches.match(request, {cacheName:state.previous});
         if (previous) return previous;
       }
     }

@@ -2,9 +2,9 @@ import {tr} from './locale';
 import {type Flashcard,type Rating,reviewCard,validCard,difficult,forgottenToday,studyStats} from '../core/flashcards';
 import {flashcardsAvailable,readFlashcards,writeFlashcard,deleteFlashcard,platinumPreference,savePlatinumPreference} from '../private/profile-storage';
 import {setPixelLabel} from './platinum-pixel';
-import {coverById,coverReserve} from './platinum-covers';
+import {coverById,coverScope,forgetCardCover,rememberCardCover,savedCardCover} from './platinum-covers';
 type Ref={sourceId:string;sourceName:string;heading:string;entryId?:number};
-type Entry={node:HTMLElement;ref:Ref};
+type Entry={node:HTMLElement;ref:Ref;scope:symbol};
 type SelectedQuote={host:HTMLElement;entry:Entry;quote:string};
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>Object.assign(document.createElement(tag),{textContent:text});
 const button=(text:string,fn:()=>void,cls='')=>Object.assign(el('button',text),{type:'button',onclick:fn,className:cls});
@@ -171,8 +171,9 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
  // but scrolling and selection handles do not discard a remembered fragment.
  out.addEventListener('click',e=>{const host=hostFromEvent(e);if(host&&!isAdd(e)&&!remember(host)){last=undefined;selectionBtn.hidden=true;}});
  editor.addEventListener('close',()=>{last=undefined;selectionBtn.hidden=true;});
- function attach(host:HTMLElement,entries:Entry[]){
-  if(!flashcardsAvailable()||!entries.length)return;
+ function attach(host:HTMLElement,refs:Omit<Entry,'scope'>[]){
+  if(!flashcardsAvailable()||!refs.length)return;
+  const scope=coverScope(),entries=refs.map(e=>({...e,scope}));
   metadata.set(host,entries);
   host.shadowRoot?.addEventListener('selectionchange',()=>{focusHost=host;trackSelection();});
   const header=host.closest('.card')?.querySelector('header');if(!header)return;
@@ -195,16 +196,28 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   back.placeholder=tr('Выдели нужное значение в статье или введи его здесь');
   const deckInput=el('input');deckInput.id='pd-deck-input';deckInput.maxLength=80;deckInput.value=existing?.deck||deck||'Общее';
   const deckControl=deckField(deckInput);
-  const source=el('p',existing?.sourceName||entries[0]?.ref.sourceName||'');source.className='pd-card-source pd-card-source-line';const refId=existing?.sourceId||entries[0]?.ref.sourceId;if(refId){const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(refId);source.prepend(img);}
+  const source=el('p');source.className='pd-card-source pd-card-source-line';
+  const picked=()=>entries[Number(picker.value)];
+  const showSource=()=>{
+   const entry=picked(),ref=existing??entry?.ref;
+   source.textContent=ref?.sourceName??'';
+   if(!ref)return;
+   const img=el('img');img.className='pd-cover';img.alt='';
+   img.src=existing?savedCardCover(existing):coverById(ref.sourceId,entry.scope);
+   source.prepend(img);
+  };
+  showSource();
   const message=el('p');message.setAttribute('role','status');message.className='pd-card-message';
-  picker.onchange=()=>{front.value=entries[Number(picker.value)]?.ref.heading.slice(0,256)||'';back.value='';};
+  picker.onchange=()=>{front.value=picked()?.ref.heading.slice(0,256)||'';back.value='';showSource();};
   const save=button(tr('Сохранить'),()=>{
    try{
-    const ref=existing||entries[Number(picker.value)]?.ref;if(!ref)throw Error(tr('Источник недоступен.'));
+    const entry=picked(),ref=existing??entry?.ref;if(!ref)throw Error(tr('Источник недоступен.'));
     const now=Date.now(),record:Flashcard={id:existing?.id||newCardId(),sourceId:ref.sourceId,sourceName:ref.sourceName,heading:ref.heading,...(ref.entryId===undefined?{}:{entryId:ref.entryId}),front:front.value.trim(),back:back.value.trim(),deck:deckInput.value.trim(),createdAt:existing?.createdAt??now,due:existing?.due??now,interval:existing?.interval??0,reviews:existing?.reviews??0,...(existing?.stats?{stats:existing.stats}:{})};
     if(!validCard(record))throw Error(tr('Заполни слово, значение и название набора.'));
     if(get().some(c=>c.id!==record.id&&c.sourceId===record.sourceId&&c.heading===record.heading&&c.entryId===record.entryId&&c.back===record.back&&c.deck===record.deck))throw Error(tr('Это значение уже есть в этом наборе.'));
-    writeFlashcard(record);editor.close();last=undefined;notice(existing?tr('Карточка обновлена'):tr('Карточка добавлена'));if(view.open)render();
+    writeFlashcard(record);
+    if(!existing&&entry)rememberCardCover(record,entry.scope);
+    editor.close();last=undefined;notice(existing?tr('Карточка обновлена'):tr('Карточка добавлена'));if(view.open)render();
    }catch(e){message.textContent=e instanceof Error?e.message:String(e);}
   },'pd-card-primary');
   const actions=el('div');actions.className='pd-card-actions';actions.append(button(tr('Отмена'),()=>editor.close()),save);
@@ -266,7 +279,7 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   const savedIndex=rows.findIndex(c=>c.id===chosen);index=savedIndex>=0?savedIndex:Math.max(0,Math.min(index,rows.length-1));const c=rows[index];chosen=c.id;
   const progress=el('div');progress.className='pd-card-progress';const bar=el('progress');bar.max=rows.length;bar.value=index+1;progress.append(el('span',(index+1)+' / '+rows.length),bar);view.append(progress);
   const face=button('',()=>{if(Date.now()-lastSwipe<400)return;flipped=!flipped;render(true);},'pd-flash-face');face.setAttribute('aria-label',c.front+(flipped?' — '+c.back+tr('. Скрыть значение.'):tr('. Показать значение.')));
-  const source=el('span');source.className='pd-card-source-line';const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(c.sourceId)||coverReserve;source.append(img,el('span',c.sourceName));
+  const source=el('span');source.className='pd-card-source-line';const img=el('img');img.className='pd-cover';img.alt='';img.src=savedCardCover(c);source.append(img,el('span',c.sourceName));
   const word=el('strong',c.front);word.className='pd-flash-word';
   face.append(source,word);if(flipped){const answer=el('span',c.back);answer.className='pd-flash-answer';face.append(answer);}
   face.append(el('small',flipped?tr('Нажми, чтобы перевернуть'):tr('Нажми, чтобы увидеть значение')));view.append(face);
@@ -285,8 +298,8 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   }
   const footer=el('div');footer.className='pd-card-footer';
   const go=button(tr('К словарной статье'),()=>{if(!sourceAvailable(c.sourceId)){notice(tr('Источник недоступен.'));return;}void openSource(c).then(()=>view.close()).catch(e=>notice(e instanceof Error?e.message:String(e)));});
-  go.disabled=!sourceAvailable(c.sourceId);footer.append(go,button(tr('Изменить'),()=>edit(c)),button(tr('Удалить'),()=>{if(!confirm(tr('Удалить эту карточку?')))return;try{deleteFlashcard(c.id);chosen='';flipped=false;render(true);}catch(e){notice(String(e));}}));view.append(footer);if(refocus)face.focus({preventScroll:true});
+  go.disabled=!sourceAvailable(c.sourceId);footer.append(go,button(tr('Изменить'),()=>edit(c)),button(tr('Удалить'),()=>{if(!confirm(tr('Удалить эту карточку?')))return;try{deleteFlashcard(c.id);forgetCardCover(c.id);chosen='';flipped=false;render(true);}catch(e){notice(String(e));}}));view.append(footer);if(refocus)face.focus({preventScroll:true});
  }
  view.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||editor.open)return;if(e.key==='Escape'){const picker=view.querySelector<HTMLDetailsElement>('.pd-deck-picker[open]');if(picker){e.preventDefault();picker.open=false;picker.querySelector('summary')?.focus();}else view.close();e.stopPropagation();}});
- return {attach,prepare(refs:Ref[],front:string,book:string){if(!flashcardsAvailable()||!refs.length)throw Error(tr('Источник недоступен.'));edit(undefined,refs.map(ref=>({ref,node:el('div')})));const input=editor.querySelector<HTMLInputElement>('input');if(input)input.value=front.slice(0,256);const deck=editor.querySelector<HTMLInputElement>('#pd-deck-input');if(deck)deck.value=book.slice(0,80);},open(){if(!flashcardsAvailable()){notice(tr('Сервер пока не поддерживает карточки.'));return;}chosen='';flipped=false;index=0;filtersOpen=false; render();if(!view.open)view.show();},close(){if(view.open)view.close();},view};
+ return {attach,prepare(refs:Ref[],front:string,book:string){if(!flashcardsAvailable()||!refs.length)throw Error(tr('Источник недоступен.'));const scope=coverScope();edit(undefined,refs.map(ref=>({ref,node:el('div'),scope})));const input=editor.querySelector<HTMLInputElement>('input');if(input)input.value=front.slice(0,256);const deck=editor.querySelector<HTMLInputElement>('#pd-deck-input');if(deck)deck.value=book.slice(0,80);},open(){if(!flashcardsAvailable()){notice(tr('Сервер пока не поддерживает карточки.'));return;}chosen='';flipped=false;index=0;filtersOpen=false; render();if(!view.open)view.show();},close(){if(view.open)view.close();},view};
 }
