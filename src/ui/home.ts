@@ -52,7 +52,9 @@ export function renderHome(target:HTMLElement,o:HomeOptions){
  if(o.connected){
    const head=el('header','home-intro');head.append(el('span','home-kicker',tr('Личная библиотека')),el('h2','',tr('Слова, тексты, смыслы')),el('p','',tr('Ищи слова, возвращайся к книгам и исследуй связи между понятиями.')));
    const stats=el('div','home-stats');
-   stats.append(el('span','',tr('Источники: ')+o.count.toLocaleString('ru')),el('span','',tr('Включено: ')+o.enabled.toLocaleString('ru')));
+   for(const [label,value] of [[tr('Источники: '),o.count],[tr('Включено: '),o.enabled]] as const){
+     const metric=el('span','pd-ui-label',label);metric.append(el('span','pd-value',value.toLocaleString('ru')));stats.append(metric);
+   }
    head.append(stats);target.append(head);
  }
  const books=o.hideReader ? [] : homeDocuments();

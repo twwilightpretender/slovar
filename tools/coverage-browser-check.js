@@ -79,8 +79,17 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  await click('#coverage-close');
  await evaluate(()=>document.querySelector('#reader-close').click());
  await click('.pd-nav [data-pd-action=coverage]');await query("document.querySelector('#coverage-workspace').open&&!!document.querySelector('#coverage-matrix')");
- await evaluate(()=>{const sel=document.querySelector('#coverage-section');sel.value='2';sel.dispatchEvent(new Event('change'));});await click('#coverage-run');await click('#coverage-cancel');
+ // Hold a real engine request so cancellation is tested while analysis is pending,
+ // even on fast machines. Then deliver the late reply and verify it is ignored.
+ await evaluate(()=>{const original=Worker.prototype.postMessage;window.coverageHeld=null;window.coverageLate=false;Worker.prototype.postMessage=function(msg,...rest){if(msg.t==='coverage'&&!window.coverageHeld){const worker=this;window.coverageHeld=()=>{Worker.prototype.postMessage=original;worker.addEventListener('message',function done(e){if(e.data.id===msg.id){worker.removeEventListener('message',done);window.coverageLate=true;}});original.call(worker,msg,...rest);};}else original.call(this,msg,...rest);};const sel=document.querySelector('#coverage-section');sel.value='2';sel.dispatchEvent(new Event('change'));});
+ await evaluate(()=>{const run=document.querySelector('#coverage-run');if(run.disabled)throw Error('Coverage run disabled');run.click();});
+ try{await query('!!window.coverageHeld');}catch(e){console.error(await evaluate(()=>({status:document.querySelector('#coverage-status').textContent,scope:document.querySelector('#coverage-section').value,disabled:document.querySelector('#coverage-run').disabled,metrics:document.querySelectorAll('.coverage-metrics').length})));throw e;}
+ await evaluate(()=>document.querySelector('#coverage-workspace').dispatchEvent(new Event('close')));
+ assert.ok(await evaluate(()=>!document.querySelector('#coverage-cancel').hidden),'a stale close event must not cancel a reopened dialog');
+ await evaluate(()=>document.querySelector('#coverage-cancel').click());
+ await evaluate(()=>window.coverageHeld());await query('window.coverageLate');
  assert.equal(await evaluate(()=>document.querySelectorAll('.coverage-metrics').length),0);
+ assert.ok(await evaluate(()=>document.querySelector('#coverage-status').textContent.includes('отменена')));
  // Actual package marker swap between two batches: analysis must fail atomically.
  const many=path.join(profile,'many.txt');await writeFile(many,Array.from({length:300},(_,i)=>'word'+i).join(' '));
  const packed2=gzipSync(JSON.stringify({version:1,tags:['BASE','ING'],sources:['A','U','C'],records:[['run','V',[['run',0,0],['running',1,0]]]]}));

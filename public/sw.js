@@ -17,8 +17,13 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const prior = (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE);
-    // Keep the preceding shell for pages with a lazy worker still unopened.
-    await Promise.all(prior.slice(0, -1).map(key => caches.delete(key)));
+    // A failed/interrupted addAll can leave an empty named cache. Keep the
+    // newest complete predecessor for lazy assets, including on rollback.
+    let retained = false;
+    for (const key of prior.reverse()) {
+      if (!retained && await (await caches.open(key)).match(index)) retained = true;
+      else await caches.delete(key);
+    }
     await self.clients.claim();
   })());
 });

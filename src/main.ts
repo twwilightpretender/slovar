@@ -87,9 +87,10 @@ const store = {
 let seq = 0;
 let onDict: (idx: number, s: DictStatus) => void = () => {};
 const streams = new Map<number, (m: Extract<Res, { t: 'ft' }>) => void>();
+const diagnosticProgress=new Map<number,(phase:'index'|'articles',done:number,total:number)=>void>();
 const engine = new EngineClient(
   () => new Worker(new URL('./worker/engine.worker.ts', import.meta.url), {type:'module'}),
-  m => { if(m.t==='dict')onDict(m.idx,m.status); else if(m.t==='ft')streams.get(m.id)?.(m); },
+  m => { if(m.t==='dict')onDict(m.idx,m.status); else if(m.t==='diagnostic-progress')diagnosticProgress.get(m.id)?.(m.phase,m.done,m.total); else if(m.t==='ft')streams.get(m.id)?.(m); },
   error => workerFailed(error),
 );
 type NoId<T> = T extends unknown ? Omit<T, 'id'> : never;
@@ -258,7 +259,7 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
   };
   const loading = call<Extract<Res, { t: 'loaded' }>>({ t: 'load', sources });
   if (!sources.length) {
-    out.innerHTML = '<div class="empty">'+tr('В этой папке не нашлось словарей (нужны файлы .mdx, .dsl, .ifo, .slob, .bgl, .gls).')+'</div>';
+    out.innerHTML = '<div class="empty pd-ui-label">'+tr('В этой папке не нашлось словарей (нужны файлы .mdx, .dsl, .ifo, .slob, .bgl, .gls).')+'</div>';
     welcome();
   }
   const r = await loading.catch(error => {
@@ -360,7 +361,9 @@ function renderScopeSummary(){
   const group=lay.scope===FAV_SCOPE?tr('Избранные'):lay.scope.startsWith('lib:')?collection(lay.scope)?.name:lay.groups.find(g=>g.id===lay.scope);
   const label=(typeof group==='object'?groupLabel(group):group)||tr('Все включённые');
   const count=mask().filter((on,i)=>on&&status[i]?.s==='ready').length;
-  $('#scope').dataset.pdScope=label+' · '+count+' '+tr('словарей для поиска');
+  const data=$('#scope').dataset;
+  data.pdScopeLabel=label;data.pdScopeCount=String(count);
+  data.pdCustomScope=String(Boolean(group)&&lay.scope!==FAV_SCOPE);
 }
 function renderScope() {
   renderScopeSummary();
@@ -369,7 +372,7 @@ function renderScope() {
   const favs = favCount() ? [{ id: FAV_SCOPE, name: tr('★ Избранные') }] : [];
   const saved=collections().map(c=>({id:c.id,name:c.name}));
   if (have.length < 2 && !favs.length&&!saved.length) { el.innerHTML = ''; return; }
-  el.innerHTML = '<span class="scope-label">'+tr('Искать в:')+'</span>' + [{ id: '', name: tr('Всех') }, ...favs, ...have.map(g=>({...g,name:groupLabel(g)})),...saved].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}">${esc(g.name)}</button>`).join('');
+  el.innerHTML = '<span class="scope-label">'+tr('Искать в:')+'</span>' + [{ id: '', name: tr('Всех') }, ...favs, ...have.map(g=>({...g,name:groupLabel(g)})),...saved].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}"><span class="${g.id&&g.id!==FAV_SCOPE?'pd-value':''}">${esc(g.name)}</span></button>`).join('');
 }
 
 /* ---------- поиск и подсказки ---------- */
@@ -511,7 +514,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     renderRecent();
   }
   // Do not leave the home screen (or an unrelated old article) in place while opening.
-  out.innerHTML = '<div class="empty article-loading" role="status">'+tr('Открываю «')+esc(h)+'»…</div>';
+  out.innerHTML = '<div class="empty pd-ui-label article-loading" role="status">'+tr('Открываю «')+'<span class="pd-value">'+esc(h)+'</span>»…</div>';
   let parts: ArticlePart[] = [];
   try { parts = lookup?.parts ?? await article(h, lookup ? normalMask() : mask(), lookup?.exact); }
   catch (e) { if (mine === articleSeq) out.innerHTML = `<div class="empty">${tr('Не удалось прочитать статью: ')}${esc(String(e))}</div>`; return; }
@@ -860,7 +863,7 @@ async function start() {
   const h = await loadHandle();
   if (h) {
     if (await hasAccess(h)) { await openHandle(h); return; }
-    out.innerHTML = `<div class="drop"><h2>${tr('С возвращением')}</h2><p>${tr('Прошлая папка: ')}<b>${esc(h.name)}</b></p><p>${tr('Браузер просит подтвердить доступ — файлы остаются на вашем компьютере.')}</p>
+    out.innerHTML = `<div class="drop"><h2>${tr('С возвращением')}</h2><p>${tr('Прошлая папка: ')}<b class="pd-value">${esc(h.name)}</b></p><p>${tr('Браузер просит подтвердить доступ — файлы остаются на вашем компьютере.')}</p>
       <button class="btn" id="resume">${tr('Продолжить с этой папкой')}</button><button class="btn alt" id="other">${tr('Выбрать другую')}</button></div>`;
     $('#resume').onclick = async () => { if (await askAccess(h)) await openHandle(h); };
     $('#other').onclick = pick;
@@ -1084,7 +1087,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
   renderPresets();refresh();
 }
 const mobileSwitch=document.createElement('button');
-mobileSwitch.className='chip';mobileSwitch.textContent='Выбрать скачанные словари';mobileSwitch.hidden=true;
+mobileSwitch.className='chip pd-ui-label';mobileSwitch.textContent='Выбрать скачанные словари';mobileSwitch.hidden=true;
 mobileSwitch.onclick=()=>{closeDrawer();void openCachedCloud(activeCloudLink??store.get(CLOUD_KEY)).then(ok=>{if(!ok)cloudScreen('Нет сохранённой библиотеки.');});};
 $('#dictlist').before(mobileSwitch);
 function cloudScreen(msg = '', busy = false) {
@@ -1253,10 +1256,10 @@ function startTextSearch(raw: string) {
   clearHighlights();
   ftTerms = parseTerms(text, ftAll);
   if (have.size) { have.clear(); renderDicts(); }
-  if (!ftTerms.some((t) => buildSearchRegex(t))) { out.innerHTML = '<div class="empty">'+tr('Введите хотя бы одно слово из двух и более символов.')+'</div>'; return; }
+  if (!ftTerms.some((t) => buildSearchRegex(t))) { out.innerHTML = '<div class="empty pd-ui-label">'+tr('Введите хотя бы одно слово из двух и более символов.')+'</div>'; return; }
   const mk = mask();
   const order = displayOrder().filter((i) => mk[i] && status[i]?.s === 'ready');
-  if (!order.length) { out.innerHTML = '<div class="empty">'+tr('Нет включённых словарей для поиска. Включите словари или выберите группу.')+'</div>'; return; }
+  if (!order.length) { out.innerHTML = '<div class="empty pd-ui-label">'+tr('Нет включённых словарей для поиска. Включите словари или выберите группу.')+'</div>'; return; }
   const id = ++seq;
   ftId = id;
   out.innerHTML = `<div class="result ft"><h1>${tr('Поиск по тексту')}</h1><p class="sub">${ftAll && ftTerms.length > 1 ? tr('все слова: ') + ftTerms.map((t) => '«' + esc(t) + '»').join(' + ') : '«' + esc(text) + '»'} в ${order.length} ${plural(order.length, tr('словаре'), tr('словарях'), tr('словарях'))} · регистр, диакритика, дефисы и апострофы не важны</p><div class="ftprog" id="ftprog"></div><div id="ftres"></div></div>`;
@@ -1288,7 +1291,7 @@ function startTextSearch(raw: string) {
       streams.delete(id);
       if (ftId === id) ftId = 0;
       prog.innerHTML = `${m.stopped ? tr('Остановлено') : tr('Готово')} за ${secs} с: просмотрено ${num(m.scanned)} ${plural(m.scanned, tr('статья'), tr('статьи'), tr('статей'))}, найдено ${num(total)}${m.capped ? `. Показаны первые ${num(total)}: уточните фразу или выберите группу словарей` : ''}.`;
-      if (!total) resEl.innerHTML = '<div class="empty">'+tr('Ничего не найдено. Проверьте написание или поищите по части фразы; поиск идёт только в включённых словарях выбранной группы.')+'</div>';
+      if (!total) resEl.innerHTML = '<div class="empty pd-ui-label">'+tr('Ничего не найдено. Проверьте написание или поищите по части фразы; поиск идёт только в включённых словарях выбранной группы.')+'</div>';
     } else {
       const pct = Math.round(((m.dictNo + m.done / Math.max(1, m.total)) / Math.max(1, m.dictCount)) * 100);
       prog.innerHTML = `<div class="ftline">Просматриваю «${esc(dictName(m.dict))}» (${m.dictNo + 1}${tr(' из ')}${m.dictCount}) · найдено ${num(total)} · ${secs} с <button class="chip" id="ftstop">${tr('Остановить')}</button></div><div class="bar"><i style="width:${pct}%"></i></div>`;
@@ -1503,14 +1506,16 @@ async function capabilityLines(): Promise<string[]> {
 async function showDiag() {
   if (!sources.length) {
     const lines = [tr('Словари ещё не подключены.'), '', ...(await capabilityLines())].join('\n');
-    out.innerHTML = `<div class="result"><h1>${tr('Диагностика')}</h1><p class="sub">${tr('Если что-то не получается, скопируйте этот отчёт и пришлите.')}</p><pre class="diag">${esc(lines)}</pre><button class="btn" id="copyd">${tr('Скопировать отчёт')}</button></div>`;
+    out.innerHTML = `<div class="result diagnostic-report"><h1>${tr('Диагностика')}</h1><p class="sub">${tr('Если что-то не получается, скопируйте этот отчёт и пришлите.')}</p><pre class="diag">${esc(lines)}</pre><button class="btn" id="copyd">${tr('Скопировать отчёт')}</button></div>`;
     $('#copyd').onclick = async () => { try { await navigator.clipboard.writeText(lines); $('#copyd').textContent = tr('Скопировано'); } catch { /* нет доступа к буферу */ } };
     return;
   }
   const text = await report();
-  out.innerHTML = `<div class="result"><h1>${tr('Диагностика')}</h1><p class="sub">${tr('Для проверки на всей библиотеке: нажмите «Сбросить кэш…», дождитесь строки «Готово» и скопируйте отчёт.')}</p>
+  out.innerHTML = `<div class="result diagnostic-report"><h1>${tr('Диагностика')}</h1><p class="sub">${tr('Для проверки на всей библиотеке: нажмите «Сбросить кэш…», дождитесь строки «Готово» и скопируйте отчёт.')}</p>
     <section class="card"><div class="body" style="padding:18px 22px"><pre class="diag">${esc(text)}</pre>
+    ${privateMode?'':'<button class="btn" id="dinspect">'+tr('Проверка словаря')+'</button>'}
     <button class="btn alt" id="dcopy" style="margin:12px 8px 0 0">${tr('Скопировать отчёт')}</button><button class="btn alt" id="dcold" style="margin:12px 0 0">${tr('Сбросить кэш индекса и перечитать')}</button></div></section></div>`;
+  if(!privateMode)$('#dinspect').onclick=()=>library.diagnostics();
   $('#dcopy').onclick = async () => { try { await navigator.clipboard.writeText(text); $('#dcopy').textContent = tr('Скопировано'); } catch { /* нет доступа к буферу */ } };
   $('#dcold').onclick = async () => {
     $('#dcold').textContent = tr('Перечитываю…');
@@ -1698,11 +1703,11 @@ const FMT_PREF: Record<string, number> = { MDict: 0, StarDict: 1, Slob: 2, DSL: 
 
 function showDups() {
   if (privateMode) { $('#status').textContent=tr('Сравнение локальных файлов недоступно.'); return; }
-  if (!ready) { out.innerHTML = '<div class="empty">'+tr('Сначала дождитесь загрузки словарей.')+'</div>'; return; }
+  if (!ready) { out.innerHTML = '<div class="empty pd-ui-label">'+tr('Сначала дождитесь загрузки словарей.')+'</div>'; return; }
   const groups = findDupGroups().map((g) => [...g].sort((a, b) => (FMT_PREF[a.fmt] ?? 9) - (FMT_PREF[b.fmt] ?? 9) || a.mb - b.mb));
   const hid = Object.entries(hidden);
   const row = (x: DupMember, gi: number, k: number) => `<label class="duprow"><input type="radio" name="dg${gi}" value="${esc(x.id)}" ${k === 0 ? 'checked' : ''}><span><b>${esc(x.name)}</b><small>${esc(x.fmt)} · ${x.count.toLocaleString('ru')}${tr(' слов · ')}${x.mb < 10 ? x.mb.toFixed(1) : Math.round(x.mb)} МБ${x.folder ? ' · ' + esc(x.folder) : ''}</small></span></label>`;
-  out.innerHTML = `<div class="result"><h1>${tr('Дубли и скрытые словари')}</h1>
+  out.innerHTML = `<div class="result duplicate-review"><h1>${tr('Дубли и скрытые словари')}</h1>
     <p class="sub">${groups.length ? `Похожих групп: ${groups.length}. В каждой отметьте словарь, который оставить: остальные скроются из списка и не будут загружаться (файлы не удаляются).` : tr('Одинаковых словарей не нашлось.')}</p>
     ${groups.map((g, gi) => `<div class="dupg" data-g="${gi}">${g.map((x, k) => row(x, gi, k)).join('')}<button type="button" class="chip" data-notdup="${gi}">${tr('Это не дубли')}</button></div>`).join('')}
     ${groups.length ? '<button class="btn" id="duphide">'+tr('Скрыть лишние')+'</button>' : ''}
@@ -2170,7 +2175,7 @@ const storageManager=privateMode?undefined:attachStorageManager({
 });
 if(privateMode)$('#storage-settings').closest('.srow')?.remove();
 else {
- const b=document.createElement('button');b.type='button';b.className='chip';b.id='library-storage';b.textContent=tr('Хранилище');b.onclick=()=>{$<HTMLDialogElement>('#library-dialog').close();storageManager?.open();};
+ const b=document.createElement('button');b.type='button';b.className='chip pd-ui-label';b.id='library-storage';b.textContent=tr('Хранилище');b.onclick=()=>{$<HTMLDialogElement>('#library-dialog').close();storageManager?.open();};
  $<HTMLElement>('#library-dialog .library-close').before(b);
 }
 const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,{
@@ -2199,6 +2204,17 @@ const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,
         return report;
       }finally{deletingSource=false;}
     }};
+  },
+  inspect:privateMode?undefined:async(sourceId,sampleLimit,signal,progress)=>{
+    const generation=thematicGeneration,id=++seq;
+    if(generation===undefined||!ready)throw Error('Dictionary unavailable');
+    const cancel=()=>engine.post({t:'diagnostic-cancel',id});
+    signal.addEventListener('abort',cancel,{once:true});diagnosticProgress.set(id,progress);
+    try{
+      const response=await engine.call<Extract<Res,{t:'diagnosed'}>>({t:'diagnose',sourceId,generation,id,sampleLimit});
+      if(generation!==thematicGeneration)throw Error('Dictionary changed');
+      return response.report;
+    }finally{diagnosticProgress.delete(id);signal.removeEventListener('abort',cancel);}
   },
   browse:async(id,offset,prefix)=>{
     const generation=thematicGeneration,snapshot=sources;

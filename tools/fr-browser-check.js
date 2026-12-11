@@ -6,10 +6,14 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import { releaseProfile } from './release-browser-fixture.js';
 import { checkArticleNavigation } from './article-navigation-check.js';
 import { checkOfflineReader, checkReader, checkSynonyms } from './reader-synonyms-check.js';
 
 const dist = fileURLToPath(new URL('../dist/',import.meta.url));
+// Optional historical production artifact, served at exactly the same origin
+// until the first update in the PWA test. All profile data is synthetic.
+const previousDist=process.env.SLOVAR_PWA_ONLY&&process.env.SLOVAR_PREVIOUS_DIST;
 const profile = await mkdtemp(path.join(tmpdir(),'slovar-test-'));
 const edge = process.env.SLOVAR_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const wait = (ms=60) => new Promise(resolve=>setTimeout(resolve,ms));
@@ -24,6 +28,7 @@ async function until(task, description){
 }
 const page = await readFile(path.join(dist,'index.html'),'utf8');
 const sw = await readFile(path.join(dist,'sw.js'),'utf8');
+const previousSw=previousDist?await readFile(path.join(previousDist,'sw.js'),'utf8'):sw;
 const manifest = JSON.parse(await readFile(path.join(dist,'fr/manifest.json'),'utf8'));
 const lefff = await readFile(path.join(dist,'fr/lefff.json'),'utf8')+'\n';
 const digest = createHash('sha256').update(lefff).digest('hex');
@@ -45,8 +50,9 @@ let newShell=0, newPack=false, failAsset=false, failPart=false, refetches=0, fut
 const server=createServer(async (req,res)=>{
   if(req.url==='/outside'){res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Outside app</title>');return;}
   const relative=new URL(req.url,'http://localhost').pathname.slice('/slovar/'.length)||'index.html';
-  const file=path.resolve(dist,relative);
-  if(!file.startsWith(dist) || !req.url.startsWith('/slovar/')){res.writeHead(404).end();return;}
+  const servingRoot=path.resolve(!newShell&&previousDist?previousDist:dist);
+  const file=path.resolve(servingRoot,relative);
+  if(!file.startsWith(servingRoot+path.sep) || !req.url.startsWith('/slovar/')){res.writeHead(404).end();return;}
   res.setHeader('content-type',contentType[path.extname(file)] || 'application/octet-stream');
   res.setHeader('cache-control','no-store');
   try{
@@ -54,13 +60,13 @@ const server=createServer(async (req,res)=>{
     if(relative==='stabilization-fixture.js'&&stabilizationFixture){res.end(stabilizationFixture);return;}
     if(relative==='stabilization-frame.html'&&stabilizationFixture){res.end('<script type="module">import * as fixture from "./stabilization-fixture.js";window.fixture=fixture;</script>');return;}
     if(relative==='sw.js'){
-      const script=newShell?sw.replace(/slovar-shell-[a-f0-9]{16}/,'slovar-shell-regression-v'+(newShell+1)):sw;
+      const script=newShell?sw.replace(/slovar-shell-[a-f0-9]{16}/,'slovar-shell-regression-v'+(newShell+1)):previousSw;
       res.end(script.replace("self.addEventListener('install'", "SHELL.push('assets/__pwa-lazy-"+newShell+".txt');\nself.addEventListener('install'"));return;
     }
     if(relative.startsWith('assets/__pwa-lazy-')){
       if(!failAsset && relative==='assets/__pwa-lazy-'+newShell+'.txt')res.end('shell-'+newShell);else res.writeHead(404).end();return;
     }
-    if(relative==='index.html' && newShell){res.end(page.replace('<title>Словарь</title>','<title>Словарь · обновление</title>').replace('</title>', ' '+newShell+'</title>'));return;}
+    if(relative==='index.html' && newShell){res.end(page.replace('<head>', '<head><meta name="fixture-shell" content="'+newShell+'">'));return;}
     if(relative.startsWith('assets/') && failAsset){res.writeHead(503).end();return;}
     if(relative==='en-plus/manifest.json'&&plusFail){
       const m=JSON.parse(await readFile(file,'utf8'));m['academic.gz']='a'.repeat(64);res.end(JSON.stringify(m));return;
@@ -111,7 +117,7 @@ try{
   const send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
     if(socket.readyState!==WebSocket.OPEN){reject(Error('Edge debugging connection is not open: '+method));return;}
     const requestId=++id;
-    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_SMART_ROOT||process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||process.env.SLOVAR_PERF_CACHE_ONLY?360000:30000);
+    const timeout=setTimeout(()=>{pending.delete(requestId);reject(Error('CDP timeout: '+method));},process.env.SLOVAR_SMART_ROOT||process.env.SLOVAR_EXT_ROOT||process.env.SLOVAR_PERF_ROOT||(process.env.SLOVAR_PERF_CACHE_ONLY||process.env.SLOVAR_SYNTHETIC_BENCH)?360000:30000);
     pending.set(requestId,{resolve:value=>{clearTimeout(timeout);resolve(value);},reject:error=>{clearTimeout(timeout);reject(error);}});
     socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}));
   });
@@ -181,6 +187,7 @@ try{
     await query('!!navigator.serviceWorker.controller');
     assert.equal(await evaluate(async()=>await (await fetch('assets/__pwa-lazy-0.txt')).text()),'shell-0');
     const foreign=await evaluate(async()=>{const name='slovar-scoped-shell:'+encodeURIComponent(new URL('/other-app/',location.href).href)+':foreign-build';const c=await caches.open(name);await c.put(new URL('/other-app/index.html',location.href),new Response('foreign shell'));return name;});
+    const profileBefore=await evaluate(releaseProfile,true);
     failAsset=true;newShell=1;
     const update=()=>evaluate(async()=>{await (await navigator.serviceWorker.getRegistration()).update();});
     await update();await wait(800);
@@ -203,10 +210,15 @@ try{
     await until(async()=>{try{return await evaluate(async app=>{if(location.pathname!=='/outside'||!navigator.serviceWorker)return false;const r=await navigator.serviceWorker.getRegistration(app);return !!r?.active&&!r.waiting&&!r.installing;},url);}catch{return false;}},'waiting shell activates after last old page closes');
     assert.equal(await evaluate(async n=>await (await (await caches.open(n)).match(new URL('/other-app/index.html',location.href))).text(),foreign),'foreign shell');
     await send('Page.navigate',{url:url+'?platinum=0'});
-    await query('document.title.endsWith(" 2")');
+    await query("window.__dbg && document.querySelector('meta[name=fixture-shell]')?.content==='2'");
     await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
-    await send('Page.reload');await query('document.title.endsWith(" 2")');
+    await send('Page.reload');await query("window.__dbg && document.querySelector('meta[name=fixture-shell]')?.content==='2'");
     assert.equal(await evaluate(async()=>await (await fetch('assets/__pwa-lazy-2.txt')).text()),'shell-2');
+    await query("window.__dbg?.state.ready && window.__dbg.state.sources.some(s=>s.id==='Synthetic.gls')");
+    assert.deepEqual(await evaluate(releaseProfile,false),profileBefore);
+    await evaluate(()=>window.__dbg.show('école'));
+    await query("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('Synthetic article.')");
+    console.log('PWA: user preferences, favorites/history, card, reader catalogue, TXT/view, EPUB section, note, bookmarks and offline dictionary PASS');
     console.log('PWA: failed install, two waiting updates, old lazy asset offline, activation and new offline reload OK');
   }
   try {
@@ -226,6 +238,9 @@ try{
     const {extended}=await import('./extended-perf.js');await extended({send,evaluate,query});
   } else if(process.env.SLOVAR_PERF_ROOT){
     const {perf}=await import('./perf-real-library.js'); await perf({send,evaluate,query,profile});
+  } else if(process.env.SLOVAR_SYNTHETIC_BENCH){
+    const {syntheticBenchmark}=await import('./perf-cache-check.js');
+    console.log(JSON.stringify(await evaluate(syntheticBenchmark)));
   } else if(process.env.SLOVAR_PERF_CACHE_ONLY){
     const {checkPerfCache}=await import('./perf-cache-check.js'); await checkPerfCache({evaluate});
     const {starCacheCheck}=await import('./stardict-cache-check.js');await starCacheCheck({evaluate});

@@ -361,7 +361,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function updateCount() {
     let total = 0;
     for (const _ of editor.value.matchAll(words)) total++;
-    count.textContent = tr('Слов: ') + total.toLocaleString('ru');
+    const value=document.createElement('span');value.className='pd-value';value.textContent=total.toLocaleString('ru');
+    count.replaceChildren(tr('Слов: '),value);
   }
   function applyWidth() {
     workspace.style.setProperty('--reader-width', width.value + '%');

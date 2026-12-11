@@ -70,6 +70,16 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   await evaluate(()=>setTimeout(()=>document.querySelector('#reader-book-dialog-body button')?.click()||document.querySelector('.reader-book-dialog-body > button').click(),0));
   for(let i=0;i<20;i++){try{await send('Page.handleJavaScriptDialog',{accept:true,promptText:'Opening page'});break;}catch(e){if(i===19)throw e;await new Promise(r=>setTimeout(r,50));}}
   await query('document.querySelector("#reader-book-dialog").textContent.includes("Opening page")');
+  // A stale delete control must not drop an unreadable bookmark written
+  // since the dialog opened. Preserve the exact bytes for recovery.
+  const key='reader-bookmarks-v1:'+docs[0].book.id;
+  const valid=await evaluate(k=>localStorage.getItem(k),key);
+  const damaged=JSON.stringify([...JSON.parse(valid),{version:2}]);
+  await evaluate((k,v)=>{localStorage.setItem(k,v);document.querySelector('.reader-book-mark>button:last-child').click();},key,damaged);
+  assert.equal(await evaluate(k=>localStorage.getItem(k),key),damaged);
+  await click('#reader-book-dialog .reader-book-tabs button:nth-child(3)');
+  assert.ok(await evaluate(()=>!document.querySelector('.reader-book-dialog-body button')&&!!document.querySelector('.reader-book-dialog-body [role=status]')));
+  await evaluate((k,v)=>localStorage.setItem(k,v),key,valid);
   await click('#reader-book-dialog header button');
   await query('!document.querySelector("#reader-notes").hidden');
   await click('#reader-notes article .chip');

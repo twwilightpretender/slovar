@@ -361,6 +361,7 @@
 :root[data-platinum][data-pd-chrome=pixel] .pd-scope,
 :root[data-platinum][data-pd-chrome=pixel] .pd-scope-head button,
 :root[data-platinum][data-pd-chrome=pixel] .pd-font-toggle,
+:root[data-platinum][data-pd-chrome=pixel] #library-dialog .library-diagnostics button,
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog :is(.library-close,.pd-library-tools>button,.pd-lib-tabs>button,.pd-lib-extra summary,.pd-lib-extra button,.pd-group-editor button,.library-browser>.library-controls button,.library-browser>.chip,.library-results>.chip,.pd-catalog-details button:not([aria-pressed])),
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .library-filters select,
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .pd-library-tools select:has(option[value=""]:checked),
@@ -386,9 +387,8 @@
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .pd-lib-tabs{gap:8px;border:0}
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .pd-lib-tabs button{border:1px solid var(--line);border-radius:20px;padding:7px 12px;background:var(--panel)}
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .pd-lib-tabs button[aria-pressed=true]{background:var(--accent-soft);box-shadow:none;border-color:var(--accent)}
-:root[data-platinum][data-pd-chrome=pixel] #library-dialog select option{font-family:system-ui,sans-serif}
+:root[data-platinum][data-pd-chrome=pixel] #library-dialog :is(.library-filters select,.pd-lib-extra select,select.pd-ui-label) option{font-family:var(--pd-ui)}
 :root[data-platinum][data-pd-chrome=pixel] #library-dialog .library-browser .library-headwords button{font-family:Georgia,serif}
-:root[data-platinum][data-pd-chrome=pixel] #settings [data-counter-control] .chip{font-family:system-ui,sans-serif}
 :root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace .pd-flash-face{border-radius:10px}
 @media(max-width:820px){
  :root[data-platinum][data-pd-chrome=pixel] #library-dialog .workspace-dialog-head h2,
@@ -416,8 +416,8 @@
 }
 
 /* Study controls and deck navigation use pixel glyphs; vocabulary does not. */
-:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace :is(.pd-study-summary-current,.pd-study-empty,.pd-study-tabs small,.pd-card-progress span,.pd-card-ratings small,.pd-flash-face>small,.pd-study-stats small,.pd-study-stats strong),
-:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace .pd-deck-picker-current{
+:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace :is(.pd-study-summary-current,.pd-study-empty,.pd-flash-face>small,.pd-study-stats small),
+:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace .pd-deck-picker-current .pd-ui-label{
  font-family:var(--pd-ui);font-weight:400;font-size:15px;line-height:1.45;letter-spacing:.015em
 }
 :root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace .pd-study-summary-current{font-size:13px}
@@ -481,9 +481,6 @@
 .pd-deck-picker-current{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);font:14px/1.4 system-ui,sans-serif}
 .pd-deck-picker-current::-webkit-details-marker{display:none}
 .pd-deck-picker[open] .pd-deck-picker-current span:last-child{transform:rotate(180deg)}
-:root[data-platinum][data-pd-chrome=pixel] #pd-card-editor .pd-deck-suggestion,
-:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace :is(.pd-deck-option,.pd-study-deck-name,.pd-deck-breakdown p>span){font:400 15px/1.45 var(--pd-ui);letter-spacing:.015em}
-:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace .pd-study-deck-name{font-size:inherit}
 @media(max-width:480px){.pd-deck-suggestions,.pd-deck-picker-list{max-height:185px}}
 
 /* Keep the pixel chrome; let reading surfaces and mobile controls breathe. */
@@ -511,3 +508,28 @@
 :root[data-platinum] .library-browser>h3 .pd-cover,:root[data-platinum] .concept-source summary .pd-cover{vertical-align:middle;margin-inline:0 .55em}
 
 @media(forced-colors:active){:root[data-platinum] #reader-panel #reader-text:focus-visible{outline:2px solid Highlight;outline-offset:-2px}}
+
+/* Apply the UI face to label leaves. A button can also be a headword, a book,
+   a saved collection or a card face, so control type alone is insufficient. */
+:root[data-platinum][data-pd-chrome=pixel] :is(.pd-ui-label,.pd-wordmark,.workspace-label,.workspace-tabs button,
+ .pd-launch-main>p,.pd-preview-label,.pd-palette-option,.pd-back,#pwa-update-notice,
+ .home-intro>h2,.home-intro>p,.home-kicker,.home-section-head h3,.home-section-head button,.home-empty,
+ .drop h2,#drop>p,.drop button.btn:not(#cached-cloud-list button),.mobile-actions button,.mobile-presets summary,
+ .mobile-meter-head>span,.diagnostic-report h1,.diagnostic-report>.sub,.diagnostic-report button,
+ .reader-book-dialog header>button,.reader-book-dialog-body>button:not(.reader-book-result),
+ .historical-dialog button,.corpus-dialog>button,.lex-dialog>button:first-child,
+ .historical-dialog>h2,.corpus-dialog>h2,.concept-inputs label>span,.concept-column>button,
+ .duplicate-review h1,.duplicate-review h2,.duplicate-review button,.result.ft>h1,
+ .reader-note-recovery button,.reader-local-notice,.pd-selection-add){font-family:var(--pd-ui)}
+:root[data-platinum][data-pd-chrome=pixel] #settings :is(.srow>span[data-ui-label],small[data-ui-label],summary[data-ui-label],p[data-ui-label],.look b),
+:root[data-platinum][data-pd-chrome=pixel] #library-dialog :is(.library-diagnostics h3,.library-diagnostics>p,.pd-lib-extra select,.pd-ui-label,
+ .pd-catalog-details .library-controls label,.pd-catalog-details .library-controls select,
+ .library-smart h3,.library-smart button,.library-smart .library-controls label,.library-smart summary),
+:root[data-platinum][data-pd-chrome=pixel] #storage-manager :is(h2,.sm-hint:not(#sm-info),button,#sm-state,#sm-sort,.sm-name small:first-of-type),
+:root[data-platinum][data-pd-chrome=pixel] #coverage-workspace :is(#coverage-title,.coverage-sub,.coverage-note,.coverage-controls>label>span,.coverage-metrics small,.coverage-dict-table th,#coverage-language,#coverage-detail summary,#coverage-results>h3:not(:first-child)),
+:root[data-platinum][data-pd-chrome=pixel] #pd-card-editor :is(label>span,.pd-deck-field>label,.pd-deck-suggestion-group>small),
+:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace :is(.pd-ui-label,.pd-deck-option[data-deck-value=""]>span){font-family:var(--pd-ui)}
+:root[data-platinum][data-pd-chrome=pixel] :is(.pd-value,.pd-study-deck-name,#usagenote),
+:root[data-platinum][data-pd-chrome=pixel] #pd-card-workspace :is(.pd-study-tabs small,.pd-card-ratings small){font-family:system-ui,sans-serif}
+
+:root[data-platinum][data-pd-chrome=pixel] #library-dialog .pd-library-tools select option:not([value=""]){font-family:system-ui,sans-serif}

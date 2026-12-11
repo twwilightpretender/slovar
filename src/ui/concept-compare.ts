@@ -11,7 +11,7 @@ export function attachConceptCompare(dialog:HTMLDialogElement,lookup:(word:strin
  const status=dialog.querySelector<HTMLElement>('.concept-status')!;
  let seq=0;
  const fields=['de','fr','en','ru'].map(language=>{
-   const label=el('label',tr(languages[language]));
+   const label=el('label');label.append(el('span',tr(languages[language])));
    const input=el('input');input.type='text';input.lang=language;input.placeholder=tr('Понятие');input.maxLength=180;input.autocomplete='off';input.setAttribute('aria-label',tr(languages[language]));
    label.append(input);inputArea.append(label);return {language,input};
  });

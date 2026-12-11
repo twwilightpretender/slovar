@@ -22,24 +22,31 @@ function kv(): Promise<IDBDatabase> {
   });
 }
 export async function saveHandle(h: FileSystemDirectoryHandle): Promise<void> {
+  let d: IDBDatabase | undefined;
   try {
-    const d = await kv();
-    d.transaction('kv', 'readwrite').objectStore('kv').put(h, 'dir');
+    d = await kv();
+    const tx = d.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(h, 'dir');
+    await new Promise<void>((ok, no) => {
+      tx.oncomplete = () => ok();
+      tx.onabort = () => no(tx.error);
+    });
   } catch {
     /* без запоминания папки приложение работает */
-  }
+  } finally { d?.close(); }
 }
 export async function loadHandle(): Promise<FileSystemDirectoryHandle | undefined> {
+  let d: IDBDatabase | undefined;
   try {
-    const d = await kv();
-    return await new Promise((ok) => {
-      const r = d.transaction('kv').objectStore('kv').get('dir');
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => ok(undefined);
+    d = await kv();
+    const request = d.transaction('kv').objectStore('kv').get('dir');
+    return await new Promise<FileSystemDirectoryHandle | undefined>((ok, no) => {
+      request.onsuccess = () => ok(request.result);
+      request.onerror = () => no(request.error);
     });
   } catch {
     return undefined;
-  }
+  } finally { d?.close(); }
 }
 
 export const canPick = () => 'showDirectoryPicker' in window;

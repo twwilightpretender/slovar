@@ -55,7 +55,10 @@ import type {TableauIndex} from './robert-tableaux';
 import type {LexResult} from './renaissance';
 export const browsePageSize = 80;
 
+import type {DiagnosticReport} from './dictionary-diagnostics';
 export type Req =
+  | {t:'diagnose';id:number;generation:number;sourceId:string;sampleLimit:number}
+  | {t:'diagnostic-cancel';id:number}
   | {t:'coverage';id:number;generation:number;sourceIds:string[];words:{word:string;lemmas?:string[]}[];detail?:boolean}
   | {t:'lex-index';id:number;generation:number;sourceId:string;key:string}
   | { t: 'robert-tableaux'; id: number; generation:number; sourceId:string }
@@ -73,6 +76,8 @@ export type Req =
   | { t: 'ftcancel'; id: number };
 
 export type Res =
+  | {t:'diagnosed';id:number;report:DiagnosticReport}
+  | {t:'diagnostic-progress';id:number;phase:'index'|'articles';done:number;total:number}
   | {t:'coverage';id:number;matches:Uint8Array;headings?:string[]}
   | {t:'lex-index';id:number;result:LexResult}
   | { t: 'robert-tableaux'; id:number; index:TableauIndex }

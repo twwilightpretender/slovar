@@ -60,3 +60,62 @@ export async function checkPerfCache({evaluate}){
  },mdx1,mdx2,same1,same2);
  assert.equal(result.total,250006);console.log('Merged index + search regression',JSON.stringify(result));
 }
+
+// Shared workload for the browser runner and the Node worker-handler benchmark.
+// Each trial has unique source IDs so the initial load cannot reuse an index.
+export async function syntheticBenchmark(call=window.__dbg.call, browserCache=true, environment={runtime:navigator.userAgent,mode:"browser worker with IndexedDB"}){
+ const rows=[];
+ const roots=['cadence','carbon','céramique','chronicle','cobalt','concept','coral','crystal','culture','cypress','delta','dynamo','folio','graph','lingua','matrix'];
+ const word=i=>roots[i%roots.length]+' '+String(Math.floor(i/roots.length)).padStart(5,'0');
+ for(const size of [4096,40960]){
+  for(let trial=0;trial<5;trial++){
+   const sources=[0,1].map(di=>{
+    const id='synthetic-'+size+'-'+trial+'-'+di+'.gls',lines=['### Glossary section:\n'];
+    for(let i=0;i<size/2;i++){
+     const n=(i*1009)%(size/2)+di*(size/4);
+     lines.push(word(n)+'\nSynthetic definition '+i+' with two example phrases.\n\n');
+    }
+    return {id,main:new File(lines,id,{lastModified:1}),folder:'',format:'gls',aux:{},res:{},mdd:[]};
+   });
+   const row={size,trial,units:'ms',warmMs:null,workerHeapMB:null};
+   const timed=async(fn)=>{const start=performance.now();await fn();return +(performance.now()-start).toFixed(3);};
+   let generation;
+   row.coldMs=await timed(async()=>{
+    const r=await call({t:'load',sources});generation=r.id;
+    if(r.total!==size||r.phases.merged!==undefined)throw Error('cold load mismatch');
+    row.phases=r.phases;
+   });
+   if(browserCache){
+    // load() publishes the merged cache asynchronously. Wait for this trial's committed manifest.
+    const db=await new Promise((ok,no)=>{const req=indexedDB.open('slovar-merged',1);req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error);});
+    try{
+     const limit=performance.now()+15000;
+     for(;;){
+      const m=await new Promise((ok,no)=>{const r=db.transaction('m').objectStore('m').get('manifest');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});
+      if(m?.sig.includes(sources[0].id+':'))break;
+      if(performance.now()>limit)throw Error('merged manifest timeout');
+      await new Promise(ok=>setTimeout(ok,25));
+     }
+    }finally{db.close();}
+    row.warmMs=await timed(async()=>{const r=await call({t:'load',sources});generation=r.id;if(r.total!==size||r.phases.merged===undefined)throw Error('warm restore missed');row.warmPhases=r.phases;});
+   }
+   for(const kind of ['exact','prefix','fuzzy']){
+    row[kind+'24Ms']=await timed(async()=>{
+     for(let j=0;j<24;j++){
+      const target=word(j*16+5),q=kind==='exact'?target:kind==='prefix'?'co':target.replace('concept','conxept');
+      const r=await call({t:'search',q,enabled:[true,true]});
+      if(!r.items.length || (kind==='exact'&&r.items[0].h!==target) || (kind==='fuzzy'&&(!r.fuzzy||!r.items.some(h=>h.h===target))))throw Error('lookup mismatch '+kind);
+     }
+    });
+   }
+   const words=Array.from({length:256},(_,i)=>({word:word(i),lemmas:[word(i+1)]}));
+   row.coverage16Ms=await timed(async()=>{for(let j=0;j<16;j++){
+    const r=await call({t:'coverage',generation,sourceIds:sources.map(s=>s.id),words});
+    if(r.matches.length!==512||r.matches[0]!==3)throw Error('coverage mismatch');
+   }});
+   const stats=await call({t:'stats'});if(stats.heapMB>=0)row.workerHeapMB=stats.heapMB;
+   rows.push(row);
+  }
+ }
+ return {environment,rows};
+}

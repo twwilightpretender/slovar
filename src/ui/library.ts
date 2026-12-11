@@ -1,3 +1,4 @@
+import {diagnosticPanel,type InspectSource} from './dictionary-diagnostics';
 import {tr} from './locale';
 import {coverById,coverReserve} from './platinum-covers';
 import {browsePageSize} from '../core/protocol';
@@ -14,6 +15,7 @@ function select(options:Record<string,string>,value:string,label:string){
 }
 function btn(label:string,fn:()=>void){return Object.assign(el('button',label),{type:'button',className:'chip',onclick:fn});}
 export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],actions:{
+ inspect?:InspectSource;
  prepareDelete:(id:string)=>{paths:string[];retained:string[];run:()=>Promise<string>};
  rename:(id:string,value:string)=>void;browse:(id:string,offset:number,prefix:string)=>Promise<{total:number;offset:number;items:{entry:number;h:string}[]}>;openEntry:(id:string,entry:number,h:string,current:()=>boolean)=>Promise<void>;
  smartApply:(p:Proposal[],selected:Set<string>,groups:boolean,academic:boolean)=>boolean;smartUndo:()=>boolean;smartDuplicates:()=>string[][];
@@ -90,8 +92,21 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
  result.after(browser);
  const listing=[...dialog.children].filter(n=>n!==browser&&!n.classList.contains('workspace-dialog-head')) as HTMLElement[];
  function mode(browse:boolean){for(const node of listing)node.hidden=browse||node===editor||(platinum&&node.classList.contains('pd-library-help'));browser.hidden=!browse;smart.invalidate();}
+ let panel:ReturnType<typeof diagnosticPanel>|undefined;
+ function stopPanel(){panel?.dispose();panel=undefined;}
+ const diagnosticsButton=btn(tr('Проверка словаря'),diagnostics);
+ if(actions.inspect)(platinum?dialog.querySelector('.pd-lib-extra > div')!:collectionBar).append(diagnosticsButton);
+ function diagnostics(){
+   if(!actions.inspect)return;
+   stopPanel();clearTimeout(browseTimer);request++;browseId='';mode(true);
+   panel=diagnosticPanel(rows(),actions.inspect,()=>{
+     stopPanel();mode(false);render();
+     (diagnosticsButton.getClientRects().length?diagnosticsButton:search).focus();
+   });
+   browser.replaceChildren(panel.section);showLibrary();panel.focus();
+ }
  async function browse(id:string,start=0){
-  clearTimeout(browseTimer);
+  stopPanel();clearTimeout(browseTimer);
   const focusFilter=browser.contains(document.activeElement)&&document.activeElement?.tagName==='INPUT';
   browseId=id;offset=start;const mine=++request;
   mode(true);browser.replaceChildren();
@@ -121,8 +136,8 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
    }
   }catch(error){if(mine===request)info.textContent=String(error);}
  }
- window.addEventListener('library-source-changed',()=>{clearTimeout(browseTimer);request++;browseId='';mode(false);if(dialog.open)render();});
- dialog.addEventListener('close',()=>{clearTimeout(browseTimer);request++;});
+ window.addEventListener('library-source-changed',()=>{stopPanel();clearTimeout(browseTimer);request++;browseId='';mode(false);if(dialog.open)render();});
+ dialog.addEventListener('close',()=>{stopPanel();clearTimeout(browseTimer);request++;});
  function render(){
    const all=rows().sort((a,b)=>smartAcademic(a.id)&&smartAcademic(b.id)?academicCompare(a,b):Number(smartAcademic(b.id))-Number(smartAcademic(a.id))||a.name.localeCompare(b.name,undefined,{sensitivity:'base'})),q=search.value.toLowerCase().trim();
    const members=collection(group.value)?.members;
@@ -211,6 +226,6 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
  dialog.querySelector<HTMLButtonElement>('.library-close')!.onclick=()=>dialog.close();
  dialog.querySelector<HTMLButtonElement>('.library-duplicates')!.onclick=()=>{dialog.close();actions.duplicates();};
  dialog.addEventListener('click',e=>{if(!platinum&&e.target===dialog)dialog.close();});
- function open(){refreshCollections();if(browseId)void browse(browseId,offset);else{mode(false);render();}showLibrary();if(!browseId&&!platinum)search.focus();}
- return {open,openSmart(){browseId='';request++;clearTimeout(browseTimer);open();smart.open();},openList(){browseId='';request++;clearTimeout(browseTimer);open();},openSource(id:string){if(!rows().some(r=>r.id===id&&r.status==='ready'))return;refreshCollections();prefix='';showLibrary();void browse(id);}};
+ function open(){stopPanel();refreshCollections();if(browseId)void browse(browseId,offset);else{mode(false);render();}showLibrary();if(!browseId&&!platinum)search.focus();}
+ return {open,diagnostics,openSmart(){browseId='';request++;clearTimeout(browseTimer);open();smart.open();},openList(){browseId='';request++;clearTimeout(browseTimer);open();},openSource(id:string){if(!rows().some(r=>r.id===id&&r.status==='ready'))return;refreshCollections();prefix='';showLibrary();void browse(id);}};
 }

@@ -68,8 +68,9 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     if(ranges.length)registry.set('reader-citations',new HighlightClass(...ranges));
   }
   function render(){
-    renderDrafts();notesBody.replaceChildren();toggle.textContent=tr('Заметки (')+notes.length+')';
-    if(!notes.length)notesBody.textContent=tr('Выдели фрагмент текста и сохрани цитату.');
+    renderDrafts();notesBody.replaceChildren();const count=document.createElement('span');count.className='pd-value';count.textContent=String(notes.length);
+    toggle.replaceChildren(tr('Заметки ('),count,')');
+    if(!notes.length){const hint=document.createElement('span');hint.className='pd-ui-label';hint.textContent=tr('Выдели фрагмент текста и сохрани цитату.');notesBody.append(hint);}
     const current=doc();
     const sectionMap=new Map(library().map(d=>[d.id,d]));
     for(const n of notes){

@@ -1,3 +1,5 @@
+import {lev} from './fuzzy-distance';
+import {inspectDictionary} from './diagnostics';
 import {gdosHeading} from '../core/gdos';
 import {isGrandRobert,type TableauIndex} from '../core/robert-tableaux';
 import {buildOxford} from './oxford-collocations';
@@ -408,33 +410,6 @@ function lowerBound(k: string): number {
   return lo;
 }
 
-const rowA = new Int32Array(80),
-  rowB = new Int32Array(80);
-/** Расстояние Левенштейна с отсечкой; результат > max значит «слишком далеко». */
-function lev(a: string, b: string, max: number): number {
-  const la = a.length,
-    lb = b.length;
-  if (Math.abs(la - lb) > max || lb > 78) return max + 1;
-  let prev = rowA,
-    cur = rowB;
-  for (let j = 0; j <= lb; j++) prev[j] = j;
-  for (let i = 1; i <= la; i++) {
-    cur[0] = i;
-    let best = i;
-    const ca = a.charCodeAt(i - 1);
-    for (let j = 1; j <= lb; j++) {
-      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca === b.charCodeAt(j - 1) ? 0 : 1));
-      cur[j] = v;
-      if (v < best) best = v;
-    }
-    if (best > max) return max + 1;
-    const t = prev;
-    prev = cur;
-    cur = t;
-  }
-  return prev[lb];
-}
-
 const hiddenEntry=(di:number,i:number)=>!!dicts[di].reader?.hiddenEntries?.[i];
 const hiddenOrdinal=(o:number)=>hiddenEntry(D[o],E[o]);
 function displayHeading(di:number,i:number,html:string){return hiddenEntry(di,i)?gdosHeading(html)??dicts[di].reader!.headwords[i]:dicts[di].reader!.headwords[i];}
@@ -760,19 +735,22 @@ async function thematicArticle({ generation, sourceId, entry }: ThematicEntry) {
 
 /* ---------- ресурсы статей ---------- */
 const looseIdx = new Map<number, NameIndex<File>>();
+function looseResources(di:number){
+  let idx = looseIdx.get(di);
+  if (!idx) {
+    idx = new NameIndex<File>();
+    for (const [path, f] of Object.entries(dicts[di].src.res)) idx.add(path, f);
+    looseIdx.set(di, idx);
+  }
+  return idx;
+}
 /** Ресурс словаря: сначала внутри его контейнера (MDD, ZIP, Slob), затем файлы рядом с ним. */
 async function resource(di: number, name: string): Promise<Resource | null> {
   const d = dicts[di];
   if (!d?.reader) return null;
   const inside = await d.reader.resource?.(name);
   if (inside) return inside;
-  let idx = looseIdx.get(di);
-  if (!idx) {
-    idx = new NameIndex<File>();
-    for (const [path, f] of Object.entries(d.src.res)) idx.add(path, f);
-    looseIdx.set(di, idx);
-  }
-  const f = idx.get(name);
+  const f = looseResources(di).get(name);
   return f ? { mime: mimeOf(f.name), data: new Uint8Array(await f.arrayBuffer()) } : null;
 }
 /* ---------- поиск по тексту статей ---------- */
@@ -877,10 +855,25 @@ function browseSource(generation:number,sourceId:string){
  if(!reader)throw new Error('Источник ещё не готов или недоступен.');
  return {di,reader};
 }
+const diagnosticJobs=new Map<number,AbortController>();
 self.onmessage = async (ev: MessageEvent<Req>) => {
   const m = ev.data;
   try {
     if (m.t === 'load') await load(m.id, m.sources);
+    else if(m.t==='diagnostic-cancel')diagnosticJobs.get(m.id)?.abort();
+    else if(m.t==='diagnose'){
+      const di=dicts.findIndex(d=>d.src.id===m.sourceId);
+      if(di<0||thematicGeneration===undefined||m.generation!==thematicGeneration)throw Error('Dictionary changed');
+      const job=new AbortController();diagnosticJobs.set(m.id,job);
+      try{
+        const {src,reader}=dicts[di];
+        const report=await inspectDictionary(src,reader,!!FORMATS[src.format],di,m.generation,m.sampleLimit,
+          {order,keys:K,dict:D,entry:E,lowerBound,hasLooseResource:name=>!!looseResources(di).get(name)},()=>!job.signal.aborted&&m.generation===thematicGeneration,
+          (phase,done,total)=>post({t:'diagnostic-progress',id:m.id,phase,done,total}));
+        if(m.generation!==thematicGeneration)throw Error('Dictionary changed');
+        post({t:'diagnosed',id:m.id,report});
+      }finally{diagnosticJobs.delete(m.id);}
+    }
     else if(m.t==='lex-index'){
       const {di,reader}=browseSource(m.generation,m.sourceId),name=dicts[di].src.main.name;
       if(m.key.startsWith('legend:')){

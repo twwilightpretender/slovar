@@ -252,9 +252,10 @@ export function attachCoverage(actions:Actions){
   if(rows.length)parts.push(rows.join('\r\n')+'\r\n');
   const url=URL.createObjectURL(new Blob(parts,{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='lexical-coverage-'+r.book.title.replace(/[^\p{L}\p{N}._-]+/gu,'-').slice(0,70)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
- dialog.addEventListener('close',()=>{if(busy)stop();});
+ // A queued close event can arrive after the dialog has already reopened.
+ dialog.addEventListener('close',()=>{if(!dialog.open&&busy)stop();});
  return {open(fromReader=false){
-  if(!dialog.open)dialog.showModal();refreshBooks();refreshSources();
+  if(!dialog.open){if(busy)stop();dialog.showModal();}refreshBooks();refreshSources();
   const current=fromReader?actions.current():undefined;
   if(!available.length)status.textContent=t('Сначала подключите словари и дождитесь индексации.','Connect dictionaries and wait for indexing first.');
   if(current){books.value=current.id;void load(current.id,current.group);}

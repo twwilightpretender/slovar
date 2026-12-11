@@ -8,6 +8,17 @@ type Mark={id:string;documentId:string;offset:number;title:string;created:string
 type Position={documentId:string;fraction:number};
 const button=(text:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:text});
 function read<T>(key:string,fallback:T):T{try{return JSON.parse(readerStorage.getItem(key)??'null')??fallback;}catch{return fallback;}}
+// A missing key is a new list. An unreadable or newer record must survive an edit.
+export function readBookMarks(id:string):Mark[]{
+  const raw=readerStorage.getItem(marksKey+id);
+  if(raw===null)return [];
+  const value=JSON.parse(raw);
+  if(!Array.isArray(value)||!value.every(m=>m&&typeof m.id==='string'&&typeof m.documentId==='string'
+    &&Number.isInteger(m.offset)&&m.offset>=0&&typeof m.title==='string'&&typeof m.created==='string')){
+    throw Error(tr('Не удалось прочитать закладки.'));
+  }
+  return value;
+}
 export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLElement,current:()=>ReaderDocument,
   documents:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,jump:(offset:number,length?:number)=>boolean|Promise<boolean>,report:(s:string)=>void,originalOffset?:()=>number|undefined){
   const open=button(uiEnglish()?'Book':'Книга');open.id='reader-book-tools';nav.insertBefore(open,nav.lastElementChild);
@@ -36,7 +47,7 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
     generation++;mode=next;body.replaceChildren();
     for(const [tab,id] of [[contents,'contents'],[search,'search'],[bookmarks,'bookmarks'],[library,'library']] as const)
       tab.setAttribute('aria-pressed',String(mode===id));
-    heading.textContent=book()?.title||tr('Книги');
+    heading.classList.toggle('pd-ui-label',!book()?.title); heading.textContent=book()?.title||tr('Книги');
     for(const tab of [contents,search,bookmarks])tab.disabled=!book();
   }
   async function go(id:string,offset?:number,length?:number){
@@ -91,11 +102,13 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
       }catch{if(id===generation)status.textContent=tr('Не удалось прочитать один из разделов; поиск неполный.');}
     };
   }
-  function marks(id:string):Mark[]{
-    const value=read<unknown>(marksKey+id,[]);
-    return Array.isArray(value)?value.filter(m=>m&&typeof m.id==='string'&&typeof m.documentId==='string'&&Number.isInteger(m.offset)&&m.offset>=0&&typeof m.title==='string'&&typeof m.created==='string'):[];
+  function changeMarks(id:string,edit:(list:Mark[])=>Mark[]){
+    try{
+      const list=readBookMarks(id);
+      readerStorage.setItem(marksKey+id,JSON.stringify(edit(list)));
+      showMarks();
+    }catch{report(tr('Не удалось сохранить закладки.'));}
   }
-  function writeMarks(id:string,value:Mark[]){try{readerStorage.setItem(marksKey+id,JSON.stringify(value));return true;}catch{report(tr('Не удалось сохранить закладки.'));return false;}}
   function visibleOffset(){
     const original=originalOffset?.();if(original!==undefined)return original;
     const bounds=page.getBoundingClientRect();
@@ -106,24 +119,27 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
   }
   function showMarks(){
     reset('bookmarks');const b=book();if(!b)return;
+    let list:Mark[];
+    try{list=readBookMarks(b.id);}catch{
+      const message=document.createElement('p');message.setAttribute('role','status');
+      message.textContent=tr('Не удалось прочитать закладки.');body.append(message);return;
+    }
     const add=button(tr('Добавить закладку в текущем месте'));body.append(add);
     add.onclick=()=>{
       const name=prompt(tr('Название закладки'),sectionName(current()));if(name===null)return;
-      const next=[...marks(b.id),{id:crypto.randomUUID(),documentId:current().id,offset:visibleOffset(),title:name.trim().slice(0,160)||sectionName(current()),created:new Date().toISOString()}];
-      if(writeMarks(b.id,next))showMarks();
+      changeMarks(b.id,latest=>[...latest,{id:crypto.randomUUID(),documentId:current().id,offset:visibleOffset(),title:name.trim().slice(0,160)||sectionName(current()),created:new Date().toISOString()}]);
     };
-    const list=marks(b.id);
     if(!list.length){const p=document.createElement('p');p.textContent=tr('Нет закладок в этой книге.');body.append(p);}
     for(const m of list){
       const d=documents().find(x=>x.id===m.documentId&&x.book?.id===b.id);if(!d)continue;
       const wrapper=document.createElement('div');wrapper.className='reader-book-mark';
       const link=row(m.title,sectionName(d),()=>void go(d.id,m.offset));
-      const remove=button(tr('Удалить'));remove.onclick=()=>{if(writeMarks(b.id,marks(b.id).filter(x=>x.id!==m.id)))showMarks();};
+      const remove=button(tr('Удалить'));remove.onclick=()=>changeMarks(b.id,latest=>latest.filter(x=>x.id!==m.id));
       wrapper.append(link,remove);body.append(wrapper);
     }
   }
   function showLibrary(){
-    reset('library');heading.textContent=tr('Мои книги');
+    reset('library');heading.classList.add('pd-ui-label');heading.textContent=tr('Мои книги');
     const groups=new Map<string,ReaderDocument[]>();
     for(const d of documents())if(d.book){const a=groups.get(d.book.id)||[];a.push(d);groups.set(d.book.id,a);}
     if(!groups.size){const p=document.createElement('p');p.textContent=tr('Импортируйте EPUB или PDF через кнопку «Открыть TXT / EPUB / PDF».');body.append(p);}

@@ -22,7 +22,9 @@ export function configureInterface(){
 }
 export function installInterfaceSwitch(on:boolean){
  const row=document.createElement('div');row.className='srow';
- const label=document.createElement('span');label.textContent=tr('Интерфейс')+' · '+(on?'Platinum':'Classic');
+ const label=document.createElement('span'),value=document.createElement('span');
+ label.className='pd-ui-label';value.className='pd-value';value.textContent=on?'Platinum':'Classic';
+ label.append(tr('Интерфейс')+' · ',value);
  const note=document.createElement('small');note.textContent=tr('Можно вернуться в любой момент. Словари, наборы и карточки сохраняются.');label.append(note);
  const button=document.createElement('button');button.type='button';button.className='chip';button.id='pd-interface-switch';button.textContent=on?tr('Перейти в Classic'):tr('Перейти в Platinum');
  const status=document.createElement('small');status.setAttribute('role','status');label.append(status);

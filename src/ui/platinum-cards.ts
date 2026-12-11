@@ -1,14 +1,14 @@
 import {tr} from './locale';
 import {type Flashcard,type Rating,reviewCard,validCard,difficult,forgottenToday,studyStats} from '../core/flashcards';
 import {flashcardsAvailable,readFlashcards,writeFlashcard,deleteFlashcard,platinumPreference,savePlatinumPreference} from '../private/profile-storage';
-import {pixelText} from './platinum-pixel';
+import {setPixelLabel} from './platinum-pixel';
 import {coverById,coverReserve} from './platinum-covers';
 type Ref={sourceId:string;sourceName:string;heading:string;entryId?:number};
 type Entry={node:HTMLElement;ref:Ref};
 type SelectedQuote={host:HTMLElement;entry:Entry;quote:string};
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>Object.assign(document.createElement(tag),{textContent:text});
 const button=(text:string,fn:()=>void,cls='')=>Object.assign(el('button',text),{type:'button',onclick:fn,className:cls});
-const label=(name:string,field:HTMLElement)=>{const l=el('label',name);l.append(field);return l;};
+const label=(name:string,field:HTMLElement)=>{const l=el('label');l.append(el('span',name),field);return l;};
 const cleaned=(v:string)=>v.trim().replace(/\s+/g,' ');
 // getRandomValues is available on local HTTP as well as HTTPS. Never use Math.random.
 function newCardId(){
@@ -222,7 +222,8 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   const decks=el('details');decks.className='pd-deck-picker';
   const selectedDeck=el('summary');selectedDeck.className='pd-deck-picker-current';
   selectedDeck.setAttribute('aria-label',tr('Набор карточек')+': '+(deck||tr('Все наборы')));
-  selectedDeck.append(el('span',deck||tr('Все наборы')),el('span','⌄'));
+  const selectedName=el('span',deck||tr('Все наборы'));selectedName.className=deck?'pd-value':'pd-ui-label';
+  selectedDeck.append(selectedName,el('span','⌄'));
   const deckList=el('div');deckList.className='pd-deck-picker-list';
   for(const d of [{name:'',count:all.length},...knownDecks]){
    const choice=button('',()=>{filtersOpen=true;deck=d.name;index=0;chosen='';flipped=false;render();view.querySelector<HTMLElement>('.pd-deck-picker-current')?.focus({preventScroll:true});},'pd-deck-option');
@@ -235,20 +236,21 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   const rows=mode==='due'?due:filtered.filter(c=>mode==='hard'?difficult(c):mode==='forgotten'?forgottenToday(c,now):mode==='new'?c.reviews===0:true).sort((a,b)=>a.createdAt-b.createdAt);
   const filters=el('details');filters.className='pd-study-filters';filters.open=filtersOpen;
   const summary=el('summary');summary.className='pd-study-summary';
-  const heading=el('span');heading.className='pd-study-summary-label';heading.innerHTML=pixelText(tr('Наборы и режимы'));
+  const heading=el('span');heading.className='pd-study-summary-label';setPixelLabel(heading,tr('Наборы и режимы'));
   const currentMode=el('small');currentMode.className='pd-study-summary-current';
   const arrow=el('span','⌄');arrow.className='pd-study-summary-arrow';arrow.setAttribute('aria-hidden','true');
   summary.append(heading,currentMode,arrow);filters.append(summary);
   filters.addEventListener('toggle',()=>{if(filters.isConnected)filtersOpen=filters.open;});
   const toolbar=el('div');toolbar.className='pd-card-tools';
-  const pixel=(text:string,fn:()=>void,cls='')=>{const b=button('',fn,cls);b.innerHTML=pixelText(text);b.setAttribute('aria-label',text);return b;};
+  const pixel=(text:string,fn:()=>void,cls='')=>{const b=button('',fn,cls);setPixelLabel(b,text);b.setAttribute('aria-label',text);return b;};
   toolbar.append(decks);
   const tabs=el('div');tabs.className='pd-study-tabs';
   const options=[['due',tr('К повторению'),due.length],['all',tr('Все'),filtered.length],['hard',tr('Трудные'),filtered.filter(difficult).length],['forgotten',tr('Забытые сегодня'),filtered.filter(c=>forgottenToday(c,now)).length],['new',tr('Новые'),filtered.filter(c=>c.reviews===0).length],['stats',tr('Статистика'),null]] as const;
   for(const [key,title,count] of options){const b=pixel(title,()=>{filtersOpen=false;mode=key;index=0;chosen='';flipped=false;render();});b.dataset.studyMode=key;b.setAttribute('aria-pressed',String(mode===key));if(count!==null)b.append(el('small',String(count)));tabs.append(b);}
   const activeOption=options.find(o=>o[0]===mode)!;
   const deckName=el('span',deck||tr('Все наборы'));if(deck)deckName.className='pd-study-deck-name';
-  currentMode.append(deckName,document.createTextNode(' · '+activeOption[1]+(activeOption[2]===null?'':' ('+activeOption[2]+')')));
+  currentMode.append(deckName,' · '+activeOption[1]);
+  if(activeOption[2]!==null){const count=el('span',' ('+activeOption[2]+')');count.className='pd-value';currentMode.append(count);}
   summary.setAttribute('aria-label',tr('Наборы и режимы: ')+currentMode.textContent);
   toolbar.append(tabs);filters.append(toolbar);view.append(filters);
   if(mode==='stats'){
