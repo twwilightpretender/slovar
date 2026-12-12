@@ -1,0 +1,90 @@
+Platinum Dict · grc · adapted morphology data · CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+No warranty. No endorsement. Share adaptations under the same terms with credit.
+
+UniMorph contributors · https://github.com/unimorph/grc
+Wikipedia contributors (source as credited by UniMorph grc).
+Input file grc, SHA-256 09ff9231d90dbe481942bba143f04800ab919a31ab11801c01301488605cadd9
+CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0/
+
+Ancient Greek and Latin Dependency Treebank v2.1. Copyright 2014 The Perseus Digital Library, Tufts University.
+https://github.com/PerseusDL/treebank_data/tree/bf4334f0af5e13d16b04c1cccd6237e683ac6f5f/v2.1
+CC BY-SA 3.0 US · https://creativecommons.org/licenses/by-sa/3.0/us/
+Release editor Giuseppe G. A. Celano and AGLDT annotators. Original credits in each XML header.
+Only deduplicated morphological annotations, no sentences or token order.
+
+Changes: selected single words, removed Greek article prefixes in UniMorph, normalized Unicode,
+mapped tags, removed treebank homograph numbers, lowercased tokens, grouped and indexed paradigms.
+Adverbs, prepositions, conjunctions, particles and interjections require two corpus occurrences.
+AGLDT files and credits:
+
+Alex Lessie
+Anthony D. Yates
+Bernadotte Perrin
+Brian Livingston
+Bridget Almas
+C. Dan Earley
+Calliopi Dourou
+Charles Burton Gulick
+Connor Hayden
+Daniel Lim Libatique
+Florin Leonte
+Francesco Mambrini
+Francis Hartel
+George Matthews
+Giuseppe G. A. Celano
+Gregory R. Crane
+J. F. Gentile
+Jack Mitchell
+James C. D'Amico
+Jennifer Adams
+Jennifer Curtin
+Jessica Nord
+Jordan Hawkesworth
+Mary Ebbott
+Meg Luthin
+Michael Kinney
+Molly Miller
+Polina Yordanova
+Robert Gorman
+Sam Zukoff
+Scott J. Dube
+Sean Stewart
+Tovah Keynton
+Vanessa Gorman
+W. B. Dolan
+Yoana Ivanova
+arethusa
+tlg0003.tlg001.perseus-grc1.1.tb.xml
+tlg0007.tlg004.perseus-grc1.tb.xml
+tlg0007.tlg015.perseus-grc1.tb.xml
+tlg0008.tlg001.perseus-grc1.12.tb.xml
+tlg0008.tlg001.perseus-grc1.13.tb.xml
+tlg0011.tlg001.perseus-grc2.tb.xml
+tlg0011.tlg002.perseus-grc2.tb.xml
+tlg0011.tlg003.perseus-grc1.tb.xml
+tlg0011.tlg004.perseus-grc1.tb.xml
+tlg0011.tlg005.perseus-grc2.tb.xml
+tlg0012.tlg001.perseus-grc1.tb.xml
+tlg0012.tlg002.perseus-grc1.tb.xml
+tlg0013.tlg002.perseus-grc1.tb.xml
+tlg0016.tlg001.perseus-grc1.1.tb.xml
+tlg0020.tlg001.perseus-grc1.tb.xml
+tlg0020.tlg002.perseus-grc1.tb.xml
+tlg0020.tlg003.perseus-grc1.tb.xml
+tlg0059.tlg001.perseus-grc1.tb.xml
+tlg0060.tlg001.perseus-grc3.11.tb.xml
+tlg0085.tlg001.perseus-grc2.tb.xml
+tlg0085.tlg002.perseus-grc2.tb.xml
+tlg0085.tlg003.perseus-grc2.tb.xml
+tlg0085.tlg004.perseus-grc2.tb.xml
+tlg0085.tlg005.perseus-grc1.tb.xml
+tlg0085.tlg006.perseus-grc2.tb.xml
+tlg0085.tlg007.perseus-grc1.tb.xml
+tlg0096.tlg002.opp-grc2.1-53.tb.xml
+tlg0540.tlg001.perseus-grc1.tb.xml
+tlg0540.tlg014.perseus-grc1.tb.xml
+tlg0540.tlg015.perseus-grc1.tb.xml
+tlg0540.tlg023.perseus-grc1.tb.xml
+tlg0543.tlg001.perseus-grc1.tb.xml
+tlg0548.tlg001.perseus-grc1.1.1.1-1.4.1.tb.xml

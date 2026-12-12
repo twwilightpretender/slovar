@@ -26,9 +26,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   const clear = get<HTMLButtonElement>('clear'), download = get<HTMLButtonElement>('export');
   const french = get<HTMLInputElement>('french'), german=get<HTMLInputElement>('german'), english=get<HTMLInputElement>('english'), saveStatus = get('save'), error = get('error');
   const documents = get<HTMLSelectElement>('document'), count = get('count');
-  const controls={fr:french,de:german,en:english};
-  const language=():ReaderLanguage=>english.checked?'en':german.checked?'de':french.checked?'fr':'none';
-  const flags=(lang:ReaderLanguage)=>({french:lang==='fr',german:lang==='de',english:lang==='en'});
+  const controls={fr:french,de:german,en:english,la:get<HTMLInputElement>('la'),grc:get<HTMLInputElement>('grc')};
+  const language=():ReaderLanguage=>controls.la.checked?'la':controls.grc.checked?'grc':english.checked?'en':german.checked?'de':french.checked?'fr':'none';
+  const flags=(lang:ReaderLanguage)=>({french:lang==='fr',german:lang==='de',english:lang==='en',classical:lang==='la'||lang==='grc'?lang:undefined});
   const size = get<HTMLInputElement>('size'), width = get<HTMLInputElement>('width');
   const divider = get('resizer');
   const narrow = matchMedia('(max-width: 1030px)');
@@ -42,6 +42,26 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   let pdfViewer:ReturnType<typeof import('./reader-pdf-original').createPdfOriginal>|undefined;
   let pdfBlob:Blob|undefined,pdfBlobId='';
   const pdfHost=document.createElement('div');pdfHost.id='reader-pdf-original';pdfHost.hidden=true;page.after(pdfHost);
+  const quick=document.createElement('div');quick.className='reader-quick';
+  const quickButton=(name:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:name});
+  const openFile=quickButton(tr('Открыть книгу')),formats=document.createElement('span');
+  formats.textContent='TXT · EPUB · PDF';
+  openFile.onclick=()=>{if(!busy)get('import').click();};
+  const smaller=quickButton('A−'),larger=quickButton('A+'),caption=document.createElement('span');
+  smaller.setAttribute('aria-label',tr('Уменьшить шрифт'));
+  larger.setAttribute('aria-label',tr('Увеличить шрифт'));
+  caption.className='reader-quick-caption';
+  quick.append(openFile,formats,caption,smaller,larger);editor.before(quick);
+  function updateQuick(){
+    const empty=editing&&!editor.value&&!currentDocument().book;
+    quick.hidden=busy||(!empty&&(editing||originalMode));
+    openFile.hidden=formats.hidden=!empty;
+    caption.hidden=smaller.hidden=larger.hidden=empty;
+    const doc=currentDocument();
+    caption.textContent=caption.title=doc.book?.title??doc.title;
+    smaller.disabled=size.valueAsNumber<=Number(size.min);
+    larger.disabled=size.valueAsNumber>=Number(size.max);
+  }
   let savedText = '';
   let wordsOnPage: HTMLElement[] = [], active = -1;
   let library = defaultLibrary, libraryRaw: string | null = null;
@@ -181,6 +201,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   }
   function setBusy(value:boolean){
     busy=value;
+    updateQuick();
     for(const id of ['document','add','delete','rename','biblio','import','clear','edit','export','file','all-books','book-tools'])
       get<HTMLButtonElement>(id).disabled=value;
     editor.readOnly=value;
@@ -208,7 +229,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     const lang=bookLanguage(doc.book.language);
     const saved=readerStorage.getItem('reader-book-language-v1:'+doc.book.id);
     const text=await readBookSection(doc.id,doc.book.id);
-    const legacyChoice=state.english===undefined&&(typeof state.french==='boolean'||typeof state.german==='boolean')?{english:false}:{};
+    const legacyChoice=state.classical===undefined&&[state.english,state.french,state.german].some(v=>typeof v==='boolean')?{classical:undefined,english:state.english===true}:{};
     return {text,state:{editing:false,...flags(lang),...state,...legacyChoice,...(saved!==null?flags(bookLanguage(saved)):{})}};
   }
   function applyDocument({ text, state }: ReturnType<typeof readDocument>) {
@@ -222,9 +243,12 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     caret = Math.max(0, Number(state.caret) || 0);
     wordOffset = typeof state.wordOffset === 'number' && Number.isInteger(state.wordOffset) ? state.wordOffset : -1;
     editing = !currentDocument().book && (state.editing !== false || !editor.value);
+    controls.la.checked=state.classical==='la';
+    controls.grc.checked=state.classical==='grc';
     english.checked=state.english===true;
     german.checked=!english.checked&&state.german===true;
     french.checked = !english.checked&&!german.checked&&state.french !== false;
+    if(controls.la.checked||controls.grc.checked)french.checked=german.checked=english.checked=false;
   }
   try {
     libraryRaw = readerStorage.getItem(libraryKey);
@@ -329,6 +353,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     rendered = source;
   }
   function renderMode() {
+    updateQuick();
     editor.lang = language()==='none'?'':language();
     page.lang = editor.lang;
     editor.hidden = !editing;
@@ -347,6 +372,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     void syncPdf();research.refresh();
   }
   function renderDocuments() {
+    updateQuick();
     const groups=new Map<string,HTMLOptGroupElement>();
     documents.replaceChildren();
     for(const doc of library.documents){
@@ -372,7 +398,23 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     divider.setAttribute('aria-valuetext',width.value+'%');
   }
   size.value = getComputedStyle(panel).getPropertyValue('--fs').trim().replace(/px$/, '');
-  const applySize = () => panel.style.setProperty('--reader-size', size.value + 'px');
+  const applySize = () => {
+    // Keep the first visible word in place when reflowing long chapters.
+    let anchor:HTMLElement|undefined;
+    const top=page.getBoundingClientRect().top;
+    if(!page.hidden&&page.clientHeight&&page.scrollTop>0){
+      let a=0,b=wordsOnPage.length;
+      while(a<b){
+        const mid=(a+b)>>>1;
+        if(wordsOnPage[mid].getBoundingClientRect().bottom<=top)a=mid+1;else b=mid;
+      }
+      anchor=wordsOnPage[a];
+    }
+    const before=anchor?.getBoundingClientRect().top;
+    panel.style.setProperty('--reader-size', size.value + 'px');
+    if(anchor&&before!==undefined)page.scrollTop+=anchor.getBoundingClientRect().top-before;
+    updateQuick();
+  };
   try {
     const saved = JSON.parse(readerStorage.getItem(preferencesKey) ?? '{}');
     if (Number.isFinite(saved?.size)) { size.value = String(saved.size); applySize(); }
@@ -389,6 +431,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     catch { showError(tr('Не удалось сохранить настройки чтения.')); }
   }
   size.onchange = width.onchange = savePreferences;
+  smaller.onclick=()=>{size.stepDown();applySize();savePreferences();};
+  larger.onclick=()=>{size.stepUp();applySize();savePreferences();};
   let drag: {pointer:number;x:number;percent:number;space:number}|undefined;
   function setWidth(percent:number,save=false){
     width.value=String(Math.round(Math.min(Number(width.max),Math.max(Number(width.min),percent))));
@@ -515,7 +559,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     textTimer = window.setTimeout(saveText, 250);
     notice();
   }
-  editor.oninput = () => { if(!busy&&!currentDocument().book){changed();trackPosition();} };
+  editor.oninput = () => { if(!busy&&!currentDocument().book){changed();updateQuick();trackPosition();} };
   editor.addEventListener('select', trackPosition);
   editor.addEventListener('scroll', trackPosition);
   page.addEventListener('scroll', trackPosition);

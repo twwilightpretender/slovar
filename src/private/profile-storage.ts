@@ -1,3 +1,5 @@
+import {progressKey,progressKeys,decodeProgress,mergeProgress,toProgress} from '../core/flashcards';
+import {restoreProgress} from '../core/study';
 import {tr} from '../ui/locale';
 import {privateRequest} from './request';
 import {platinumPreferences,validPlatinumPreference,type PlatinumPreference} from '../core/platinum-preferences';
@@ -104,17 +106,27 @@ export function isProfileOwner(){return privateMode&&identity==='owner';}
 
 export function saveIndexHeight(v:string){if(!privateMode||studyCapability)preferenceSet('pd-index-height',v);}
 export const flashcardsAvailable=()=>!privateMode||cardCapability&&studyCapability;
-export const readFlashcards=()=>decodeCards(preferenceGet(CARD_KEY));
+export const catalogAvailable=()=>!privateMode;
+const personalCards=()=>decodeCards(preferenceGet(CARD_KEY));
+export function readFlashcards(){
+ const cards=personalCards();
+ if(catalogAvailable())for(const key of progressKeys)cards.push(...decodeProgress(key,preferenceGet(key)).map(restoreProgress));
+ return cards;
+}
 export function writeFlashcard(card:Flashcard){
  if(!flashcardsAvailable()||!validCard(card))throw Error(tr('Карточки недоступны или данные некорректны.'));
- const cards=readFlashcards();const next=encodeCards([...cards.filter(c=>c.id!==card.id),card]);
+ const key=progressKey(card.id);
+ if(key&&!privateMode){localStorage.setItem(key,mergeProgress(key,preferenceGet(key),card.id,toProgress(card)));return;}
+ const cards=personalCards();const next=encodeCards([...cards.filter(c=>c.id!==card.id),card]);
  if(!privateMode){localStorage.setItem(CARD_KEY,next);return;}
  values.set(CARD_KEY,next);if(enabled){queue.push({type:'cardPut',card});schedule();}
 
 }
 export function deleteFlashcard(id:string){
  if(!flashcardsAvailable())throw Error(tr('Карточки недоступны.'));
- const next=encodeCards(readFlashcards().filter(c=>c.id!==id));
+ const key=progressKey(id);
+ if(key&&!privateMode){localStorage.setItem(key,mergeProgress(key,preferenceGet(key),id,null));return;}
+ const next=encodeCards(personalCards().filter(c=>c.id!==id));
  if(!privateMode){localStorage.setItem(CARD_KEY,next);return;}
  values.set(CARD_KEY,next);if(enabled){queue.push({type:'cardDelete',id});schedule();}
 }

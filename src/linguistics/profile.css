@@ -343,7 +343,13 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 .fr-languages button { border:1px solid var(--line);border-radius:var(--pill);padding:5px 12px;background:var(--panel);color:var(--muted);font-size:.82rem; }
 .fr-languages button:hover,.fr-languages button[aria-pressed="true"] { background:var(--profile-selected);color:var(--profile-accent);border-color:transparent; }
 
-#en-open[aria-expanded="true"] { color:var(--profile-accent);background:var(--profile-selected); }
+:is(#en-open,#la-open,#grc-open)[aria-expanded="true"] { color:var(--profile-accent);background:var(--profile-selected); }
+.fr-languages [lang=grc], .classical-forms strong { font-family:Georgia,serif; }
+.classical-forms summary { cursor:pointer; padding-block:12px; color:var(--profile-accent); }
+.classical-forms .fr-reading { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:10px;overflow-wrap:anywhere; }
+.classical-forms .fr-reading span { font-size:.84rem; }
+.classical-forms .matched { background:var(--profile-selected); }
+.classical-forms .fr-entry-header { flex-wrap:wrap; }
 .en-entry .en-source { display:block;color:var(--muted);font:500 .68rem/1.35 system-ui,sans-serif; }
 .en-entry .en-variant { font-size:.76em; color:var(--muted); }
 /* English has one paradigm per entry, not a grid of tense tables. */
@@ -405,3 +411,5 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 
 .tableaux-search{width:100%;box-sizing:border-box;padding:.6em;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);margin:.5em 0}
 .tableaux-list{display:grid;gap:6px}.tableaux-group{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;white-space:normal}.tableaux-group small{flex:none;color:var(--muted)}.tableaux-words{display:flex;flex-wrap:wrap;gap:6px;margin:.7em 0}.tableaux-words button{max-width:100%;overflow-wrap:anywhere;white-space:normal}.tableaux-list[hidden],.tableaux-detail[hidden],.tableaux-search[hidden]{display:none}
+.classical-credits pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto;font:12px/1.5 system-ui;color:var(--muted)}
+.classical-credits summary{cursor:pointer}

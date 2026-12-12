@@ -6,6 +6,7 @@ import { languages,isProfileLanguage,type ProfileLanguage } from './languages';
 import { languagePackages } from './language-modules';
 import { englishCard } from './en-panel';
 import { englishPackage } from './en-package';
+import {classicalPanel,scopeDescription} from './classics-panel';
 import { showGermanSynonyms,showGermanCollocations,showGermanCompound } from './de-lexicon-panel';
 import { germanCard } from './de-panel';
 import { constructions, elision, reflexiveLemma, reflexiveUses, type Frame } from './constructions';
@@ -417,7 +418,9 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
     const requestedLanguage=language;
     if(requestedLanguage==='en'&&word)message(tr('Разбор…'));
     const prompt=()=>message(tr('Введи ')+tr(languages[requestedLanguage].input).toLowerCase()+tr(' или словоформу.'));
-    if(!word&&language!=='en'){prompt();return;}
+    const classical=requestedLanguage==='la'||requestedLanguage==='grc';
+    if(!word&&language!=='en'&&!classical){prompt();return;}
+    if(classical)message(tr('Разбор…'));
     try{
       updateNeeded.hidden=true;
       let pack=await languagePackages[requestedLanguage].status();
@@ -430,7 +433,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
       if(id!==sequence)return;
       updateNeeded.hidden=!pack.installed||pack.current;
       if(!pack.installed){
-        const description=requestedLanguage==='fr'?tr('Разбор, спряжение, управление, сочетаемость и синонимы доступны без интернета после загрузки.'):requestedLanguage==='de'?tr('Разбор, склонение и спряжение доступны офлайн после загрузки (около 6 МБ).'):tr('Лемматизация, основные формы глаголов, число, степени сравнения и местоимения. AGID + UniMorph, около 3,7 МБ. После загрузки работает офлайн.');
+        const description=classical?scopeDescription(requestedLanguage):requestedLanguage==='fr'?tr('Разбор, спряжение, управление, сочетаемость и синонимы доступны без интернета после загрузки.'):requestedLanguage==='de'?tr('Разбор, склонение и спряжение доступны офлайн после загрузки (около 6 МБ).'):tr('Лемматизация, основные формы глаголов, число, степени сравнения и местоимения. AGID + UniMorph, около 3,7 МБ. После загрузки работает офлайн.');
         result.innerHTML='<div class="fr-install"><h3>'+esc(tr(languages[requestedLanguage].pack))+'</h3><p>'+esc(description)+'</p><button class="btn">'+tr('Подключить пакет')+'</button></div>';
         navigationFor('morphology');
         const button=result.querySelector('button')!;
@@ -438,6 +441,20 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
         return;
       }
     }catch(error){if(id===sequence)message(tr(languages[requestedLanguage].error)+' '+String(error));return;}
+    if(classical){
+      try{
+        const rows=word?await analyseLanguage(requestedLanguage,word):[];
+        if(id!==sequence)return;
+        if(!rows)throw Error(tr('Пакет недоступен. Подключите его заново.'));
+        result.replaceChildren(classicalPanel(requestedLanguage,rows,lemma=>{
+          if(shell.overlay)shell.hide(false);
+          openLemma(lemma,word);
+        },example=>{input.value=example;void search('morphology');},!word));
+        completedWord=word;live.textContent=rows.length?tr('Разбор готов'):'';
+        navigationFor('morphology');
+      }catch(error){if(id===sequence)message(tr(languages[requestedLanguage].error)+' '+String(error));}
+      return;
+    }
     if(!word){prompt();return;}
     if(language==='en'){
       try{
@@ -563,6 +580,12 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
   return {
     close: shell.hide,
     openTableaux,
+    analyseClassical(word:string,lang:'la'|'grc'){
+      setLanguage(lang);
+      if(shell.visible)shell.refresh();else shell.open();
+      input.value=dictionaryWord=word;
+      void search('morphology');
+    },
     toggle(word: string, nextLanguage:ProfileLanguage='fr') {
       if(shell.visible && language===nextLanguage) {shell.hide();return;}
       const changed=language!==nextLanguage;

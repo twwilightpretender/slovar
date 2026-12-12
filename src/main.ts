@@ -782,6 +782,13 @@ async function lookupFromReader(word: string, language:ReaderLanguage) {
     if (id !== readerSeq) return;
     if (parts.length) { await show(word, word, undefined, {exact:true, parts,localReader:privateReader}); return; }
     if (!isProfileLanguage(language)) { message.textContent = lead; return; }
+    if(language==='la'||language==='grc'){
+      const analyse=document.createElement('button');
+      analyse.type='button';analyse.className='chip';
+      analyse.textContent=tr('Разобрать')+' · '+languages[language].label;
+      analyse.onclick=()=>frenchProfile.analyseClassical(word,language);
+      choices.append(analyse);
+    }
     const candidates = await readerLemmasFor(language,word);
     if (id !== readerSeq) return;
     if (!candidates) {
@@ -2330,7 +2337,7 @@ for(const button of document.querySelectorAll<HTMLButtonElement>('[data-workspac
     switch(button.dataset.workspaceAction){
       case 'dictionary':frenchProfile.close(false);$('#reader-close').click();closeDrawer();if(!q.disabled)q.focus();break;
       case 'reader':frenchProfile.close(false);if(workspace.dataset.reader!=='reading')$('#reader-open').click();break;
-      case 'fr':case 'de':case 'en':frenchProfile.toggle(readerWord||q.value.trim()||morphologyQuery,button.dataset.workspaceAction);break;
+      case 'fr':case 'de':case 'en':case 'la':case 'grc':frenchProfile.toggle(readerWord||q.value.trim()||morphologyQuery,button.dataset.workspaceAction);break;
       case 'library':closeDrawer();library.open();break;
       case 'compare':closeDrawer();concept.open();break;
     }

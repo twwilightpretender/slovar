@@ -6,7 +6,8 @@ import type { GermanAnalysis, germanLexicon as readGermanLexicon } from './de';
 import type {EnglishAnalysis} from './en';
 import type {ProfileLanguage,ReaderLemma} from './languages';
 export type RequestKind='coverageLemmas'|'analyseLanguage'|'readerLemmasFor'|'evidence'|'government'|'associations'|'synonyms'|'deLexicon'|'enLexical'|'enPlus';
-export interface AnalysisByLanguage{fr:Analysis[];de:GermanAnalysis[]|undefined;en:EnglishAnalysis[]|undefined}
+import type {ClassicalAnalysis} from './classics';
+export interface AnalysisByLanguage{fr:Analysis[];de:GermanAnalysis[]|undefined;en:EnglishAnalysis[]|undefined;la:ClassicalAnalysis[]|undefined;grc:ClassicalAnalysis[]|undefined}
 let worker: Worker | undefined;
 let serial=0;
 const pending=new Map<number,{ok:(value:any)=>void;fail:(reason:Error)=>void}>();

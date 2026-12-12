@@ -1,0 +1,62 @@
+Platinum Dict · la · adapted morphology data · CC BY-SA 4.0
+https://creativecommons.org/licenses/by-sa/4.0/
+No warranty. No endorsement. Share adaptations under the same terms with credit.
+
+UniMorph contributors · https://github.com/unimorph/lat
+English Wiktionary contributors. Kyle Gorman, Arya McCarthy, Ryan Cotterell, Khuyagbaatar Batsuren.
+Input file lat, SHA-256 7aed5a2fd17c29474e85e315d42654d1794a3d3efc956b387714ca601a608a2b
+CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0/
+
+LatInfLexi 2.0, Pellegrini, M., Passarotti, M. & Beniamine, S. (2023).
+https://doi.org/10.5281/zenodo.10522692
+https://github.com/matteo-pellegrini/LatInfLexi/tree/60c6f115a354abc3ad24456a5bbba7f3b7cae8fc
+CC BY-SA 4.0. Semi-automatically generated forms from Lemlat.
+Selected by frequency and cell, excluding composite labels and nonword markers.
+
+Ancient Greek and Latin Dependency Treebank v2.1. Copyright 2014 The Perseus Digital Library, Tufts University.
+https://github.com/PerseusDL/treebank_data/tree/bf4334f0af5e13d16b04c1cccd6237e683ac6f5f/v2.1
+CC BY-SA 3.0 US · https://creativecommons.org/licenses/by-sa/3.0/us/
+Release editor Giuseppe G. A. Celano and AGLDT annotators. Original credits in each XML header.
+Only deduplicated morphological annotations, no sentences or token order.
+
+Changes: selected single words, removed Greek article prefixes in UniMorph, normalized Unicode,
+mapped tags, removed treebank homograph numbers, lowercased tokens, grouped and indexed paradigms.
+Adverbs, prepositions, conjunctions, particles and interjections require two corpus occurrences.
+AGLDT files and credits:
+Alex Lessie
+Anastasia Mellano
+Bridget Almas
+Calliopi Dourou
+Christian Kelly
+Connor McDavitt
+Cornelia Johnston
+David Bamman
+Elliot Blume-Pickle
+Giuseppe G. A. Celano
+Gregory R. Crane
+Ivana Drmić
+J Matthew Harrington
+J. F. Gentile
+James Artz
+Kayla Williamson
+Kenny Hickman
+Meg Luthin
+Molly Miller
+Robin Ngo
+Shelby Cross
+Skylar Neil
+Tom Maede
+Tufts students
+Viet Luong
+phi0448.phi001.perseus-lat1.tb.xml
+phi0474.phi013.perseus-lat1.tb.xml
+phi0620.phi001.perseus-lat1.tb.xml
+phi0631.phi001.perseus-lat1.tb.xml
+phi0690.phi003.perseus-lat1.tb.xml
+phi0959.phi006.perseus-lat1.tb.xml
+phi0972.phi001.perseus-lat1.xml
+phi0975.phi001.perseus-lat1.tb.xml
+phi1221.phi007.perseus-lat1.tb.xml
+phi1348.abo012.perseus-lat1.tb.xml
+phi1351.phi005.perseus-lat1.tb.xml
+tlg0031.tlg027.perseus-lat1.tb.xml

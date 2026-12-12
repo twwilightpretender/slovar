@@ -228,7 +228,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY){
+  if(process.env.SLOVAR_STUDY_ONLY){
+    const {checkStudy}=await import('./study-browser-check.js');
+    await checkStudy({send,evaluate,query,url});
+  } else if(process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY){
     const endpoint='https://144.31.183.52/public-analytics/v2/events';
     const mock=`(()=>{const original=window.fetch.bind(window);window.__analyticsBatches=[];window.fetch=(input,init)=>{if(String(input)===${JSON.stringify(endpoint)}){window.__analyticsBatches.push({body:JSON.parse(init.body),credentials:init.credentials,referrerPolicy:init.referrerPolicy});return Promise.resolve(new Response(null,{status:204}));}return original(input,init);};})()`;
     await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:mock});

@@ -13,7 +13,13 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   const notesClose=button(tr('Закрыть'));exportBtn.textContent=tr('Экспорт Markdown');
   notesHead.append(notesTitle,exportBtn,notesClose);
   const notesBody=document.createElement('div');notesBody.className='reader-notes-body';
-  list.append(notesHead,notesBody);
+  const filter=document.createElement('input');filter.type='search';filter.className='reader-note-filter';
+  filter.placeholder=tr('Поиск по цитатам и комментариям');filter.setAttribute('aria-label',filter.placeholder);
+  const matches=document.createElement('small');matches.setAttribute('role','status');
+  list.append(notesHead,filter,matches,notesBody);
+  exportBtn.textContent=tr('Все заметки · Markdown');
+  filter.oninput=()=>render();
+  let filterScope='';
   const setNotes=(open:boolean)=>{list.hidden=!open;toggle.setAttribute('aria-expanded',String(open));};
   notesClose.onclick=()=>{setNotes(false);toggle.focus({preventScroll:true});};
   toggle.setAttribute('aria-controls',list.id);
@@ -72,8 +78,15 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     toggle.replaceChildren(tr('Заметки ('),count,')');
     if(!notes.length){const hint=document.createElement('span');hint.className='pd-ui-label';hint.textContent=tr('Выдели фрагмент текста и сохрани цитату.');notesBody.append(hint);}
     const current=doc();
+    const scope=current.book?.id??current.id;
+    if(scope!==filterScope){filter.value='';filterScope=scope;}
+    const key=(value:string)=>value.normalize('NFC').toLowerCase();
+    const query=key(filter.value.trim());
+    const visible=query?notes.filter(n=>key([n.quote,n.comment,n.chapter].join(' ')).includes(query)):notes;
+    filter.hidden=!notes.length&&!query;
+    matches.textContent=query?visible.length+' / '+notes.length:'';
     const sectionMap=new Map(library().map(d=>[d.id,d]));
-    for(const n of notes){
+    for(const n of visible){
       const card=document.createElement('article'),quote=document.createElement('blockquote'),comment=document.createElement('p'),actions=document.createElement('div');
       quote.textContent=n.quote;comment.textContent=n.comment;
       const jump=button(tr('К тексту')),edit=button(tr('Комментарий')),remove=button(tr('Удалить'));
@@ -116,7 +129,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     const n:ReaderNote={...s,id:crypto.randomUUID(),title:doc().title,author:doc().author,source:doc().source,language:page.lang,start:s.start,end:s.end,
       ...(book?{bookId:book.id,chapter:book.chapter,path:book.path,page:book.page,pageLabel:book.pageLabel,part:book.totalParts>1?book.part:undefined}:{}),
       before:source.slice(Math.max(0,s.start-32),s.start),after:source.slice(s.end,s.end+32),comment:value,created:now,updated:now};
-    try{await putNote(n);await refresh();setNotes(true);}
+    try{await putNote(n);filter.value='';await refresh();setNotes(true);}
     catch{error(tr('Не удалось сохранить цитату.'));}
   };
   toggle.setAttribute('aria-expanded','false');

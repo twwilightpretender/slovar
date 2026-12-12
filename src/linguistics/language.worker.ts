@@ -1,4 +1,5 @@
 import {englishPlus,type PlusData} from './en-plus';
+import {classicalModule} from './classics';
 import {englishLexical,type LexicalData} from './en-lex';
 import { analyse, verbEvidence, government, associations, synonyms, readerLemmas } from './fr';
 import { setFolder } from './package';
@@ -12,6 +13,7 @@ type WorkerModule<L extends ProfileLanguage>={
  lemmas:(base:string,word:string)=>Promise<ReaderLemma[]|undefined>;
 };
 const modules:{[L in ProfileLanguage]:WorkerModule<L>}={
+ la:classicalModule('la'),grc:classicalModule('grc'),
  fr:{analyse:(_,word)=>analyse(word),lemmas:(_,word)=>readerLemmas(word)},
  de:{analyse:analyseGerman,lemmas:germanReaderLemmas},
  en:{analyse:analyseEnglish,lemmas:englishReaderLemmas},

@@ -101,7 +101,7 @@ html[data-pd-boot=pending] #pd-boot{display:grid!important;position:fixed;inset:
     <div class="reader-title-row"><button data-ui-label type="button" class="chip reader-menu" id="reader-menu" aria-label="Словари и настройки" aria-expanded="false" title="Показать список словарей"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h2 data-ui-label id="reader-title" tabindex="-1">Чтение</h2><button data-ui-label type="button" class="chip" id="reader-settings-toggle" aria-controls="reader-settings" aria-expanded="false" aria-label="Настройки чтения">⋯</button></div>
     <div class="reader-mobile-document"></div>
     <div id="reader-settings">
-    <nav data-ui-label class="workspace-tabs" aria-label="Рабочее пространство"><button data-ui-label class="chip" type="button" data-workspace-action="dictionary" data-ui-icon="library">Словари</button><button class="chip" type="button" data-workspace-action="fr">Fr</button><button class="chip" type="button" data-workspace-action="de">De</button><button class="chip" type="button" data-workspace-action="en">En</button><button data-ui-label class="chip" type="button" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button data-ui-label class="chip" type="button" data-workspace-action="library" data-ui-icon="library">Библиотека</button></nav>
+    <nav data-ui-label class="workspace-tabs" aria-label="Рабочее пространство"><button data-ui-label class="chip" type="button" data-workspace-action="dictionary" data-ui-icon="library">Словари</button><button class="chip" type="button" data-workspace-action="fr">Fr</button><button class="chip" type="button" data-workspace-action="de">De</button><button class="chip" type="button" data-workspace-action="en">En</button><button class="chip" type="button" data-workspace-action="la">La</button><button class="chip" type="button" data-workspace-action="grc">Grc</button><button data-ui-label class="chip" type="button" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button data-ui-label class="chip" type="button" data-workspace-action="library" data-ui-icon="library">Библиотека</button></nav>
     <h3 data-ui-label class="reader-menu-label">Документы и книги</h3>
     <div class="reader-tools reader-library">
       <select data-ui-label id="reader-document" aria-label="Сохранённые тексты"></select>
@@ -119,6 +119,8 @@ html[data-pd-boot=pending] #pd-boot{display:grid!important;position:fixed;inset:
       <label data-ui-label class="reader-language"><input type="checkbox" id="reader-french" checked> Французский</label>
       <label data-ui-label class="reader-language"><input type="checkbox" id="reader-german"> Немецкий</label>
       <label data-ui-label class="reader-language"><input type="checkbox" id="reader-english"> Английский</label>
+      <label data-ui-label class="reader-language"><input type="checkbox" id="reader-la"> Латынь</label>
+      <label data-ui-label class="reader-language"><input type="checkbox" id="reader-grc"> Древнегреческий</label>
       <button data-ui-label type="button" class="chip" id="reader-dictionary">К словарям</button>
       <button data-ui-label type="button" class="chip" id="reader-close">Закрыть</button>
     </div>
@@ -146,6 +148,8 @@ html[data-pd-boot=pending] #pd-boot{display:grid!important;position:fixed;inset:
       <button data-ui-label type="button" id="fr-open" class="mode" aria-label="Французский лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">Fr</button>
       <button data-ui-label type="button" id="de-open" class="mode" aria-label="Немецкий лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">De</button>
       <button data-ui-label type="button" id="en-open" class="mode" aria-label="Английский лингвистический профиль" aria-expanded="false" aria-controls="fr-panel">En</button>
+      <button data-ui-label type="button" id="la-open" class="mode" aria-label="Латинская морфология" aria-expanded="false" aria-controls="fr-panel">La</button>
+      <button data-ui-label type="button" id="grc-open" class="mode" aria-label="Древнегреческая морфология" aria-expanded="false" aria-controls="fr-panel">Grc</button>
       <span class="workspace-spacer"></span><button data-ui-label type="button" class="chip" id="coverage-open">Аналитика</button><button data-ui-label type="button" class="chip" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button data-ui-label type="button" class="chip" data-workspace-action="library" data-ui-icon="library">Библиотека</button>
     </nav>
     <div class="sbox">
@@ -171,7 +175,7 @@ html[data-pd-boot=pending] #pd-boot{display:grid!important;position:fixed;inset:
       <div class="fr-actions"><button data-ui-label type="button" class="fr-action fr-expand">Развернуть</button><button data-ui-label type="button" class="fr-action fr-close">Закрыть</button></div>
     </header>
     <nav data-ui-label class="workspace-tabs" aria-label="Рабочее пространство"><button data-ui-label class="chip" type="button" data-workspace-action="dictionary" data-ui-icon="library">Словари</button><button data-ui-label class="chip" type="button" data-workspace-action="reader" data-ui-icon="book">Чтение</button><button data-ui-label class="chip" type="button" data-workspace-action="compare" data-ui-icon="compare">Сравнение</button><button data-ui-label class="chip" type="button" data-workspace-action="library" data-ui-icon="library">Библиотека</button></nav>
-    <nav data-ui-label class="fr-languages" aria-label="Язык лингвистического профиля"><button type="button" data-profile-language="fr" aria-pressed="true">Fr · Français</button><button type="button" data-profile-language="de" aria-pressed="false">De · Deutsch</button><button type="button" data-profile-language="en" aria-pressed="false">En · English</button></nav>
+    <nav data-ui-label class="fr-languages" aria-label="Язык лингвистического профиля"><button type="button" data-profile-language="fr" aria-pressed="true">Fr · Français</button><button type="button" data-profile-language="de" aria-pressed="false">De · Deutsch</button><button type="button" data-profile-language="en" aria-pressed="false">En · English</button><button type="button" data-profile-language="la" aria-pressed="false">La · Latina</button><button type="button" data-profile-language="grc" aria-pressed="false">Grc · <span lang="grc">Ἑλληνική</span></button></nav>
     <form class="fr-search sbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input data-ui-label aria-label="Французское слово" placeholder="Слово или форма…" required><button data-ui-label type="submit">Разобрать</button></form>
     <nav data-ui-label class="fr-sections" aria-label="Разделы профиля" hidden></nav>
       <button data-ui-label type="button" class="fr-action fr-update-needed" hidden>Обновить французский пакет</button>
@@ -196,6 +200,8 @@ html[data-pd-boot=pending] #pd-boot{display:grid!important;position:fixed;inset:
           <div class="reader-tools"><button data-ui-label type="button" class="fr-action" data-en-notice="NOTICE.txt">Источники и лицензии</button><button data-ui-label type="button" class="fr-action" data-en-notice="AGID-README.txt">AGID: полный оригинальный текст</button></div>
           <pre class="en-notice-text" hidden></pre>
         </div>
+        <p class="la-source-list" hidden><a href="./la/NOTICE.txt">UniMorph · LatInfLexi · Perseus AGLDT · CC BY-SA 4.0</a> · Platinum Dict</p>
+        <p class="grc-source-list" hidden><a href="./grc/NOTICE.txt">UniMorph · Perseus AGLDT · CC BY-SA 4.0</a> · Platinum Dict</p>
         <button data-ui-label type="button" class="fr-action fr-update">Обновить пакет</button>
       </details>
       <span class="fr-status" role="status"></span>

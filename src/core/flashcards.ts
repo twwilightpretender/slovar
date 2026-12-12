@@ -2,6 +2,16 @@ import type {ArticlePart} from './protocol';
 // Card records are independent of dictionary HTML and existing profile keys.
 export const CARD_KEY='flashcards-v1',CARD_LIMIT=1000,CARD_BYTES=512*1024;
 export type Rating='again'|'hard'|'good'|'easy';
+// Reserve an internal source namespace so both v1 profile stores can keep
+// personal cards alongside dictionary references without a schema migration.
+export const manualLanguages=['other','fr','de','en','ru','la','grc'] as const;
+export type ManualLanguage=typeof manualLanguages[number];
+export function manualSource(language:ManualLanguage,sourceName:string,heading:string){
+ return {sourceId:'slovar:manual:'+language,sourceName,heading};
+}
+export function manualLanguage(sourceId:string){
+ return manualLanguages.find(code=>sourceId==='slovar:manual:'+code);
+}
 export interface Flashcard{
  id:string;sourceId:string;sourceName:string;heading:string;entryId?:number;
  front:string;back:string;deck:string;createdAt:number;due:number;interval:number;reviews:number;
@@ -41,10 +51,52 @@ export function encodeCards(cards:Flashcard[]){
  if(cards.length>CARD_LIMIT||new TextEncoder().encode(raw).length>CARD_BYTES||!cards.every(validCard))throw Error('Flashcard storage limit');
  return raw;
 }
+
+// Only the new 5 × 29 × 20 fixed slots use this format. No arbitrary text,
+// no user-selected storage keys. Existing cards stay in flashcards-v1.
+export const progressKeys=Array.from({length:5},(_,i)=>'study-progress-v1-'+(i+1));
+const slotPattern=/^f1a5ca4d-0100-5000-8([1-5])(?:0[1-9]|1\d|2[0-6]|3[123])-0000000000(?:0[1-9]|1\d|20)$/;
+export function progressKey(id:string){
+ const m=slotPattern.exec(id);
+ return m?progressKeys[Number(m[1])-1]:undefined;
+}
+export type ProgressRow=[string,number,number,number,number,NonNullable<Flashcard['stats']>];
+export function toProgress(c:Flashcard):ProgressRow{
+ if(!c.stats||!progressKey(c.id)||!validCard(c))throw Error('Invalid study card');
+ return [c.id,c.createdAt,c.due,c.interval,c.reviews,{...c.stats,days:c.stats.days.slice(-21)}];
+}
+export function validProgress(row:unknown):row is ProgressRow{
+ if(!Array.isArray(row)||row.length!==6)return false;
+ const [id,created,due,interval,reviews,stats]=row;
+ return typeof id==='string'&&!!progressKey(id)&&int(created,8640000000000000)&&int(due,8640000000000000)
+  &&int(interval,36500*1440)&&int(reviews,1000000)&&reviews>0&&!!stats&&validStats(stats)
+  &&stats.days.length<=21&&stats.remembered+stats.forgotten===reviews;
+}
+export function decodeProgress(key:string,raw?:string|null):ProgressRow[]{
+ if(raw==null)return [];
+ if(raw.length>CARD_BYTES)throw Error('Flashcard storage limit');
+ const rows:unknown=JSON.parse(raw);
+ if(!Array.isArray(rows)||rows.length>580||rows.some(r=>!validProgress(r)||progressKey(r[0])!==key)
+  ||new Set(rows.map(r=>r[0])).size!==rows.length)throw Error('Invalid study history');
+ return rows;
+}
+export function mergeProgress(key:string,raw:string|null|undefined,id:string,row:ProgressRow|null){
+ if(!progressKeys.includes(key)||progressKey(id)!==key||row!==null&&(!validProgress(row)||row[0]!==id))throw Error('Invalid study update');
+ const rows=decodeProgress(key,raw).filter(r=>r[0]!==id);
+ if(row)rows.push(row);
+ const value=JSON.stringify(rows);
+ if(new TextEncoder().encode(value).length>CARD_BYTES)throw Error('Flashcard storage limit');
+ return value;
+}
 export function reviewCard(c:Flashcard,rating:Rating,now=Date.now()):Flashcard{
- const previous=c.interval;
+ // Count late reviews conservatively. An early browse must not double a
+ // mature interval, and a lapse needs a short successful relearning step.
+ const elapsed=Math.max(0,(now-(c.due-c.interval*60000))/60000);
+ const previous=c.reviews?Math.min(Math.round(c.interval*1.25),Math.round(elapsed)):c.interval;
  const interval=rating==='again'?10:rating==='hard'?Math.max(60,Math.round(previous*1.25)):rating==='good'?Math.max(1440,Math.round(previous*2)):Math.max(4320,Math.round(previous*3));
- const minutes=Math.min(36500*1440,interval);
+ const relearning=c.stats?.last==='again'&&rating!=='again'&&rating!=='easy';
+ const scheduled=relearning?(rating==='hard'?20:60):interval;
+ const minutes=Math.min(36500*1440,rating!=='again'&&now<c.due?Math.max(c.interval,scheduled):scheduled);
  const old=c.stats||{remembered:0,forgotten:0,last:rating,days:[]};
  const day=localDay(now),miss=rating==='again',days=old.days.map(d=>[...d] as [string,number,number]);
  const row=days.find(d=>d[0]===day);if(row)row[miss?2:1]++;else days.push([day,miss?0:1,miss?1:0]);

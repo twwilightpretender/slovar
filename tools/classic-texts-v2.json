@@ -1,0 +1,106 @@
+{
+  "pl": {
+    "dev": {
+      "tokens": 100,
+      "hit": 81,
+      "exact": 67,
+      "sample": 16,
+      "lemma": 9,
+      "morph": 8,
+      "multi": 6,
+      "correctMulti": 4,
+      "firstLemma": 9,
+      "firstMorph": 8
+    },
+    "last": {
+      "tokens": 50,
+      "hit": 39,
+      "exact": 34,
+      "sample": 8,
+      "lemma": 6,
+      "morph": 6,
+      "multi": 3,
+      "correctMulti": 3,
+      "firstLemma": 6,
+      "firstMorph": 5
+    }
+  },
+  "ar": {
+    "dev": {
+      "tokens": 100,
+      "hit": 77,
+      "exact": 64,
+      "sample": 16,
+      "lemma": 10,
+      "morph": 10,
+      "multi": 7,
+      "correctMulti": 7,
+      "firstLemma": 9,
+      "firstMorph": 8
+    },
+    "last": {
+      "tokens": 50,
+      "hit": 44,
+      "exact": 38,
+      "sample": 8,
+      "lemma": 7,
+      "morph": 7,
+      "multi": 4,
+      "correctMulti": 4,
+      "firstLemma": 7,
+      "firstMorph": 6
+    }
+  },
+  "ci": {
+    "dev": {
+      "tokens": 100,
+      "hit": 68,
+      "exact": 53,
+      "sample": 16,
+      "lemma": 14,
+      "morph": 14,
+      "multi": 9,
+      "correctMulti": 9,
+      "firstLemma": 12,
+      "firstMorph": 12
+    },
+    "last": {
+      "tokens": 50,
+      "hit": 33,
+      "exact": 24,
+      "sample": 8,
+      "lemma": 8,
+      "morph": 8,
+      "multi": 5,
+      "correctMulti": 5,
+      "firstLemma": 7,
+      "firstMorph": 7
+    }
+  },
+  "au": {
+    "dev": {
+      "tokens": 100,
+      "hit": 77,
+      "exact": 64,
+      "sample": 16,
+      "lemma": 14,
+      "morph": 14,
+      "multi": 8,
+      "correctMulti": 8,
+      "firstLemma": 14,
+      "firstMorph": 12
+    },
+    "last": {
+      "tokens": 50,
+      "hit": 36,
+      "exact": 24,
+      "sample": 8,
+      "lemma": 7,
+      "morph": 7,
+      "multi": 3,
+      "correctMulti": 2,
+      "firstLemma": 6,
+      "firstMorph": 6
+    }
+  }
+}

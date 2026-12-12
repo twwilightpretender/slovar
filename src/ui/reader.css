@@ -72,6 +72,11 @@ body:has(.workspace[data-reader="reading"]) .mrz { display: none; }
   tab-size: 4;
 }
 #reader-text { resize: none; border: 0; }
+.reader-quick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 14px;border-bottom:1px solid var(--line);font:13px/1.35 system-ui;color:var(--muted)}
+.reader-quick .chip{min-height:36px;padding:5px 12px}
+.reader-quick button:first-child{background:var(--accent-soft);color:var(--text);border-color:var(--accent)}
+.reader-quick-caption{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:16px/1.4 Georgia,serif;color:var(--text)}
+.reader-note-filter{box-sizing:border-box;width:100%;margin:8px 0;padding:8px 10px;font:16px system-ui;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:4px}
 #reader-text:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .reader-word { cursor: pointer; border-radius: 3px; }
 .reader-word:hover, .reader-word:focus-visible { background: var(--accent-soft); }
