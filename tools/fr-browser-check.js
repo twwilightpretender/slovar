@@ -90,7 +90,7 @@ const server=createServer(async (req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port+'/slovar/';
-const browser=spawn(edge,['--headless','--disable-background-networking','--disable-component-update','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,url+'?platinum=0'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
+const browser=spawn(edge,['--headless','--disable-background-networking','--disable-component-update','--disable-sync','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0','--user-data-dir='+profile,process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY?'about:blank':url+'?platinum=0'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
 let browserLog='';
 browser.stderr.on('data',chunk=>{browserLog=(browserLog+chunk).slice(-6000)});
 browser.on('error',error=>{browserLog+=String(error)});
@@ -222,7 +222,7 @@ try{
     console.log('PWA: failed install, two waiting updates, old lazy asset offline, activation and new offline reload OK');
   }
   try {
-    await query('!!navigator.serviceWorker.controller && !!document.querySelector("#fr-open")');
+    if(!process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY)await query('!!navigator.serviceWorker.controller && !!document.querySelector("#fr-open")');
   } catch(error) {
     console.error(browserLog);
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
@@ -230,7 +230,6 @@ try{
   }
   if(process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY){
     const endpoint='https://144.31.183.52/public-analytics/v2/events';
-    await query('!!window.__dbg');
     const mock=`(()=>{const original=window.fetch.bind(window);window.__analyticsBatches=[];window.fetch=(input,init)=>{if(String(input)===${JSON.stringify(endpoint)}){window.__analyticsBatches.push({body:JSON.parse(init.body),credentials:init.credentials,referrerPolicy:init.referrerPolicy});return Promise.resolve(new Response(null,{status:204}));}return original(input,init);};})()`;
     await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:mock});
     await send('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
@@ -243,14 +242,12 @@ try{
     await enter('#q','fixtureword');
     await query("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('Synthetic article.')");
     assert.equal(await run("localStorage.getItem('pd-public-analytics-id-v2')"),null);
-    assert.deepEqual(await run("window.__analyticsBatches"),[]);
-    await click('#settingsbtn');await click('#public-analytics-settings .sw');
-    await query('window.__analyticsBatches.length===1');
+    await query('window.__analyticsBatches.length>=1');
     const first=await run('window.__analyticsBatches[0]');
     assert.equal(first.body.counts.app_open,1);assert.equal(first.body.counts.shell_classic,1);
     assert.equal(first.credentials,'omit');assert.equal(first.referrerPolicy,'no-referrer');
-    const browserId=first.body.browser;assert.match(browserId,/^[a-f0-9]{32}$/);
-    await click('#setclose');await enter('#q','secondword');
+    assert.equal(first.body.version,3);assert.ok(!Object.hasOwn(first.body,'browser'));
+    await enter('#q','secondword');
     await query("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('Second article.')");
     await evaluate(()=>{document.querySelector('.card>header').click();if(document.querySelector('.card').classList.contains('closed'))document.querySelector('.card>header').click();});
     await evaluate(()=>window.dispatchEvent(new Event('pagehide')));
@@ -260,9 +257,15 @@ try{
     assert.ok(batches.some(x=>x.body.counts.article_view>=1));
     assert.ok(batches.some(x=>x.body.counts.source_access>=1));
     assert.ok(!JSON.stringify(batches).includes('fixtureword')&&!JSON.stringify(batches).includes('Synthetic'));
+    await click('#settingsbtn');
+    assert.equal(await run("document.querySelector('#public-analytics-basic').checked"),true);
+    assert.equal(await run("document.querySelector('#public-analytics-optin').checked"),false);
+    const n=await run('window.__analyticsBatches.length');
+    await click('label.sw:has(#public-analytics-optin)');await query('window.__analyticsBatches.length>'+n);
+    const browserId=await run('window.__analyticsBatches.at(-1).body.browser');assert.match(browserId,/^[a-f0-9]{32}$/);
     await send('Page.navigate',{url:url+'?platinum=0'});await query('window.__analyticsBatches?.length>=1');
     assert.equal(await run('window.__analyticsBatches[0].body.browser'),browserId);
-    await click('#settingsbtn');await click('#public-analytics-settings .sw');await click('#setclose');
+    await click('#settingsbtn');await click('label.sw:has(#public-analytics-basic)');await click('#setclose');
     assert.equal(await run("localStorage.getItem('pd-public-analytics-id-v2')"),null);
     const before=await run('window.__analyticsBatches.length');
     await loadDictionary();
@@ -272,8 +275,9 @@ try{
     await send('Page.navigate',{url:url+'?platinum=1'});await query("document.querySelector('#pd-launcher')?.open");
     await click('#public-analytics-notice');await query("document.querySelector('#settings').open");
     assert.equal(await run("document.querySelector('#public-analytics-optin').checked"),false);
+    assert.equal(await run("document.querySelector('#public-analytics-basic').checked"),false);
     assert.equal(await run("window.__analyticsBatches.length"),0);
-    console.log('PASS real Edge: public Classic & Platinum consent, opt-in and withdrawal, stable browser ID, search/article/source counters, no lexical payload, no pre-consent requests (mock receiver)');
+    console.log('PASS real Edge: aggregate counters default on without ID, explicit audience consent, stable ID, both modes respect persisted opt-out, no lexical payload (mock receiver)');
   } else if(process.env.SLOVAR_COVERAGE_ONLY){
     const {checkCoverage}=await import('./coverage-browser-check.js');await checkCoverage({send,evaluate,query,profile,url,click});
   } else if(process.env.SLOVAR_GDOS_FOLDER){
