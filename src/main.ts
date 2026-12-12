@@ -15,6 +15,7 @@ import {installInterfaceSwitch} from './ui/interface-mode';
 import {installFlashcards} from './ui/platinum-cards';
 import {exactCardParts,type Flashcard} from './core/flashcards';
 import {catalogueLanguage} from './core/usage-analytics';
+import {publicTelemetry,installPublicAnalyticsSettings} from './ui/public-analytics';
 import {coverById,coverReserve,setCoverPack} from './ui/platinum-covers';
 import {readCoverPack} from './storage/cover-pack';
 import { renderHome } from './ui/home';
@@ -174,7 +175,15 @@ function useDict(i: number, once = false) {
   const id = sources[i]?.id;
   if (!id) return;
   usage[id] = (usage[id] ?? 0) + 1;
-  if (!privateMode) store.set('usage', JSON.stringify(usage));
+  if (!privateMode) {
+    store.set('usage', JSON.stringify(usage));
+    publicTelemetry.record('source_access');
+    const st=status[i],n=sources[i].main.name;
+    publicTelemetry.record('language_'+catalogueLanguage(id,st?.s==='ready'?st.lang:undefined));
+    // Fixed public dictionary-family labels only, never raw filenames or user titles.
+    const family=isGdosName(n)?'gdos':isGrimm2(n)?'grimm':isGrandRobert(n)?'grand_robert':isRey(n)?'alain_rey':isDwdsProfile(n)?'dwds':isBbi(n)?'bbi':isActivator(n)?'longman_activator':isOxford(n)?'oxford_collocations':isCollins(n)?'collins':isTlf(n)?'tlf':/^(?:OED|Oxford English Dictionary)(?:[ _.-]|$)/i.test(n)?'oed':'other';
+    publicTelemetry.record('dict_'+family);
+  }
 }
 
 /** Словари, участвующие в поиске: отмечены галочкой и входят в выбранную группу. */
@@ -423,6 +432,7 @@ async function doSug() {
     throw error;
   });
   if (mine !== qSeq) return;
+  publicTelemetry.record('search_completed');
   cur = r.items;
   sel = cur.length ? 0 : -1;
   if (!cur.length) {
@@ -495,7 +505,7 @@ function anchorArticle(source: string | undefined) {
   events.forEach(event => document.addEventListener(event, stop, { capture: true, passive: true }));
   stopAnchor = stop;
 }
-async function show(h: string, original = h, source?: string, lookup?: {exact?: boolean; parts?: ArticlePart[]; current?:()=>boolean;localReader?:boolean}, keepInput=false) {
+async function show(h: string, original = h, source?: string, lookup?: {exact?: boolean; parts?: ArticlePart[]; current?:()=>boolean;localReader?:boolean}, keepInput=false,trackView=true) {
   const mine = ++articleSeq;
   resetReaderLookup();
   stopAnchor();
@@ -616,6 +626,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
   built.forEach((p) => have.add(p.dict));
   renderDicts();
   anchorArticle(source);
+  if(trackView&&built.length)publicTelemetry.record('article_view');
 }
 
 async function openLex(di:number,kind:string,key:string){
@@ -1537,6 +1548,7 @@ q.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, cur.length - 1); markSel(); e.preventDefault(); }
   else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); markSel(); e.preventDefault(); }
   else if (e.key === 'Enter') {
+    if(q.value.trim())publicTelemetry.record('search_submitted');
     pending.then(() => { if (cur[sel]) show(cur[sel].h, q.value.trim()); else if (q.value.trim()) show(q.value.trim()); });
   }
   else if (e.key === 'Escape') sug.classList.remove('open');
@@ -1597,7 +1609,7 @@ document.addEventListener('keydown', (e) => { // начал печатать, н
 
 sug.addEventListener('mousedown', (e) => {
   const r = (e.target as HTMLElement).closest<HTMLElement>('.row');
-  if (r) { e.preventDefault(); show(cur[+r.dataset.i!].h, q.value.trim()); }
+  if (r) { e.preventDefault(); publicTelemetry.record('search_submitted'); show(cur[+r.dataset.i!].h, q.value.trim()); }
 });
 q.addEventListener('focus', () => { if (q.value.trim()) renderSug(); });
 q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) sug.classList.remove('open'); }, 120));
@@ -2099,7 +2111,7 @@ function usageNote() {
   $('#usagenote').textContent = n ? `${tr('Учтено обращений: ')}${n}` : tr('Пока пусто. Считаются раскрытия карточек, переходы из списка слева и щелчки внутри статей.');
 }
 /** Перестраивает открытую статью, чтобы новый порядок карточек был виден сразу. */
-function reshow() { if (!out.hidden && shownWord && out.querySelector('.result')) void show(shownWord, shownFromReader ? morphologyQuery : shownWord, undefined, shownFromReader); }
+function reshow() { if (!out.hidden && shownWord && out.querySelector('.result')) void show(shownWord, shownFromReader ? morphologyQuery : shownWord, undefined, shownFromReader, false, false); }
 $('#settingsbtn').onclick = () => {
   closeDrawer();
   usageNote();
@@ -2376,6 +2388,7 @@ const coverageClassic=document.getElementById('coverage-open');
 if(coverage&&coverageClassic)coverageClassic.onclick=()=>coverage.open();else coverageClassic?.remove();
 renderRecent();
 installInterfaceSwitch(platinumPreview);
+if(!privateMode)installPublicAnalyticsSettings();
 installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?()=>coverage.open():undefined);
 start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready, thematicGeneration }; } };

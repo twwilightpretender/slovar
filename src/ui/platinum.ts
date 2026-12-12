@@ -1,4 +1,5 @@
 import {tr} from './locale';
+import {publicTelemetry,publicAnalyticsNotice} from './public-analytics';
 // Opt-in integration: existing search, library, reader and profiles remain authoritative.
 import './platinum.css';
 import {installSourceIndex} from './platinum-index';
@@ -79,7 +80,8 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    if(a!=='library'){const lib=el('library-dialog') as HTMLDialogElement|null;if(lib?.open)lib.close();}
    if(a==='home'){openMenu();return;}
    if(dialog.open)dialog.close();audio.stop();closeScope();
-   active=a;refreshNav();
+       active=a;refreshNav();
+    if(!privateMode)publicTelemetry.record('mode_'+a);
    if(a==='cards'){flashcards?.open();return;}
    if(a==='coverage'){openCoverage?.();return;}
    if(a==='search')onSearch();
@@ -148,7 +150,8 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      apply.onclick=async()=>{apply.disabled=true;const ok=await flushPreferences();if(ok)location.reload();else{apply.disabled=false;apply.title=lang?'Sync failed; try again':'Не удалось сохранить настройки; повторите';}};
      foot.append(' · ',apply);
    }
-   if(countersAvailable())foot.append(counterNotice(!!lang,()=>{
+       if(!privateMode&&publicTelemetry.available)foot.append(' · ',publicAnalyticsNotice(!!lang,()=>click('settingsbtn')));
+    if(countersAvailable())foot.append(counterNotice(!!lang,()=>{
      // Keep the launcher open underneath the native settings dialog.
      click('settingsbtn');
      const row=el('settings')?.querySelector<HTMLElement>('[data-counter-control]');

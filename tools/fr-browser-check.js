@@ -228,7 +228,53 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_COVERAGE_ONLY){
+  if(process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY){
+    const endpoint='https://144.31.183.52/public-analytics/v2/events';
+    await query('!!window.__dbg');
+    const mock=`(()=>{const original=window.fetch.bind(window);window.__analyticsBatches=[];window.fetch=(input,init)=>{if(String(input)===${JSON.stringify(endpoint)}){window.__analyticsBatches.push({body:JSON.parse(init.body),credentials:init.credentials,referrerPolicy:init.referrerPolicy});return Promise.resolve(new Response(null,{status:204}));}return original(input,init);};})()`;
+    await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:mock});
+    await send('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+    await send('Page.navigate',{url:url+'?platinum=0&analytics-fixture=1'});
+    await query('!!window.__dbg && Array.isArray(window.__analyticsBatches)');
+    const dictionary=path.join(profile,'Synthetic.gls');
+    await writeFile(dictionary,'### Glossary section:\nfixtureword\nSynthetic article.\n\nsecondword\nSecond article.\n\n');
+    const loadDictionary=async()=>{if(await run('!!window.__dbg?.state.ready'))return;const drag={items:[],files:[dictionary],dragOperationsMask:1};for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data:drag});await query('window.__dbg?.state.ready');};
+    await loadDictionary();
+    await enter('#q','fixtureword');
+    await query("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('Synthetic article.')");
+    assert.equal(await run("localStorage.getItem('pd-public-analytics-id-v2')"),null);
+    assert.deepEqual(await run("window.__analyticsBatches"),[]);
+    await click('#settingsbtn');await click('#public-analytics-settings .sw');
+    await query('window.__analyticsBatches.length===1');
+    const first=await run('window.__analyticsBatches[0]');
+    assert.equal(first.body.counts.app_open,1);assert.equal(first.body.counts.shell_classic,1);
+    assert.equal(first.credentials,'omit');assert.equal(first.referrerPolicy,'no-referrer');
+    const browserId=first.body.browser;assert.match(browserId,/^[a-f0-9]{32}$/);
+    await click('#setclose');await enter('#q','secondword');
+    await query("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('Second article.')");
+    await evaluate(()=>{document.querySelector('.card>header').click();if(document.querySelector('.card').classList.contains('closed'))document.querySelector('.card>header').click();});
+    await evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+    await query('window.__analyticsBatches.length>=2');
+    const batches=await run('window.__analyticsBatches');
+    assert.ok(batches.some(x=>x.body.counts.search_submitted>=1));
+    assert.ok(batches.some(x=>x.body.counts.article_view>=1));
+    assert.ok(batches.some(x=>x.body.counts.source_access>=1));
+    assert.ok(!JSON.stringify(batches).includes('fixtureword')&&!JSON.stringify(batches).includes('Synthetic'));
+    await send('Page.navigate',{url:url+'?platinum=0'});await query('window.__analyticsBatches?.length>=1');
+    assert.equal(await run('window.__analyticsBatches[0].body.browser'),browserId);
+    await click('#settingsbtn');await click('#public-analytics-settings .sw');await click('#setclose');
+    assert.equal(await run("localStorage.getItem('pd-public-analytics-id-v2')"),null);
+    const before=await run('window.__analyticsBatches.length');
+    await loadDictionary();
+    await enter('#q','fixtureword');await query("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('Synthetic article.')");
+    await evaluate(()=>window.dispatchEvent(new Event('pagehide')));await wait(300);
+    assert.equal(await run('window.__analyticsBatches.length'),before);
+    await send('Page.navigate',{url:url+'?platinum=1'});await query("document.querySelector('#pd-launcher')?.open");
+    await click('#public-analytics-notice');await query("document.querySelector('#settings').open");
+    assert.equal(await run("document.querySelector('#public-analytics-optin').checked"),false);
+    assert.equal(await run("window.__analyticsBatches.length"),0);
+    console.log('PASS real Edge: public Classic & Platinum consent, opt-in and withdrawal, stable browser ID, search/article/source counters, no lexical payload, no pre-consent requests (mock receiver)');
+  } else if(process.env.SLOVAR_COVERAGE_ONLY){
     const {checkCoverage}=await import('./coverage-browser-check.js');await checkCoverage({send,evaluate,query,profile,url,click});
   } else if(process.env.SLOVAR_GDOS_FOLDER){
     const {checkGdos}=await import('./gdos-browser-check.js');await checkGdos({send,evaluate,query});

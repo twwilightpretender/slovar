@@ -24,7 +24,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: node --test analytics/analytics.test.mjs
       - run: npm run build
+        env:
+          VITE_PUBLIC_ANALYTICS_ENDPOINT: https://144.31.183.52/public-analytics/v2/events
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
