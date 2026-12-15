@@ -1,3 +1,6 @@
+import deskArt from './platinum-desk.svg';
+import {sprite} from './platinum-sprites';
+import {createProgressButton} from './platinum-progress';
 import {tr} from './locale';
 import {publicTelemetry,publicAnalyticsNotice} from './public-analytics';
 // Opt-in integration: existing search, library, reader and profiles remain authoritative.
@@ -32,6 +35,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  dialog.addEventListener('pointerdown',()=>{if(audio.enabled)void audio.unlock();},{once:true});
  dialog.addEventListener('keydown',()=>{if(audio.enabled)void audio.unlock();},{once:true});
  const flight=new BookFlight(dialog);
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const pixelButton=(label:string,cls='')=>{const b=btn('',cls);setPixelLabel(b,label);b.setAttribute('aria-label',label);return b;};
  const aside=document.querySelector<HTMLElement>('body > aside')!;
  const out=el('out')!;
@@ -92,7 +96,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    if(a==='settings')click('settingsbtn');
  };
  const item=(a:Action,cls:string)=>{
-   const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=svg(paths[a]);const span=document.createElement('span');span.textContent=names[a][lang];b.append(span);b.title=names[a][lang];b.setAttribute('aria-label',names[a][lang]);
+   const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=cls==='pd-game'&&a!=='home'&&a!=='compare'?sprite(a):svg(paths[a]);const span=document.createElement('span');span.textContent=names[a][lang];b.append(span);b.title=names[a][lang];b.setAttribute('aria-label',names[a][lang]);
    if(a===active)b.setAttribute('aria-current','page');
    if((a==='cards'&&!flashcardsAvailable())||(a==='reader'&&!readerAvailable)){b.disabled=true;b.title=a==='cards'?'Карточки недоступны на текущем сервере':'Читалка недоступна в текущей серверной сборке';}
    if(cls==='pd-game'||pixelNav){setPixelLabel(span,names[a][lang]);}b.onclick=()=>{audio.tone();activate(a);};return b;
@@ -110,9 +114,11 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  // The launcher is a native dialog, so it leaves the actual workspace and its state intact.
  let choose=true;
  const draw=()=>{
-   flight.clear();dialog.replaceChildren();const top=document.createElement('div');top.className='pd-launch-top';
+   flight.clear();const focusedIndex=[...dialog.querySelectorAll('button')].findIndex(b=>b===document.activeElement);
+   const screen=dialog.dataset.screen;
+   dialog.replaceChildren();const top=document.createElement('div');top.className='pd-launch-top';
    const language=pixelButton(lang?'EN / RU':'RU / EN');language.onclick=()=>{lang=lang===0?1:0;savePlatinumPreference('pd-lang',lang?'en':'ru');updateFont();refreshNav();sourceIndex.refreshLanguage();draw();};
-   const theme=pixelButton(root.dataset.theme==='dark'?(lang?'LIGHT':'СВЕТ'):(lang?'DARK':'ТЬМА'));theme.setAttribute('aria-label','Тема / Theme');theme.onclick=()=>{click('theme');draw();audio.sync();};
+   const theme=pixelButton(root.dataset.theme==='dark'?(lang?'LIGHT':'СВЕТ'):(lang?'DARK':'ТЬМА'));theme.setAttribute('aria-label',lang?(root.dataset.theme==='dark'?'Light theme':'Dark theme'):(root.dataset.theme==='dark'?'Светлая тема':'Тёмная тема'));theme.onclick=()=>{click('theme');draw();audio.sync();};
    const labels:Record<string,[string,string]>={platinum:['Platinum','Platinum'],classic:['Классика','Classic'],graphite:['Графит','Graphite'],paper:['Бумага','Paper'],forest:['Лес','Forest'],ocean:['Океан','Ocean'],sakura:['Сакура','Sakura'],sunset:['Закат','Sunset'],night:['Ночь','Night'],violet:['Пастель','Soft']};
    const sound=pixelButton(audio.enabled?(lang?'SOUND ON':'ЗВУК ВКЛ'):(lang?'SOUND OFF':'ЗВУК ВЫКЛ'));sound.setAttribute('aria-pressed',String(audio.enabled));sound.title=lang?'Menu music':'Музыка меню';sound.onclick=()=>{audio.enabled=!audio.enabled;if(audio.enabled)void audio.unlock().then(()=>{savePlatinumPreference('pd-sound',audio.enabled?'1':'0');draw();});else{savePlatinumPreference('pd-sound','0');audio.stop();draw();}};
    // Native select received the dialog's initial focus on iOS, opening its picker.
@@ -129,21 +135,52 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    dialog.onpointerdown=e=>{if(e.target instanceof Node&&!paletteWrap.contains(e.target))closePalette();};
    paletteWrap.append(palette,options);top.append(paletteWrap,theme,sound,language);
    const main=document.createElement('div');main.className='pd-launch-main';const logo=document.createElement('h1');setPixelLabel(logo,'PLATINUM DICT');logo.setAttribute('aria-label','Platinum Dict');logo.tabIndex=-1;logo.setAttribute('autofocus','');
-   const subtitle=document.createElement('p');subtitle.textContent=lang?'Lexical workspace':'Лексикографическое пространство';main.append(logo,subtitle);
+   const desk=document.createElement('img');desk.className='pd-desk';desk.src=deskArt;desk.alt='';
+   const subtitle=document.createElement('p');
+   subtitle.textContent=choose?(lang?'Choose your device':'Выберите устройство'):(lang?'Main menu':'Главное меню');
+   main.append(desk,logo,subtitle);
+   dialog.dataset.screen=choose?'choice':'menu';
+   dialog.lang=lang?'en':'ru';
    if(choose){
      const choices=document.createElement('div');choices.className='pd-choice';
-     for(const [label,isMobile] of [[lang?'Desktop':'Компьютер',false],[lang?'Mobile':'Телефон',true]] as const){const b=btn(label,'pd-game');setPixelLabel(b,label);b.setAttribute('aria-label',label);b.onclick=()=>{audio.tone();choose=false;dialog.dataset.layout=isMobile?'mobile':'desktop';draw();};choices.append(b);}main.append(choices);
+     for(const [label,isMobile] of [[lang?'Desktop':'Компьютер',false],[lang?'Mobile':'Телефон',true]] as const){
+       const b=btn('','pd-game');
+       const caption=document.createElement('span');
+       setPixelLabel(caption,label);
+       b.innerHTML=sprite(isMobile?'mobile':'desktop');
+       b.append(caption);
+       b.setAttribute('aria-label',label);
+       b.onclick=()=>{
+         audio.tone();
+         choose=false;
+         dialog.dataset.layout=isMobile?'mobile':'desktop';
+         draw();
+       };
+       choices.append(b);
+     }
+     main.append(choices);
    }else{
      const menu=document.createElement('div');menu.className='pd-menu';const small=dialog.dataset.layout==='mobile'||innerWidth<=820;
      const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','cards','settings'];
      if(openCoverage)order.splice(order.length-1,0,'coverage');
      for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
-     const back=pixelButton(lang?'Choose workspace':'Выбрать режим','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
+     const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
    }
+   main.append(createProgressButton(!!lang));
    const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0';foot.className='pd-preview-label';
    const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
-   launcherCovers().forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');img.style.setProperty('--duration',[24,28,26,30,31,27,33,35,38][i]+'s');img.style.setProperty('--delay',[-3,-7,-8,-12,-4,-11,-14,-19,-23][i]+'s');field.append(img);});
-   const motionButton=pixelButton(motion?(lang?'Motion on':'Анимация вкл'):(lang?'Motion off':'Анимация выкл'));motionButton.className='pd-back';motionButton.onclick=()=>{motion=!motion;savePlatinumPreference('pd-motion',motion?'1':'0');dialog.dataset.motion=motion?'on':'off';draw();};foot.append(' · ',motionButton);
+   launcherCovers().forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');field.append(img);});
+   const enabled=motion&&!reducedMotion.matches;
+   const motionButton=pixelButton(enabled?(lang?'Motion on':'Анимация вкл'):(lang?'Motion off':'Анимация выкл'),'pd-back');
+   motionButton.setAttribute('aria-pressed',String(enabled));
+   motionButton.disabled=reducedMotion.matches;
+   if(motionButton.disabled)motionButton.title=lang?'Reduced motion is enabled on this device':'Включено ограничение движения на устройстве';
+   motionButton.onclick=()=>{
+     motion=!motion;
+     savePlatinumPreference('pd-motion',motion?'1':'0');
+     draw();
+   };
+   foot.append(' · ',motionButton);
    if((lang?'en':'ru')!==workspaceLanguage){
      const apply=pixelButton(lang?'Apply language':'Применить язык','pd-back');
      apply.title=lang?'Reload workspace with the chosen language':'Перезагрузить рабочее пространство с выбранным языком';
@@ -157,19 +194,54 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      const row=el('settings')?.querySelector<HTMLElement>('[data-counter-control]');
      row?.querySelector('input')?.focus({preventScroll:true});row?.scrollIntoView({block:'center'});
    }));
-   dialog.append(field,top,main,foot);dialog.dataset.motion=motion?'on':'off';requestAnimationFrame(layoutFlights);audio.sync();
+   dialog.append(field,top,main,foot);
+   if(dialog.open&&focusedIndex>=0){
+     const target=screen===dialog.dataset.screen?dialog.querySelectorAll('button')[focusedIndex]:main.querySelector('button');
+     target?.focus({preventScroll:true});
+   }
+   dialog.dataset.motion=motion?'on':'off';requestAnimationFrame(layoutFlights);audio.sync();
  };
  function layoutFlights(){
    if(!dialog.open)return;const field=dialog.querySelector<HTMLElement>('.pd-books'),main=dialog.querySelector<HTMLElement>('.pd-launch-main'),top=dialog.querySelector<HTMLElement>('.pd-launch-top'),foot=dialog.querySelector<HTMLElement>('.pd-preview-label');if(!field||!main||!top||!foot)return;
    const box=field.getBoundingClientRect(),W=box.width,items=[...main.children].map(e=>e.getBoundingClientRect());
    const l=Math.min(...items.map(r=>r.left))-box.left,r=Math.max(...items.map(r=>r.right))-box.left,t=Math.min(...items.map(r=>r.top))-box.top,b=Math.max(...items.map(r=>r.bottom))-box.top,y0=top.getBoundingClientRect().bottom-box.top+8,y1=foot.getBoundingClientRect().top-box.top-8;
    const books=[...field.querySelectorAll<HTMLImageElement>('.pd-book-float')];
-   function lane(img:HTMLImageElement,area:number[],preferred:number,reverse=false,gap=6){const [x0,yy0,x1,yy1]=area;const w=Math.floor(Math.min(preferred,x1-x0-2*gap-12,(yy1-yy0-2*gap-5)/1.25));if(w<23){img.style.setProperty('--flight-visible','hidden');return;}const lx=x0+gap,rx=x1-gap-w,ty=yy0+gap,by=yy1-gap-w*1.25,mx=(lx+rx)/2,my=(ty+by)/2;let pts=[[lx,my],[mx,ty],[rx,my],[mx,by]];if(reverse)pts=pts.reverse();pts.forEach(([x,y],i)=>{img.style.setProperty('--fx'+i,x+'px');img.style.setProperty('--fy'+i,y+'px');});img.style.setProperty('--flight-width',w+'px');img.style.setProperty('--flight-visible','visible');img.dataset.flightBounds=[x0+gap,yy0+gap,x1-gap,yy1-gap].join(',');}
-   if(Math.min(l,W-r)>=145)books.forEach((img,i)=>{const j=Math.floor(i/2),side=i%2,rows=side?Math.floor(books.length/2):Math.ceil(books.length/2),row=(y1-y0)/rows;lane(img,[side?r+10:10,y0+j*row,side?W-10:l-10,y0+(j+1)*row],80,!!side);img.dataset.flightBounds=[side?r+16:16,y0+6,side?W-16:l-16,y1-6].join(',');});
-   else{const areas=[[8,y0,W/2-5,t-5],[W/2+5,y0,W-8,t-5],[8,b+5,W/2-5,y1],[W/2+5,b+5,W-8,y1]];books.forEach((img,i)=>{if(i<4)lane(img,areas[i],48,!!(i%2));else img.style.setProperty('--flight-visible','hidden');});if(!books.some(img=>img.style.getPropertyValue('--flight-visible')==='visible')){lane(books[0],[2,y0,l-2,y1],27,false,3);lane(books[1],[r+2,y0,W-2,y1],27,true,3);}}
+   // Wide screens share a vertical flight area on each side so books can
+   // collide. On phones each book gets a corner outside the interactive area.
+   const wide=Math.min(l,W-r)>=145;
+   const corners=[[8,y0,W/2-5,t-5],[W/2+5,y0,W-8,t-5],[8,b+5,W/2-5,y1],[W/2+5,b+5,W-8,y1]];
+   function place(i:number,area:number[],size:number,rows=1,row=0,gap=6){
+     const img=books[i];
+     if(!img)return;
+     const [left,top,right,bottom]=area;
+     const step=(bottom-top)/rows;
+     const width=Math.floor(Math.min(size,right-left-2*gap-12,(step-2*gap-5)/1.25));
+     if(width<23)return;
+     // Stagger the starting columns even when motion is disabled.
+     const fraction=[.34,.66,.72,.28,.46,.54,.75,.25,.3][i];
+     const x=left+gap+(right-left-width-2*gap)*fraction;
+     const y=top+step*(row+.5)-width*.625;
+     img.style.setProperty('--fx0',x+'px');
+     img.style.setProperty('--fy0',y+'px');
+     img.style.setProperty('--flight-width',width+'px');
+     img.style.setProperty('--flight-visible','visible');
+     img.dataset.flightBounds=[left+gap,top+gap,right-gap,bottom-gap].join(',');
+   }
+   books.forEach((img,i)=>{
+     img.style.setProperty('--flight-visible','hidden');
+     if(wide){
+       const side=i%2;
+       place(i,[side?r+10:10,y0,side?W-10:l-10,y1],80,Math.ceil((books.length-side)/2),Math.floor(i/2));
+     }else if(corners[i])place(i,corners[i],48);
+   });
+   if(!wide&&!books.some(img=>img.style.getPropertyValue('--flight-visible')==='visible')){
+     place(0,[2,y0,l-2,y1],27,1,0,3);
+     place(1,[r+2,y0,W-2,y1],27,1,0,3);
+   }
    flight.layout(books);
  }
  addEventListener('resize',layoutFlights);
+ reducedMotion.addEventListener('change',()=>{if(dialog.open)draw();});
  function openMenu(){flashcards?.close();closeScope();const focused=document.activeElement;if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement||focused instanceof HTMLSelectElement)focused.blur();draw();if(!dialog.open)dialog.showModal();dialog.scrollTop=0;dialog.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});requestAnimationFrame(layoutFlights);audio.sync();}
  dialog.addEventListener('close',()=>{audio.stop();flight.stop();});
  dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});
