@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@caitun/speex": "1.0.0",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "ts-fsrs": "6.0.1"
   }
 }

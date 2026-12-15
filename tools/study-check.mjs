@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
 import {rolldown} from 'rolldown';
-const bundle=await rolldown({input:'src/core/study.ts'});
+const bundle=await rolldown({input:'fixture',plugins:[{
+ name:'study-contract',
+ resolveId(id){if(id==='fixture')return id;},
+ load(id){if(id==='fixture')return "export * from './src/core/study.ts';export * from './src/core/study-resume.ts';";}
+}]});
 const {output}=await bundle.generate({format:'esm'});
 await bundle.close();
-const {tracks,lessons,lessonCards,sessionFor,advance,dueBatch,milestones,newToday,restoreProgress}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
+const {tracks,lessons,lessonCards,sessionFor,advance,dueBatch,milestones,newToday,restoreProgress,encodeCheckpoint,decodeCheckpoint,isGrammar}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
 import {decodeProgress,toProgress,progressKey,CARD_BYTES} from '../src/core/flashcards.ts';
-import {validCard,reviewCard,encodeCards,decodeCards,manualLanguage} from '../src/core/flashcards.ts';
+import {validCard,reviewCard,encodeCards,decodeCards,manualLanguage,validMemory,schedule,studyStats,isNew,isDue,difficult} from '../src/core/flashcards.ts';
 
-const now=Date.now();
+const now=new Date(2026,1,1,12).getTime(),day=86400000;
+const stripMemory=({memory,...legacy})=>legacy;
 const cards=lessons.flatMap(l=>lessonCards(l,now));
 assert.equal(cards.length,3050);
 assert.equal(lessons.length,155);
@@ -34,7 +39,13 @@ for(const lang of tracks){
  assert.equal(graded.length,580);
  const saved=JSON.stringify(graded.map(toProgress));
  assert.ok(Buffer.byteLength(saved)<CARD_BYTES);
- assert.deepEqual(decodeProgress(progressKey(graded[0].id),saved).map(restoreProgress),graded);
+ assert.deepEqual(decodeProgress(progressKey(graded[0].id),saved).map(restoreProgress),graded.map(stripMemory));
+ assert.ok(graded.every(c=>validMemory(c.memory)));
+ const both=graded.map(c=>reviewCard(c,'hard',now,'reverse'));
+ assert.ok(Buffer.byteLength(JSON.stringify(both.map(c=>[c.id,c.memory])))<CARD_BYTES);
+ const restored=restoreProgress(toProgress(graded[0]));
+ assert.equal(schedule(restored).due,graded[0].due);
+ assert.ok(validCard(reviewCard(restored,'good',restored.due)));
  assert.deepEqual(decodeCards(encodeCards(set)),set);
  if(process.env.STUDY_SAMPLE) console.log(lang,set.filter((_,i)=>i%31===3).map(c=>c.front+' / '+c.back).join(' · '));
 }
@@ -44,7 +55,7 @@ for(const c of cards){
  assert.ok(c.front.trim()&&c.back.trim()&&c.front!==c.back);
 }
 assert.throws(()=>encodeCards(cards),/storage limit/);
-const due=reviewCard(cards[9],'good',now-86400000);
+const due=reviewCard({...cards[9],due:now-day,createdAt:now-day},'good',now-day);
 const queue=dueBatch([...cards.slice(0,8),due],now);
 assert.deepEqual(dueBatch([cards[0],due],now,5,0),[due]);
 assert.equal(queue.length,6);assert.equal(queue[0],due);
@@ -55,14 +66,89 @@ assert.ok(round.replay);assert.deepEqual(round.queue,[due.id]);
 round=advance(round,due.id,false);
 assert.equal(round.queue.length,0);assert.equal(round.answered,6);
 assert.throws(()=>advance(round,due.id,false));
-const missed=reviewCard(due,'again',now);
-assert.equal(reviewCard(missed,'good',missed.due).interval,60);
-assert.equal(reviewCard(due,'good',now).interval,2880);
-assert.equal(reviewCard(due,'good',now+10*86400000).interval,3600);
-assert.equal(reviewCard(due,'good',now-80000000).interval,1440);
+// Grade previews are immutable, deterministic and actually use the selected FSRS steps.
+const fresh=cards[0],snapshot=structuredClone(fresh);
+const previews=['again','hard','good','easy'].map(r=>reviewCard(fresh,r,now));
+assert.deepEqual(previews.map(c=>c.interval),[1,6,10,8*1440]);
+assert.deepEqual(previews[2],reviewCard(fresh,'good',now));
+assert.equal(reviewCard({...fresh,due:0,createdAt:0},'good',0).due,600000);
+assert.deepEqual(fresh,snapshot);
+assert.equal(studyStats([fresh,due],now).due,1);
+assert.equal(studyStats([fresh,due],now).newCards,1);
+assert.ok(!difficult(fresh)&&!isDue(fresh,now)&&isNew(fresh));
+const [again,hard,good,easy]=previews;
+assert.ok(difficult(again)&&difficult(hard)&&!difficult(good)&&!difficult(easy));
+assert.equal(hard.stats.remembered,1);
+assert.equal(again.stats.forgotten,1);
+assert.throws(()=>reviewCard(good,'again',good.due-1),/not due/);
+assert.ok(isDue(good,good.due));
+const learned=reviewCard(good,'good',good.due);
+assert.equal(learned.interval,2*1440);
+const missed=reviewCard(learned,'again',learned.due);
+assert.equal(missed.interval,10);
+assert.equal(schedule(missed).lapses,1);
+assert.ok(reviewCard(missed,'good',missed.due).interval>=1440);
+assert.ok(reviewCard(learned,'good',learned.due+10*day).interval>reviewCard(learned,'good',learned.due).interval);
+
+// Switching sides leaves both the previous grade and the original schedule intact.
+const before=structuredClone(learned);
+const both=reviewCard(learned,'again',learned.due,'reverse');
+assert.deepEqual(learned,before);
+assert.deepEqual(schedule(both),schedule(learned));
+assert.ok(isNew(learned,'reverse')&&!isNew(both,'reverse'));
+assert.ok(!difficult(both)&&difficult(both,'reverse'));
+assert.ok(!isDue(both,learned.due,'reverse')&&isDue(both,learned.due));
+assert.equal(schedule(both,'reverse').interval,1);
+assert.ok(validCard(both));
+assert.ok(!validCard({...both,due:0}));
+assert.equal(studyStats([both],learned.due).accuracy,67);
+assert.equal(newToday([both],now),1);
+assert.deepEqual(dueBatch([learned,cards[1]],learned.due,5,0,'reverse'),[learned]);
+assert.deepEqual(dueBatch([both,cards[1]],learned.due,5,0,'reverse'),[]);
+const reverseFirst=reviewCard(fresh,'easy',now,'reverse');
+assert.ok(isNew(reverseFirst)&&!isNew(reverseFirst,'reverse'));
+assert.deepEqual(schedule(reviewCard(reverseFirst,'hard',now),'reverse'),schedule(reverseFirst,'reverse'));
+const grammar=cards.find(c=>isGrammar(c.id));
+assert.deepEqual(dueBatch([grammar],now,5,5,'reverse'),[]);
+for(const invalid of [[],[null,null],['x',null],[[0,0,1,'hard',1,11,2,0,0],null]]){
+ assert.equal(validMemory(invalid),false);
+}
+assert.throws(()=>decodeCards(JSON.stringify([both])));
+assert.throws(()=>encodeCards([both]));
+
+// A legacy personal card can have reviews but no statistics. No history is invented.
+const legacy={...fresh,id:'00000000-0000-4000-8000-000000000001',interval:14400,reviews:12,due:now+10*day};
+assert.deepEqual(decodeCards(encodeCards([legacy])),[legacy]);
+assert.equal(schedule(legacy).stability,10);
+const migrated=reviewCard(legacy,'hard',legacy.due);
+assert.equal(migrated.reviews,13);
+assert.equal(migrated.id,legacy.id);
+assert.equal(migrated.stats.remembered,1);
+assert.ok(validCard(migrated));
+
+// Resume a lesson with unsaved drafts, a partially graded batch or a retry.
+// Any changes since saving, invalid references, or a new day invalidate it.
+const checkpoint={direction:'forward',index:0,round:sessionFor(cards.slice(0,2)),lessonCode:'01'};
+const raw=encodeCheckpoint(checkpoint,now);
+assert.deepEqual(decodeCheckpoint(raw,[],now),checkpoint);
+assert.equal(decodeCheckpoint(raw,[good],now+day/4),undefined);
+assert.equal(decodeCheckpoint(raw,[],now+day),undefined);
+assert.equal(decodeCheckpoint('{',[],now),undefined);
+const saved=data=>decodeCheckpoint(encodeCheckpoint(data,now),[again],now);
+const partial={...checkpoint,round:advance(checkpoint.round,fresh.id,true)};
+assert.deepEqual(saved(partial),partial);
+const replay={...partial,round:advance(partial.round,cards[1].id,false)};
+assert.deepEqual(saved(replay),replay);
+const later=reviewCard(again,'again',again.due);
+assert.equal(decodeCheckpoint(encodeCheckpoint(replay,now),[later],later.due),undefined);
+assert.equal(saved({...partial,index:2}),undefined);
+assert.equal(saved({...partial,lessonCode:'02'}),undefined);
+assert.equal(saved({...partial,round:{...partial.round,queue:[fresh.id]}}),undefined);
+assert.equal(saved({...replay,round:{...replay.round,queue:[cards[1].id]}}),undefined);
+assert.equal(saved({...partial,lessonCode:undefined}),undefined);
 const done=cards.slice(-10).map(c=>reviewCard(c,'good',now));
 assert.equal(milestones(done).filter(m=>m.count>=m.goal).length,2);
 assert.equal(milestones(cards).filter(m=>m.count>=m.goal).length,0);
 assert.equal(newToday(done,now),10);
 assert.equal(newToday(done,now+86400000*2),0);
-console.log('5 × (540 words + 70 exercises), IDs, grading, scheduling, replay and milestones OK');
+console.log('5 × (540 words + 70 exercises), IDs, FSRS-6, migration, directions, replay, resume and milestones OK');

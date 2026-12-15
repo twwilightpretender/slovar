@@ -1,5 +1,5 @@
-import type {Flashcard,ManualLanguage,ProgressRow} from './flashcards';
-import {localDay} from './flashcards';
+import type {Direction,Flashcard,ManualLanguage,ProgressRow} from './flashcards';
+import {localDay,schedule} from './flashcards';
 import {commonOne} from './lexicon/commonOne';
 import {commonTwo} from './lexicon/commonTwo';
 import {commonThree} from './lexicon/commonThree';
@@ -216,6 +216,7 @@ export const lessonId=(lesson:Lesson,index:number)=>
  'f1a5ca4d-0100-5000-8'+lesson.code.padStart(3,'0')+'-'+String(index+1).padStart(12,'0');
 const starterIds=new Set(lessons.flatMap(l=>l.items.map((_,i)=>lessonId(l,i))));
 const grammarIds=new Set(lessons.filter(l=>l.grammar).flatMap(l=>l.items.map((_,i)=>lessonId(l,i))));
+export const isGrammar=(id:string)=>grammarIds.has(id);
 export function newToday(cards:Iterable<Flashcard>,now:number){
  const today=localDay(now);
  let count=0;
@@ -238,9 +239,16 @@ export function restoreProgress([id,createdAt,due,interval,reviews,stats]:Progre
  return {...template,createdAt,due,interval,reviews,stats};
 }
 
-export function dueBatch(cards:Flashcard[],now:number,limit=15,allowNew=5){
- const due=cards.filter(c=>c.due<=now).sort((a,b)=>a.due-b.due||a.createdAt-b.createdAt);
- return [...due.filter(c=>c.reviews>0),...due.filter(c=>!c.reviews).slice(0,Math.min(5,Math.max(0,allowNew)))].slice(0,limit);
+// A newly introduced word costs one daily slot across both directions.
+// A first attempt on the other side is still new, never a due review.
+export function dueBatch(cards:Flashcard[],now:number,limit=15,allowNew=5,direction:Direction='forward'){
+ const eligible=cards.filter(c=>direction==='forward'||!isGrammar(c.id))
+  .map(c=>({c,...schedule(c,direction)})).filter(item=>item.due<=now)
+  .sort((a,b)=>a.due-b.due||a.c.createdAt-b.c.createdAt);
+ const due=eligible.filter(item=>item.reviews).map(item=>item.c);
+ const otherSide=eligible.filter(item=>!item.reviews&&item.c.reviews).map(item=>item.c);
+ const fresh=eligible.filter(item=>!item.c.reviews).slice(0,Math.max(0,allowNew)).map(item=>item.c);
+ return [...due,...[...otherSide,...fresh].slice(0,5)].slice(0,Math.max(0,limit));
 }
 
 export interface Session {
