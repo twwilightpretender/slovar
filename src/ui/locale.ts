@@ -1,5 +1,7 @@
 // Only authored, explicitly marked UI labels are translated. Lexical data never enters this function.
 export const english:Record<string,string>={
+ "Исходное оформление": "Original formatting",
+ "Воспроизвести звук": "Play sound",
  "Проверка словаря": "Dictionary inspection",
  "Скачать JSON": "Download JSON",
  "Скачать CSV": "Download CSV",

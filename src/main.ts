@@ -39,6 +39,8 @@ import { groupLabel, assign, loadLayout, move, moveGroup, newGroupId, saveLayout
 import { planLocalDeletion, askDeletePermission, executeLocalDeletion } from './storage/local-delete';
 import { nameKey, readDisplayNames } from './storage/display-names';
 import ART_CSS from './ui/article.css?inline';
+import ARTICLE_PRESENTATION_CSS from './ui/article-presentation.css?inline';
+import {configureArticlePresentation} from './ui/article-presentation';
 import CLE_CSS from './ui/robert-cle.css?inline';
 import OED_CSS from './ui/oed2.css?inline';
 import GRIMM_CSS from './ui/grimm.css?inline';
@@ -596,6 +598,10 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     if(p.gdos){art.classList.add('gdos-native');formatGdos(art);}
     if(p.oed){const b=document.createElement('button');b.className='historical-open';b.textContent='OED Historical Explorer';b.onclick=()=>openHistorical(art);root.append(b);}
     if(isTlf(sourceSnapshot[p.dict].main.name)){formatTlf(art);if(uniFont)art.classList.add('tlf-unified');}
+    const appearance=configureArticlePresentation(art,sourceSnapshot[p.dict].main.name,{
+      sourceId:sourceSnapshot[p.dict].id, unifiedFont:uniFont, unifiedColor:uniColor,
+    });
+    if(appearance){appendStyles(root,[ARTICLE_PRESENTATION_CSS]);root.append(appearance);}
     root.append(art);
     const continuation=parts.find(part=>part.dict===p.dict)?.more;
     if(continuation&&!privateMode){
