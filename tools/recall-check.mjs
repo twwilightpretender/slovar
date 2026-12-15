@@ -10,6 +10,10 @@ assert.equal(checkAnswer('  L’idée  ',"l'idée"),'correct');
 assert.equal(checkAnswer('l’idee','l’idée'),'close');
 assert.equal(checkAnswer('λόγω','λόγῳ'),'close');
 assert.equal(checkAnswer('учить','учить, узнавать'),'correct');
+assert.equal(checkAnswer('отпуск','каникулы, отпуск (мн. ч.)'),'correct');
+assert.equal(checkAnswer('родители','родители (мн. ч.)'),'correct');
+assert.equal(checkAnswer('сущность','бензин, сущность (ж. р.)'),'correct');
+assert.equal(checkAnswer('рука','рука (от плеча)'),'correct');
 assert.equal(checkAnswer('только','только, лишь\n\nIl ne lit que ce texte.'),'correct');
 assert.equal(checkAnswer('только','только\nчасть ответа'),'different');
 assert.equal(checkAnswer('der Mund','die Mund'),'different');
@@ -28,6 +32,13 @@ for(const c of lessons.filter(l=>l.grammar).flatMap(l=>lessonCards(l,0))){
 assert.equal(clozeFor(find('ich ___ (sein)')).answer,'bin');
 assert.equal(clozeFor(find('die Frage')).answer,'die');
 assert.equal(clozeFor(find('un exemple')).answer,'un');
+for(const front of ['die Eltern','die Daten','les gens','les vacances']){
+ assert.equal(clozeFor(find(front)).answer,front.split(' ')[0]);
+ assert.match(grammarNote(find(front)),/Множественное/);
+ assert.match(grammarNote(find(front),true),/Plural/);
+}
+assert.match(grammarNote(find('l’essence')),/Женский/);
+assert.match(grammarNote(find('l’ail')),/Мужской/);
 assert.match(grammarNote(find('helfen')),/Dativ/);
 assert.match(grammarNote(find('attendre')),/прям/);
 assert.equal(clozeFor({...find('die Frage'),front:'die Frage stellen',sourceId:'user'}),null);
@@ -40,4 +51,13 @@ assert.deepEqual(dueBatch([edited],0,5,5,'reverse'),[edited]);
 assert.equal(clozeFor({...find('die Frage'),front:'die Bücher'}),null);
 assert.equal(grammarNote({...find('die Frage'),sourceId:'slovar:manual:en'}),'');
 assert.equal(clozeFor({...find('die Frage'),deck:'С урока'}).answer,'die');
-console.log('PASS recall grading, articles, government and cloze for 350 morphology exercises');
+assert.equal(lessons.filter(l=>l.kind).flatMap(l=>l.items).length,192);
+for(const lesson of lessons.filter(l=>l.kind)){
+ for(const card of lessonCards(lesson,0)){
+  const gap=clozeFor(card);
+  assert.ok(!gap.prompt.includes(' · ')&&gap.hint&&gap.prompt.includes('___'));
+  assert.equal(checkAnswer(gap.answer,card.back,card.front),'correct');
+  assert.ok(grammarNote(card).includes('«'));
+ }
+}
+console.log('PASS recall grading, articles, government, 350 morphology exercises and 192 contextual drills');

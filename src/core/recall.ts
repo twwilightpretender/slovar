@@ -11,15 +11,18 @@ export function answerParts(answer:string){
  const split=/^([^\n\r]+)\r?\n[ \t]*\r?\n([\s\S]+)$/u.exec(answer);
  return split?.[1].trim()?{meaning:split[1].trim(),example:split[2].trim()}:{meaning:answer,example:''};
 }
+// A learner can give one Russian gloss without its gender, number or sense
+// annotation. Do not split principal parts, example sentences or verb forms.
+export function translationVariants(answer:string):string[]{
+ const translation=clean(answerParts(answer).meaning);
+ const plain=translation.replace(/\s+\([\p{Script=Cyrillic} .-]+\)$/u,'');
+ if(!/^[\p{Script=Cyrillic} ,;-]+$/u.test(plain))return [translation];
+ return [translation,plain,...plain.split(/[,;]/u).map(s=>s.trim()).filter(Boolean)];
+}
 export function checkAnswer(input:string,answer:string,prompt=''):'correct'|'close'|'different'{
  const typed=clean(input);
  if(!typed)return 'different';
- const target=clean(answer),accepted=[target];
- // Lesson packs may follow a short translation with a blank line and examples.
- // Commas in principal parts or in sentences don't mean a choice of translations.
- const translation=clean(answerParts(answer).meaning);
- accepted.push(translation);
- if(/^[\p{Script=Cyrillic} ,;-]+$/u.test(translation))accepted.push(...translation.split(/[,;]/u).map(s=>s.trim()));
+ const target=clean(answer),accepted=[target,...translationVariants(answer)];
  const subject=clean(prompt).match(/^(\p{L}+) ___/u)?.[1];
  if(subject&&target.startsWith(subject+' '))accepted.push(target.slice(subject.length+1));
  if(prompt.endsWith('(ν)')&&target.endsWith('ε'))accepted.push(target+'ν');
@@ -71,7 +74,7 @@ const constructions:Record<string,Pair>={
 const drillCode=(c:Flashcard)=>authoredLesson(c)?.code.padStart(3,'0')??'';
 function article(c:Flashcard){
  const pattern=c.sourceId==='slovar:manual:de'?/^(der|die|das) (\p{Lu}\p{L}+)$/u:
-  c.sourceId==='slovar:manual:fr'?/^(le|la|un|une) (\p{L}+)$/u:
+  c.sourceId==='slovar:manual:fr'?/^(le|la|les|un|une) (\p{L}+(?:-\p{L}+)*)$/u:
   c.sourceId==='slovar:manual:grc'?/^(ὁ|ἡ|τό|τὸ) (\p{L}+)$/u:null;
  return pattern?.exec(c.front);
 }
@@ -80,9 +83,17 @@ export function grammarNote(c:Flashcard,english=false):string{
  const code=drillCode(c),lang=english?1:0;
  if(drillNotes[code])return drillNotes[code][lang];
  if(!code)return '';
+ if(authoredLesson(c)?.kind)return answerParts(c.back).example;
  if(/^slovar:manual:(de|fr)$/.test(c.sourceId)&&Object.hasOwn(constructions,c.front))return constructions[c.front][lang];
  const a=article(c)?.[1];
+ if(!a&&c.sourceId==='slovar:manual:fr'){
+  if(c.back.endsWith('(ж. р.)'))return english?'Feminine singular.':'Женский род, ед. число.';
+  if(c.back.endsWith('(м. р.)'))return english?'Masculine singular.':'Мужской род, ед. число.';
+ }
  if(!a)return '';
+ if(a==='les')return english?'Plural. The definite article is les for both genders.':'Множественное число. Для обоих родов определённый артикль les.';
+ if(a==='die'&&c.back.includes('(мн. ч.)'))return english?
+  'Plural. Nom. die · Acc. die · Dat. den · Gen. der.':'Множественное число. Nom. die · Akk. die · Dat. den · Gen. der.';
  const genders:Record<string,Pair>={
   der:['Мужской род. Nom. der · Akk. den · Dat. dem · Gen. des.','Masculine. Nom. der · Acc. den · Dat. dem · Gen. des.'],
   die:['Женский род. Nom. die · Akk. die · Dat. der · Gen. der.','Feminine. Nom. die · Acc. die · Dat. der · Gen. der.'],
@@ -99,6 +110,10 @@ export function grammarNote(c:Flashcard,english=false):string{
 export function clozeFor(c:Flashcard,english=false):{prompt:string,answer:string,hint:string}|null{
  const code=drillCode(c);
  if(!code)return null;
+ if(authoredLesson(c)?.kind){
+  const [prompt,hint]=c.front.split(' · ');
+  return {prompt,answer:answerParts(c.back).meaning,hint};
+ }
  if(drillNotes[code]){
   const subject=c.front.match(/^(\p{L}+) ___/u)?.[1];
   const answer=subject&&c.back.startsWith(subject+' ')?c.back.slice(subject.length+1):c.back;

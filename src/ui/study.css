@@ -201,3 +201,15 @@
  #pd-card-workspace[open] .pd-practice-tools button{font-size:12px;padding:5px 3px}
  #pd-card-workspace[open] .pd-practice-tools button.pd-step{min-width:36px}
 }
+#pd-card-workspace[open] .pd-drill-links:not([hidden]){
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,134px),1fr));gap:7px;margin:6px 0 12px
+}
+#pd-card-workspace[open] .pd-drill-links button{font:14px/1.3 system-ui,sans-serif;padding:7px 5px}
+#pd-card-workspace[open] .pd-lessons button[data-lesson]{grid-template-columns:45px minmax(0,1fr)}
+#pd-card-workspace[open] .pd-lessons [data-lesson] img{width:45px;height:auto;grid-row:span 3}
+#pd-card-workspace[open] button.pd-exam-start{
+ display:block;color:var(--text);background:var(--accent-soft);border-color:var(--accent);
+ margin:6px auto;min-height:44px;text-align:center;box-shadow:var(--study-shadow)
+}
+#pd-card-workspace[open] .pd-preview dd{white-space:pre-line}
+#pd-card-workspace[open] .pd-preview dl{max-height:min(56dvh,420px);overflow:auto;padding-right:6px}

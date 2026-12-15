@@ -6,7 +6,9 @@ import {tr,uiEnglish} from './locale';
 import {forgetCardCover} from './platinum-covers';
 import {sprite} from './platinum-sprites';
 import {createProgressButton} from './platinum-progress';
-import {achievements,book,say,shelf,shelfState} from './study-shelf';
+import {achievements,book,drillKinds,lessonBook,say,shelf,shelfState} from './study-shelf';
+import {examReady} from '../core/exam';
+import {openExam} from './study-exam';
 import {el,button,dateLabel,meter} from './study-elements';
 import {practiceCard,stopSpeech,type PracticeOptions} from './study-practice';
 import {browse,deckPicker,report,type Filter} from './study-report';
@@ -69,6 +71,17 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   if(savedRound?.lessonCode===item.code&&savedRound.direction===options.direction){resume(savedRound);return;}
   start(lessonBatch(item,Date.now()),item);
  }
+ function lessonSet(item:Lesson){
+  return lessonCards(item,Date.now()).map(c=>cards.get(c.id)??c);
+ }
+ function testSet(items:Flashcard[],title:string){
+  if(!examReady(items,options.direction))return;
+  stopSpeech();
+  openExam(items,title,options.direction);
+ }
+ function examButton(items:Flashcard[],title:string){
+  return button(say('Мини-экзамен','Mini exam')+' · '+Math.min(items.length,10),()=>testSet(items,title),'pd-exam-start');
+ }
  function refresh(target:Page='today'){
   try{
    cards=new Map(readFlashcards().map(c=>[c.id,c]));
@@ -104,7 +117,8 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    for(const [key,label] of [['forward',say('Слово → значение','Word → meaning')],['reverse',say('Значение → слово','Meaning → word')]] as const){
     const b=button(label,()=>{
      options.direction=key;
-     if(key==='reverse'&&catalog.kind==='grammar')catalog.kind='';
+     if(key==='reverse'&&(catalog.kind==='grammar'||drillKinds.includes(catalog.kind)))catalog.kind='';
+     catalog.page=0;
      navigate(page);
     });
     b.dataset.side=key;b.setAttribute('aria-pressed',String(direction===key));sides.append(b);
@@ -118,12 +132,15 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
     deck=name;filter='all';options.direction='forward';refresh('browse');
     notice(say('Набор добавлен','Set added'));
    },readingPatterns,sourceLanguage));
-   view.append(shelf(cards,badges,startLesson,true,now,catalog,direction));
+   view.append(shelf(cards,badges,startLesson,true,now,catalog,direction,l=>testSet(lessonSet(l),l.title)));
   }
   else{
    view.append(deckPicker(rows,deck,name=>{deck=name;navigate(page);view.querySelector('summary')?.focus();}));
    const selected=rows.filter(c=>!deck||c.deck===deck);
    if(page==='browse'){
+    // A partially studied catalogue topic only has its reviewed cards in
+    // storage. Its exam is unlocked on the shelf once all slots are present.
+    if(deck&&selected.every(c=>!authoredLesson(c))&&examReady(selected,direction))view.append(examButton(selected,deck));
     view.append(browse(selected,direction,now,filter,key=>{filter=key;navigate('browse');},
      (items,index)=>start(items,undefined,index,true),items=>start(dueBatch(items,Date.now(),5,5,direction))));
    }else view.append(report(selected,direction,now,sourceLanguage,c=>start([c],undefined,0,true)),achievements(badges));
@@ -184,13 +201,13 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   const header=el('div','','pd-set-title');
   header.append(el('h2',say('Первые слова','First words')),button(say('Все наборы ›','All sets ›'),()=>navigate('sets')));
   const sets=el('div','','pd-first-sets');
-  for(const [i,l] of lessons.slice(0,5).entries()){
+  for(const l of lessons.slice(0,5)){
    const b=button('',()=>{
     if(lessonBatch(l,Date.now()).length)startLesson(l);
     else{catalog.language=l.language;catalog.query=catalog.kind=catalog.level='';catalog.page=0;navigate('sets');}
    });
    b.dataset.starter=l.code;
-   b.append(book(i),el('span',l.title.split(' · ')[0]));sets.append(b);
+   b.append(lessonBook(l),el('span',l.title.split(' · ')[0]));sets.append(b);
   }
   const info=el('div','','pd-today-info');
   info.append(el('small',say('Новые из наборов · ','New from sets · ')+(catalog.limit-left)+' / '+catalog.limit),createProgressButton(uiEnglish()));
@@ -237,6 +254,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   if(!card){refresh();return;}
   const progress=el('div','','pd-card-progress');
   const text=preview?say('Без оценки','Ungraded'):round.replay?say('Ошибки · без оценки','Misses · ungraded'):
+   authoredLesson(card)?.kind?say('Заполни пропуск','Fill the blank'):
    options.direction==='reverse'?say('Значение → слово','Meaning → word'):say('Слово → значение','Word → meaning');
   const current=preview?index+1:round.answered;
   progress.append(el('span',text,'pd-study-summary-current'),meter(current,round.total,text),
@@ -285,10 +303,12 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   const result=el('section','','pd-finished'),h=el('h2',say('Занятие завершено','Session complete'));
   h.tabIndex=-1;
   const hard=p.round.hard??0;
-  result.append(book(3),h,el('p',say('Уверенно · ','Confident · ')+(p.round.total-p.round.missed.length-hard)+' / '+p.round.total,'pd-round-score'));
+  result.append(lesson?lessonBook(lesson):book(3),h,el('p',say('Уверенно · ','Confident · ')+(p.round.total-p.round.missed.length-hard)+' / '+p.round.total,'pd-round-score'));
   if(hard)result.append(el('p',tr('Трудно')+' · '+hard));
   if(next)result.append(el('p',say('Следующее повторение · ','Next review · ')+next));
   if(batch.length)result.append(button(say('Дальше · ','Next · ')+batch.length,()=>start(batch,lesson),'pd-card-primary'));
+  const full=lesson?lessonSet(lesson):p.deck&&rows.every(c=>!authoredLesson(c))?rows:[];
+  if(examReady(full,p.direction))result.append(examButton(full,lesson?.title||p.deck!));
   if(lesson&&catalog.limit<=newToday(cards.values(),now))result.append(el('p',say('Лимит новых на сегодня исчерпан.','Daily new card limit reached.')));
   result.append(button(say('Сегодня','Today'),()=>navigate('today')),button(say('Выбрать набор','Choose a set'),()=>navigate('sets')));
   result.append(createProgressButton(uiEnglish()));

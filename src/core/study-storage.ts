@@ -1,13 +1,14 @@
 import {
  CARD_BYTES,CARD_KEY,CARD_LIMIT,progressKey,progressKeys,validMemory,validCard,decodeCards,encodeCards,
- decodeProgress,toProgress,validCardId,type Flashcard,type Memory,
+ compactBlock,decodeProgress,toProgress,validCardId,validProgress,type Flashcard,type Memory,type ProgressRow,
 } from './flashcards';
 import {restoreProgress} from './study';
 
 const keys=[CARD_KEY,...progressKeys];
+const watched=new Set([...keys,...keys.filter(k=>!compactBlock(k)).map(k=>'study-memory-v1:'+k)]);
 const bucketOf=(id:string)=>progressKey(id)??CARD_KEY;
 const memoryKey=(key:string)=>'study-memory-v1:'+key;
-export const isStudyStorageKey=(key:string|null)=>key===null||keys.includes(key)||keys.some(k=>memoryKey(k)===key);
+export const isStudyStorageKey=(key:string|null)=>key===null||watched.has(key);
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 type Update={key:string;before:string|null;after:string|null};
 
@@ -27,7 +28,48 @@ function traces(key:string,raw:string|null){
  }
  return result;
 }
+// New blocks have no legacy readers. Keep the two FSRS traces in the same
+// atomic write as the schedule. Store the fixed catalogue coordinates once,
+// and daily statistics as triples of UTC calendar day, successes and misses.
+function pack(c:Flashcard){
+ const [id,created,due,interval,reviews,stats]=toProgress(c);
+ const position=Number(id.slice(20,23))*100+Number(id.slice(-2));
+ return [position,created,due,interval,reviews,stats.remembered,stats.forgotten,stats.last,
+  stats.days.flatMap(([day,a,b])=>[Date.parse(day+'T00:00:00Z')/86400000,a,b]),c.memory??null];
+}
+function unpack(key:string,raw:string|null):Flashcard[]{
+ if(raw===null)return [];
+ if(raw.length>CARD_BYTES)throw Error('Study block too large');
+ const rows:unknown=JSON.parse(raw);
+ if(!Array.isArray(rows)||rows.length>480)throw Error('Invalid study block');
+ const seen=new Set<number>();
+ return rows.map(r=>{
+  if(!Array.isArray(r)||r.length!==10)throw Error('Invalid study record');
+  const [pos,created,due,interval,reviews,remembered,forgotten,last,days,memory]=r;
+  if(!Number.isSafeInteger(pos)||pos<10000||pos>29999||seen.has(pos)||!Array.isArray(days)||days.length>63||days.length%3)
+   throw Error('Invalid study coordinates');
+  seen.add(pos);
+  const id='f1a5ca4d-0100-5000-8'+Math.floor(pos/100)+'-'+String(pos%100).padStart(12,'0');
+  const history:NonNullable<Flashcard['stats']>['days']=[];
+  for(let i=0;i<days.length;i+=3){
+   if(!Number.isSafeInteger(days[i])||days[i]<-719528||days[i]>2932896)throw Error('Invalid review date');
+   history.push([new Date(days[i]*86400000).toISOString().slice(0,10),days[i+1],days[i+2]]);
+  }
+  const row:ProgressRow=[id,created,due,interval,reviews,{remembered,forgotten,last,days:history}];
+  if(progressKey(id)!==key||!validProgress(row))throw Error('Invalid study record');
+  const card=restoreProgress(row);
+  if(memory!==null){
+   if(!validMemory(memory)||!validCard({...card,memory}))throw Error('Invalid study memory');
+   card.memory=memory;
+  }
+  return card;
+ });
+}
 function readBucket(store:Store,key:string){
+ if(compactBlock(key)){
+  const base=store.getItem(key);
+  return {key,base,extra:null,cards:unpack(key,base)};
+ }
  const secondary=memoryKey(key);
  const base=store.getItem(key),extra=store.getItem(secondary);
  const history=traces(key,extra);
@@ -45,6 +87,11 @@ export function legacyCard(card:Flashcard){
  return legacy;
 }
 function changes({key,base,extra,cards}:ReturnType<typeof readBucket>):Update[]{
+ if(compactBlock(key)){
+  const after=cards.length?JSON.stringify(cards.map(pack)):null;
+  if(cards.length>480||after&&after.length>CARD_BYTES)throw Error('Study block too large');
+  return base===after?[]:[{key,before:base,after}];
+ }
  const rows:SavedTrace[]=[];
  for(const c of cards)if(c.memory)rows.push([c.id,c.createdAt,c.reviews,c.memory]);
  const after=key===CARD_KEY?encodeCards(cards.map(legacyCard)):JSON.stringify(cards.map(toProgress));
@@ -91,7 +138,7 @@ export function updateStudy(store:Store,id:string,card:Flashcard|null,expected?:
  commit(store,changes(bucket));
 }
 
-export const archiveLimit=8*1024*1024;
+export const archiveLimit=16*1024*1024;
 export function exportStudy(store:Store){
  return JSON.stringify({format:'platinum-study',version:1,createdAt:Date.now(),cards:readStudy(store)});
 }

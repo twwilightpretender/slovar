@@ -228,7 +228,10 @@ try{
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));
     throw error;
   }
-  if(process.env.SLOVAR_LESSONS_ONLY){
+  if(process.env.SLOVAR_EXAM_ONLY){
+    const {checkExam}=await import('./exam-browser-check.js');
+    await checkExam({send,evaluate,query,click,url});
+  } else if(process.env.SLOVAR_LESSONS_ONLY){
     const {checkLessons}=await import('./lesson-browser-check.js');
     await checkLessons({send,evaluate,query,click,profile,url});
   } else if(process.env.SLOVAR_STUDY_FLOW_ONLY){

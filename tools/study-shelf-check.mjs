@@ -10,6 +10,7 @@ class Element {
  replaceChildren(...items){this.children=items;}
  setAttribute(key,value){this.attrs[key]=value;}
  get childElementCount(){return this.children.length;}
+ get options(){return this.children.filter(c=>c.tag==='option');}
  *all(){yield this;for(const child of this.children)yield* child.all();}
  find(fn){const match=[...this.all()].find(fn);assert.ok(match,String(fn));return match;}
  scrollIntoView(){}
@@ -24,7 +25,7 @@ const bundle=await rolldown({input:'fixture',plugins:[{
  resolveId(id){if(id==='fixture'||id==='./platinum-covers')return id;},
  load(id){
   if(id==='fixture')return ["ui/study-shelf","private/profile-storage","core/flashcards","core/study"].map(p=>"export * from './src/"+p+".ts';").join('\n');
-  if(id==='./platinum-covers')return "export const launcherCovers=()=>[{url:'local'}];";
+  if(id==='./platinum-covers')return "export const launcherCovers=()=>[{url:'local'}];export const studyCover=code=>'lesson:'+code;";
  },
  transform(code,id){if(id.endsWith('profile-storage.ts'))return code.replaceAll('import.meta.env.MODE','globalThis.fixtureMode');}
 }]});
@@ -43,6 +44,12 @@ const select=(key,value)=>{
 };
 const search=value=>{const el=panel.find(e=>e.type==='search');el.value=value;el.oninput();};
 assert.equal(lessons().length,10);
+select('language','fr');select('kind','article');
+assert.equal(lessons().length,2);
+select('language','la');
+assert.equal(state.kind,'');
+assert.ok(panel.find(e=>e.value==='article').disabled);
+assert.ok(lessons().length);
 select('language','grc');select('kind','words');select('level','3');search('сущность');
 assert.deepEqual(lessons().map(e=>e.dataset.lesson),['523']);
 const preview=panel.find(e=>e.className==='pd-preview');

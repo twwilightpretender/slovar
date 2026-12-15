@@ -38,7 +38,7 @@ export function studyTransfer(english:boolean,onRestore:()=>void){
  choose.onchange=async()=>{
   const file=choose.files?.[0],ticket=++revision;
   if(!file)return;
-  if(file.size>archiveLimit){status.textContent=say('Размер файла превышает 8 МБ.','File exceeds 8 MB.');return;}
+  if(file.size>archiveLimit){status.textContent=say('Размер файла превышает 16 МБ.','File exceeds 16 MB.');return;}
   try{
    const raw=await file.text();
    if(ticket!==revision||!section.isConnected)return;

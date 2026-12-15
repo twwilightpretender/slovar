@@ -156,13 +156,22 @@ export function encodeCards(cards:Flashcard[]){
  return raw;
 }
 
-// Only the new 5 × 29 × 20 fixed slots use this format. No arbitrary text,
-// no user-selected storage keys. Existing cards stay in flashcards-v1.
-export const progressKeys=Array.from({length:5},(_,i)=>'study-progress-v1-'+(i+1));
-const slotPattern=/^f1a5ca4d-0100-5000-8([1-5])(?:0[1-9]|1\d|2[0-6]|3[123])-0000000000(?:0[1-9]|1\d|20)$/;
+// Keep the original five keys byte-compatible with older clients. New fixed
+// lessons live in blocks of at most 8 × 60 cards, so grading one card never
+// rewrites the full catalogue. Never derive a storage key from arbitrary text.
+const legacyKeys=Array.from({length:5},(_,i)=>'study-progress-v1-'+(i+1));
+const blockKeys=[1,2].map(n=>Array.from({length:7},(_,i)=>'study-block-v2-'+n+'-'+i));
+export const progressKeys=[...legacyKeys,...blockKeys.flat()];
+export const compactBlock=(key:string)=>key.startsWith('study-block-v2-')&&progressKeys.includes(key);
+const slotPattern=/^f1a5ca4d-0100-5000-8([1-5])(\d{2})-0000000000(\d{2})$/;
 export function progressKey(id:string){
  const m=slotPattern.exec(id);
- return m?progressKeys[Number(m[1])-1]:undefined;
+ if(!m)return;
+ const language=Number(m[1])-1,lesson=Number(m[2]),position=Number(m[3]);
+ if(!position)return;
+ if(lesson>=34&&lesson<=82&&language<2&&position<=(lesson<=74?60:12))
+  return blockKeys[language][Math.floor((lesson-34)/8)];
+ if(position<=20&&(lesson>=1&&lesson<=26||lesson>=31&&lesson<=33))return legacyKeys[language];
 }
 export type ProgressRow=[string,number,number,number,number,NonNullable<Flashcard['stats']>];
 export function toProgress(c:Flashcard):ProgressRow{

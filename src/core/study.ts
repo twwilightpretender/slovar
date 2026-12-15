@@ -6,10 +6,14 @@ import {commonThree} from './lexicon/commonThree';
 import {modern} from './lexicon/modern';
 import {ancient} from './lexicon/ancient';
 import {drills} from './lexicon/drills';
+import {syntax} from './lexicon/syntax';
+import {frenchExtension} from './lexicon/french-extension';
+import {germanExtension} from './lexicon/german-extension';
 
 export type StudyLanguage=Exclude<ManualLanguage,'ru'|'other'>;
 export interface Lesson {
  code:string; language:StudyLanguage; grammar:boolean; title:string; level:number; items:[string,string][];
+ kind?:typeof syntax[number]['kind'];
 }
 // Code + position identify saved items. Append new questions, never reorder or reuse a slot.
 function lesson(code:string,language:StudyLanguage,grammar:boolean,title:string,lines:string):Lesson{
@@ -211,6 +215,28 @@ for(const [i,language] of tracks.entries()){
    return [word+' → '+label,answer];
   }));
  }
+}
+// Keep the first 155 lessons and their identifiers in the original order.
+// Split only the chapter headings at startup. Most visits are dictionary
+// lookups, and don't require allocating another 4,920 pairs of strings.
+for(const language of ['fr','de'] as const){
+ const table=language==='fr'?frenchExtension:germanExtension;
+ for(const section of table.trim().slice(1).split('\n#')){
+  const end=section.indexOf('\n'),key=section.slice(0,2);
+  let items:Lesson['items']|undefined;
+  lessons.push({language,level:Number(key)<44?1:Number(key)<60?2:3,grammar:false,
+   code:(language==='fr'?'1':'2')+key,title:language.toUpperCase()+' · '+section.slice(3,end),
+   get items(){
+    return items??=section.slice(end+1).split('\n').map(line=>line.split('|') as [string,string]);
+   }});
+ }
+}
+// The answer and the teaching note travel together when sharing a set.
+for(const topic of syntax){
+ const {language,level,kind}=topic;
+ lessons.push({language,level,kind,grammar:true,code:(language==='fr'?'1':'2')+topic.key,
+  title:language.toUpperCase()+' · '+topic.title,
+  items:topic.rows.map(([prompt,answer,note])=>[prompt,answer+'\n\n'+note])});
 }
 export const lessonId=(lesson:Lesson,index:number)=>
  'f1a5ca4d-0100-5000-8'+lesson.code.padStart(3,'0')+'-'+String(index+1).padStart(12,'0');

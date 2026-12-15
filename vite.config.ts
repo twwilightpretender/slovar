@@ -120,5 +120,11 @@ export default defineConfig(({mode}) => ({
   publicDir: ['private','private-unified'].includes(mode) ? false : 'public',
   plugins: ['private','private-unified'].includes(mode) ? [privateEntry(mode === 'private-unified')] : [devDicts(), offlineShell()],
   worker: { format: 'es' },
-  build: { target: 'es2022', outDir: mode === 'private-unified' ? 'server/client/unified-dist' : mode === 'private' ? 'server/client/dist' : 'dist' },
+  build: {
+    target: 'es2022', outDir: mode === 'private-unified' ? 'server/client/unified-dist' : mode === 'private' ? 'server/client/dist' : 'dist',
+    // Keep authored language data independently cacheable across UI releases.
+    rolldownOptions: { output: { codeSplitting: { groups: [
+      {name:'study-texts',test:/[/\\]core[/\\](?:lexicon[/\\]|reading-patterns\.ts$)/},
+    ] } } },
+  },
 }));

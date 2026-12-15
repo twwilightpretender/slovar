@@ -34,15 +34,33 @@ assert.deepEqual(m.readStudy(old),[changed],'a legacy edit invalidates stale FSR
 old.set(m.CARD_KEY,'{');
 assert.throws(()=>m.updateStudy(old,card.id,null));
 assert.equal(old.get(m.CARD_KEY),'{');
-// All 3,050 starter IDs, both directions, mixed storage, full round trip.
+// All starter IDs, both directions, mixed storage, full round trip.
 const cards=m.lessons.flatMap(l=>m.lessonCards(l,now)).map(c=>m.reviewCard(m.reviewCard(c,'hard',now),'easy',now,'reverse'));
 const raw=JSON.stringify({format:'platinum-study',version:1,cards});
 const dest=new Store();
 const sorted=rows=>rows.toSorted((a,b)=>a.id.localeCompare(b.id));
 const plan=m.planStudyImport(dest,raw);
-assert.equal(plan.added,3050);assert.equal(dest.size,0);
+assert.equal(plan.added,8162);assert.equal(dest.size,0);
 dest.places=5;assert.throws(plan.apply,/quota/);assert.equal(dest.size,0);
 plan.apply();
+const bytes=store=>[...store].reduce((n,[k,v])=>n+Buffer.byteLength(k+v),0);
+assert.ok(bytes(dest)<4*1024*1024,bytes(dest));
+const ext=cards.find(c=>c.id.includes('-8134-'));
+const block=m.progressKey(ext.id);
+const [row]=JSON.parse(dest.get(block));
+for(const bad of [[row,row],[[23401,...row.slice(1)]],[[...row.slice(0,8),[0,1],row[9]]],[[...row.slice(0,9),[null,null]]]]){
+ const broken=new Store([[block,JSON.stringify(bad)]]);
+ assert.throws(()=>m.readStudy(broken));
+ assert.throws(()=>m.updateStudy(broken,ext.id,null));
+ assert.equal(broken.get(block),JSON.stringify(bad));
+}
+const updated=m.reviewCard(ext,'easy',now+86400000);
+const pristine=new Map(dest);
+m.updateStudy(dest,ext.id,updated,ext);
+assert.equal([...dest.keys()].filter(k=>pristine.get(k)!==dest.get(k)).length,1);
+assert.deepEqual(m.readStudy(dest).find(c=>c.id===ext.id),updated);
+assert.throws(()=>m.updateStudy(dest,ext.id,null,ext),m.StudyConflict);
+m.updateStudy(dest,ext.id,ext,updated);
 assert.deepEqual(sorted(m.readStudy(dest)),sorted(cards));
 const copy=new Store();
 const archive=m.exportStudy(dest);
@@ -60,4 +78,4 @@ for(const invalid of ['null','{',JSON.stringify({format:'platinum-study',version
  JSON.stringify({format:'platinum-study',version:1,cards:[{...cards.at(-1),back:'modified'}]})]){
  assert.throws(()=>m.planStudyImport(copy,invalid));
 }
-console.log('PASS 3050 cards · 6100 directions · merge conflicts, quota rollback, undo, old client and corrupt archives');
+console.log('PASS 8162 cards · mixed storage · merge conflicts, quota rollback, undo, old client and corrupt archives');

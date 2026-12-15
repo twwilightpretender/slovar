@@ -127,7 +127,7 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
     feedback.append(el('strong',result==='correct'?say('Верно','Correct'):result==='close'?say('Почти','Almost'):say('Сравни с ответом','Compare your answer')),el('span',typed.value));
     solution.append(feedback);
    }
-   if(example)solution.append(el('p',example,'pd-card-example'));
+   if(example&&example!==note)solution.append(el('p',example,'pd-card-example'));
    if(note)solution.append(el('p',note,'pd-grammar-note'));
    if(grade){
     const ratings=el('div','','pd-card-ratings'+(options.advanced?'':' pd-simple-ratings'));
@@ -166,7 +166,7 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
 
   if(!reverse&&!cloze||on){
    const fill=card.front.includes('___');
-   const speak=fill?card.front.replaceAll('___',()=>meaning):grammar?card.back:card.front;
+   const speak=fill?(cloze?.prompt??card.front).split(' · ')[0].replaceAll('___',()=>cloze?.answer??meaning):grammar?meaning:card.front;
    const play=speaker(speak,language,actions.notice);
    if(play&&(on||!grammar&&!fill))auxiliary.append(play);
   }

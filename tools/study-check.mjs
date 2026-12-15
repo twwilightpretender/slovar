@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readingContext,gapPrompt} from '../src/core/reading-card.ts';
 import {rolldown} from 'rolldown';
 const bundle=await rolldown({input:'fixture',plugins:[{
@@ -35,19 +36,30 @@ assert.equal(readingLocation(linked.sourceId)?.documentId,'legacy');
 assert.deepEqual(decodeCards(encodeCards([linked])),[linked]);
 assert.equal(readingLocation('slovar:reader:de:../../foo'),undefined);
 assert.equal(readingLocation('slovar:reader:xx:legacy'),undefined);
-assert.equal(cards.length,3050);
-assert.equal(lessons.length,155);
+// The first 3050 slots from the deployed learning catalogue are immutable.
+const legacySlots=cards.slice(0,3050).map(c=>[c.id,c.front,c.back,c.deck,c.sourceId]);
+assert.equal(createHash('sha256').update(JSON.stringify(legacySlots)).digest('hex'),
+ 'bbdd5d690163420fe7b8d55f2eb06b8cce2f24298674b7b6b461d1b91b33916a');
+assert.equal(cards.length,8162);
+assert.equal(lessons.length,253);
 assert.equal(cards[0].id,'f1a5ca4d-0100-5000-8001-000000000001');
 assert.equal(cards[149].id,'f1a5ca4d-0100-5000-8015-000000000010');
 for(const lang of tracks){
  const own=lessons.filter(l=>l.language===lang),seen=new Set();
+ const expanded=lang==='fr'||lang==='de';
+ const headwords=new Set();
  for(const grammar of [false,true]){
   const subset=own.filter(l=>l.grammar===grammar);
-  assert.equal(subset.flatMap(l=>l.items).length,grammar?70:540);
+  assert.equal(subset.flatMap(l=>l.items).length,grammar?(expanded?166:70):(expanded?3000:540));
   assert.deepEqual([...new Set(subset.map(l=>l.level))].sort(),[1,2,3]);
   for(const l of subset)for(const [front,back] of l.items){
    const norm=front.normalize('NFC').trim().toLowerCase();
    assert.ok(!seen.has(norm),lang+' duplicate '+front);
+   if(expanded&&!grammar){
+    const word=norm.replace(lang==='fr'?/^(?:(?:le|la|les|un|une|se) |[ls]['’])/u:/^(?:der|die|das|sich) /u,'');
+    if(l.code.length===3&&Number(l.code.slice(1))>=34)assert.ok(!headwords.has(word),lang+' duplicate headword '+front);
+    headwords.add(word);
+   }
    seen.add(norm);
    assert.equal(front,front.trim());
    assert.equal(back,back.trim());
@@ -57,17 +69,26 @@ for(const lang of tracks){
  }
  const set=own.flatMap(l=>lessonCards(l,now));
  const graded=set.filter(c=>progressKey(c.id)).map(c=>reviewCard(c,'good',now));
- assert.equal(graded.length,580);
- const saved=JSON.stringify(graded.map(toProgress));
- assert.ok(Buffer.byteLength(saved)<CARD_BYTES);
- assert.deepEqual(decodeProgress(progressKey(graded[0].id),saved).map(restoreProgress),graded.map(stripMemory));
+ assert.equal(graded.length,expanded?3136:580);
+ for(const [key,group] of Map.groupBy(graded,c=>progressKey(c.id))){
+  const saved=JSON.stringify(group.map(toProgress));
+  assert.ok(Buffer.byteLength(saved)<CARD_BYTES);
+  assert.deepEqual(decodeProgress(key,saved).map(restoreProgress),group.map(stripMemory));
+  const both=group.map(c=>reviewCard(c,'hard',now,'reverse'));
+  assert.ok(Buffer.byteLength(JSON.stringify(both.map(c=>[c.id,c.memory])))<CARD_BYTES);
+ }
  assert.ok(graded.every(c=>validMemory(c.memory)));
- const both=graded.map(c=>reviewCard(c,'hard',now,'reverse'));
- assert.ok(Buffer.byteLength(JSON.stringify(both.map(c=>[c.id,c.memory])))<CARD_BYTES);
  const restored=restoreProgress(toProgress(graded[0]));
  assert.equal(schedule(restored).due,graded[0].due);
  assert.ok(validCard(reviewCard(restored,'good',restored.due)));
- assert.deepEqual(decodeCards(encodeCards(set)),set);
+ const personal=set.filter(c=>!progressKey(c.id));
+ assert.equal(personal.length,30);
+ assert.deepEqual(decodeCards(encodeCards(personal)),personal);
+ for(const l of own.filter(l=>Number(l.code.slice(1))>=34&&l.code.length===3)){
+  assert.equal(l.items.length,l.grammar?12:60);
+  const bad='f1a5ca4d-0100-5000-8'+l.code+'-'+String(l.items.length+1).padStart(12,'0');
+  assert.equal(progressKey(bad),undefined);
+ }
  if(process.env.STUDY_SAMPLE) console.log(lang,set.filter((_,i)=>i%31===3).map(c=>c.front+' / '+c.back).join(' · '));
 }
 assert.equal(new Set(cards.map(c=>c.id)).size,cards.length);
@@ -176,4 +197,4 @@ assert.equal(milestones(done).filter(m=>m.count>=m.goal).length,2);
 assert.equal(milestones(cards).filter(m=>m.count>=m.goal).length,0);
 assert.equal(newToday(done,now),10);
 assert.equal(newToday(done,now+86400000*2),0);
-console.log('5 × (540 words + 70 exercises), IDs, FSRS-6, migration, directions, replay, resume and milestones OK');
+console.log('8162 cards including 3000 words each for FR/DE, 3050 legacy slots, FSRS-6, migration, directions, resume and milestones OK');

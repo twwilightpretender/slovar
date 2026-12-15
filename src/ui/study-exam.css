@@ -1,0 +1,35 @@
+#pd-exam{
+ width:min(94vw,560px);max-width:96vw;max-height:92dvh;box-sizing:border-box;padding:clamp(14px,4vw,27px);
+ font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--text);border:1px solid var(--pd-edge);
+ border-radius:5px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;box-shadow:0 6px var(--pd-shadow)
+}
+#pd-exam::backdrop{background:#12141aa8}
+#pd-exam header,#pd-exam .pd-exam-meter{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#pd-exam h2{margin:0;font:24px/1.3 var(--pd-ui,system-ui)}
+#pd-exam :is(h3,strong){font:normal clamp(23px,4vw,30px)/1.3 Georgia,serif;outline:none}
+#pd-exam h3{margin:22px 0 12px}
+#pd-exam button,#pd-exam input{
+ min-width:44px;min-height:44px;box-sizing:border-box;padding:10px;border-radius:4px;
+ color:var(--text);background:var(--panel);border:1px solid var(--pd-edge);font:16px/1.35 system-ui,sans-serif;overflow-wrap:anywhere
+}
+#pd-exam button{box-shadow:0 2px var(--pd-shadow)}
+#pd-exam :is(form button,.pd-exam-actions button:first-child,button:enabled:hover){background:var(--accent-soft);border-color:var(--accent)}
+#pd-exam :focus-visible:not(h3){outline:2px solid var(--accent);outline-offset:2px}
+#pd-exam .pd-exam-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:20px 0}
+#pd-exam .pd-exam-options>button{padding:14px 12px;font:19px/1.3 Georgia,serif;min-height:58px}
+#pd-exam form{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+#pd-exam input{flex:1 1 190px}
+#pd-exam form button{flex:1 1 auto}
+#pd-exam .pd-exam-actions{display:flex;flex-wrap:wrap;gap:9px;margin:18px 0}
+#pd-exam .pd-exam-meter{border-block-start:1px solid var(--line);padding-block-start:12px;font:15px/1.4 var(--pd-ui,system-ui)}
+#pd-exam progress{flex:1;min-width:0;height:10px;accent-color:var(--accent)}
+#pd-exam :is(.pd-exam-topic,small,.pd-exam-hint){display:block;font:14px/1.45 system-ui,sans-serif;color:var(--muted);margin:10px 0 16px}
+#pd-exam section>small{margin:18px 0 0}
+#pd-exam article{padding:14px 0 8px;border-block-start:1px solid var(--line)}
+#pd-exam article strong{font-size:20px}
+#pd-exam article p{margin:5px 0}
+#pd-exam .pd-exam-right{color:var(--accent);font-weight:600}
+#pd-exam summary{cursor:pointer;padding:12px 0}
+#pd-exam .pd-exam-mistake{font-size:14px;color:var(--muted)}
+#pd-exam article small{white-space:pre-line}
+#pd-exam button:disabled{opacity:.55}
