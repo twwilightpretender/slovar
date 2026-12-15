@@ -25,6 +25,43 @@ const senseLabel = /^(?:[IVXLCDM]+\.|\d{1,2}[.)°]?|[a-z]\))$/;
 const littreSection = /^(?:prononciation|historique|etymologie|supplement au dictionnaire|supplement|remarque(?:s)?|synonyme(?:s)?)\s*[:.]?$/;
 const plain = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+// Grand Robert uses one paragraph per line, even for the two halves of
+// an ornament. Keep the publisher's nodes intact for the original view.
+function markGrandRobert(entry: HTMLElement, heading?: string) {
+  if (!entry.firstElementChild?.matches('p.m1')) return;
+  entry.dataset.apRobert = '';
+  for (const jewel of entry.querySelectorAll<HTMLElement>(':scope > p.m8')) {
+    if (jewel.childElementCount || jewel.textContent.trim() !== '❖') continue;
+    jewel.dataset.apRole = 'ornament';
+    const rule = jewel.nextElementSibling;
+    if (rule instanceof HTMLElement && rule.matches('p.m6') &&
+        !rule.childElementCount && rule.textContent.trim() === '———') rule.dataset.apRole = 'rule';
+  }
+  const key = heading && plain(heading);
+  for (const row of entry.querySelectorAll<HTMLElement>(':scope > p.m1')) {
+    const field = row.firstElementChild;
+    if (!field?.matches('font')) continue;
+    const label = field.textContent.trim();
+    if (/^[A-Z]$/.test(label) && row.textContent.trim() === label) {
+      const next = row.nextElementSibling;
+      const number = next?.matches('p.m1') && next.querySelector(':scope > font:first-child > b')?.textContent.trim();
+      if (number && /^\d{1,2}$/.test(number)) row.dataset.apRole = 'division';
+      continue;
+    }
+    // One record may contain multiple homonyms. A number after an empty
+    // <b> belongs to the title only if the bold word matches the index.
+    const name = label.replace(/^\d{1,2}\.\s*/u, '');
+    if (!key || (row !== entry.firstElementChild && name === label) || plain(name) !== key) continue;
+    for (const word of field.querySelectorAll<HTMLElement>('b,strong')) {
+      if (plain(word.textContent.trim()) !== key) continue;
+      row.dataset.apRole = 'title';
+      delete row.dataset.apPlainNumber;
+      word.dataset.apRole = 'head';
+      break;
+    }
+  }
+}
+
 function markRows(art: HTMLElement, family?: Family) {
   if (art.matches('.grimm-native,.oed-native,.cle-native,.tlf-native,.gdos-native')) return;
   const rootRows = ':scope > .entry > :is(.m,p,div,h2,h3), :scope > .entry > section > :is(p,div,h2,h3), .m .m';
@@ -91,6 +128,10 @@ function markHeadwords(art: HTMLElement, headings: string[]) {
   if (art.matches('.grimm-native,.oed-native,.cle-native,.gdos-native')) return;
   art.querySelectorAll<HTMLElement>(':scope > .entry').forEach((entry, i) => {
     const heading = headings[i]?.trim();
+    if (art.dataset.apFamily === 'robert') {
+      markGrandRobert(entry, heading);
+      if (entry.firstElementChild?.matches('[data-ap-role="title"]')) return;
+    }
     if (!heading || entry.matches('.article-error') || entry.querySelector('h1,h2,.headword,.hw,.lemma,.tlf-head')) return;
     const walker = document.createTreeWalker(entry, NodeFilter.SHOW_TEXT);
     let start = '';

@@ -91,6 +91,32 @@ function fixture({installArticleSettings,configure, prepare, appendStyles, forma
   check(grimm.art.querySelectorAll('.grimm-sense').length === 2, 'Grimm native structure');
   const robert = mount('Le_Robert_CLE_Dictionnaire_du_francais.mdx', 'robert', '<div class="robert"><div class="rb-example">un renvoi</div><a href="#" class="robert-tableau-link">Tableau</a></div>', 'dict cle-native');
   check(robert.art.querySelector('.robert-tableau-link').getAttribute('href') === '#', 'Robert references');
+  const grand = mount('GrandRobert.mdx', 'robert',
+    '<p class="m1"><font><b></b>1. <b>essai</b></font> [ɛsɛ] <b>n.</b></p>' +
+    '<p class="m2">Origine</p><p class="m8">❖</p><p class="m6">———</p>' +
+    '<p class="m1"><b>I</b> Rubrique</p><p class="m1"><font><b> A </b></font></p>' +
+    '<p class="m1"><font><b> 1 </b></font> Définition</p><p class="m8">Note</p><p class="m6">Suite</p>' +
+    '<p class="m1">1. Autre sens</p><p class="m1"><font><b></b>2. <b>essai</b></font> n.</p>',
+    'dict', {headings:['essai'], css:'.m8{padding-right:20%}'});
+  const [title, origin, jewel, rule, section, letter, definition, note, rest, senseRow, second] = grand.entry.children;
+  const head = title.querySelector('font b:last-child');
+  check(getComputedStyle(grand.entry, '::before').content === 'none' && head.dataset.apRole === 'head', 'one numbered Grand Robert heading');
+  check(!title.matches('[data-ap-role="sense"]') && senseRow.dataset.apRole === 'sense', 'homonym is not a numbered sense');
+  check(second.querySelector('[data-ap-role="head"]')?.textContent === 'essai', 'later homonym in the same record');
+  check(Math.abs(letter.offsetTop - definition.offsetTop) <= 1, 'subsection letter sits beside its first definition');
+  check(section.offsetTop - origin.offsetTop - origin.offsetHeight < 42, 'ornament occupies one short line');
+  check(note.offsetHeight && rest.offsetHeight, 'ordinary notes using the same classes remain visible');
+  grand.art.style.width = '1240px';
+  check(grand.entry.clientWidth === grand.art.clientWidth, 'respect the selected reading width');
+  grand.art.style.removeProperty('width');
+  const bookHeight = grand.entry.offsetHeight;
+  const sourceText = grand.entry.textContent;
+  grand.toggle.click();
+  check(jewel.offsetHeight && rule.offsetHeight && grand.entry.offsetHeight > bookHeight, 'original Robert paragraph spacing');
+  grand.toggle.click();
+  check(grand.entry.textContent === sourceText && grand.entry.offsetHeight === bookHeight, 'restore Robert layout in place');
+  const other = mount('Le Grand Robert.mdx', 'robert', '<p class="m1"><font>1. <b>Autre</b></font> terme</p>', 'dict', {headings:['mot']});
+  check(other.entry.dataset.apHeading === 'mot', 'keep the index heading when the numbered text is a definition');
   const tlf = mount('fra-fra_TLF_le_1_1.dsl', 'tlf', '<div class="m m1"><b>I.</b> Définition</div><div class="m m1">• 1. Citation.</div><div class="m m1">AUTEUR, Texte.</div>', 'tlf-native');
   check(tlf.art.querySelectorAll('.tlf-sense,.tlf-quote,.tlf-citation').length === 3, 'TLF native apparatus');
   const oed = mount('OED2024❹V2(网络版).mdx', 'oed', '<div class="entryContent"><div class="senseSect"><p class="def">definition</p><div class="quotationParagraph"><span class="quotation"><b>1880</b> Citation.</span></div></div></div>', 'dict oed-native');
@@ -130,6 +156,7 @@ function fixture({installArticleSettings,configure, prepare, appendStyles, forma
   };
   const book = styled.art.offsetHeight;
   field('density', 'compact');
+  check(grand.entry.offsetHeight < bookHeight && grand.entry.scrollWidth <= grand.entry.clientWidth, 'compact Robert on a narrow screen');
   check(styled.art.offsetHeight < book && styled.toggle.dataset.current === 'Compact', 'compact layout');
   field('font', 'sans');
   field('spacing', 'loose');
