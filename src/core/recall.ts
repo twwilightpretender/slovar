@@ -1,0 +1,101 @@
+import type {Flashcard} from './flashcards';
+
+// Compare spellings, not meanings. Keep accents, vowel length and iota subscripts
+// in the primary comparison. A near match is feedback, never an automatic grade.
+const clean=(s:string)=>s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[’‘ʼ]/gu,"'").toLowerCase();
+const unmarked=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'');
+export function checkAnswer(input:string,answer:string,prompt=''):'correct'|'close'|'different'{
+ const typed=clean(input);
+ if(!typed)return 'different';
+ const target=clean(answer),accepted=[target];
+ // Commas in principal parts or in sentences don't mean a choice of translations.
+ if(/^[\p{Script=Cyrillic} ,;-]+$/u.test(target))accepted.push(...target.split(/[,;]/u).map(s=>s.trim()));
+ const subject=clean(prompt).match(/^(\p{L}+) ___/u)?.[1];
+ if(subject&&target.startsWith(subject+' '))accepted.push(target.slice(subject.length+1));
+ if(prompt.endsWith('(ν)')&&target.endsWith('ε'))accepted.push(target+'ν');
+ if(accepted.includes(typed))return 'correct';
+ const bare=unmarked(typed);
+ return bare&&accepted.some(s=>unmarked(s)===bare)?'close':'different';
+}
+
+type Pair=[ru:string,en:string];
+const drillNotes:Record<string,Pair>={
+ '011':['Présent. Подлежащее задаёт лицо и число, глагол в скобках дан в инфинитиве.','Présent. Match the verb to the person and number of the subject.'],
+ '012':['Präsens. У сильных глаголов гласный основы может меняться во 2-м и 3-м лице ед. числа.','Präsens. Strong verbs can change the stem vowel in the second and third person singular.'],
+ '013':['Past simple обозначает прошедшее событие. После did ставится начальная форма.','Use the past simple for a past event. After did, use the base form.'],
+ '014':['В числе и падеже ориентируйся на помету. Gen. указывает на родительный падеж, acc. на винительный, dat. на дательный, abl. на аблатив.','Gen. means genitive, acc. accusative, dat. dative, abl. ablative and nom. nominative.'],
+ '015':['В греческом у существительного меняются окончание и иногда место ударения. В дательном ед. числа проверь подписную йоту.','Check the ending and accent. In the dative singular look for an iota subscript.'],
+ '131':['Во множественном числе часто пишется -s или -x. После -s, -x и -z форма обычно не меняется.','The usual plural endings are -s and -x. Words in -s, -x or -z generally keep their spelling.'],
+ '132':['Participe passé дан в мужском роде ед. числа. С être обычно согласуется с подлежащим.','The past participle is in the masculine singular. With être it usually agrees with the subject.'],
+ '133':['Futur simple. К основе будущего времени в 1-м лице ед. числа прибавляется -ai.','For je, add -ai to the future stem.'],
+ '231':['Во множественном числе в Nominativ артикль всегда die. Проверь окончание и возможный умлаут.','The nominative plural always takes die. Check the ending and the umlaut.'],
+ '232':['Partizip II входит в Perfekt. У отделяемых глаголов ge- может стоять между приставкой и основой.','Use Partizip II in the perfect. In separable verbs ge- can follow the prefix.'],
+ '233':['В Präteritum формы ich и er/sie/es совпадают. У сильных глаголов меняется гласный основы.','In the preterite ich and er/sie/es share a form. Strong verbs change the stem vowel.'],
+ '331':['У ряда существительных форма множественного числа особая. Она может даже совпадать с единственным числом.','Some plurals are irregular. They can even look identical to the singular.'],
+ '332':['Третья форма глагола нужна после have в Perfect и после be в пассиве.','Use the past participle after have in perfect tenses and after be in the passive.'],
+ '333':['Past simple. Для вопроса и отрицания употребляй did и начальную форму глагола.','Use did and the base form for questions and negatives in the past simple.'],
+ '431':['Это III склонение. Убери -is из gen. sg., чтобы увидеть основу косвенных падежей.','In the third declension remove -is from the genitive singular to find the stem.'],
+ '432':['Форма для «они» в настоящем времени действительного залога. Обрати внимание на гласную перед -nt.','The active present form for “they”. Look at the vowel before -nt.'],
+ '433':['Perfectum. В 1-м лице ед. числа действительного залога к основе перфекта добавляется -ī.','For the active perfect first person singular add -ī to the perfect stem.'],
+ '531':['Родительный падеж ед. числа помогает найти основу, которая может отличаться от именительного.','The genitive singular helps identify the stem, which can differ from the nominative.'],
+ '532':['Инфинитив настоящего времени выражает несовершенный вид. Проверь залог глагола.','The present infinitive has imperfective aspect. Check the voice of the verb.'],
+ '533':['Аорист, изъявительное наклонение, 3-е лицо ед. числа. После конечного -ε возможна подвижная ν.','Aorist indicative, third person singular. Movable ν can follow final -ε.'],
+};
+const constructions:Record<string,Pair>={
+ helfen:['jemandem helfen + Dativ. Ich helfe dem Schüler.','helfen takes the dative. Ich helfe dem Schüler.'],
+ folgen:['jemandem folgen + Dativ. Ich folge dem Argument.','folgen takes the dative. Ich folge dem Argument.'],
+ zuhören:['jemandem zuhören + Dativ. Ich höre der Lehrerin zu.','zuhören takes the dative. Ich höre der Lehrerin zu.'],
+ warten:['warten auf + Akkusativ. Wir warten auf den Zug.','warten auf takes the accusative. Wir warten auf den Zug.'],
+ denken:['denken an + Akkusativ. Sie denkt an den Text.','denken an takes the accusative. Sie denkt an den Text.'],
+ lesen:['lesen + Akkusativ. Ich lese den Brief. Здесь den — винительный падеж от der.','lesen takes the accusative. Ich lese den Brief. The masculine article der becomes den.'],
+ suchen:['suchen + Akkusativ. Ich suche den Schlüssel. Возможен и оборот nach etwas suchen с Dativ.','suchen takes the accusative. Ich suche den Schlüssel. Another option is nach + dative.'],
+ verstehen:['verstehen + Akkusativ. Ich verstehe den Satz.','verstehen takes the accusative. Ich verstehe den Satz.'],
+ überzeugen:['jemanden von etwas überzeugen. Лицо в Akkusativ, довод с von + Dativ.','jemanden von etwas überzeugen. Use the accusative for the person, von + dative for the idea.'],
+ attendre:['attendre + прямое дополнение. J’attends le train.','attendre takes a direct object. J’attends le train.'],
+ chercher:['chercher + прямое дополнение. Je cherche un exemple.','chercher takes a direct object. Je cherche un exemple.'],
+ écouter:['écouter + прямое дополнение. J’écoute la radio.','écouter takes a direct object. J’écoute la radio.'],
+ aider:['aider quelqu’un à faire quelque chose. Elle m’aide à lire.','aider quelqu’un à faire quelque chose. Elle m’aide à lire.'],
+ penser:['penser à для объекта мысли, penser de для мнения. À quoi penses-tu ? Qu’en penses-tu ?','Use penser à for the object of thought, penser de for an opinion. À quoi penses-tu ? Qu’en penses-tu ?'],
+ expliquer:['expliquer quelque chose à quelqu’un. Il explique le passage à son élève.','expliquer quelque chose à quelqu’un. Il explique le passage à son élève.'],
+};
+const drillCode=(c:Flashcard)=>/^f1a5ca4d-0100-5000-8(\d{3})-/.exec(c.id)?.[1]??'';
+function article(c:Flashcard){
+ const pattern=c.sourceId==='slovar:manual:de'?/^(der|die|das) (\p{Lu}\p{L}+)$/u:
+  c.sourceId==='slovar:manual:fr'?/^(le|la|un|une) (\p{L}+)$/u:
+  c.sourceId==='slovar:manual:grc'?/^(ὁ|ἡ|τό|τὸ) (\p{L}+)$/u:null;
+ return pattern?.exec(c.front);
+}
+
+export function grammarNote(c:Flashcard,english=false):string{
+ const code=drillCode(c),lang=english?1:0;
+ if(drillNotes[code])return drillNotes[code][lang];
+ if(!code)return '';
+ if(/^slovar:manual:(de|fr)$/.test(c.sourceId)&&Object.hasOwn(constructions,c.front))return constructions[c.front][lang];
+ const a=article(c)?.[1];
+ if(!a)return '';
+ const genders:Record<string,Pair>={
+  der:['Мужской род. Nom. der · Akk. den · Dat. dem · Gen. des.','Masculine. Nom. der · Acc. den · Dat. dem · Gen. des.'],
+  die:['Женский род. Nom. die · Akk. die · Dat. der · Gen. der.','Feminine. Nom. die · Acc. die · Dat. der · Gen. der.'],
+  das:['Средний род. Nom. das · Akk. das · Dat. dem · Gen. des.','Neuter. Nom. das · Acc. das · Dat. dem · Gen. des.'],
+ };
+ if(genders[a])return genders[a][lang];
+ if(['le','un','ὁ'].includes(a))return english?'Masculine singular.':'Мужской род, ед. число.';
+ if(['la','une','ἡ'].includes(a))return english?'Feminine singular.':'Женский род, ед. число.';
+ return english?'Neuter singular.':'Средний род, ед. число.';
+}
+
+// Only use authored lesson slots. Guessing a gap in dictionary quotations can
+// change their meaning, especially for elision, homographs or compound forms.
+export function clozeFor(c:Flashcard,english=false):{prompt:string,answer:string,hint:string}|null{
+ const code=drillCode(c);
+ if(!code)return null;
+ if(drillNotes[code]){
+  const subject=c.front.match(/^(\p{L}+) ___/u)?.[1];
+  const answer=subject&&c.back.startsWith(subject+' ')?c.back.slice(subject.length+1):c.back;
+  return {prompt:c.front.includes('___')?c.front:c.front+'  ___',answer,hint:c.deck};
+ }
+ const a=article(c);
+ if(!a)return null;
+ const kind=/^(un|une)$/.test(a[1])?(english?'Indefinite article':'Неопределённый артикль'):(english?'Definite article':'Определённый артикль');
+ return {prompt:'___ '+a[2],answer:a[1],hint:kind+' · '+c.back};
+}
