@@ -1,0 +1,19 @@
+.pd-desk{width:100%;aspect-ratio:168/72;flex:none}
+.pd-desk>svg{display:block;width:100%;height:auto}
+[data-theme=dark] .pd-desk{--sky:#282f65;--haze:#514d91;--dusk:#8b6595;--cloud:#d78491}
+.pd-desk[data-scene="1"]{--frame:#468076;--trim:#aacc89}
+.pd-desk[data-scene="2"]{--frame:#815890;--trim:#d399be}
+.pd-desk[data-scene="3"]{--frame:#ce7829;--trim:#ffd76b}
+@media(prefers-reduced-motion:no-preference){
+ [data-motion=on][open] .pd-desk .pd-nap{animation:pd-breathe 4.8s steps(1) infinite}
+ [data-motion=on][open] .pd-desk .pd-tail{animation:pd-breathe 9s steps(1) -3s infinite}
+ [data-motion=on][open] .pd-desk .pd-flame{animation:pd-glow 2.4s steps(3) infinite}
+ [data-motion=on][open] .pd-desk .pd-motes{animation:pd-glow 6s steps(4) -2s infinite}
+ [data-motion=on][open] .pd-desk .pd-stars{animation:pd-glow 4s steps(3) infinite}
+ [data-motion=on][open] .pd-desk .pd-steam{animation:pd-steam 3s steps(5) infinite}
+ [data-motion=on][open] .pd-desk [data-piece=balloon]{animation:pd-drift 10s steps(4) infinite alternate}
+}
+@keyframes pd-breathe{42%,80%{transform:translateY(-1px)}84%{transform:none}}
+@keyframes pd-glow{0%,55%,100%{opacity:1}28%{opacity:.55}72%{opacity:.76}}
+@keyframes pd-steam{0%{opacity:0}30%{opacity:.85}100%{transform:translate(1px,-5px);opacity:0}}
+@keyframes pd-drift{to{transform:translate(4px,2px)}}

@@ -578,7 +578,7 @@
  padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));
 }
 #pd-launcher .pd-launch-main{gap:16px;padding:20px 0}
-#pd-launcher .pd-desk{width:min(318px,76vw);height:auto;aspect-ratio:106/36;image-rendering:pixelated}
+#pd-launcher .pd-desk{width:min(504px,90vw,60vh)}
 #pd-launcher .pd-launch-main h1{
  width:auto;max-width:100%;font-size:clamp(20px,6.9vw,50px);font-weight:400;
  line-height:1.2;letter-spacing:0;white-space:nowrap;filter:drop-shadow(0 3px var(--line));
@@ -620,9 +620,9 @@
  #pd-launcher .pd-game:active{transform:none}
  #pd-launcher .pd-book-float{cursor:default}
 }
-@media(max-height:760px),(max-width:600px){
+@media(max-height:840px),(max-width:600px){
  #pd-launcher .pd-launch-main{gap:12px;padding:12px 0}
- #pd-launcher[data-screen=menu] .pd-desk{width:212px}
+ #pd-launcher[data-screen=menu] .pd-desk{width:min(336px,85vw)}
  #pd-launcher .pd-launch-main h1{font-size:clamp(20px,6.9vw,38px)}
 }
 @media(max-width:540px){
@@ -634,19 +634,54 @@
  #pd-launcher .pd-game{font-size:16px}
  #pd-launcher .pd-launch-main p{font-size:15px}
 }
-@media(max-height:680px){
- #pd-launcher[data-screen=menu] :is(.pd-desk,.pd-launch-main p){display:none}
+@media(max-height:680px),(max-width:540px) and (max-height:850px){
+ #pd-launcher[data-screen=menu] .pd-launch-main p{display:none}
  #pd-launcher .pd-launch-main{gap:10px}
  #pd-launcher .pd-menu{gap:7px 10px}
  #pd-launcher .pd-menu .pd-game{padding-block:5px;min-height:40px}
 }
+@media(max-width:540px) and (max-height:799px){
+ #pd-launcher[data-screen=menu] .pd-desk{width:min(336px,78vw)}
+ #pd-launcher[data-screen=menu] .pd-launch-main{gap:8px;padding:8px 0}
+ #pd-launcher .pd-menu{grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,390px)}
+ #pd-launcher .pd-menu .pd-game{flex-direction:column;justify-content:center;gap:3px;padding:5px 2px;font-size:14px}
+ #pd-launcher .pd-menu .pd-sprite{width:20px;height:20px}
+ #pd-launcher .pd-menu .pd-game::after{display:none}
+ #pd-launcher .pd-menu button:last-child:nth-child(odd){flex-direction:row;gap:8px}
+}
 @media(max-height:500px) and (min-width:541px){
  #pd-launcher .pd-launch-top{display:flex;max-width:none;justify-content:center}
  #pd-launcher .pd-launch-top>button{width:auto}
- #pd-launcher .pd-desk{display:none}
+ #pd-launcher[data-screen] .pd-desk{width:min(38vw,76vh,336px);grid-area:art}
+ #pd-launcher .pd-launch-main{
+  display:grid;grid-template-columns:40% minmax(0,1fr);justify-items:center;align-content:center;
+  grid-template-areas:"art title" "art caption" "art choices" "progress choices";padding:6px 0;gap:8px
+ }
+ #pd-launcher[data-screen=menu] .pd-launch-main{grid-template-areas:"title choices" "art choices" "back choices" "progress choices"}
+ #pd-launcher .pd-launch-main h1{grid-area:title}
+ #pd-launcher .pd-launch-main h1 svg{max-width:100%}
+ #pd-launcher .pd-launch-main p{grid-area:caption}
+ #pd-launcher :is(.pd-choice,.pd-menu){grid-area:choices}
+ #pd-launcher .pd-launch-main>.pd-back{grid-area:back}
+ #pd-launcher .pd-progress-button{grid-area:progress}
  #pd-launcher .pd-launch-main h1{font-size:24px}
  #pd-launcher .pd-choice .pd-game{min-height:60px;flex-direction:row}
  #pd-launcher .pd-choice .pd-sprite{width:32px;height:32px}
+}
+@media(max-height:500px) and (min-width:541px) and (max-width:710px){
+ #pd-launcher :is(.pd-menu,.pd-choice) .pd-game{padding-inline:6px;gap:6px;font-size:14px}
+ #pd-launcher .pd-menu .pd-sprite{width:20px;height:20px}
+}
+@media(max-height:340px) and (min-width:541px){
+ #pd-launcher[data-screen] .pd-desk{width:min(36vw,180px)}
+ #pd-launcher .pd-launch-main{padding:3px 0;gap:6px}
+}
+@media(max-width:540px) and (max-height:590px){
+ #pd-launcher[data-screen=menu]{padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+ #pd-launcher[data-screen=menu] .pd-desk{width:min(75vw,203px)}
+ #pd-launcher[data-screen=menu] .pd-launch-main{gap:6px;padding:4px 0}
+ #pd-launcher .pd-menu .pd-game{padding-block:3px}
+ #pd-launcher .pd-menu .pd-sprite{width:16px;height:16px}
 }
 #pd-launcher .pd-palette-option::before{
  content:"";width:12px;height:12px;margin-right:10px;

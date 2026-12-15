@@ -1,9 +1,10 @@
 import {collected,studyCollection,type Volume} from '../core/study-collection';
-import {catalogAvailable,flashcardsAvailable,platinumPreference,preferenceGet,preferenceSet,readFlashcards} from '../private/profile-storage';
+import {catalogAvailable,flashcardsAvailable,isStudyStorageKey,platinumPreference,preferenceGet,preferenceSet,readFlashcards} from '../private/profile-storage';
 import {countNotes} from './reader-research-store';
 import {studyTransfer} from './study-transfer';
 import {button,el,meter} from './study-elements';
 import {sprite} from './platinum-sprites';
+import {createRoom} from './room';
 import './platinum-progress.css';
 
 const palette=['#a74432','#17676b','#7b4a75','#384c84','#487052','#924c32','#88434b','#485387','#1d6668','#824576','#456141','#8c472d'];
@@ -27,19 +28,48 @@ const rooms=[[0,'Дуб','Oak'],[3,'Кедр','Cedar'],[7,'Сумерки','Twil
 const sceneKey='pd-study-room';
 const getScene=()=>{try{return Number(preferenceGet(sceneKey));}catch{return 0;}};
 
-function openCollection(english:boolean){
+const volumes=(notes:number|null)=>studyCollection(readFlashcards(),notes,!catalogAvailable());
+function availableScene(scene:number,total:number){
+ return rooms[scene]&&rooms[scene][0]<=total?scene:0;
+}
+const studyChanged=(e:StorageEvent)=>isStudyStorageKey(e.key)||e.key===sceneKey;
+
+export function launcherRoom(dialog:HTMLDialogElement,english:()=>boolean){
+ const room=createRoom();
+ let collection:Volume[]=[];
+ let revision=0;
+ function render(){
+  const total=collection.filter(collected).length;
+  room.update(collection,availableScene(getScene(),total),english());
+ }
+ async function refresh(){
+  if(!flashcardsAvailable())return;
+  const ticket=++revision;
+  const notes=await countNotes().catch(()=>null);
+  if(ticket!==revision||!dialog.open)return;
+  try{collection=volumes(notes);}catch{collection=[];}
+  render();
+ }
+ window.addEventListener('storage',e=>{if(dialog.open&&studyChanged(e))void refresh();});
+ return {view:room.view,render,refresh};
+}
+
+function openCollection(english:boolean,onClose?:()=>void){
  const lang=english?1:0,say=(ru:string,en:string)=>english?en:ru;
  const dialog=el('dialog');dialog.id='pd-collection';dialog.setAttribute('aria-labelledby','pd-collection-title');
- dialog.dataset.motion=platinumPreference('pd-motion','1')==='1'?'on':'off';
+ dialog.dataset.motion=document.getElementById('pd-launcher')?.dataset.motion??
+  (platinumPreference('pd-motion','1')==='1'?'on':'off');
+ dialog.lang=english?'en':'ru';
+ const room=createRoom();
  const head=el('header'),title=el('h2',say('Моя полка','My bookshelf'),'pd-ui-label');
  title.id='pd-collection-title';
  head.append(title,button(say('Закрыть','Close'),()=>dialog.close()));
  const body=el('div','','pd-volumes'),detail=el('section','','pd-volume-detail'),level=el('p','','pd-collection-rank');
  const scenes=el('div','','pd-shelf-scenes');
  detail.setAttribute('aria-live','polite');detail.setAttribute('aria-atomic','true');
- const hint=el('p',say('Собирай книги в любом темпе. За 3, 7 и 12 книг откроются новые цвета полки.',
-  'Collect at your own pace. New shelf colours unlock at 3, 7 and 12 books.'),'pd-shelf-hint');
- dialog.append(head,level,body,detail,scenes,hint);
+ const hint=el('p',say('Каждая книга добавляет предмет в кабинет. За 3, 7 и 12 книг откроются новые цвета дерева.',
+  'Each book adds an item to your study. Unlock wood colours at 3, 7 and 12 books.'),'pd-shelf-hint');
+ dialog.append(head,room.view,level,body,detail,scenes,hint);
  let selected=-1,notes:number|null=null,scene=getScene(),collection:Volume[]=[];
  function select(index:number){
   selected=index;
@@ -48,17 +78,22 @@ function openCollection(english:boolean){
   const line=el('div');
   line.append(el('h3',v.title[lang]),el('span',won?say('В коллекции','Collected'):v.count===null?'…':v.count+' / '+v.goal));
   const bar=meter(Math.min(v.goal,v.count??0),v.goal,v.title[lang]);
-  detail.replaceChildren(line,bar,el('p',v.task[lang]));
+  const {icon,name}=room.preview(index,english);
+  const reward=el('p','','pd-room-reward');
+  reward.append(icon,el('span',(won?say('В кабинете · ','In your study · '):say('Награда · ','Reward · '))+name));
+  detail.replaceChildren(line,bar,el('p',v.task[lang]),reward);
  }
  function updateRoom(){
-  dialog.dataset.scene=String(scene);
-  for(const [i,b] of [...scenes.children].entries())b.setAttribute('aria-pressed',String(i===scene));
+  const current=availableScene(scene,collection.filter(collected).length);
+  room.update(collection,current,english);
+  dialog.dataset.scene=String(current);
+  for(const [i,b] of [...scenes.children].entries())b.setAttribute('aria-pressed',String(i===current));
  }
  function draw(){
-  try{collection=studyCollection(readFlashcards(),notes,!catalogAvailable());}
+  try{collection=volumes(notes);}
   catch{
    level.textContent=say('Не удалось прочитать данные карточек.','Could not read your study data.');
-   body.replaceChildren();detail.replaceChildren();scenes.replaceChildren();return;
+   room.update([],0,english);body.replaceChildren();detail.replaceChildren();scenes.replaceChildren();return;
   }
   const total=collection.filter(collected).length;
   const ranks=[['Ученик','Apprentice'],['Читатель','Reader'],['Книгочей','Bookworm'],['Хранитель','Curator'],['Библиотекарь','Librarian']];
@@ -86,7 +121,6 @@ function openCollection(english:boolean){
    book.classList.toggle('earned',won);
   }
   select(selected);
-  if(!rooms[scene]||rooms[scene][0]>total)scene=0;
   for(const [i,[threshold,ru,en]] of rooms.entries()){
    let b=scenes.children[i] as HTMLButtonElement|undefined;
    if(!b){
@@ -102,7 +136,14 @@ function openCollection(english:boolean){
   updateRoom();
  }
  if(catalogAvailable())dialog.append(studyTransfer(english,draw));
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ const sync=(e:StorageEvent)=>{
+  if(studyChanged(e)){scene=getScene();draw();}
+ };
+ window.addEventListener('storage',sync);
+ dialog.addEventListener('close',()=>{
+  window.removeEventListener('storage',sync);
+  dialog.remove();onClose?.();
+ },{once:true});
  document.body.append(dialog);draw();dialog.showModal();
  // Count only, never load or transmit actual research notes.
  void countNotes().then(n=>{if(dialog.open){notes=n;draw();}}).catch(()=>{
@@ -110,8 +151,8 @@ function openCollection(english:boolean){
  });
 }
 
-export function createProgressButton(english:boolean){
- const b=button('',()=>openCollection(english),'pd-progress-button pd-ui-label');
+export function createProgressButton(english:boolean,onClose?:()=>void){
+ const b=button('',()=>openCollection(english,onClose),'pd-progress-button pd-ui-label');
  b.innerHTML=sprite('library');
  b.append(el('span',english?'My bookshelf':'Моя полка'));
  b.setAttribute('aria-haspopup','dialog');

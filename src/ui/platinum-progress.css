@@ -88,3 +88,23 @@
  #pd-collection[data-motion=on] .earned>span{animation:pd-shelve .24s steps(4)}
 }
 @keyframes pd-shelve{from{transform:translateY(-10px);opacity:.2}}
+#pd-collection .pd-desk{margin:8px auto 0;max-width:min(100%,54vh)}
+#pd-collection .pd-volume-detail .pd-room-reward{display:flex;align-items:center;gap:8px;margin:6px 0 14px}
+#pd-collection .pd-room-reward svg{width:36px;height:36px;flex:none}
+#pd-collection .pd-room-reward span{white-space:normal;font-size:14px}
+@media(max-height:820px){
+ #pd-collection .pd-volumes{--row:clamp(68px,11vh,90px)}
+ #pd-collection .pd-volume>span{max-width:calc(var(--row) * .5)}
+}
+@media(max-height:500px) and (min-width:680px){
+ #pd-collection[open]{width:min(790px,96vw);padding:12px;display:grid;grid-template-columns:44% minmax(0,1fr);column-gap:18px;align-items:center}
+ #pd-collection :is(header,.pd-shelf-hint,details){grid-column:1/-1}
+ #pd-collection .pd-desk{grid-area:2/1/4;max-width:100%}
+ #pd-collection .pd-collection-rank{grid-area:2/2}
+ #pd-collection .pd-volumes{grid-area:3/2}
+ #pd-collection .pd-volume-detail{grid-area:4/2}
+ #pd-collection .pd-volumes{margin-bottom:12px}
+ #pd-collection .pd-volume-detail .pd-room-reward{margin:4px 0}
+ #pd-collection .pd-room-reward svg{width:28px;height:28px}
+ #pd-collection .pd-shelf-scenes{grid-area:4/1;grid-template-columns:repeat(2,1fr)}
+}

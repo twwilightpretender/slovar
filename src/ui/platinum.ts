@@ -1,6 +1,5 @@
-import deskArt from './platinum-desk.svg';
 import {sprite} from './platinum-sprites';
-import {createProgressButton} from './platinum-progress';
+import {createProgressButton,launcherRoom} from './platinum-progress';
 import {tr} from './locale';
 import {publicTelemetry,publicAnalyticsNotice} from './public-analytics';
 // Opt-in integration: existing search, library, reader and profiles remain authoritative.
@@ -112,6 +111,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  const workspace=document.querySelector('.workspace');if(workspace)new MutationObserver(updateActive).observe(workspace,{attributes:true,attributeFilter:['data-profile','data-reader']});
  for(const id of ['library-dialog','settings','concept-dialog','pd-card-workspace','coverage-workspace'])el(id)?.addEventListener('close',updateActive);
  // The launcher is a native dialog, so it leaves the actual workspace and its state intact.
+ const room=launcherRoom(dialog,()=>!!lang);
  let choose=true;
  const draw=()=>{
    flight.clear();const focusedIndex=[...dialog.querySelectorAll('button')].findIndex(b=>b===document.activeElement);
@@ -135,10 +135,10 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    dialog.onpointerdown=e=>{if(e.target instanceof Node&&!paletteWrap.contains(e.target))closePalette();};
    paletteWrap.append(palette,options);top.append(paletteWrap,theme,sound,language);
    const main=document.createElement('div');main.className='pd-launch-main';const logo=document.createElement('h1');setPixelLabel(logo,'PLATINUM DICT');logo.setAttribute('aria-label','Platinum Dict');logo.tabIndex=-1;logo.setAttribute('autofocus','');
-   const desk=document.createElement('img');desk.className='pd-desk';desk.src=deskArt;desk.alt='';
+   room.render();
    const subtitle=document.createElement('p');
    subtitle.textContent=choose?(lang?'Choose your device':'Выберите устройство'):(lang?'Main menu':'Главное меню');
-   main.append(desk,logo,subtitle);
+   main.append(room.view,logo,subtitle);
    dialog.dataset.screen=choose?'choice':'menu';
    dialog.lang=lang?'en':'ru';
    if(choose){
@@ -166,7 +166,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
      const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
    }
-   main.append(createProgressButton(!!lang));
+   main.append(createProgressButton(!!lang,room.refresh));
    const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0';foot.className='pd-preview-label';
    const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
    launcherCovers().forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');field.append(img);});
@@ -242,7 +242,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  }
  addEventListener('resize',layoutFlights);
  reducedMotion.addEventListener('change',()=>{if(dialog.open)draw();});
- function openMenu(){flashcards?.close();closeScope();const focused=document.activeElement;if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement||focused instanceof HTMLSelectElement)focused.blur();draw();if(!dialog.open)dialog.showModal();dialog.scrollTop=0;dialog.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});requestAnimationFrame(layoutFlights);audio.sync();}
+ function openMenu(){flashcards?.close();closeScope();const focused=document.activeElement;if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement||focused instanceof HTMLSelectElement)focused.blur();draw();if(!dialog.open)dialog.showModal();void room.refresh();dialog.scrollTop=0;dialog.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});requestAnimationFrame(layoutFlights);audio.sync();}
  dialog.addEventListener('close',()=>{audio.stop();flight.stop();});
  dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});
  document.body.append(dialog);delete root.dataset.pdBoot;openMenu();
