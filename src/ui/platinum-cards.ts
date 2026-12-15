@@ -28,6 +28,10 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
  let timer=0,last:SelectedQuote|undefined,focusHost:HTMLElement|undefined;
  const metadata=new WeakMap<HTMLElement,Entry[]>();
  const notice=(message:string)=>{toast.textContent=message;toast.hidden=false;clearTimeout(timer);timer=window.setTimeout(()=>toast.hidden=true,2800);};
+ const hideNotice=()=>{toast.hidden=true;clearTimeout(timer);};
+ view.addEventListener('pointerdown',hideNotice,true);
+ view.addEventListener('keydown',hideNotice,true);
+ view.addEventListener('close',hideNotice);
  const get=()=>readFlashcards();
  const workspace=studyWorkspace(view,{edit,notice,sourceAvailable,openSource,sourceLanguage});
  let lastLanguage:ManualLanguage='other',lastDeck='';

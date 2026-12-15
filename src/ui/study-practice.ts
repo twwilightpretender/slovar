@@ -11,6 +11,7 @@ export interface PracticeOptions {
  direction:Direction;
  advanced:boolean;
  typed:boolean;
+ article:boolean;
  motion:boolean;
 }
 interface Actions {
@@ -79,15 +80,14 @@ function speaker(text:string,code:string,notice:Actions['notice']){
 export function practiceCard(card:Flashcard,source:string,language:string,options:PracticeOptions,actions:Actions,initiallyRevealed:boolean){
  const {grade,step,next,undo}=actions,reverse=options.direction==='reverse';
  const panel=el('section','','pd-practice');
- const cloze=reverse||isGrammar(card.id)?clozeFor(card,uiEnglish()):null;
+ const gap=reverse||isGrammar(card.id)?clozeFor(card,uiEnglish()):null;
  const question=reverse?card.back:card.front,answer=reverse?card.front:card.back;
- const clue=cloze?.prompt??question;
  const face=button('',()=>flip(!revealed),'pd-flash-face');
  const byline=el('span','','pd-card-source-line'),img=el('img','','pd-cover');
  img.alt='';img.src=savedCardCover(card);byline.append(img,el('span',source));
- const word=el('strong',clue,'pd-flash-word');
- word.dir='auto';if(clue.length>50)word.classList.add('pd-long');
- const hint=el('span',cloze?.hint,'pd-cloze-hint');
+ const word=el('strong','','pd-flash-word');
+ word.dir='auto';
+ const hint=el('span',gap?.hint,'pd-cloze-hint');
  const answerText=el('span',answer,'pd-flash-answer');
  answerText.dir='auto';
  const prompt=el('small');
@@ -95,19 +95,22 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
  const controls=el('div','','pd-response');
  const auxiliary=el('div','','pd-practice-tools');
  const typed=el('input');typed.type='text';typed.autocomplete='off';typed.spellcheck=false;typed.autocapitalize='off';typed.maxLength=1200;
- typed.placeholder=cloze?say('Заполни пропуск','Fill the blank'):say('Твой ответ','Your answer');
- typed.setAttribute('aria-label',typed.placeholder);
  typed.onkeydown=e=>{
   if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();flip(true);}
  };
  const changeMode=button('',()=>{options.typed=!options.typed;flip(false);},'pd-typing');
- const reveal=button(tr('Показать значение'),()=>flip(true),'pd-card-primary');
+ const reveal=button(say('Показать ответ','Show answer'),()=>flip(true),'pd-card-primary');
  typed.oninput=()=>{reveal.textContent=typed.value.trim()?say('Проверить','Check'):say('Показать ответ','Show answer');};
  let revealed=false;
  function flip(on:boolean){
   revealed=on;
+  const cloze=reverse&&!options.article?null:gap;
+  const clue=cloze?.prompt??question;
+  word.textContent=clue;word.classList.toggle('pd-long',clue.length>50);
+  typed.placeholder=cloze?say('Заполни пропуск','Fill the blank'):say('Твой ответ','Your answer');
+  typed.setAttribute('aria-label',typed.placeholder);
   face.replaceChildren(byline,word);
-  if(cloze?.hint)face.append(hint);
+  if(cloze?.hint&&cloze.hint!==source)face.append(hint);
   solution.replaceChildren();controls.replaceChildren();auxiliary.replaceChildren();
   prompt.textContent=on?grade?say('← Снова  ·  Свайп  ·  Помню →','← Again  ·  Swipe  ·  Got it →'):say('Без оценки','Ungraded'):
    say('Нажми, чтобы проверить себя','Tap to check your answer');
@@ -146,6 +149,13 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   }else{
    changeMode.textContent=options.typed?say('Без ввода','Skip typing'):say('Ввести ответ','Type answer');
    auxiliary.append(changeMode);
+   if(reverse&&gap){
+    const article=button(options.article?say('Всё слово','Whole word'):say('Артикль','Article'),()=>{
+     options.article=!options.article;typed.value='';flip(false);
+    },'pd-article-practice');
+    auxiliary.append(article);
+   }
+   reveal.textContent=options.typed&&typed.value.trim()?say('Проверить','Check'):say('Показать ответ','Show answer');
    if(options.typed)controls.append(typed);
    controls.append(reveal);
   }

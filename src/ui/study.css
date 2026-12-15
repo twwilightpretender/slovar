@@ -156,3 +156,41 @@
  #pd-card-workspace[open] .pd-response input{flex-basis:100%}
  .pd-flash-face .pd-flash-answer{font-size:21px}
 }
+/* The progress line is independent of the legacy expandable deck summary. */
+#pd-card-workspace[open] .pd-card-progress .pd-study-summary-current {
+ order:0;flex:0 1 auto;text-align:left;white-space:normal;
+}
+#pd-card-workspace[open] .pd-card-progress progress {min-width:36px}
+#pd-card-workspace[open] .pd-flash-face .pd-card-source-line{max-width:100%;overflow-wrap:anywhere}
+#pd-card-workspace[open] .pd-flash-face .pd-card-source-line span{min-width:0}
+#pd-card-workspace[open] .pd-practice-tools{flex-wrap:wrap}
+.pd-card-toast{width:max-content;max-width:calc(100vw - 24px)}
+@media(max-width:620px){
+ #pd-card-workspace[open] .pd-card-top h1{font-size:clamp(16px,5.2vw,21px)!important}
+ #pd-card-workspace[open] .pd-card-top .pd-add-word{max-width:45%}
+ #pd-card-workspace[open] .pd-practice-tools {gap:4px}
+ #pd-card-workspace[open] .pd-practice-tools button:not(.pd-step){font-size:12px}
+ #pd-card-workspace[open] .pd-today-info{flex-wrap:wrap}
+}
+/* Side-by-side controls keep the rating buttons in reach on a low screen. */
+@media(min-width:620px) and (max-height:510px){
+ #pd-card-workspace[open]:has(.pd-practice){padding:8px 14px 14px}
+ #pd-card-workspace[open] .pd-card-top{margin-bottom:4px}
+ #pd-card-workspace[open] .pd-card-progress{margin-block:4px 8px}
+ #pd-card-workspace[open] .pd-practice{
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+  grid-template-areas:"face solution" "face response" "face controls";
+  grid-template-rows:auto auto 1fr;gap:6px 12px
+ }
+ #pd-card-workspace[open] .pd-practice .pd-flash-face{grid-area:face;min-height:188px;gap:8px;padding:12px}
+ #pd-card-workspace[open] .pd-flash-word{font-size:26px}
+ #pd-card-workspace[open] .pd-flash-answer{font-size:20px;padding-top:6px}
+ #pd-card-workspace[open] .pd-solution{grid-area:solution}
+ #pd-card-workspace[open] .pd-solution>p{margin:0;font:14px/1.35 system-ui}
+ #pd-card-workspace[open] .pd-response{grid-area:response;flex-wrap:wrap;margin:0}
+ #pd-card-workspace[open] .pd-response .pd-card-ratings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pd-card-workspace[open] .pd-response .pd-card-ratings button{font-size:13px;min-height:48px;padding-block:6px!important}
+ #pd-card-workspace[open] .pd-practice-tools{grid-area:controls;align-self:start;gap:2px;margin:0}
+ #pd-card-workspace[open] .pd-practice-tools button{font-size:12px;padding:5px 3px}
+ #pd-card-workspace[open] .pd-practice-tools button.pd-step{min-width:36px}
+}

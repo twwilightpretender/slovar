@@ -20,7 +20,8 @@ function distinctIds(value:unknown):value is string[]{
 }
 function validRound(s:Session){
  if(!s||!distinctIds(s.queue)||!distinctIds(s.missed)||typeof s.replay!=='boolean')return false;
- const {total,answered,queue,missed}=s;
+ const {total,answered,queue,missed,hard=0}=s;
+ if(!Number.isInteger(hard)||hard<0||hard>answered-missed.length)return false;
  if(!Number.isInteger(total)||total<1||total>100||!Number.isInteger(answered)||answered>total
     ||answered<missed.length||!queue.length)return false;
  return s.replay?answered===total&&queue.every(id=>missed.includes(id)):

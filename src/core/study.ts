@@ -252,19 +252,19 @@ export function dueBatch(cards:Flashcard[],now:number,limit=15,allowNew=5,direct
 }
 
 export interface Session {
- queue:string[]; total:number; answered:number; missed:string[]; replay:boolean;
+ queue:string[]; total:number; answered:number; missed:string[]; replay:boolean; hard?:number;
 }
 export function sessionFor(cards:Flashcard[]):Session{
  return {queue:cards.map(c=>c.id),total:cards.length,answered:0,missed:[],replay:false};
 }
 // One ungraded retrieval pass after the lesson. It never advances the interval.
-export function advance(s:Session,id:string,miss:boolean):Session{
+export function advance(s:Session,id:string,miss:boolean,hard=false):Session{
  if(!s.queue.includes(id))throw Error('Card outside session');
  const queue=s.queue.filter(k=>k!==id);
  if(s.replay)return {...s,queue};
  const missed=miss?[...s.missed,id]:s.missed;
  const replay=!queue.length&&missed.length>0&&s.total>1;
- return {...s,answered:s.answered+1,missed,replay,queue:replay?[...missed]:queue};
+ return {...s,...(hard&&!miss?{hard:(s.hard??0)+1}:{}),answered:s.answered+1,missed,replay,queue:replay?[...missed]:queue};
 }
 
 export function milestones(cards:Flashcard[]){

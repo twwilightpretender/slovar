@@ -22,7 +22,7 @@ interface Services {
 const resumeKey='study-round-v1';
 export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,sourceAvailable,sourceLanguage}:Services){
  const catalog=shelfState();
- const options:PracticeOptions={direction:'forward',advanced:platinumPreference('pd-rating','0')==='1',typed:false,motion:false};
+ const options:PracticeOptions={direction:'forward',advanced:platinumPreference('pd-rating','0')==='1',typed:false,article:false,motion:false};
  let page:Page='today',filter:Filter='all',deck='';
  let cards=new Map<string,Flashcard>(),drafts=new Map<string,Flashcard>();
  let savedRound:Checkpoint|undefined;
@@ -194,7 +194,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    const after=reviewCard(card,rating,now,active.direction);
    if(!before)after.createdAt=now;
    if(progressKey(after.id))after.stats=toProgress(after)[5];
-   const round=advance(active.round,card.id,rating==='again');
+   const round=advance(active.round,card.id,rating==='again',rating==='hard');
    writeFlashcard(after,before??null);cards.set(card.id,after);
    previous={before,after,checkpoint:active};
    active={...active,round,index:0};checkpoint();
@@ -270,7 +270,9 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   const next=nextAt(rows,now);
   const result=el('section','','pd-finished'),h=el('h2',say('Занятие завершено','Session complete'));
   h.tabIndex=-1;
-  result.append(book(3),h,el('p',say('С первого раза · ','On first try · ')+(p.round.total-p.round.missed.length)+' / '+p.round.total,'pd-round-score'));
+  const hard=p.round.hard??0;
+  result.append(book(3),h,el('p',say('Уверенно · ','Confident · ')+(p.round.total-p.round.missed.length-hard)+' / '+p.round.total,'pd-round-score'));
+  if(hard)result.append(el('p',tr('Трудно')+' · '+hard));
   if(next)result.append(el('p',say('Следующее повторение · ','Next review · ')+next));
   if(batch.length)result.append(button(say('Дальше · ','Next · ')+batch.length,()=>start(batch,lesson),'pd-card-primary'));
   if(lesson&&catalog.limit<=newToday(cards.values(),now))result.append(el('p',say('Лимит новых на сегодня исчерпан.','Daily new card limit reached.')));
