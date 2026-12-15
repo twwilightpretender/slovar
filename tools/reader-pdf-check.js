@@ -22,7 +22,26 @@ export function pdfFixture(blank=false){
 }
 export async function checkPdf({send,evaluate,query,click,profile}){
   await send('Emulation.setDeviceMetricsOverride',{width:1450,height:950,deviceScaleFactor:1,mobile:false});
+  // Hold just the first shared reader lock. A click during restoration must
+  // open the reader after startup, before we can actually choose a PDF.
+  await send('Page.enable');
+  const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{source:`{
+    const request=navigator.locks.request.bind(navigator.locks);
+    navigator.locks.request=async(...args)=>{
+      if(args[0].includes('slovar-reader-session')&&args[1]?.mode==='shared'){
+        navigator.locks.request=request;
+        await new Promise(resolve=>window.releaseReaderStart=resolve);
+      }
+      return request(...args);
+    };
+  }`});
+  // A hard reload can bypass the service worker for subsequent lazy imports.
+  await send('Page.reload');
+  await query('!!window.releaseReaderStart && !!navigator.serviceWorker.controller');
+  await send('Page.removeScriptToEvaluateOnNewDocument',{identifier});
   await click('#reader-open');
+  await evaluate(()=>window.releaseReaderStart());
+  await query('!document.querySelector("#reader-panel").hidden && !!document.querySelector("#reader-file").onchange');
   const original=path.join(profile,'synthetic.pdf');await writeFile(original,pdfFixture());
   const empty=path.join(profile,'blank.pdf');await writeFile(empty,pdfFixture(true));
   async function importFile(filename){

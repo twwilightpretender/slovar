@@ -32,6 +32,7 @@ export const fixture=()=>zip([
 export async function checkEpub({send,evaluate,query,click,profile}){
   await send('Emulation.setDeviceMetricsOverride',{width:1450,height:950,deviceScaleFactor:1,mobile:false});
   await click('#reader-open');
+  await query('!document.querySelector("#reader-panel").hidden && !!document.querySelector("#reader-file").onchange');
   await evaluate(()=>{const e=document.querySelector('#reader-text');e.value='Ancien texte conservé.';e.dispatchEvent(new Event('input',{bubbles:true}));});
   await query('localStorage.getItem("reader-text-v1")==="Ancien texte conservé."');
   const epub=path.join(profile,'essai.epub'),epubBytes=fixture();await writeFile(epub,epubBytes);

@@ -24,6 +24,11 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   const get = <T extends HTMLElement>(id: string) => document.getElementById('reader-' + id) as T;
   const panel = get('panel'), workspace = panel.parentElement!;
   const trigger = get<HTMLButtonElement>('open'), editor = get<HTMLTextAreaElement>('text'), page = get('page');
+  // The public toolbar and Platinum launcher can request the reader while
+  // the session lock or last chapter is still loading. Honour the first tap
+  // once the document is ready. Private startup has its own openDocument.
+  let openOnReady=false;
+  if(!privateReader)trigger.onclick=()=>{openOnReady=true;};
   const edit = get<HTMLButtonElement>('edit'), file = get<HTMLInputElement>('file');
   const clear = get<HTMLButtonElement>('clear'), download = get<HTMLButtonElement>('export');
   const french = get<HTMLInputElement>('french'), german=get<HTMLInputElement>('german'), english=get<HTMLInputElement>('english'), saveStatus = get('save'), error = get('error');
@@ -311,7 +316,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     error.hidden = false;
   }
   try {
-    if(currentDocument().book)trigger.disabled=true;
+    if(privateReader&&currentDocument().book)trigger.disabled=true;
     const { text, state } = currentDocument().book?await readImportedDocument(currentDocument()):readDocument(library.active);
     applyDocument({ text, state });
     opened = !privateReader&&state.opened === true;
@@ -929,7 +934,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if (opened && !editing && workspace.dataset.reader === 'reading') restorePosition();
     });
   }
-  updateHome(opened);
+  if(openOnReady&&!opened)showReading();
+  else updateHome(opened);
   return {
     coverageLibrary(){
       if(busy||!libraryReadable)return [];
