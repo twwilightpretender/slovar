@@ -108,7 +108,10 @@ export async function checkEnglish({send,evaluate,query,click,enter,profile,url,
  assert.equal(await evaluate(()=>JSON.parse(localStorage.getItem('reader-view-v1')).french),false);
  await send('Network.enable');
  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
- await send('Page.reload');await query('!!navigator.serviceWorker.controller && !!document.querySelector("#en-open")');
+ // Reload is acknowledged before the new document installs its UI handlers.
+ const beforeReload=await evaluate(()=>performance.timeOrigin);
+ await send('Page.reload');
+ await query(`performance.timeOrigin!==${beforeReload} && !!window.__dbg && !!navigator.serviceWorker.controller`);
  await click('#en-open');await lookup('mice','mouse','N');
  await evaluate(()=>{document.querySelector('.fr-sources').open=true;});
  await click('[data-en-notice="AGID-README.txt"]');
