@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { profileLanguages } from './src/linguistics/languages';
 
 // Только для разработки: отдаёт папку со словарями браузеру, чтобы проверять
 // весь конвейер без нативного окна выбора папки. В сборку не попадает.
@@ -91,7 +92,7 @@ function privateEntry(unified: boolean): Plugin {
     name: 'private-dictionary-entry',
     configResolved(config) { output=path.resolve(config.root,config.build.outDir); },
     closeBundle() { if(unified){
-      for(const dir of ['fr','de','en','en-lex','en-plus','licenses','fonts'])fs.cpSync(path.resolve('public',dir),path.join(output,dir),{recursive:true});
+      for(const dir of [...profileLanguages,'en-lex','en-plus','licenses','fonts'])fs.cpSync(path.resolve('public',dir),path.join(output,dir),{recursive:true});
       for(const folder of ['cmaps','standard_fonts','wasm','iccs'])fs.cpSync(path.resolve('node_modules/pdfjs-dist',folder),path.join(output,'assets/pdf-support',folder),{recursive:true});
       fs.copyFileSync(path.resolve('node_modules/pdfjs-dist/LICENSE'),path.join(output,'assets/pdf-support/LICENSE'));
       fs.cpSync(path.resolve('public/assets/platinum-brand'),path.join(output,'assets/platinum-brand'),{recursive:true});

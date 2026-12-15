@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const nodeChecks = [
+  ['Shared language packs and course content', ['tools/release-language-check.mjs']],
   ['Analytics privacy and collector', ['--test', 'analytics/analytics.test.mjs']],
   ['Published profile and storage compatibility', ['tools/release-upgrade-check.mjs']],
   ['Published index cache compatibility', ['tools/release-index-check.mjs']],
@@ -57,7 +58,13 @@ const chromium = process.env.SLOVAR_BROWSER || (process.platform === 'linux' ? '
 async function run(name, command, args, env, seconds) {
   const started = Date.now();
   console.log(`\n--- ${name}`);
-  const child = spawn(command, args, { cwd: root, env, stdio: 'inherit', detached: true });
+  const child = spawn(command, args, { cwd: root, env, stdio: ['inherit', 'inherit', 'pipe'], detached: true });
+  let detail = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', chunk => {
+    process.stderr.write(chunk);
+    detail = (detail + chunk).slice(-3000);
+  });
   const stop = () => {
     // Stop Chromium and the test together so its temporary profile can be removed.
     if (!child.pid) return;
@@ -76,6 +83,14 @@ async function run(name, command, args, env, seconds) {
     if (timedOut) throw new Error(`${name} exceeded ${seconds} seconds`);
     if (code !== 0) throw new Error(`${name} failed (${signal || `exit ${code}`})`);
     console.log(`PASS ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  } catch (error) {
+    // Expose the specific failed check in the Checks API and the Actions summary.
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      const message = [error.message, detail.trim()].filter(Boolean).join('\n')
+        .replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+      console.error('::error::' + message);
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
     process.off('SIGINT', stop);
