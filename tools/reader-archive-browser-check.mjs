@@ -13,7 +13,7 @@ const server=createServer(async(req,res)=>{
   try{
     const name=new URL(req.url,'http://localhost').pathname;
     if(name==='/'){res.setHeader('content-type','text/html');res.end('<!doctype html><meta charset="utf-8"><div id="settings"></div>');return;}
-    if(!/^\/reader-[a-z-]+(?:\.ts)?$/.test(name)){res.writeHead(404).end();return;}
+    if(!/^\/(?:reader-[a-z-]+|locale)(?:\.ts)?$/.test(name)){res.writeHead(404).end();return;}
     const file=path.join(root,name.slice(1).replace(/\.ts$/,'')+'.ts');
     res.setHeader('content-type','text/javascript');res.end(stripTypeScriptTypes(await readFile(file,'utf8'),{mode:'strip'}));
   }catch{res.writeHead(404).end();}
