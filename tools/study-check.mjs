@@ -36,27 +36,33 @@ assert.equal(readingLocation(linked.sourceId)?.documentId,'legacy');
 assert.deepEqual(decodeCards(encodeCards([linked])),[linked]);
 assert.equal(readingLocation('slovar:reader:de:../../foo'),undefined);
 assert.equal(readingLocation('slovar:reader:xx:legacy'),undefined);
-// The first 3050 slots from the deployed learning catalogue are immutable.
-const legacySlots=cards.slice(0,3050).map(c=>[c.id,c.front,c.back,c.deck,c.sourceId]);
+// Include the French and German expansions. New English lessons are appended
+// after every existing card, including the sixteen syntax lessons.
+const legacySlots=cards.slice(0,8162).map(c=>[c.id,c.front,c.back,c.deck,c.sourceId]);
 assert.equal(createHash('sha256').update(JSON.stringify(legacySlots)).digest('hex'),
- 'bbdd5d690163420fe7b8d55f2eb06b8cce2f24298674b7b6b461d1b91b33916a');
-assert.equal(cards.length,8162);
-assert.equal(lessons.length,253);
+ '48c3a21385702d87cb2940467623bc030afe9118a2cc6a439fdce1ebd0065829');
+assert.equal(cards.length,10622);
+assert.equal(lessons.length,294);
+assert.deepEqual(lessons.slice(253).map(l=>l.code),Array.from({length:41},(_,i)=>String(334+i)));
+assert.equal(progressKey(cards[8162].id),'study-block-v2-3-0');
+assert.equal(progressKey(cards.at(-1).id),'study-block-v2-3-5');
+for(const code of [375,382,434,534])assert.equal(progressKey('f1a5ca4d-0100-5000-8'+code+'-000000000001'),undefined);
 assert.equal(cards[0].id,'f1a5ca4d-0100-5000-8001-000000000001');
 assert.equal(cards[149].id,'f1a5ca4d-0100-5000-8015-000000000010');
 for(const lang of tracks){
  const own=lessons.filter(l=>l.language===lang),seen=new Set();
- const expanded=lang==='fr'||lang==='de';
+ const extraGrammar=lang==='fr'||lang==='de',expanded=extraGrammar||lang==='en';
  const headwords=new Set();
  for(const grammar of [false,true]){
   const subset=own.filter(l=>l.grammar===grammar);
-  assert.equal(subset.flatMap(l=>l.items).length,grammar?(expanded?166:70):(expanded?3000:540));
+  assert.equal(subset.flatMap(l=>l.items).length,grammar?(extraGrammar?166:70):(expanded?3000:540));
   assert.deepEqual([...new Set(subset.map(l=>l.level))].sort(),[1,2,3]);
   for(const l of subset)for(const [front,back] of l.items){
    const norm=front.normalize('NFC').trim().toLowerCase();
    assert.ok(!seen.has(norm),lang+' duplicate '+front);
    if(expanded&&!grammar){
-    const word=norm.replace(lang==='fr'?/^(?:(?:le|la|les|un|une|se) |[ls]['’])/u:/^(?:der|die|das|sich) /u,'');
+    const word=lang==='en'?norm.replace(/^(?:a|an|the|to) /u,'').replace(/ \([^)]*\)$/u,''):
+     norm.replace(lang==='fr'?/^(?:(?:le|la|les|un|une|se) |[ls]['’])/u:/^(?:der|die|das|sich) /u,'');
     if(l.code.length===3&&Number(l.code.slice(1))>=34)assert.ok(!headwords.has(word),lang+' duplicate headword '+front);
     headwords.add(word);
    }
@@ -69,7 +75,7 @@ for(const lang of tracks){
  }
  const set=own.flatMap(l=>lessonCards(l,now));
  const graded=set.filter(c=>progressKey(c.id)).map(c=>reviewCard(c,'good',now));
- assert.equal(graded.length,expanded?3136:580);
+ assert.equal(graded.length,extraGrammar?3136:expanded?3040:580);
  for(const [key,group] of Map.groupBy(graded,c=>progressKey(c.id))){
   const saved=JSON.stringify(group.map(toProgress));
   assert.ok(Buffer.byteLength(saved)<CARD_BYTES);
@@ -192,9 +198,11 @@ assert.equal(saved({...partial,lessonCode:'02'}),undefined);
 assert.equal(saved({...partial,round:{...partial.round,queue:[fresh.id]}}),undefined);
 assert.equal(saved({...replay,round:{...replay.round,queue:[cards[1].id]}}),undefined);
 assert.equal(saved({...partial,lessonCode:undefined}),undefined);
-const done=cards.slice(-10).map(c=>reviewCard(c,'good',now));
+const done=cards.filter(isGrammar).slice(-10).map(c=>reviewCard(c,'good',now));
 assert.equal(milestones(done).filter(m=>m.count>=m.goal).length,2);
+const words=cards.slice(-10).map(c=>reviewCard(c,'good',now));
+assert.deepEqual(milestones(words).filter(m=>m.count>=m.goal).map(m=>m.en),['First page']);
 assert.equal(milestones(cards).filter(m=>m.count>=m.goal).length,0);
 assert.equal(newToday(done,now),10);
 assert.equal(newToday(done,now+86400000*2),0);
-console.log('8162 cards including 3000 words each for FR/DE, 3050 legacy slots, FSRS-6, migration, directions, resume and milestones OK');
+console.log('10622 cards including 3000 words each for FR/DE/EN, 8162 legacy slots, FSRS-6, migration, directions, resume and milestones OK');

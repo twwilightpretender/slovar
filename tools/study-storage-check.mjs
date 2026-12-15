@@ -40,11 +40,22 @@ const raw=JSON.stringify({format:'platinum-study',version:1,cards});
 const dest=new Store();
 const sorted=rows=>rows.toSorted((a,b)=>a.id.localeCompare(b.id));
 const plan=m.planStudyImport(dest,raw);
-assert.equal(plan.added,8162);assert.equal(dest.size,0);
+assert.equal(plan.added,10622);assert.equal(dest.size,0);
 dest.places=5;assert.throws(plan.apply,/quota/);assert.equal(dest.size,0);
 plan.apply();
 const bytes=store=>[...store].reduce((n,[k,v])=>n+Buffer.byteLength(k+v),0);
 assert.ok(bytes(dest)<4*1024*1024,bytes(dest));
+// A learner upgrading from the 8162-card catalogue can merge an expanded
+// backup without rewriting any existing progress, including English starters.
+const prior=new Store();
+m.planStudyImport(prior,JSON.stringify({format:'platinum-study',version:1,cards:cards.slice(0,8162)})).apply();
+const before=new Map(prior);
+const upgrade=m.planStudyImport(prior,raw);
+assert.equal(upgrade.skipped,8162);assert.equal(upgrade.added,2460);
+upgrade.apply();
+for(const [key,value] of before)assert.equal(prior.get(key),value);
+assert.equal(prior.size-before.size,6);
+assert.deepEqual(m.readStudy(prior),m.readStudy(dest));
 const ext=cards.find(c=>c.id.includes('-8134-'));
 const block=m.progressKey(ext.id);
 const [row]=JSON.parse(dest.get(block));
@@ -78,4 +89,4 @@ for(const invalid of ['null','{',JSON.stringify({format:'platinum-study',version
  JSON.stringify({format:'platinum-study',version:1,cards:[{...cards.at(-1),back:'modified'}]})]){
  assert.throws(()=>m.planStudyImport(copy,invalid));
 }
-console.log('PASS 8162 cards · mixed storage · merge conflicts, quota rollback, undo, old client and corrupt archives');
+console.log('PASS 10622 cards · English upgrade, mixed storage, merge conflicts, quota rollback, undo, old client and corrupt archives');

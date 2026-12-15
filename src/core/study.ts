@@ -9,6 +9,7 @@ import {drills} from './lexicon/drills';
 import {syntax} from './lexicon/syntax';
 import {frenchExtension} from './lexicon/french-extension';
 import {germanExtension} from './lexicon/german-extension';
+import {englishExtension} from './lexicon/english-extension';
 
 export type StudyLanguage=Exclude<ManualLanguage,'ru'|'other'>;
 export interface Lesson {
@@ -216,21 +217,22 @@ for(const [i,language] of tracks.entries()){
   }));
  }
 }
-// Keep the first 155 lessons and their identifiers in the original order.
-// Split only the chapter headings at startup. Most visits are dictionary
-// lookups, and don't require allocating another 4,920 pairs of strings.
-for(const language of ['fr','de'] as const){
- const table=language==='fr'?frenchExtension:germanExtension;
+// Only parse headings at startup. Individual vocabulary lists are built
+// on first use and cached for further searches and practice sessions.
+function appendVocabulary(language:'fr'|'de'|'en',table:string){
+ const prefix=String(tracks.indexOf(language)+1);
  for(const section of table.trim().slice(1).split('\n#')){
   const end=section.indexOf('\n'),key=section.slice(0,2);
   let items:Lesson['items']|undefined;
   lessons.push({language,level:Number(key)<44?1:Number(key)<60?2:3,grammar:false,
-   code:(language==='fr'?'1':'2')+key,title:language.toUpperCase()+' · '+section.slice(3,end),
+   code:prefix+key,title:language.toUpperCase()+' · '+section.slice(3,end),
    get items(){
     return items??=section.slice(end+1).split('\n').map(line=>line.split('|') as [string,string]);
    }});
  }
 }
+appendVocabulary('fr',frenchExtension);
+appendVocabulary('de',germanExtension);
 // The answer and the teaching note travel together when sharing a set.
 for(const topic of syntax){
  const {language,level,kind}=topic;
@@ -238,6 +240,7 @@ for(const topic of syntax){
   title:language.toUpperCase()+' · '+topic.title,
   items:topic.rows.map(([prompt,answer,note])=>[prompt,answer+'\n\n'+note])});
 }
+appendVocabulary('en',englishExtension);
 export const lessonId=(lesson:Lesson,index:number)=>
  'f1a5ca4d-0100-5000-8'+lesson.code.padStart(3,'0')+'-'+String(index+1).padStart(12,'0');
 const byCode=new Map(lessons.map(l=>[l.code.padStart(3,'0'),l]));

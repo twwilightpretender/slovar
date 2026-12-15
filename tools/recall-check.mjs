@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {rolldown} from 'rolldown';
+import {englishNotes} from '../src/core/lexicon/english-notes.ts';
 const b=await rolldown({input:'recall-test',plugins:[{
  name:'recall-test',resolveId(id){if(id==='recall-test')return '\0recall-test'},
  load(id){if(id==='\0recall-test')return "export * from './src/core/study.ts';export * from './src/core/recall.ts';"},
@@ -41,6 +42,17 @@ assert.match(grammarNote(find('l’essence')),/Женский/);
 assert.match(grammarNote(find('l’ail')),/Мужской/);
 assert.match(grammarNote(find('helfen')),/Dativ/);
 assert.match(grammarNote(find('attendre')),/прям/);
+const english=lessons.filter(l=>l.language==='en'&&!l.grammar).flatMap(l=>lessonCards(l,0));
+const en=front=>english.find(c=>c.front===front);
+for(const front of Object.keys(englishNotes)){
+ const card=en(front);
+ assert.ok(card&&grammarNote(card)&&grammarNote(card,true),front);
+}
+assert.match(grammarNote(en('to rely')),/rely on/i);
+assert.match(grammarNote(en('to distinguish')),/distinguish A from B/i);
+assert.match(grammarNote(en('valid')),/вывод/);
+assert.match(grammarNote(en('sound'),true),/true premises/);
+assert.equal(grammarNote({...en('to rely'),back:'произвольная правка'}),'');
 assert.equal(clozeFor({...find('die Frage'),front:'die Frage stellen',sourceId:'user'}),null);
 // The first ten sets have always been editable. A slot alone cannot guarantee
 // that a learner still has the question and answer the drill was written for.

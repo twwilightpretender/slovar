@@ -1,5 +1,6 @@
 import type {Flashcard} from './flashcards';
 import {authoredLesson} from './study';
+import {englishNotes} from './lexicon/english-notes';
 
 // Compare spellings, not meanings. Keep accents, vowel length and iota subscripts
 // in the primary comparison. A near match is feedback, never an automatic grade.
@@ -84,6 +85,10 @@ export function grammarNote(c:Flashcard,english=false):string{
  if(drillNotes[code])return drillNotes[code][lang];
  if(!code)return '';
  if(authoredLesson(c)?.kind)return answerParts(c.back).example;
+ if(c.sourceId==='slovar:manual:en'&&Object.hasOwn(englishNotes,c.front)){
+  const note=englishNotes[c.front];
+  return typeof note==='string'?note:note[lang];
+ }
  if(/^slovar:manual:(de|fr)$/.test(c.sourceId)&&Object.hasOwn(constructions,c.front))return constructions[c.front][lang];
  const a=article(c)?.[1];
  if(!a&&c.sourceId==='slovar:manual:fr'){

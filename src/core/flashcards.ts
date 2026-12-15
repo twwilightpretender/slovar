@@ -160,7 +160,10 @@ export function encodeCards(cards:Flashcard[]){
 // lessons live in blocks of at most 8 × 60 cards, so grading one card never
 // rewrites the full catalogue. Never derive a storage key from arbitrary text.
 const legacyKeys=Array.from({length:5},(_,i)=>'study-progress-v1-'+(i+1));
-const blockKeys=[1,2].map(n=>Array.from({length:7},(_,i)=>'study-block-v2-'+n+'-'+i));
+// Vocabulary occupies 34–74. French and German also have syntax in 75–82.
+const lastLesson=[82,82,74];
+const blockKeys=lastLesson.map((last,language)=>Array.from({length:Math.ceil((last-33)/8)},
+ (_,i)=>'study-block-v2-'+(language+1)+'-'+i));
 export const progressKeys=[...legacyKeys,...blockKeys.flat()];
 export const compactBlock=(key:string)=>key.startsWith('study-block-v2-')&&progressKeys.includes(key);
 const slotPattern=/^f1a5ca4d-0100-5000-8([1-5])(\d{2})-0000000000(\d{2})$/;
@@ -169,7 +172,7 @@ export function progressKey(id:string){
  if(!m)return;
  const language=Number(m[1])-1,lesson=Number(m[2]),position=Number(m[3]);
  if(!position)return;
- if(lesson>=34&&lesson<=82&&language<2&&position<=(lesson<=74?60:12))
+ if(lesson>=34&&lesson<=(lastLesson[language]??0)&&position<=(lesson<=74?60:12))
   return blockKeys[language][Math.floor((lesson-34)/8)];
  if(position<=20&&(lesson>=1&&lesson<=26||lesson>=31&&lesson<=33))return legacyKeys[language];
 }

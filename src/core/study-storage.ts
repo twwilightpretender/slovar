@@ -46,7 +46,9 @@ function unpack(key:string,raw:string|null):Flashcard[]{
  return rows.map(r=>{
   if(!Array.isArray(r)||r.length!==10)throw Error('Invalid study record');
   const [pos,created,due,interval,reviews,remembered,forgotten,last,days,memory]=r;
-  if(!Number.isSafeInteger(pos)||pos<10000||pos>29999||seen.has(pos)||!Array.isArray(days)||days.length>63||days.length%3)
+  // Five digits encode language, lesson and position. progressKey below
+  // validates the exact slot and the block it belongs to for that language.
+  if(!Number.isSafeInteger(pos)||pos<10000||pos>99999||seen.has(pos)||!Array.isArray(days)||days.length>63||days.length%3)
    throw Error('Invalid study coordinates');
   seen.add(pos);
   const id='f1a5ca4d-0100-5000-8'+Math.floor(pos/100)+'-'+String(pos%100).padStart(12,'0');

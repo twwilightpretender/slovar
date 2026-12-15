@@ -125,7 +125,7 @@ export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<
   info.textContent=(home?say('Выбери язык для всех тем. Занятия по 5 карточек. ','Choose a language for all topics. Five cards per round. '):say('Найдено наборов · ','Sets found · ')+matches.length+'. ')+
    (left?say('Новых сегодня · ','New today · ')+today+' / '+state.limit:say('Лимит новых исчерпан. Повторения доступны.','New card limit reached. Reviews remain available.'));
   if(!catalogAvailable())info.textContent=say('До обновления сервера доступны стартовые наборы.','Starter sets available until the server is updated.');
-  else if(home)info.textContent=say('Французский и немецкий · по 3000 слов. ','French and German · 3,000 words each. ')+info.textContent;
+  else if(home)info.textContent=say('Французский, немецкий и английский · по 3 000 слов. ','French, German and English · 3,000 words each. ')+info.textContent;
   else if(!matches.length)info.textContent=state.kind==='exam'?
    say('Пройди каждую карточку набора в этом направлении, чтобы открыть мини-экзамен.','Review every card in this direction to unlock a mini exam.'):
    say('Подходящих наборов нет. Попробуй изменить фильтры.','No sets match these filters.');

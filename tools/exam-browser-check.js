@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {syntax} from '../src/core/lexicon/syntax.ts';
 import {frenchExtension} from '../src/core/lexicon/french-extension.ts';
 import {germanExtension} from '../src/core/lexicon/german-extension.ts';
+import {englishExtension} from '../src/core/lexicon/english-extension.ts';
 
 // One isolated student. Learn an entire new lesson, check the exam after a
 // reload, then access both ends of the expanded catalogue while offline.
@@ -78,26 +79,30 @@ export async function checkExam({send,evaluate,query,click,url}){
  assert.equal(await stored(),snap);
  await tap('#pd-exam header button');
  await set('.pd-catalog-kind','words');
- const fronts=[];
- for(const [lang,text,code] of [['fr',frenchExtension,'134'],['de',germanExtension,'274']]){
+ let nextWord;
+ for(const [lang,text,code] of [['fr',frenchExtension,'134'],['de',germanExtension,'274'],
+                               ['en',englishExtension,'334'],['en',englishExtension,'374']]){
   const block=text.split('#').find(b=>b.startsWith(code.slice(1)+' '));
   const term=block.split('\n')[1].split('|')[0];
   await set('.pd-catalog-language',lang);
-  await set('.pd-catalog-tools input',term);
+  await set('.pd-catalog-tools input',lang==='en'?block.split('\n')[0].slice(3):term);
   await fit('#pd-card-workspace');
   await tap('[data-lesson="'+code+'"]');
   assert.equal(await evaluate(()=>document.querySelector('.pd-flash-word').textContent),term);
-  await tap('.pd-flash-face');await tap('[data-rating=good]');
-  const next=await evaluate(()=>document.querySelector('.pd-flash-word').textContent);
-  fronts.push(next);
+  assert.equal(await evaluate(()=>document.querySelector('.pd-grammar-note')),null);
+  await tap('.pd-flash-face');
+  if(code==='334')assert.ok(await evaluate(()=>document.querySelector('.pd-grammar-note')?.textContent.includes('made me think')));
+  await tap('[data-rating=good]');
+  nextWord=await evaluate(()=>document.querySelector('.pd-flash-word').textContent);
   await tap('.pd-card-top button:first-child');
  }
+ assert.ok((await stored()).includes('study-block-v2-3-5'));
  await send('Page.reload');
  await query("!!document.querySelector('#pd-launcher[open] .pd-choice')");
  await tap('#pd-launcher button[aria-label=Телефон]');
  await tap('#pd-launcher [data-pd-action=cards]');
  await tap('.pd-resume');
- assert.equal(await evaluate(()=>document.querySelector('.pd-flash-word').textContent),fronts[1]);
+ assert.equal(await evaluate(()=>document.querySelector('.pd-flash-word').textContent),nextWord);
  await tap('.pd-card-top button:first-child');
  await tap('[data-page=today]');
  await tap('[data-starter="01"]');
@@ -127,5 +132,5 @@ export async function checkExam({send,evaluate,query,click,url}){
  assert.ok(await evaluate(()=>document.querySelector('.pd-exam-score')?.textContent.endsWith('1 / 1')));
  await tap('#pd-exam header button');
  assert.equal(await stored(),afterVocabulary);
- console.log('PASS contextual and vocabulary lessons · typed and choice exams · retry · no exam writes · offline FR/DE catalogue, reload and resume');
+ console.log('PASS contextual and vocabulary lessons · typed and choice exams · retry · no exam writes · offline FR/DE/EN catalogue, reload and resume');
 }
