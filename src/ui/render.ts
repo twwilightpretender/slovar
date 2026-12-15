@@ -36,6 +36,9 @@ export function prepare(html: string, unify = false, privateMode = false): Prepa
   const tags = new Set('HTML HEAD BODY A ABBR ACRONYM ADDRESS ARTICLE ASIDE B BDI BDO BIG BLOCKQUOTE BR CAPTION CENTER CITE CODE COL COLGROUP DD DEL DETAILS DFN DIV DL DT EM FIGCAPTION FIGURE FONT FOOTER H1 H2 H3 H4 H5 H6 HEADER HGROUP HR I IMG INS KBD LABEL LI MAIN MARK MENU NAV OL P PRE Q RP RT RUBY S SAMP SECTION SMALL SPAN STRIKE STRONG SUB SUMMARY SUP TABLE TBODY TD TFOOT TH THEAD TIME TR TT U UL VAR WBR'.split(' '));
   doc.querySelectorAll('*').forEach((el) => {
     if (!tags.has(el.tagName) || el.namespaceURI !== 'http://www.w3.org/1999/xhtml') { el.remove(); return; }
+    // Most DSL spans have only a class. Avoid allocating an Attr array and
+    // wrapper for every token. Other attributes still take the full filter.
+    if (!el.hasAttributes() || (el.attributes.length === 1 && el.hasAttribute('class'))) return;
     for (const a of Array.from(el.attributes)) {
       const n = a.name.toLowerCase(), v = a.value.trim();
       if (n.startsWith('on') || !/^(?:data-res|data-snd|data-w|id|class|title|lang|dir|style|href|src|srcset|poster|color|face|size|width|height|alt|align|valign|border|cellpadding|cellspacing|colspan|rowspan|start|type|value|open|aria-[\w-]+)$/.test(n)) el.removeAttribute(a.name);
@@ -101,9 +104,11 @@ function decodeSafe(s: string): string {
  * её в тёмной теме инвертирует фильтр, поэтому цвет задаётся для светлой основы.
  */
 export function adaptColors(root: ParentNode, dark: boolean, unify = false, styled = false) {
-  const probe = document.createElement('span');
-  document.body.appendChild(probe);
+  // One conversion per distinct color. Reading computed styles between writes
+  // forces browsers to restyle long entries once per annotated word.
+  const converted = new Map<string,string>();
   root.querySelectorAll<HTMLElement>('[style*="color"]').forEach((el) => {
+    if (!el.style.color) return;
     if (!el.dataset.c) el.dataset.c = el.style.color;
     if (unify) {
       const bg = el.style.background || el.style.backgroundColor || el.style.backgroundImage;
@@ -113,10 +118,11 @@ export function adaptColors(root: ParentNode, dark: boolean, unify = false, styl
       return;
     }
     if (!dark) { el.style.color = el.dataset.c; return; }
-    probe.style.color = el.dataset.c;
-    const m = getComputedStyle(probe).color.match(/\d+/g);
-    if (!m) return;
-    const [r, g, b] = m.map(Number).map((x) => x / 255);
+    const previous = converted.get(el.dataset.c);
+    if (previous) { el.style.color = previous; return; }
+    const rgb = rgbOf(el.dataset.c);
+    if (!rgb) { el.style.color = el.dataset.c; return; }
+    const [r, g, b] = rgb.map(x => x / 255);
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     let L = (mx + mn) / 2, h = 0;
     const s = mx === mn ? 0 : L > 0.5 ? (mx - mn) / (2 - mx - mn) : (mx - mn) / (mx + mn);
@@ -127,8 +133,8 @@ export function adaptColors(root: ParentNode, dark: boolean, unify = false, styl
     }
     L = Math.max(L, 0.68);
     el.style.color = `hsl(${h} ${Math.round(s * 100)}% ${Math.round(L * 100)}%)`;
+    converted.set(el.dataset.c, el.style.color);
   });
-  probe.remove();
 }
 
 /** CSS is text, never an HTML fragment (including literal closing style tags). */

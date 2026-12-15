@@ -10,17 +10,53 @@
  <path fill="var(--trim,#edab61)" d="M48 42V24h1v-4h2v-4h3v-3h4v-2h4V9h6V7h7V6h16v1h7v2h6v2h4v2h4v3h3v4h2v4h1v21h-1V25h-1v-4h-2v-4h-3v-3h-4v-2h-4v-2h-6V8h-7V7H76v1h-7v2h-6v2h-4v2h-4v3h-3v4h-2v4h-1v17z"/>
  <path fill="#492739" d="M50 54V25h1v-4h2v-3h3v-3h4v-2h4v-2h6V9h7V8h12v1h7v2h6v2h4v2h4v3h3v3h2v4h1v29z"/>
  <path fill="#ffc562" d="M82 3h2v2h2v2h-2v2h-2V7h-2V5h2z"/>
- <!-- Sky, crescent, high clouds and the evening train of lights -->
- <path fill="var(--sky,#515196)" d="M52 48V25h1v-3h2v-3h2v-2h4v-2h4v-2h6v-2h7v-1h10v1h7v2h6v2h4v2h4v2h2v3h2v3h1v23z"/>
- <path fill="var(--haze,#9177b0)" d="M52 25h1v-3h10v-2h12v1h23v-1h13v2h2v3h1v21H52z"/>
- <path fill="var(--dusk,#ec9b91)" d="M52 27h10v1h10v-2h14v1h28v18H52z"/>
- <path fill="var(--cloud,#ffd693)" d="M52 29h13v1h9v-1h16v1h13v-2h11v18H52zm16-6h5v-1h6v1h3v1H68zm20 2h9v1h-9zm15-2h8v1h-8z"/>
- <path fill="#fff5bf" d="M90 13h3v1h-2v1h-1v3h1v1h1v1h3v-1h2v1h-1v1h-2v1h-4v-1h-2v-2h-1v-3h1v-2h2z"/>
- <path fill="#fff9cd" class="pd-stars" d="M72 14h1v1h1v1h-1v1h-1v-1h-1v-1h1zm9-2h1v1h-1zM68 19h1v1h-1zm13-1h1v1h-1zm18-1h1v1h-1zm-42 5h1v1h-1zm50-3h1v1h-1z"/>
- <path fill="#a96c81" d="M52 30h5v1h4v2h6v-1h3v-2h3v-2h2v-1h3v2h2v1h2v2h3v1h6v-2h2v-1h2v-2h3v2h4v2h3v2h4v-3h5v18H52z"/>
- <path fill="#6a5279" d="M52 34h5v2h4v-1h5v2h6v-1h4v-3h3v-1h3v-1h3v-2h2v1h2v2h3v1h3v2h4v-1h4v-2h3v-1h4v-2h4v19H52z"/>
- <path fill="#363557" d="M52 34h3v-3h1v-2h1v2h1v3h1v3h2v2h6v-5h1v-3h1v3h1v3h2v4h10v-2h3v-2h2v-1h2v1h2v2h2v-4h2v-2h1v-2h1v-3h1v3h1v2h1v2h1v5h2v-3h3v-3h2v-3h1v3h2v2h3v17H52z"/>
- <path fill="#ffda75" d="M55 38h1v2h-1zm5 3h2v1h-2zm27-2h1v2h-1zm3 1h1v1h-1zm6-5h2v2h-2zm-1 4h1v2h-1zm3 0h1v2h-1zm9-2h1v2h-1zm3 2h1v2h-1z"/>
+ <!-- Moscow skyline, distant ridges and seasonal weather, clipped to the glass. -->
+ <defs>
+  <clipPath id="pd-window-mask">
+   <path d="M52 48V25h1v-3h2v-3h2v-2h4v-2h4v-2h6v-2h7v-1h10v1h7v2h6v2h4v2h4v2h2v3h2v3h1v23z"/>
+  </clipPath>
+ </defs>
+ <g clip-path="url(#pd-window-mask)" class="pd-window-glass">
+  <path fill="var(--pd-window-sky,#8cbae7)" d="M51 9h64v40H51z"/>
+  <path fill="var(--pd-window-haze,#b8dcee)" d="M51 18h16v1h14v1h17v-1h17v30H51z"/>
+  <path fill="var(--pd-window-horizon,#efdcb8)" d="M51 26h11v-1h20v1h18v-1h15v24H51z"/>
+  <g class="pd-window-stars">
+   <path fill="#fff2c6" d="M92 12h3v1h-2v2h-1v3h1v1h4v-1h1v2h-2v1h-5v-1h-2v-2h-1v-3h1v-2h3z"/>
+   <path class="pd-stars" fill="#ffffdd" d="M70 14h1v1h1v1h-1v1h-1v-1h-1v-1h1zm10-2h1v1h-1zM66 21h1v1h-1zm14-3h1v1h-1zm22-1h1v1h-1zm6 4h1v1h-1zm-49 2h1v1h-1z"/>
+  </g>
+  <g class="pd-window-clouds" fill="var(--pd-window-cloud,#fff0d6)">
+   <path d="M51 23h6v-1h3v-1h7v1h3v1h6v1H51zm21-7h4v-1h4v1h3v1H72zm13 7h3v-1h10v1h7v1H85zm15-2h8v-1h4v1h4v1h-16z"/>
+   <path opacity=".58" d="M63 27h10v1H63zm22 0h8v1h-8zm20-1h12v1h-12z"/>
+  </g>
+  <path fill="var(--pd-window-peaks,#738fb2)" d="M51 34h4v-3h3v-2h3v-1h3v1h2v2h3v2h3v-1h3v-2h2v-2h2v-2h2v-2h3v2h3v2h3v2h3v1h3v1h4v-2h3v-2h3v-1h4v2h3v3h2v16H51z"/>
+  <path fill="var(--pd-window-cloud,#fff0d6)" opacity=".51" d="M57 30h1v-1h3v-1h3v1h2v2h-3v-1h-2v1h-4zm21-2h1v-2h2v-2h3v2h3v2h3v2h-3v-1h-3v-2h-3v2h-3zm24 1h1v-1h3v-1h4v2h-4v1h-4z"/>
+  <path fill="var(--pd-window-slopes,#506e91)" d="M51 33h3v1h5v2h6v1h6v-2h4v-2h6v1h5v2h4v-1h5v2h6v-1h5v-2h4v-1h5v15H51z"/>
+  <path fill="var(--pd-window-hills,#768b9b)" d="M51 38h7v-1h7v2h6v-1h7v1h8v-2h9v2h5v1h5v-1h6v-2h4v11H51z"/>
+  <path fill="var(--pd-window-water,#8bafc7)" d="M51 44h64v5H51z"/>
+  <path fill="var(--pd-window-cloud,#fff0d6)" opacity=".42" d="M55 45h7v1h-7zm9 2h8v1h-8zm27-1h6v1h-6zm14 1h8v1h-8z"/>
+  <!-- Onion domes, stepped tower, chimney stacks and low embankment. -->
+  <path fill="var(--pd-window-city,#585875)" d="M52 43v-7h2v-1h1v-1h1v-3h1v3h1v1h1v2h1v2h1v-3h2v-1h1v1h1v7h19v-3h2v-3h2v3h1v-4h1v-2h1v-3h1v-2h1v-4h1v4h1v2h1v3h1v2h1v4h1v-2h3v1h2v-3h2v-2h1v-1h1v-2h1v2h1v1h1v2h2v3h2v-1h1v7H52z"/>
+  <path fill="var(--pd-window-roof,#797793)" d="M53 36h5v1h-5zm1 3h6v1h-6zm8-2h3v1h-3zm25 3h2v1h-2zm4-5h6v1h-6zm1-3h4v1h-4zm-2 7h8v1h-8zm9 1h5v1h-5zm7-4h6v1h-6zm-1 3h8v1h-8z"/>
+  <path fill="#eefaff" class="pd-roof-snow" d="M54 35h1v-1h3v1h1v1h-5zm7 1h4v1h-4zm24 4h4v1h-4zm7-8h4v1h-4zm-2 4h2v1h-2zm6 0h2v1h-2zm3 3h5v1h-5zm7-4h1v-1h3v1h1v1h-5z"/>
+  <path fill="#ffc16c" class="pd-lantern-light" d="M55 38h1v1h-1zm2 3h2v1h-2zm5 0h1v1h-1zm31-7h1v1h-1zm-2 3h1v1h-1zm2 0h1v2h-1zm2 0h1v1h-1zm-6 4h1v2h-1zm3 0h1v2h-1zm3 0h1v2h-1zm5 0h1v1h-1zm6-3h1v1h-1zm2 0h1v1h-1zm-2 3h1v2h-1zm4 0h1v1h-1zm3 0h1v1h-1z"/>
+  <path fill="#ffca7b" class="pd-water-lights" d="M56 45h4v1h-4zm34 2h4v1h-4zm4-2h4v1h-4zm13 1h4v1h-4z"/>
+  <g class="pd-season pd-snow" fill="#f3f6ff">
+   <path d="M53 28h1v1h-1zm6-10h1v1h-1zm9 2h1v1h-1zm8-5h1v1h-1zm7 13h1v1h-1zm14-9h1v1h-1zm12 8h1v1h-1zm3 13h1v1h-1z"/>
+   <path d="M56 37h1v1h-1zm8-12h1v1h-1zm7-10h1v1h-1zm12 7h1v1h-1zm7-10h1v1h-1zm7 18h1v1h-1zm5-5h1v1h-1zm8 7h1v1h-1z"/>
+  </g>
+  <g class="pd-season pd-autumn" fill="#d77844">
+   <path d="M53 39h1v-2h2v1h1v-2h2v1h2v2h1v2h-3v1h-6zm57 0h1v-1h2v1h2v4h-5v-1h-1z"/>
+   <path class="pd-leaves" fill="#f4a35b" d="M57 30h1v1h1v1h-2zm11-2h1v1h2v1h-3zm31 2h2v1h-1v1h-1zm12-3h2v1h-2z"/>
+  </g>
+  <g class="pd-season pd-rain" fill="#ccdafa">
+   <path d="M56 27h1v3h-1zm7-10h1v3h-1zm7 6h1v4h-1zm12-8h1v3h-1zm5 13h1v4h-1zm11-8h1v3h-1zm6 7h1v3h-1zm6-7h1v4h-1z"/>
+   <path d="M53 24h1v3h-1zm8 5h1v4h-1zm7-12h1v3h-1zm7 4h1v3h-1zm5 7h1v3h-1zm11-12h1v4h-1zm7 15h1v3h-1zm11 4h1v3h-1z"/>
+  </g>
+  <g class="pd-season pd-fireflies" fill="#faffb4">
+   <path d="M53 41h1v1h-1zm7 4h1v1h-1zm8-8h1v1h-1zm28 7h1v1h-1zm6-7h1v1h-1zm10 8h1v1h-1z"/>
+   <path d="M56 36h1v1h-1zm3 5h1v1h-1zm33 5h1v1h-1zm12-4h1v1h-1zm6-5h1v1h-1z"/>
+  </g>
+ </g>
  <path fill="#412538" d="M61 15h4v35h-4zm40 0h4v35h-4zM51 24h11v3H51zm53 0h11v3h-11z"/>
  <path fill="var(--frame,#ac6141)" d="M62 15h2v35h-2zm40 0h2v35h-2zM51 25h11v1H51zm53 0h11v1h-11z"/>
  <path fill="var(--trim,#edab61)" d="M62 18h1v15h-1zm40 1h1v20h-1z"/>
@@ -68,8 +104,10 @@
  <path fill="#392436" d="M2 54h164v8h-3v2h-7v2h-4v2h-9v-2h-3v-2H28v2h-3v2h-9v-2h-4v-2H5v-2H2z"/>
  <path fill="var(--frame,#ac6141)" d="M3 55h162v5H3zm3 6h156v2H6zm9 3h11v1H15zm127 0h11v1h-11z"/>
  <path fill="var(--trim,#edab61)" d="M3 59h162v1H3zm4 2h22v1H7zm29 0h13v1H36zm20 0h5v1h-5zm53 0h25v1h-25zm31 0h14v1h-14z"/>
- <path fill="#ffb143" d="M113 55h26v3h-26z"/>
- <path fill="#ffdc72" d="M118 56h18v1h-18zm3 3h10v1h-10z"/>
+ <g class="pd-lantern-light">
+  <path fill="#ffb143" d="M113 55h26v3h-26z"/>
+  <path fill="#ffdc72" d="M118 56h18v1h-18zm3 3h10v1h-10z"/>
+ </g>
  <path fill="#452335" d="M7 57h103v1H7zm6 12h16v1H13zm128 0h16v1h-16z"/>
  <path fill="#966246" d="M5 69h6v1H5zm154 0h4v1h-4z"/>
  <!-- Books, left and right bookends -->
@@ -112,16 +150,35 @@
   <path fill="#ffdc8c" d="M59 42h1v-1h4v2h-5z"/>
   <path fill="#a83c2c" d="M51 42h2v2h-2zm5 0h1v2h-1z"/>
  </g>
- <g class="pd-nap">
-  <path fill="#3c2031" d="M66 38V25h2v1h2v2h2v2h7v-2h2v-2h2v-1h2v10h1v5h-1v2h-2v2h-3v1H69v-2h-2v-2h-1z"/>
-  <path fill="#e47535" d="M67 39V27h1v1h2v2h2v1h7v-1h2v-2h2v-1h1v8h1v5h-2v2h-3v1H70v-1h-2v-3z"/>
-  <path fill="#ffb24c" d="M68 39v-7h2v-1h11v1h2v3h1v4h-3v2H71v-2z"/>
-  <path fill="#ffbd79" d="M67 27h1v2h1v2h-2zm15 2h1v-2h1v5h-1v-2h-1z"/>
-  <path fill="#a63c30" d="M68 29h1v1h1v2h-2zm14 1h1v2h-2v-1h1zm-11 1h2v3h-2zm4 0h1v4h-1zm3 0h2v3h-2z"/>
-  <path fill="#ffe1a0" d="M70 41v-1h3v-1h5v1h3v2h-1v1h-9v-1h-1z"/>
-  <path fill="#422332" d="M69 36h1v1h3v1h-4zm9 1h3v-1h1v2h-4zm-3 2h2v1h-2z"/>
-  <path fill="#f07847" d="M68 39h3v1h-3zm12 0h3v1h-3z"/>
-  <path fill="#ffcd6d" d="M64 39h3v1h-3zm20 0h4v1h-4z"/>
+ <path fill="#d86635" d="M67 36h12v7h-3v1h-9z"/>
+ <g class="pd-cat-head">
+  <g class="pd-nap">
+   <g class="pd-cat-ear pd-cat-ear-left">
+    <path fill="#3c2031" d="M66 36V25h2v1h2v2h2v2h2v6z"/>
+    <path fill="#e47535" d="M67 34v-7h1v1h2v2h2v4z"/>
+    <path fill="#f6a278" d="M68 29h1v1h1v2h-2z"/>
+   </g>
+   <g class="pd-cat-ear pd-cat-ear-right">
+    <path fill="#3c2031" d="M78 35v-5h1v-2h2v-2h2v-1h2v10z"/>
+    <path fill="#e47535" d="M79 34v-3h1v-2h1v-1h2v-1h1v7z"/>
+    <path fill="#f6a278" d="M81 31h1v-2h1v3h-2z"/>
+   </g>
+   <path fill="#3c2031" d="M66 35h1v-3h2v-1h2v-1h10v1h2v2h2v2h1v5h-1v2h-2v2h-3v1H69v-2h-2v-2h-1z"/>
+   <path fill="#e47535" d="M67 35h1v-2h2v-1h2v-1h8v1h2v2h2v2h1v4h-2v2h-3v1H70v-1h-2v-3h-1z"/>
+   <path fill="#ffb24c" d="M68 39v-5h2v-1h11v1h2v2h1v3h-3v2H71v-2z"/>
+   <path fill="#a63c30" d="M71 32h2v2h-2zm4-1h1v4h-1zm3 1h2v2h-2z"/>
+   <path fill="#ffe1a0" d="M70 41v-1h3v-1h5v1h3v2h-1v1h-9v-1h-1z"/>
+   <path class="pd-cat-sleepy" fill="#422332" d="M69 36h4v2h-3v-1h-1zm9 0h4v1h-1v1h-3z"/>
+   <path class="pd-cat-closed" fill="#422332" d="M69 36h1v1h3v1h-4zm9 1h3v-1h1v2h-4z"/>
+   <path fill="#79353a" d="M75 39h2v1h-2zm-1 2h1v1h-1zm2 0h2v1h-2z"/>
+   <path fill="#f07847" d="M68 39h3v1h-3zm12 0h3v1h-3z"/>
+   <path fill="#ffcd6d" d="M64 39h3v1h-3zm20 0h4v1h-4z"/>
+  </g>
+ </g>
+ <g class="pd-cat-hearts">
+  <path fill="#ac4a51" d="M87 23h1v-1h3v1h1v-1h3v1h1v4h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1z"/>
+  <path fill="#ff9b94" d="M88 23h3v1h1v-1h3v4h-1v1h-1v1h-3v-1h-1v-1h-1z"/>
+  <path fill="#ffe1c1" d="M89 24h1v2h-1zm11-1h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/>
  </g>
  <path fill="#452335" d="M62 43h2v-2h5v1h2v4h-9zm17 0h1v-1h5v1h1v3h-7z"/>
  <path fill="#ffe0a2" d="M63 44h1v-2h4v1h2v2h-7zm17 0h1v-1h3v1h1v1h-5z"/>
@@ -142,17 +199,24 @@
   <path fill="#ff8854" d="M104 54h1v9h-1z"/>
   <path fill="#ffcd5a" d="M104 61h3v1h-3z"/>
  </g>
- <!-- Lantern with a gently breathing wick -->
- <g class="pd-flame">
-  <path fill="#ffb138" opacity=".14" d="M120 21h14v4h5v5h4v7h2v13h-4v5h-26v-5h-5V34h4v-6h6z"/>
-  <path fill="#ffc731" opacity=".22" d="M116 37h3v-4h16v3h3v15h-4v3h-16v-3h-2z"/>
+ <!-- Brass lantern. The smoked glass stays visible by day. -->
+ <g class="pd-lantern-light">
+  <g class="pd-flame">
+   <path fill="#ffb138" opacity=".14" d="M120 21h14v4h5v5h4v7h2v13h-4v5h-26v-5h-5V34h4v-6h6z"/>
+   <path fill="#ffc731" opacity=".22" d="M116 37h3v-4h16v3h3v15h-4v3h-16v-3h-2z"/>
+  </g>
  </g>
  <path fill="#382130" fill-rule="evenodd" d="M118 58v-5h2v-2h-1V39h-1v-3h2v-2h3v-4h1v-2h6v2h1v4h3v2h2v3h-1v12h-1v2h2v5zm7-24h4v-4h-4z"/>
- <path fill="#ab4723" d="M119 37h2v-2h12v2h2v1h-16zm1 2h14v12h-14zm2 13h10v1h-10zm-3 2h16v3h-16z"/>
- <path fill="#ff9928" d="M121 39h12v11h-12zm0-2v-1h10v1zm0 17h11v2h-11z"/>
- <path fill="#ffd239" d="M122 39h10v10h-10zm-1-3h6v1h-6zm0 18h6v1h-6zm4-2h4v1h-4z"/>
- <path fill="#ffffbf" class="pd-flame" d="M123 49v-4h1v-2h2v-3h1v2h1v1h1v2h2v4z"/>
- <path fill="#fff9bd" d="M125 49v-3h1v-2h1v1h1v2h1v2zm-3-9h1v3h-1zm-2 15h1v1h-1z"/>
+ <path fill="#9e5533" d="M119 37h2v-2h12v2h2v1h-16zm1 2h14v12h-14zm2 13h10v1h-10zm-3 2h16v3h-16z"/>
+ <path fill="#69576b" d="M121 39h12v11h-12z"/>
+ <path fill="#9b8691" d="M122 39h1v9h-1zm9 4h1v5h-1z"/>
+ <path fill="#c4895e" d="M121 37v-1h10v1zm0 17h11v2h-11z"/>
+ <g class="pd-lantern-light">
+  <path fill="#ff9928" d="M121 39h12v11h-12zm0-2v-1h10v1zm0 17h11v2h-11z"/>
+  <path fill="#ffd239" d="M122 39h10v10h-10zm-1-3h6v1h-6zm0 18h6v1h-6zm4-2h4v1h-4z"/>
+  <path fill="#ffffbf" class="pd-flame" d="M123 49v-4h1v-2h2v-3h1v2h1v1h1v2h2v4z"/>
+  <path fill="#fff9bd" d="M125 49v-3h1v-2h1v1h1v2h1v2zm-3-9h1v3h-1zm-2 15h1v1h-1z"/>
+ </g>
  <!-- Writing tools and tea -->
  <g data-piece="quill">
   <path fill="#322038" d="M137 58v-7h2v-4h3v-6h1v-3h2v-3h3v-2h3v-1h6v5h-1v2h-2v3h-3v2h-5v2h-1v1h4v4h2v7z"/>

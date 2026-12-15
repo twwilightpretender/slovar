@@ -1,13 +1,15 @@
 import {tr} from './locale';
+import {attachGrammar} from './reader-grammar';
 import {NoteConflict,anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type ReaderNote} from './reader-research-store';
 import type {ReaderDocument} from './reader-files';
-import type {ReadingDraft} from '../core/flashcards';
+import {readingActions,type MakeReadingCard,type ReviewFragment} from './reading-actions';
 import {readingContext} from '../core/reading-card';
 import {label} from './reader-appearance';
+import type {attachMarkup} from './reader-pdf-markup';
 
 export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>ReaderDocument, text:()=>string,
   search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,original?:{selection:()=>{start:number;end:number;quote:string;documentId:string}|undefined;visible:()=>boolean;range:(start:number,end:number)=>Range|undefined;wait:()=>Promise<void>},
-  createCard?:(draft:ReadingDraft)=>void){
+  createCard?:MakeReadingCard,review?:ReviewFragment,markup?:()=>ReturnType<typeof attachMarkup>|undefined){
   const button=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const bar=document.createElement('div');bar.className='reader-tools reader-research';
   const find=button(tr('Найти выделение')), save=button(tr('Сохранить цитату')), toggle=button(tr('Заметки')), exportBtn=button('Markdown');
@@ -32,6 +34,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   study.id='reader-make-card';
   bar.append(find,save);
   if(createCard)bar.append(study);
+  if(createCard&&review)bar.append(readingActions(doc,library,text,page,()=>selection()??selected,createCard,review));
   bar.append(toggle);tools.append(bar,status);page.before(list);
   // Keep failed edits in this session, including drafts for notes deleted elsewhere.
   const drafts=new Map<string,string>();
@@ -60,7 +63,8 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     const start=prefix.toString().length,quote=r.toString(),end=start+quote.length;
     if(quote.trim()&&text().slice(start,end)===quote)return {start,end,quote,documentId:doc().id};
   }
-  function updateSelection(){selected=selection();study.disabled=find.disabled=save.disabled=!selected;}
+  const grammar=attachGrammar(page,bar,doc,text,()=>selection()??selected,original,createCard);
+  function updateSelection(){selected=selection();grammar.caption(!!selected);study.disabled=find.disabled=save.disabled=!selected;}
   document.addEventListener('selectionchange',updateSelection);
   for(const b of [find,save,study])b.addEventListener('pointerdown',e=>e.preventDefault());
   function draft(s:NonNullable<typeof selected>,note?:ReaderNote){
@@ -95,10 +99,28 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     if(!a||!b)return;
     const r=document.createRange();r.setStart(a,ao);r.setEnd(b,bo);return r;
   }
+  // Selecting a passage expands the mobile toolbar. Measure the viewport
+  // with these controls visible so the last line remains above the toolbar.
+  function showPassage(r:Range,select=true){
+    if(select){
+      const s=window.getSelection();
+      s?.removeAllRanges();s?.addRange(r);
+      updateSelection();
+    }
+    const host=original?.visible()?document.getElementById('reader-pdf-original'):page;
+    if(!host)return;
+    const rect=r.getClientRects()[0]??r.getBoundingClientRect();
+    const bounds=host.getBoundingClientRect();
+    host.scrollTop+=rect.top-bounds.top-host.clientHeight/3;
+    if(rect.left<bounds.left||rect.right>bounds.right){
+      host.scrollLeft+=rect.left-bounds.left-Math.max(8,(host.clientWidth-rect.width)/2);
+    }
+  }
   function highlights(){
     registry?.delete('reader-citations');
+    markup?.()?.render(notes);
     if(!registry||!HighlightClass||(page.hidden&&!original?.visible()))return;
-    const ranges=notes.filter(n=>n.documentId===doc().id&&anchorMatches(text(),n)).map(n=>rangeFor(n.start,n.end)).filter((r):r is Range=>!!r);
+    const ranges=notes.filter(n=>n.documentId===doc().id&&!(n.pdf&&original?.visible())&&anchorMatches(text(),n)).map(n=>rangeFor(n.start,n.end)).filter((r):r is Range=>!!r);
     if(ranges.length)registry.set('reader-citations',new HighlightClass(...ranges));
   }
   function render(){
@@ -119,29 +141,58 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
       quote.textContent=n.quote;comment.textContent=n.comment;
       const jump=button(tr('К тексту')),edit=button(tr('Комментарий')),remove=button(tr('Удалить'));
       const same=n.documentId===current.id,section=sectionMap.get(n.documentId);
-      const anchored=same?anchorMatches(text(),n):!!section?.book;
+      const location=!!n.pdf&&original?.visible();
+      const anchored=location||(same?anchorMatches(text(),n):!!section?.book);
+      if(n.pdf){
+        const info=document.createElement('small');
+        const kinds={Highlight:label('Маркер','Highlight'),Underline:label('Подчёркивание','Underline'),Text:label('Заметка на полях','Point note')};
+        info.textContent=kinds[n.pdf.kind]+(n.pdf.ref?label(' · из PDF',' · from PDF'):'');
+        if(n.pdf.unmatched)info.textContent+=label(' · проверьте цитату',' · check quoted text');
+        if(n.pdf.locked)info.textContent+=label(' · только чтение',' · read only');
+        quote.style.borderColor=n.pdf.color;card.append(info);edit.disabled=!!n.pdf.locked;
+        if(location)jump.textContent=label('К пометке','Show annotation');
+      }else if(current.book?.format==='pdf'){
+        const info=document.createElement('small');
+        info.textContent=label('Локальная цитата без координат PDF. Проверьте привязку.','Local quote without PDF coordinates. Check its location.');
+        card.append(info);
+      }
       if(current.book){const info=document.createElement('small');info.textContent=section?.book?.chapter??n.chapter??n.title;card.append(info);}
       jump.disabled=!anchored||(Boolean(page.hidden)&&!original?.visible());
-      if(!anchored){const info=document.createElement('small');info.textContent=tr('Текст изменён: цитата сохранена, привязка требует проверки.');card.append(info);}
+      if(!anchored){const info=document.createElement('small');info.textContent=n.pdf?label('Откройте оригинал PDF, чтобы увидеть пометку.','Open the original PDF to see the annotation.'):tr('Текст изменён: цитата сохранена, привязка требует проверки.');card.append(info);}
       jump.onclick=async()=>{
         if(n.documentId!==doc().id&&!await navigate(n.documentId)){error(tr('Не удалось открыть раздел цитаты.'));return;}
         if(original?.visible())await original.wait();
+        if(n.pdf&&original?.visible()){
+          await refresh();
+          const pin=document.getElementById('reader-pdf-pin-'+n.id);
+          if(pin){setNotes(false);pin.scrollIntoView({block:'center',inline:'center'});pin.focus({preventScroll:true});return;}
+        }
         const r=rangeFor(n.start,n.end);
         if(!r||!anchorMatches(text(),n)){error(original?.visible()?tr('Страница цитаты открыта. Подсветка недоступна в оригинале; при необходимости выберите «Текст».'):tr('Привязка цитаты требует проверки.'));return;}
         if(page.closest('[data-reader-mobile]'))setNotes(false);
-        const el=r.startContainer.parentElement;el?.scrollIntoView({block:'center'});
-        const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);
+        showPassage(r);
       };
       edit.onclick=async()=>{const value=prompt(tr('Комментарий'),drafts.get(n.id)??n.comment);if(value===null)return;
         try{await putNote({...n,comment:value,updated:new Date().toISOString()},n.revision??0);drafts.delete(n.id);await refresh();}catch(e){drafts.set(n.id,value);await refresh();renderDrafts();setNotes(true);if(e instanceof NoteConflict){error(tr('Заметка изменена или удалена в другой вкладке. Список обновлён; несохранённый комментарий оставлен ниже.'));return;}error(tr('Не удалось сохранить комментарий.'));}};
       remove.onclick=async()=>{if(!confirm(tr('Удалить эту цитату?')))return;
         try{await deleteNote(n);await refresh();}catch(e){if(e instanceof NoteConflict){await refresh();error(tr('Заметка изменена или удалена в другой вкладке. Проверьте обновлённую заметку перед удалением.'));return;}error(tr('Не удалось удалить цитату.'));}};
       actions.append(jump,edit);
-      if(createCard){
+      if(!n.pdf&&same&&anchored&&original?.visible()){
+        const bind=button(label('Привязать к PDF','Attach to PDF'));
+        bind.onclick=async()=>{
+          const pdf=markup?.()?.mark(n.start,n.end);
+          if(!pdf||!anchorMatches(text(),n)){error(tr('Привязка цитаты требует проверки.'));return;}
+          try{await putNote({...n,pdf,updated:new Date().toISOString()},n.revision??0);await refresh();}
+          catch{await refresh();error(tr('Не удалось сохранить цитату.'));}
+        };
+        actions.append(bind);
+      }
+      if(createCard&&n.quote){
         const make=button(label('В карточку','Make card'));make.className+=' reader-note-card';
         make.onclick=()=>draft(n,n);actions.append(make);
       }
-      actions.append(remove);card.append(quote,comment,actions);notesBody.append(card);
+      if(!n.pdf?.ref)actions.append(remove);
+      card.append(quote,comment,actions);notesBody.append(card);
     }
     highlights();
   }
@@ -162,6 +213,8 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     const n:ReaderNote={...s,id:crypto.randomUUID(),title:doc().title,author:doc().author,source:doc().source,language:page.lang,start:s.start,end:s.end,
       ...(book?{bookId:book.id,chapter:book.chapter,path:book.path,page:book.page,pageLabel:book.pageLabel,part:book.totalParts>1?book.part:undefined}:{}),
       before:source.slice(Math.max(0,s.start-32),s.start),after:source.slice(s.end,s.end+32),comment:value,created:now,updated:now};
+    const pdf=original?.visible()?markup?.()?.mark(s.start,s.end):undefined;
+    if(pdf)n.pdf=pdf;
     try{await putNote(n);filter.value='';await refresh();setNotes(true);}
     catch{error(tr('Не удалось сохранить цитату.'));}
   };
@@ -172,5 +225,5 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     Object.assign(document.createElement('a'),{href:url,download:'slovar-research.md'}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch{error(tr('Не удалось экспортировать заметки.'));}};
   updateSelection();
-  return {bar,closeNotes:()=>setNotes(false),refresh:()=>{selected=undefined;study.disabled=find.disabled=save.disabled=true;notes=[];render();void refresh();}};
+  return {bar,grammar,showPassage,reload:refresh,closeNotes:()=>setNotes(false),refresh:()=>{grammar.reset();selected=undefined;study.disabled=find.disabled=save.disabled=true;notes=[];render();void refresh();}};
 }

@@ -1,5 +1,8 @@
 import art from './platinum-desk.svg?raw';
 import {collected,type Volume} from '../core/study-collection';
+import {platinumPreference,savePlatinumPreference} from '../private/profile-storage';
+import {moscowWindow,type WindowMode} from './room-window';
+import {playPurr,stopPurr} from './room-purr';
 import './room.css';
 
 // One illustration per shelf slot, in studyCollection order. The private
@@ -20,33 +23,130 @@ const rewards=[
  ['balloon','Воздушный шар','Hot air balloon','68 8 16 18'],
 ] as const;
 
-export function createRoom(){
+const modes=[
+ ['auto','Как сейчас','As now'],
+ ['day','Всегда день','Always day'],
+ ['evening','Всегда вечер','Always evening'],
+] as const;
+let nextRoom=0;
+let sessionMode:WindowMode|undefined;
+const windowMode=()=>sessionMode??(platinumPreference('pd-window','auto') as WindowMode);
+
+export function createRoom(dialog:HTMLDialogElement){
  const view=document.createElement('div');
  view.className='pd-desk';
- view.setAttribute('role','img');
- view.innerHTML=art;
+ view.innerHTML=art.replaceAll('pd-window-mask','pd-window-mask-'+(++nextRoom));
  const drawing=view.querySelector('svg')!;
  const items=rewards.map(([key])=>drawing.querySelector<SVGGElement>('[data-piece='+key+']')!);
+ drawing.removeAttribute('aria-hidden');
+ drawing.setAttribute('role','img');
+
+ const cat=document.createElement('button');
+ cat.type='button';
+ cat.className='pd-pet-cat';
+ const choice=document.createElement('label');
+ choice.className='pd-window-choice';
+ choice.innerHTML='<span class="pd-window-plaque" aria-hidden="true"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" d="M1 3h2V1h10v2h2v12H1zm2 10h4V8H3zm6 0h4V8H9zM3 6h4V3H4v1H3zm6 0h4V4h-1V3H9z"/></svg><span></span><i></i></span>';
+ const select=document.createElement('select');
+ for(const [key] of modes)select.add(new Option('',key));
+ choice.append(select);
+ view.append(cat,choice);
+
+ const lifetime=new AbortController();
+ let clock:number|undefined,petTimer:number|undefined;
+ const isVisible=()=>dialog.open&&!document.hidden&&view.isConnected;
+ const soundOn=()=>platinumPreference('pd-sound','0')==='1';
+ const clearPet=()=>{
+  clearTimeout(petTimer);
+  delete view.dataset.pet;
+ };
+ cat.onclick=event=>{
+  if(!isVisible())return;
+  const bounds=view.getBoundingClientRect();
+  const leanLeft=event.detail>0&&event.clientX<bounds.left+bounds.width*(76/168);
+  view.style.setProperty('--pd-pet-lean',leanLeft?'-1px':'1px');
+  const pose=view.dataset.pet;
+  view.dataset.pet=pose==='lean'?'flick':'lean';
+  clearTimeout(petTimer);
+  petTimer=window.setTimeout(clearPet,1500);
+  void playPurr(()=>isVisible()&&soundOn());
+ };
+
+ function updateWindow(){
+  const mode=windowMode();
+  const {phase,season,weather,colors,lamps,stars,clouds,frost}=moscowWindow(new Date(),mode);
+  Object.assign(view.dataset,{phase,season,weather});
+  for(const [name,value] of colors)view.style.setProperty(name,value);
+  for(const [name,value] of Object.entries({lamps,stars,clouds,frost})){
+   view.style.setProperty('--pd-window-'+name,value.toFixed(3));
+  }
+  select.value=mode;
+  select.title=select.getAttribute('aria-label')+' · '+select.selectedOptions[0].text;
+ }
+ select.onchange=()=>{
+  sessionMode=select.value as WindowMode;
+  savePlatinumPreference('pd-window',sessionMode);
+  window.dispatchEvent(new Event('pd-window-change'));
+ };
+
+ function syncVisibility(){
+  clearInterval(clock);
+  clock=undefined;
+  const visible=isVisible();
+  view.toggleAttribute('data-room-active',visible);
+  if(visible){
+   updateWindow();
+   clock=window.setInterval(updateWindow,60_000);
+  }else{
+   clearPet();
+   stopPurr();
+  }
+ }
+ const dialogObserver=new MutationObserver(syncVisibility);
+ dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
+ document.addEventListener('visibilitychange',syncVisibility,{signal:lifetime.signal});
+ window.addEventListener('pd-window-change',updateWindow,{signal:lifetime.signal});
+ window.addEventListener('storage',e=>{
+  if(e.key==='pd-window'||e.key===null){sessionMode=undefined;updateWindow();}
+  if((e.key==='pd-sound'||e.key===null)&&!soundOn())stopPurr();
+ },{signal:lifetime.signal});
+
  function update(collection:Volume[],scene:number,english:boolean){
   view.dataset.scene=String(scene);
-  const description=english?'Study overlooking the mountains. A ginger cat sleeps on books beside a lantern.':
-    'Кабинет с видом на горы. У лампы на книгах спит рыжий кот.';
+  const description=english?'Study overlooking Moscow and the mountains. A ginger cat rests on books beside a lantern.':
+    'Кабинет с видом на Москву и горы. У лампы отдыхает рыжий кот.';
+  const catLabel=english?'Pet the cat':'Погладить кота';
+  cat.setAttribute('aria-label',catLabel);
+  cat.title=catLabel;
+  choice.querySelector('.pd-window-plaque span')!.textContent=english?'Moscow':'Москва';
+  select.setAttribute('aria-label',english?'Moscow window':'Московское окно');
+  for(const [index,[,ru,en]] of modes.entries())select.options[index].text=english?en:ru;
   const names:string[]=[];
   items.forEach((g,i)=>{
    const earned=!!collection[i]&&collected(collection[i]);
    g.style.display=earned?'':'none';
    if(earned)names.push(rewards[i][english?2:1]);
   });
-  view.setAttribute('aria-label',[description,names.join(', ')].join(' ').trim());
+  drawing.setAttribute('aria-label',[description,names.join(', ')].join(' ').trim());
+  updateWindow();
+  if(!soundOn())stopPurr();
  }
  function preview(index:number,english:boolean){
   const [,ru,en,bounds]=rewards[index];
   const icon=drawing.cloneNode(false) as SVGSVGElement;
   icon.setAttribute('viewBox',bounds);
+  icon.setAttribute('aria-hidden','true');
+  icon.removeAttribute('aria-label');
+  icon.removeAttribute('role');
   const piece=items[index].cloneNode(true) as SVGGElement;
   piece.style.display='';
   icon.append(piece);
   return {icon,name:english?en:ru};
  }
- return {view,update,preview};
+ function dispose(){
+  dialogObserver.disconnect();
+  lifetime.abort();
+  syncVisibility();
+ }
+ return {view,update,preview,dispose};
 }

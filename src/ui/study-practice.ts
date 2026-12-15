@@ -1,4 +1,5 @@
-import {reviewCard,schedule,type Direction,type Flashcard,type Rating} from '../core/flashcards';
+import {pairContext} from './pair-context';
+import {readingLocation,reviewCard,schedule,type Direction,type Flashcard,type Rating} from '../core/flashcards';
 import {isGrammar} from '../core/study';
 import {answerParts,checkAnswer,clozeFor,grammarNote} from '../core/recall';
 import {savePlatinumPreference} from '../private/profile-storage';
@@ -80,8 +81,14 @@ function speaker(text:string,code:string,notice:Actions['notice']){
 export function practiceCard(card:Flashcard,source:string,language:string,options:PracticeOptions,actions:Actions,initiallyRevealed:boolean){
  const {grade,step,next,undo}=actions,reverse=options.direction==='reverse';
  const panel=el('section','','pd-practice');
- const grammar=isGrammar(card),gap=reverse||grammar?clozeFor(card,uiEnglish()):null;
- const {meaning,example}=answerParts(card.back);
+ const pair=readingLocation(card.sourceId)?.pair;
+ const grammar=isGrammar(card),gap=!pair&&(reverse||grammar)?clozeFor(card,uiEnglish()):null;
+ if(pair){
+  panel.classList.add('pd-practice-pair');
+  const from=language.toUpperCase(),to=pair.other.language.toUpperCase();
+  source=(reverse?to+' → '+from:from+' → '+to)+' · '+(reverse?pair.other.title:source);
+ }
+ const {meaning,example}=pair?{meaning:card.back,example:''}:answerParts(card.back);
  const question=reverse?meaning:card.front,answer=reverse?card.front:meaning;
  const face=button('',()=>flip(!revealed),'pd-flash-face');
  const byline=el('span','','pd-card-source-line'),img=el('img','','pd-cover');
@@ -127,6 +134,7 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
     feedback.append(el('strong',result==='correct'?say('Верно','Correct'):result==='close'?say('Почти','Almost'):say('Сравни с ответом','Compare your answer')),el('span',typed.value));
     solution.append(feedback);
    }
+   if(pair)solution.append(pairContext(pair,card.sourceName,reverse));
    if(example&&example!==note)solution.append(el('p',example,'pd-card-example'));
    if(note)solution.append(el('p',note,'pd-grammar-note'));
    if(grade){
@@ -164,7 +172,14 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   face.append(prompt);
   face.setAttribute('aria-label',[clue,cloze?.hint,on?answer:'',on?say('Скрыть ответ','Hide answer'):say('Показать ответ','Show answer')].filter(Boolean).join('. '));
 
-  if(!reverse&&!cloze||on){
+  if(pair){
+   const sides=[[card.front,language],[meaning,pair.other.language]];
+   if(reverse)sides.reverse();
+   for(const [text,code] of sides.slice(0,on?2:1)){
+    const play=speaker(text,code,actions.notice);
+    if(play){play.textContent+=' · '+code.toUpperCase();auxiliary.append(play);}
+   }
+  }else if(!reverse&&!cloze||on){
    const fill=card.front.includes('___');
    const speak=fill?(cloze?.prompt??card.front).split(' · ')[0].replaceAll('___',()=>cloze?.answer??meaning):grammar?meaning:card.front;
    const play=speaker(speak,language,actions.notice);

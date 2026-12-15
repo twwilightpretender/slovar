@@ -1,4 +1,5 @@
 import {uiEnglish,tr} from '../ui/locale';
+import {classicalStatus} from './classics-status';
 import type {ClassicalAnalysis} from './classics';
 import {classicPackages} from './classics-package';
 
@@ -34,11 +35,25 @@ export function scopeDescription(lang:'la'|'grc'){
   'Partial paradigms. AGLDT provides corpus analyses. Teaching tables may include generated forms.');
 }
 
-export function classicalPanel(lang:'la'|'grc',analyses:ClassicalAnalysis[],open:(word:string)=>void,search:(word:string)=>void,emptyQuery:boolean){
+export function classicalPanel(lang:'la'|'grc',analyses:ClassicalAnalysis[],open:(word:string)=>void,search:(word:string)=>void,query:string){
  const result=el('div','','classical-forms');
  result.dataset.profileSection='morphology';
+ const state=classicalStatus(analyses);
+ result.dataset.reading=state;
+ if(query){
+  const copy=el('button',t('Копировать форму','Copy form')+' · '+query,'fr-action');
+  copy.type='button';
+  copy.onclick=async()=>{
+   try{await navigator.clipboard.writeText(query);copy.textContent=tr('Скопировано')+' · '+query;}
+   catch{copy.textContent=tr('Не удалось скопировать')+' · '+query;}
+  };
+  result.append(copy);
+ }
+ if(state==='multiple')result.append(el('p',t('Несколько возможных разборов. Сверь форму с контекстом.','Several readings are possible. Check the context.'),'fr-note'));
+ if(state==='lemma')result.append(el('p',t('Найден заголовок, но у формы нет разбора.','The headword matches, but the form has no analysis.'),'fr-note'));
+ if(analyses[0]?.enclitic)result.append(el('p',t('Возможное членение с союзом -que. Ниже дан разбор слова без -que.','Possible enclitic -que. Readings below are for the word without -que.'),'fr-note'));
  if(!analyses.length){
-  result.append(el('p',emptyQuery?t('Введи словоформу или выбери пример.','Enter a form or try an example.'):t('В этом пакете форма не найдена. Попробуй один из примеров.','No match in this package. Try an example.'),'fr-message'));
+  result.append(el('p',!query?t('Введи словоформу или выбери пример.','Enter a form or try an example.'):t('В этом пакете форма не найдена. Попробуй один из примеров.','No match in this package. Try an example.'),'fr-message'));
   for(const word of lang==='la'?['puellae','hominis','amāvit']:['λόγου','ἀνθρώποις','ἔλαβον']){
    const b=el('button',word,'chip');b.lang=lang;b.type='button';b.onclick=()=>search(word);result.append(b);
   }

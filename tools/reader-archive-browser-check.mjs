@@ -1,3 +1,4 @@
+import {pageSocket} from './browser-page.mjs';
 // Standalone synthetic browser test: no node_modules, app data or existing profile.
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
@@ -32,8 +33,7 @@ try{
   for(let i=0;i<150&&!port;i++){if(launchError)throw launchError;try{port=(await readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split(/\s/)[0];}catch{await wait();}}
   assert.ok(port,'isolated browser startup');
   console.log('Isolated browser started; connecting CDP.');
-  const pages=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
-  socket=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);
+  socket=await pageSocket(port);
   await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('CDP connection timeout')),10000);socket.onopen=()=>{clearTimeout(timeout);resolve();};socket.onerror=e=>{clearTimeout(timeout);reject(e);};});
   let serial=0;const pending=new Map();
   socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.consoleAPICalled')console.log(...m.params.args.map(a=>a.value??a.description));if(m.id){const p=pending.get(m.id);pending.delete(m.id);if(p)m.error?p.reject(m.error):p.resolve(m.result);}};

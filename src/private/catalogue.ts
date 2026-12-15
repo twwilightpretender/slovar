@@ -24,8 +24,19 @@ export class PrivateCatalogue {
       count:row.count, fromCache:false, ms:0}));
   }
 
+  get coverageAvailable(){return this.api.coverageAvailable;}
+
   async request(req: Req): Promise<Res> {
     switch (req.t) {
+      case 'coverage': {
+        if(req.generation!==this.generation)throw Error(tr('Источник изменился.'));
+        const ids=req.sourceIds.map(id=>{
+          const source=this.serverIds.get(id);
+          if(!source)throw Error(tr('Источник изменился.'));
+          return Number(source);
+        });
+        return this.api.coverage(req,ids);
+      }
       case 'search':
         if (!this.prefixOnly) {
           try { return await this.api.suggest(req); }

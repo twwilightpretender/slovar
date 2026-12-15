@@ -7,7 +7,7 @@ type Language=keyof typeof classicPackages;
 export interface ClassicalData {version?:number;index:string[];entries:string[];tags:string[]}
 type Reading={form:string;tags:string};
 export interface ClassicalAnalysis {
- lemma:string;pos:string;forms:Reading[];matches:Reading[];approximate:boolean;supplement:boolean;source:string;related?:string;
+ lemma:string;pos:string;forms:Reading[];matches:Reading[];approximate:boolean;supplement:boolean;source:string;related?:string;enclitic?:'que';
 }
 // Contextual grave and extra acute before an enclitic (also before a final
 // consonant). Keep primary accents and breathings for ranking.
@@ -93,6 +93,16 @@ function nominal(lemma:string,pos:string,gender:string,row:string){
  return {lemma,pos,forms,supplement:true};
 }
 const extra={la:[...supplement('la'),
+ // The marked relative pronoun and Vergil's adjective would otherwise
+ // have only an unrelated imperative (quī) or no marked reading.
+ {lemma:'quī',pos:'PRON',supplement:true,forms:[
+  {form:'quī',tags:'NOM;MASC;SG'},{form:'quī',tags:'NOM;MASC;PL'},
+ ]},
+ {lemma:'Lāvīnius',pos:'ADJ',supplement:true,forms:[
+  {form:'Lāvīnia',tags:'NOM;FEM;SG'},{form:'Lāvīnia',tags:'VOC;FEM;SG'},
+  {form:'Lāvīnia',tags:'NOM;NEUT;PL'},{form:'Lāvīnia',tags:'ACC;NEUT;PL'},{form:'Lāvīnia',tags:'VOC;NEUT;PL'},
+  {form:'Lāvīniā',tags:'ABL;FEM;SG'},
+ ]},
  // Lewis & Short give the contracted adverb its own lookup under valdē.
  {lemma:'valdē',pos:'ADV',supplement:true,forms:[{form:'valdē',tags:'ADV'}]},
 ],grc:[...supplement('grc'),
@@ -122,6 +132,15 @@ for(const lang of ['la','grc'] as const)for(const e of extra[lang]){
  }
 }
 export function classicalLookup(data:ClassicalData,lang:Language,query:string):ClassicalAnalysis[]{
+ const whole=lookup(data,lang,query);
+ const text=query.trim();
+ // Prefer whole-word analyses (e.g. quisque). Only try a single -que
+ // boundary, and require a real inflected form rather than just a lemma.
+ if(whole.length||lang!=='la'||!/^([\p{Script=Latin}]\p{M}*){3,100}que$/iu.test(text))return whole;
+ return lookup(data,lang,text.slice(0,-3)).filter(a=>a.matches.length>0)
+  .map(a=>({...a,enclitic:'que'}));
+}
+function lookup(data:ClassicalData,lang:Language,query:string):ClassicalAnalysis[]{
  const key=lang==='la'&&data.version===2?latinKey:fold;
  const q=key(query),prefix=q+'\t';
  if(!q||q.length>256)return [];

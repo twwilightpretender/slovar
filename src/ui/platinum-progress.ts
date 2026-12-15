@@ -35,7 +35,7 @@ function availableScene(scene:number,total:number){
 const studyChanged=(e:StorageEvent)=>isStudyStorageKey(e.key)||e.key===sceneKey;
 
 export function launcherRoom(dialog:HTMLDialogElement,english:()=>boolean){
- const room=createRoom();
+ const room=createRoom(dialog);
  let collection:Volume[]=[];
  let revision=0;
  function render(){
@@ -60,7 +60,7 @@ function openCollection(english:boolean,onClose?:()=>void){
  dialog.dataset.motion=document.getElementById('pd-launcher')?.dataset.motion??
   (platinumPreference('pd-motion','1')==='1'?'on':'off');
  dialog.lang=english?'en':'ru';
- const room=createRoom();
+ const room=createRoom(dialog);
  const head=el('header'),title=el('h2',say('Моя полка','My bookshelf'),'pd-ui-label');
  title.id='pd-collection-title';
  head.append(title,button(say('Закрыть','Close'),()=>dialog.close()));
@@ -142,6 +142,7 @@ function openCollection(english:boolean,onClose?:()=>void){
  window.addEventListener('storage',sync);
  dialog.addEventListener('close',()=>{
   window.removeEventListener('storage',sync);
+  room.dispose();
   dialog.remove();onClose?.();
  },{once:true});
  document.body.append(dialog);draw();dialog.showModal();

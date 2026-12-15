@@ -1,3 +1,4 @@
+import {pdfBoundary} from '../core/pdf-offsets';
 import type {Paper} from './reader-appearance';
 import {pdfPaper} from './reader-pdf-paper';
 import {tr} from './locale';
@@ -5,19 +6,23 @@ import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
 import { openPdf, pdfText } from './reader-pdf';
 import { splitBookText } from './reader-epub';
 import type { ReaderBookRef } from './reader-files';
+import {attachMarkup,type MarkupHooks} from './reader-pdf-markup';
+import {touchSelection} from './reader-pdf-touch';
 
 type Selection={start:number;end:number;quote:string;documentId:string};
 const token=/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
-export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,changed:()=>void){
+export function createPdfOriginal(host:HTMLElement,lookup:(word:string,offset?:number)=>void,changed:()=>void,hooks?:MarkupHooks){
+  const markup=hooks?attachMarkup(host,hooks):undefined;
   let pdf:PDFDocumentProxy|undefined, sourceId='',serial=0,renderTask:RenderTask|undefined,layer:TextLayer|undefined;
   let paper:Paper|undefined, paint:ReturnType<typeof pdfPaper>|undefined;
   let selectionFor:()=>Selection|undefined=()=>undefined;
   let rangeFor:(a:number,b:number)=>Range|undefined=()=>undefined;
   let clickTimer=0;
+  let cancelTouch:(()=>void)|undefined;
   let visibleOffset=()=>0;
   let surface:HTMLElement|undefined;
-  const clear=()=>{serial++;paint=undefined;clearTimeout(clickTimer);renderTask?.cancel();layer?.cancel();renderTask=undefined;layer=undefined;selectionFor=()=>undefined;rangeFor=()=>undefined;visibleOffset=()=>0;host.replaceChildren();surface=undefined;};
-  async function close(){clear();const old=pdf;pdf=undefined;sourceId='';await old?.loadingTask.destroy().catch(()=>{});}
+  const clear=()=>{cancelTouch?.();cancelTouch=undefined;markup?.clear();serial++;paint=undefined;clearTimeout(clickTimer);renderTask?.cancel();layer?.cancel();renderTask=undefined;layer=undefined;selectionFor=()=>undefined;rangeFor=()=>undefined;visibleOffset=()=>0;host.replaceChildren();surface=undefined;};
+  async function close(){clear();markup?.close();const old=pdf;pdf=undefined;sourceId='';await old?.loadingTask.destroy().catch(()=>{});}
   async function show(blob:Blob,book:ReaderBookRef,id:string,text:string,zoom:number){
     clear();const request=serial;
     const status=document.createElement('p');status.className='reader-pdf-status';status.textContent=tr('Открытие страницы PDF…');host.append(status);
@@ -45,13 +50,17 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
       canvas.width=Math.max(1,Math.floor(viewport.width*ratio));canvas.height=Math.max(1,Math.floor(viewport.height*ratio));
       canvas.style.width='100%';canvas.style.height='100%';canvas.setAttribute('aria-label',book.chapter);
       host.replaceChildren(sheet,status);
-      const content=await page.getTextContent({includeMarkedContent:false});
-      if(request!==serial)return;
       const task=page.render({canvas,viewport,recordImages:true,transform:[ratio,0,0,ratio,0,0],background:'white'});
       renderTask=task;
-      const tl=new TextLayer({container:textLayer,textContentSource:content,viewport});layer=tl;
-      await Promise.all([task.promise,tl.render()]);
-      if(request!==serial)return;
+      const textTask=page.getTextContent({includeMarkedContent:false}).then(async content=>{
+        if(request!==serial)return;
+        const tl=new TextLayer({container:textLayer,textContentSource:content,viewport});layer=tl;
+        await tl.render();
+        return {content,tl};
+      });
+      const [,rendered]=await Promise.all([task.promise,textTask]);
+      if(request!==serial||!rendered)return;
+      const {content,tl}=rendered;
       renderTask=undefined;layer=undefined;
       paint=pdfPaper(canvas,page.imageCoordinates);
       if(paper)paint(paper);
@@ -86,18 +95,16 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
       rangeFor=(a,b)=>{
         if(!valid||!aligned)return;
         const start=a+partStart,end=b+partStart;
-        let first:Node|undefined,last:Node|undefined,fo=0,lo=0;
-        for(let i=0;i<items.length;i++){
-          const node=divs[i].firstChild;if(!node||node.nodeType!==3)continue;
-          const offsets=items[i].offsets;
-          for(let j=0;j<offsets.length;j++){
-            if(!first&&offsets[j]===start&&j<items[i].str.length){first=node;fo=j;}
-            if(first&&offsets[j]===end){last=node;lo=j;break;}
-          }
-          if(last)break;
-        }
-        if(!first||!last)return;
-        const r=document.createRange();r.setStart(first,fo);r.setEnd(last,lo);return r;
+        if(start<partStart||b>text.length||end<=start)return;
+        const available=(i:number)=>divs[i].firstChild?.nodeType===Node.TEXT_NODE;
+        const first=pdfBoundary(items,start,'start',available);
+        if(!first)return;
+        const last=pdfBoundary(items,end,'end',available,first.run);
+        if(!last)return;
+        const r=document.createRange();
+        r.setStart(divs[first.run].firstChild!,first.offset);
+        r.setEnd(divs[last.run].firstChild!,last.offset);
+        return r;
       };
       visibleOffset=()=>{
         if(!valid||!aligned)return 0;
@@ -108,29 +115,37 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
         }
         return 0;
       };
+      const offsetAt=(x:number,y:number)=>{
+        const target=document.elementFromPoint(x,y)?.closest<HTMLElement>('[data-pdf-item]');
+        if(!target||!textLayer.contains(target))return;
+        const doc=document as Document & {caretPositionFromPoint?:(x:number,y:number)=>{offsetNode:Node;offset:number}|null};
+        const caret=doc.caretPositionFromPoint?.(x,y);
+        const fallback=!caret?document.caretRangeFromPoint?.(x,y):null;
+        return caret&&target.contains(caret.offsetNode)?position(caret.offsetNode,caret.offset):fallback&&target.contains(fallback.startContainer)?position(fallback.startContainer,fallback.startOffset):undefined;
+      };
+      const wordAt=(at:number)=>{
+        for(const word of mapped.text.matchAll(token)){
+          if(word.index>at)return;
+          if(at<word.index+word[0].length)return {value:word[0],start:word.index,end:word.index+word[0].length};
+        }
+      };
+      if(valid&&aligned)cancelTouch=touchSelection(textLayer,offsetAt,wordAt,(a,b)=>rangeFor(a-partStart,b-partStart));
       textLayer.onclick=e=>{
         clearTimeout(clickTimer);
         if(e.detail>1||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||getSelection()?.toString())return;
-        const target=(e.target as Element).closest<HTMLElement>('[data-pdf-item]');if(!target)return;
-        const doc=document as Document & {caretPositionFromPoint?:(x:number,y:number)=>{offsetNode:Node;offset:number}|null};
-        const caret=doc.caretPositionFromPoint?.(e.clientX,e.clientY);
-        const fallback=!caret?document.caretRangeFromPoint?.(e.clientX,e.clientY):null;
-        const at=caret&&target.contains(caret.offsetNode)?position(caret.offsetNode,caret.offset):fallback&&target.contains(fallback.startContainer)?position(fallback.startContainer,fallback.startOffset):undefined;
-        if(at===undefined)return;
-        for(const word of mapped.text.matchAll(token)){
-          if(word.index>at)return;
-          if(at>=word.index+word[0].length)continue;
-          const show=()=>{if(request===serial&&!getSelection()?.toString())lookup(word[0]);};
-          if((e as PointerEvent).pointerType==='touch')show();
-          else clickTimer=window.setTimeout(show,350);
-          break;
-        }
+        const at=offsetAt(e.clientX,e.clientY),word=at!==undefined?wordAt(at):undefined;
+        if(!word)return;
+        const offset=word.start-partStart;
+        const show=()=>{if(request===serial&&!getSelection()?.toString())lookup(word.value,valid&&aligned&&offset>=0&&offset+word.value.length<=text.length?offset:undefined);};
+        if((e as PointerEvent).pointerType==='touch')show();
+        else clickTimer=window.setTimeout(show,350);
       };
       textLayer.ondblclick=()=>clearTimeout(clickTimer);
       status.textContent=!mapped.text?tr('На странице нет текстового слоя.'):!valid||!aligned?tr('Текстовый слой не удалось точно сопоставить с сохранённым текстом. Цитаты доступны в текстовом режиме.'):'';
       status.hidden=!status.textContent;
+      markup?.show({sheet,viewport,pdf,blob,id,text,range:rangeFor,selection:selectionFor});
       page.cleanup();changed();
     }catch(e){if(request===serial){status.textContent=tr('Не удалось показать PDF: ')+(e instanceof Error?e.message:String(e));host.replaceChildren(status);changed();}}
   }
-  return {show,close,clear,setPaper(value:Paper){paper=value;paint?.(value);},selection:()=>selectionFor(),range:(a:number,b:number)=>rangeFor(a,b),ready:()=>!!surface&&!!host.querySelector('canvas'),visible:()=>!host.hidden,visibleOffset:()=>visibleOffset()};
+  return {show,close,clear,markup,setPaper(value:Paper){paper=value;paint?.(value);},selection:()=>selectionFor(),range:(a:number,b:number)=>rangeFor(a,b),ready:()=>!!surface&&!!host.querySelector('canvas'),visible:()=>!host.hidden,visibleOffset:()=>visibleOffset()};
 }

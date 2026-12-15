@@ -126,16 +126,27 @@ export function validateManifest(value:unknown):ArchiveManifest{
   unique(storage.map(v=>v[0]));
   const notes=list(m.notes).map(v=>{
     const n=object(v,['id','documentId','title','language','start','end','quote','before','after','comment','created','updated'],
-      ['author','source','bookId','chapter','path','page','pageLabel','part','revision']);
+      ['author','source','bookId','chapter','path','page','pageLabel','part','revision','pdf']);
     if(typeof n.id!=='string'||!uuid.test(n.id)||!docId(n.documentId))return fail();
     for(const k of ['title','language','author','source','chapter','path','pageLabel','created','updated'])if(n[k]!==undefined)string(n[k]);
     for(const k of ['quote','before','after','comment'])string(n[k],ARCHIVE_LIMITS.text);
-    integer(n.start);integer(n.end);if((n.end as number)<=(n.start as number)||(n.quote as string).length!==(n.end as number)-(n.start as number))return fail();
+    integer(n.start);integer(n.end);if((n.quote as string).length!==n.end-n.start)return fail();
+    if(n.pdf!==undefined){
+      const mark=object(n.pdf,['kind','color','coords'],['ref','locked','unmatched']);
+      if(n.page===undefined||!n.bookId||typeof mark.kind!=='string'||!['Text','Highlight','Underline'].includes(mark.kind))return fail();
+      const coords=list(mark.coords);
+      if(!coords.length||coords.length>16000||coords.some(x=>typeof x!=='number'||Math.abs(x)>=1e8))return fail();
+      if(typeof mark.color!=='string'||!/^#[0-9a-f]{6}$/i.test(mark.color))return fail();
+      if(mark.ref!==undefined&&(typeof mark.ref!=='string'||!/^\d{1,12}R\d{0,6}$/.test(mark.ref)))return fail();
+      for(const k of ['locked','unmatched'])if(mark[k]!==undefined&&(!mark.ref||typeof mark[k]!=='boolean'))return fail();
+      if(mark.kind==='Text'?coords.length!==2||n.start!==0||n.end!==0:coords.length%8||!n.quote&&!mark.unmatched)return fail();
+    }else if(!n.quote)return fail();
     if(n.bookId!==undefined&&(typeof n.bookId!=='string'||!uuid.test(n.bookId)))return fail();
     for(const k of ['page','part','revision'])if(n[k]!==undefined)integer(n[k],1);
     // Orphan/deleted-document notes and stale anchors are valid historical data.
     const d=docMap.get(n.documentId);
     if(d?.book&&n.bookId!==(d.book as Obj).id)return fail();
+    if(n.pdf&&d&&((d.book as Obj)?.format!=='pdf'||(d.book as Obj).page!==n.page))return fail();
     return n;
   });unique(notes.map(n=>n.id));
   const pdfs=list(m.pdfs).map(v=>{

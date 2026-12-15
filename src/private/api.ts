@@ -1,4 +1,4 @@
-import {tr} from '../ui/locale';
+import {tr,uiEnglish} from '../ui/locale';
 import {privateRequest} from './request';
 import type {ArticlePart, Hit, Req, Res} from '../core/protocol';
 import {key} from '../core/normalize';
@@ -33,18 +33,20 @@ export class PrivateApi {
   readonly sources: ServerSource[];
   private readonly get: <T>(path: string, params?: URLSearchParams) => Promise<T>;
 
-  private constructor(sources: ServerSource[], get: PrivateApi['get']) {
+  private constructor(sources: ServerSource[], get: PrivateApi['get'], readonly coverageAvailable:boolean, private readonly fetcher:typeof fetch) {
     this.sources = sources;
     this.get = get;
   }
 
   static async connect(fetcher: typeof fetch = fetch, countRequests:()=>boolean=()=>false) {
+    let coverageAvailable=false;
     async function get<T>(path: string, params?: URLSearchParams): Promise<T> {
       const response = await privateRequest('/api/' + path + (params ? '?' + params : ''), {
         mode: 'same-origin', credentials: 'same-origin', redirect: 'error', cache: 'no-store',
         headers: {Accept: 'application/json',...(countRequests()?{'X-Slovar-Counters':'1'}:{})},
       },fetcher);
       if (!response.ok) throw new PrivateHttpError(response.status);
+      if(path==='sources')coverageAvailable=response.headers.get('X-Slovar-Coverage')==='1';
       return response.json();
     }
     const sources = await get<ServerSource[]>('sources');
@@ -53,7 +55,31 @@ export class PrivateApi {
       || !Number.isSafeInteger(s.count) || s.count < 0)
       || new Set(sources.map(s => s.sourceId)).size !== sources.length)
       throw Error(tr('Некорректный список серверных словарей.'));
-    return new PrivateApi(sources, get);
+    return new PrivateApi(sources, get, coverageAvailable, fetcher);
+  }
+
+  async coverage(req:RequestOf<'coverage'>,sources:number[]):Promise<ResponseOf<'coverage'>> {
+    const unavailable=()=>Error(uiEnglish()?'Server coverage unavailable. Reload the catalogue.':'Серверная проверка недоступна. Обновите каталог.');
+    if(!this.coverageAvailable || !sources.length || sources.length>128 || new Set(sources).size!==sources.length
+       || sources.some(id=>!this.sources.some(s=>s.sourceId===id)))throw unavailable();
+    const detail=!!req.detail;
+    // Allow only individual word forms. Never serialize the corpus or reader metadata.
+    const words=req.words.map(row=>row.word);
+    if(!words.length || words.length>256 || (detail&&words.length!==1) || new Set(words).size!==words.length ||
+       words.some(w=>typeof w!=='string'||w.length>512||!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['-][\p{L}\p{M}\p{N}]+)*$/u.test(w)||!/[\p{L}]/u.test(w)))
+      throw Error(uiEnglish()?'Invalid word list.':'Некорректный список слов.');
+    const response=await privateRequest('/api/coverage',{
+      method:'POST', mode:'same-origin',credentials:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000),
+      headers:{Accept:'application/json','Content-Type':'application/json','X-Slovar-Coverage':'1'},
+      body:JSON.stringify({sources,words,detail}),
+    },this.fetcher);
+    if(response.status===429)throw Error(uiEnglish()?'Coverage limit reached. Try again in a minute.':'Достигнут лимит проверок. Повторите через минуту.');
+    if(!response.ok)throw unavailable();
+    const {matches,headings}=await response.json();
+    if(!Array.isArray(matches)||matches.length!==words.length*sources.length||matches.some(v=>![0,2,3].includes(v))
+       || (detail&&(!Array.isArray(headings)||headings.length!==sources.length||headings.some(h=>typeof h!=='string'))))
+      throw unavailable();
+    return {t:'coverage',id:req.id,matches:Uint8Array.from(matches),headings:detail?headings:undefined};
   }
 
   private scope(enabled: boolean[]) {

@@ -1,3 +1,5 @@
+import {linkPair,fragmentCards,type Fragment} from '../core/reading-pair';
+import {pairContext} from './pair-context';
 import {tr} from './locale';
 import {studyWorkspace} from './study-workspace';
 import {gapPrompt} from '../core/reading-card';
@@ -207,15 +209,22 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   for(const [i,e] of entries.entries())picker.add(new Option(e.ref.heading+(entries.length>1?' · '+(i+1):''),String(i)));
   if(selected&&entries.includes(selected))picker.value=String(entries.indexOf(selected));
   const link=existing&&readingLocation(existing.sourceId);
+  const pair=draft?.pair??link?.pair;
+  const target=el('select');target.id='pd-target-language';
+  const gloss=el('input');gloss.id='pd-pair-gloss';gloss.maxLength=256;
+  if(pair){
+   for(const code of manualLanguages)target.add(new Option(languageName(code),code));
+   target.value=pair.other.language;gloss.value=pair.gloss;
+  }
   const front=draft||link||existing?.front.includes('___')?el('textarea'):el('input');
   front.id='pd-card-front';front.maxLength=256;
-  front.value=existing?.front||(draft?cleaned(draft.quote):entries[Number(picker.value)]?.ref.heading.slice(0,256))||'';
+  front.value=existing?.front||(draft?(draft.prompt??cleaned(draft.quote)):entries[Number(picker.value)]?.ref.heading.slice(0,256))||'';
   const fitFront=()=>{if(front instanceof HTMLTextAreaElement)front.rows=Math.min(6,Math.max(1,Math.ceil(front.value.length/32)));};
   fitFront();
   const back=el('textarea');back.id='pd-card-back';back.maxLength=1200;back.rows=draft?3:5;back.value=existing?.back||draft?.answer||quote;
   back.placeholder=personal?tr('Перевод или значение'):tr('Выдели нужное значение в статье или введи его здесь');
   const title=draft?cleaned(draft.title).slice(0,256)||say('Из чтения','Reading'):'';
-  const deckInput=el('input');deckInput.id='pd-deck-input';deckInput.maxLength=80;deckInput.value=existing?.deck||title.slice(0,80)||workspace.deck||(personal&&lastDeck)||tr('Общее');
+  const deckInput=el('input');deckInput.id='pd-deck-input';deckInput.maxLength=80;deckInput.value=existing?.deck||draft?.deck?.slice(0,80)||title.slice(0,80)||workspace.deck||(personal&&lastDeck)||tr('Общее');
   const deckControl=deckField(deckInput);
   const source=el('p');source.className='pd-card-source pd-card-source-line';
   const picked=()=>entries[Number(picker.value)];
@@ -237,6 +246,10 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
      link&&existing?.entryId!==undefined?readingSource(code,existing.sourceName,link.documentId,existing.entryId,existing.heading):
      personal?manualSource(code,personalName(code),front.value.trim()):existing||entry?.ref;
     if(!ref)throw Error(tr('Источник недоступен.'));
+    if(pair){
+     ref.sourceId=linkPair(ref.sourceId,{...pair,other:{...pair.other,language:target.value},gloss:gloss.value.trim()});
+     if(!readingLocation(ref.sourceId)?.pair)throw Error(say('Слишком длинные отрывки. Сократи выделение или пояснение.','Passages too long. Shorten the selection or note.'));
+    }
     const now=Date.now(),record:Flashcard={...existing,id:existing?.id||newCardId(),sourceId:ref.sourceId,sourceName:ref.sourceName,heading:ref.heading,...(ref.entryId===undefined?{}:{entryId:ref.entryId}),front:front.value.trim(),back:back.value.trim(),deck:deckInput.value.trim(),createdAt:existing?.createdAt??now,due:existing?.due??now,interval:existing?.interval??0,reviews:existing?.reviews??0,...(existing?.stats?{stats:existing.stats}:{})};
     if(!validCard(record))throw Error(tr('Заполни слово, значение и название набора.'));
     const cards=get();
@@ -269,7 +282,8 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
    backLabel.firstElementChild!.textContent=gap?say('Пропущенное слово или фраза','Missing word or phrase'):tr('Перевод или значение');
   };
   describe(front.value.includes('___'));
-  if(draft&&/[\p{L}\p{N}]/u.test((draft.before??'')+(draft.after??''))){
+  if(pair)editor.append(pairContext(pair,title||existing?.sourceName||'',false,true));
+  if(!pair&&draft&&/[\p{L}\p{N}]/u.test((draft.before??'')+(draft.after??''))){
    const context=el('blockquote');context.className='pd-reading-context';
    const before=draft.before??'',after=draft.after??'';
    context.append(before,el('mark',draft.quote),after);
@@ -288,11 +302,21 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
    editor.append(context,change);
   }
   editor.append(personal?label(tr('Язык слова'),language):source);if(entries.length>1)editor.append(label(tr('Статья'),picker));
-  editor.append(frontLabel,backLabel,deckControl,message,actions);
+  editor.append(frontLabel);
+  if(pair)editor.append(label(say('Язык второй стороны','Second language'),target));
+  editor.append(backLabel);
+  if(pair)editor.append(label(say('Русский эквивалент или заметка · необязательно','Russian equivalent or note · optional'),gloss));
+  editor.append(deckControl,message,actions);
   if(!editor.open)editor.showModal();(draft?back:personal||back.value?front:back).focus();
  }
  return {
   attach,view,
+  practiceFragment(scope:Fragment){
+   if(!flashcardsAvailable())return false;
+   const rows=fragmentCards(get(),scope,manualLanguages).sort((a,b)=>a.reviews-b.reviews||a.due-b.due).slice(0,10);
+   if(!rows.length)return false;
+   hideNotice();workspace.practiceFragment(rows);return true;
+  },
   fromReading(draft:ReadingDraft,added?:()=>void){
    if(flashcardsAvailable()&&draft.quote.trim())edit(undefined,[],'',undefined,draft,added);
   },

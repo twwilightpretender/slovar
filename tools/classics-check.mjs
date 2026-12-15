@@ -10,6 +10,7 @@ async function load(input){
   return await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
  }finally{await bundle.close();}
 }
+const {classicalStatus}=await load('src/linguistics/classics-status.ts');
 const {classicalModule}=await load('src/linguistics/classics.ts');
 const {classicPackages}=await load('src/linguistics/classics-package.ts');
 const base='https://local.invalid/';
@@ -79,6 +80,39 @@ for(const [token,lemma,features] of [
 assert.ok(!(await grc.analyse(base,'πράσσσωμεν')).length);
 assert.ok(!(await grc.analyse(base,'ποιήσαντες')).some(a=>a.matches.some(m=>m.tags.includes('PASS'))));
 for(const pack of Object.values(classicPackages))assert.match(await pack.readNotice(base,'NOTICE.txt'),/AGLDT/);
+// Fresh text, manually marked vowel lengths. The right reading must occur
+// somewhere in the list. This does not claim contextual disambiguation.
+for(const [mod,source,passage,gold] of [
+ [la,'Vergil, Aeneid 1.1–2','Arma virumque canō Trōiae quī prīmus ab ōrīs Ītaliam fātō profugus Lāvīniaque vēnit',[
+  [0,'arma','ACC PL'],[1,'vir','ACC SG'],[2,'canō','IND PRS 1 SG'],[3,'Troia','GEN SG'],
+  [4,'quī','NOM MASC SG'],[5,'prīmus','NOM MASC SG'],[7,'ōra','ABL PL'],[8,'Italia','ACC SG'],
+  [9,'fātum','ABL SG'],[10,'profugus','NOM SG'],[11,'Lāvīnius','ACC NEUT PL'],[12,'veniō','IND 3 SG PFV'],
+ ]],
+ [grc,'John 1.1–3','Ἐν ἀρχῇ ἦν ὁ λόγος καὶ ὁ λόγος ἦν πρὸς τὸν θεόν καὶ θεὸς ἦν ὁ λόγος οὗτος ἦν ἐν ἀρχῇ πρὸς τὸν θεόν πάντα δι’ αὐτοῦ ἐγένετο',[
+  [0,'ἐν','INVAR'],[1,'ἀρχή','DAT SG'],[2,'εἰμί','IND IMPF 3 SG'],[3,'ὁ','NOM MASC SG'],
+  [4,'λόγος','NOM SG'],[5,'καί','INVAR'],[9,'πρός','INVAR'],[10,'ὁ','ACC MASC SG'],
+  [11,'θεός','ACC SG'],[13,'θεός','NOM SG'],[17,'οὗτος','NOM MASC SG'],[24,'πᾶς','NOM NEUT PL'],
+  [25,'διά','INVAR'],[26,'αὐτός','GEN MASC SG'],[27,'γίγνομαι','AOR MID 3 SG'],
+ ]],
+]){
+ const tokens=passage.split(' ');
+ const readings=await Promise.all(tokens.map(w=>mod.analyse(base,w.normalize('NFD'))));
+ for(const [i,lemma,tags] of gold){
+  assert.ok(readings[i].some(a=>a.lemma===lemma&&a.matches.some(m=>tags.split(' ').every(t=>m.tags.split(';').includes(t)))),source+' '+tokens[i]);
+ }
+ const hits=readings.filter(list=>list.some(a=>a.matches.length)).length;
+ console.log(source,hits+'/'+tokens.length,'tokens with readings,',gold.length,'lemma + feature checks');
+ assert.equal(hits,tokens.length);
+}
+assert.equal(classicalStatus(await grc.analyse(base,'ἦν')),'multiple');
+assert.equal(classicalStatus(await la.analyse(base,'fātō')),'multiple');
+assert.equal(classicalStatus(await la.analyse(base,'lēgit')),'single');
+assert.equal(classicalStatus(await la.analyse(base,'zzzzzzque')),'missing');
+assert.equal(classicalStatus(await grc.analyse(base,'ξξξξξξξ')),'missing');
+assert.equal(classicalStatus([{matches:[]}]),'lemma');
+assert.ok((await la.analyse(base,'virumque')).every(a=>a.enclitic==='que'));
+assert.ok((await la.analyse(base,'quisque')).every(a=>!a.enclitic));
+assert.ok(!(await la.analyse(base,'virumqueque')).length);
 // A damaged update cannot displace the offline active release.
 const current=await classicPackages.grc.release(base);
 globalThis.fetch=async url=>url.pathname.endsWith('manifest.json')?

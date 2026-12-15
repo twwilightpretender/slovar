@@ -1,3 +1,4 @@
+import {pageSocket} from './browser-page.mjs';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -8,11 +9,15 @@ import path from 'node:path';
 import {setTimeout as wait} from 'node:timers/promises';
 import {createServer as createVite} from 'vite';
 
-function fixture({configure, prepare, appendStyles, formatTlf, grimmArticle, sheets}) {
+function fixture({installArticleSettings,configure, prepare, appendStyles, formatTlf, grimmArticle, sheets}) {
   const check = (condition, message) => { if (!condition) throw Error(message); };
   const mount = (name, family, html, native = '', options = {}) => {
     const host = document.createElement('div');
-    document.body.append(host);
+    const card = document.createElement('section');
+    card.className = 'card';
+    host.className = 'body';
+    card.append(host);
+    document.body.append(card);
     const root = host.attachShadow({mode:'open'});
     appendStyles(root, sheets);
     const art = document.createElement('div');
@@ -24,9 +29,15 @@ function fixture({configure, prepare, appendStyles, formatTlf, grimmArticle, she
     art.append(entry);
     if (family === 'tlf') formatTlf(art);
     const before = art.textContent;
+    if (options.css) {
+      appendStyles(root, [options.css]);
+      options.sourceStyles = [root.lastElementChild];
+    }
+    const nodes = [...art.querySelectorAll('img,table,[data-snd],a,.tr')];
     const toggle = configure(art, name, {sourceId:name, unifiedFont:false, unifiedColor:false, ...options});
     check(art.dataset.apFamily === family, 'family selection ' + name);
     check(art.textContent === before, 'preserve source text ' + name);
+    check(nodes.every(node => art.contains(node)), 'preserve resources ' + name);
     root.append(...(toggle ? [toggle] : []), art);
     return {art, entry, root, toggle};
   };
@@ -39,12 +50,12 @@ function fixture({configure, prepare, appendStyles, formatTlf, grimmArticle, she
   const makarov = mount(mk, 'makarov', marked);
   const {art, toggle} = makarov;
   check(toggle.getAttribute('aria-pressed') === 'false' && art.classList.contains('ap-custom'), 'default style');
-  check(toggle.textContent === 'Original formatting' && !art.textContent.includes(toggle.textContent), 'localization and copy');
+  check(toggle.textContent === 'Original' && toggle.dataset.current === 'Book' && !art.textContent.includes(toggle.textContent), 'localization and copy');
   check(!art.querySelector('[onclick],template') && art.querySelector('img[data-res]'), 'sanitized attributes and resources');
   check(art.querySelector('[data-ap-role="sense"] b').textContent === '1)', 'Makarov sense marker');
   check(art.querySelector('[data-ap-role="example"] i').textContent === 'un exemple', 'Makarov example');
   const sense = art.querySelector('[data-ap-role="sense"]');
-  check(getComputedStyle(sense).borderInlineStartWidth === '2px', 'enhanced formatting applied');
+  check(getComputedStyle(sense.firstElementChild).color === 'rgb(160, 54, 35)', 'enhanced sense number');
   check(getComputedStyle(art.querySelector('.m3')).marginInlineStart === '8px', 'narrow-screen spacing');
   const clicks = [];
   document.addEventListener('click', event => {
@@ -87,7 +98,96 @@ function fixture({configure, prepare, appendStyles, formatTlf, grimmArticle, she
   const privateCard = mount('UniversalFR.ru.dsl', 'universal-fr-ru', marked, '', {private:true});
   check(!privateCard.art.querySelector('img,[data-snd],[href]'), 'private sanitization retained');
   const unknown = mount('ordinary.gls', undefined, '<div class="m m1">1. ordinary entry</div>');
-  check(!unknown.toggle && !unknown.art.querySelector('[data-ap-role]'), 'unknown format untouched');
+  check(unknown.toggle && unknown.art.classList.contains('ap-custom'), 'shared typography for unknown sources');
+  const styled = mount('sample.mdx', 'universal-fr-ru',
+    '<span class="tr">[paʁ.le]</span> <span class="p">verb</span>' +
+    '<p class="rule" style="font-family:Arial;font-size:30px"><b>1.</b> parler <span class="trn">говорить</span></p>' +
+    '<p class="example">Je voudrais parler.</p><span style="font-family:Charis SIL">ɲ</span>' +
+    '<table style="width:1600px"><tr><td style="min-width:860px">first</td><td>second</td></tr></table>',
+    'dict', {sourceTitle:'Lingvo Universal · FR→RU', headings:['parler'], unifiedFont:true, css:'.rule{font-family:Verdana;font-size:26px}'});
+  const table = styled.entry.querySelector('table');
+  const line = styled.entry.querySelector('p');
+  const range = document.createRange();
+  range.selectNodeContents(line);
+  const quote = range.toString();
+  check(styled.entry.dataset.apHeading === 'parler' && styled.entry.hasAttribute('data-ap-inline'), 'index heading and transcription');
+  check(!line.style.fontSize && !getComputedStyle(line).fontFamily.includes('Verdana'), 'unification');
+  check(table.clientWidth <= styled.art.clientWidth && table.scrollWidth > table.clientWidth, 'table scrolls locally');
+  check(getComputedStyle(table.previousElementSibling).fontFamily.includes('Charis'), 'special glyph font');
+  const modal = document.createElement('div');
+  modal.innerHTML = '<div class="srow"><button id="fsm">−</button><button id="fsp">+</button></div>';
+  document.body.append(modal);
+  let size = 16;
+  const set = value => { size = value; document.documentElement.style.setProperty('--fs', size + 'px'); };
+  modal.querySelector('#fsp').onclick = () => set(size + 2);
+  installArticleSettings(modal, {get:()=>size, set, initial:16});
+  const preview = modal.querySelector('#article-preview').shadowRoot.querySelector('.art');
+  const field = (name, value) => {
+    const select = modal.querySelector('#article-' + name);
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    check(localStorage.getItem('article-' + name) === value, 'persist ' + name);
+  };
+  const book = styled.art.offsetHeight;
+  field('density', 'compact');
+  check(styled.art.offsetHeight < book && styled.toggle.dataset.current === 'Compact', 'compact layout');
+  field('font', 'sans');
+  field('spacing', 'loose');
+  field('contrast', 'high');
+  modal.querySelector('#fsp').click();
+  for (const article of [styled.art, preview]) {
+    const css = getComputedStyle(article);
+    check(css.fontSize === '18px' && css.fontFamily.includes('system-ui') && Math.abs(parseFloat(css.lineHeight) - 33.3) < .1, 'preview and source match');
+    check(getComputedStyle(article.querySelector('.p')).fontWeight === '650', 'strong labels');
+  }
+  styled.toggle.click();
+  check(!styled.art.classList.contains('ap-custom') && unknown.art.classList.contains('ap-custom'), 'single-source exception');
+  check(JSON.parse(localStorage.getItem('article-originals-v1')).join('|') === 'sample.mdx', 'persist source id');
+  check(line.style.fontSize === '30px' && getComputedStyle(line).fontFamily === 'Arial', 'restore inline formatting');
+  check(styled.root.lastElementChild === styled.art && styled.root.querySelector('style:last-of-type').textContent.includes('Verdana'), 'restore source stylesheet');
+  modal.querySelector('#article-reset').click();
+  check(!styled.art.classList.contains('ap-custom') && unknown.toggle.dataset.current === 'Book' && size === 16, 'reset preferences only');
+  modal.querySelector('#article-reset-originals').click();
+  check(styled.art.classList.contains('ap-custom') && localStorage.getItem('article-originals-v1') === '[]', 'clear exceptions');
+  check(styled.entry.querySelector('table') === table && range.toString() === quote && range.startContainer === line, 'selection and table identity');
+  localStorage.setItem('article-original:legacy.gls','1');
+  const legacy = mount('legacy.gls', undefined, '<p>text</p>');
+  check(legacy.toggle.ariaPressed === 'true' && !localStorage.getItem('article-original:legacy.gls'), 'legacy exception transfer');
+  const classic = document.documentElement;
+  delete classic.dataset.platinum;
+  classic.lang = 'ru';
+  const ru = mount('Oxford Dictionary of English.mdx', undefined, '<p>ambiguous 1. 2. text</p>');
+  check(ru.toggle.textContent === 'Оригинал' && !ru.art.querySelector('[data-ap-role]'), 'Classic labels and ambiguous data');
+}
+
+// Synthetic DSL markup only. Isolate annotation, dark color adaptation and the
+// first forced layout from file access, decompression and HTML sanitization.
+function benchmark({configure, appendStyles, adaptColors, base, styles}) {
+  const host = document.createElement('div');
+  host.style.font = '19px Georgia';
+  document.body.prepend(host);
+  const root = host.attachShadow({mode:'open'});
+  appendStyles(root, [base, styles]);
+  const art = document.createElement('div');
+  art.className = 'art';
+  art.style.setProperty('--fs', '19px');
+  const rows = '<div class="m m1"><b>1.</b> <span class="p">verb</span> <b>parler</b> <span class="trn" style="color:#002a51">говорить</span></div>' +
+    '<div class="m m2"><span class="ex" style="color:#003a51">Je voudrais parler au professeur.</span> … </div>';
+  art.innerHTML = '<div class="entry">' + rows.repeat(2500) + '</div>';
+  const before = art.textContent;
+  const start = performance.now();
+  const button = configure(art, 'Makarov.gls', {sourceId:'performance', headings:['parler'], unifiedFont:false, unifiedColor:false});
+  root.append(button, art);
+  adaptColors(art, true);
+  const height = art.offsetHeight;
+  const elapsed = performance.now() - start;
+  if (!height || before !== art.textContent || art.querySelectorAll('[data-ap-role=sense]').length !== 2500) throw Error('long article lost data');
+  const colored = art.querySelector('.trn');
+  if (colored.style.color === colored.dataset.c) throw Error('dark color missing');
+  adaptColors(art, false);
+  if (colored.style.color !== colored.dataset.c) throw Error('source color lost');
+  host.remove();
+  return elapsed;
 }
 
 const profile = await mkdtemp(path.join(tmpdir(), 'slovar-article-'));
@@ -101,8 +201,9 @@ const server = createServer((req, res) => {
       <script type="module" src="/fixture.js"></script><pre id="result"></pre>`);
   } else if (req.url === '/fixture.js') {
     res.setHeader('content-type', 'text/javascript');
-    res.end(`import {configureArticlePresentation as configure} from '/src/ui/article-presentation.ts';
-      import {prepare,appendStyles} from '/src/ui/render.ts';
+    res.end(`import {installArticleSettings} from '/src/ui/article-settings.ts';
+      import {configureArticlePresentation as configure} from '/src/ui/article-presentation.ts';
+      import {prepare,appendStyles,adaptColors} from '/src/ui/render.ts';
       import {formatTlf} from '/src/ui/tlf-native.ts';
       import {grimmArticle} from '/src/ui/grimm.ts';
       import base from '/src/ui/article.css?inline';
@@ -112,7 +213,8 @@ const server = createServer((req, res) => {
       import cle from '/src/ui/robert-cle.css?inline';
       const result = document.getElementById('result');
       try {
-        (${fixture.toString()})({configure,prepare,appendStyles,formatTlf,grimmArticle,sheets:[base,grimm,oed,cle,styles]});
+        (${fixture.toString()})({installArticleSettings,configure,prepare,appendStyles,formatTlf,grimmArticle,sheets:[base,grimm,oed,cle,styles]});
+        window.runBenchmark = () => (${benchmark.toString()})({configure,appendStyles,adaptColors,base,styles});
         result.textContent = 'PASS';
       } catch (error) { result.textContent = error.stack; }`);
   } else vite.middlewares(req, res);
@@ -137,8 +239,7 @@ try {
     catch { await wait(100); }
   }
   assert.ok(port, 'browser debugging port');
-  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  socket = new WebSocket(pages.find(page => page.type === 'page').webSocketDebuggerUrl);
+  socket=await pageSocket(port);
   await once(socket, 'open', {signal:AbortSignal.timeout(6000)});
   let result;
   for (let id = 1; id <= 140 && !result; id++) {
@@ -149,7 +250,28 @@ try {
     if (!result) await wait(100);
   }
   assert.equal(result, 'PASS');
-  console.log('Article presentation fixtures passed for all seven families, source formatting, keyboard, themes, and sanitization.');
+  let requestId = 200;
+  async function send(method, params) {
+    const response = once(socket, 'message', {signal:AbortSignal.timeout(30000)});
+    socket.send(JSON.stringify({id:++requestId, method, params}));
+    const [event] = await response;
+    const message = JSON.parse(event.data);
+    assert.ok(!message.error && !message.result?.exceptionDetails, JSON.stringify(message));
+    return message.result;
+  }
+  for (const width of [1366, 320]) {
+    const times = [];
+    await send('Emulation.setDeviceMetricsOverride', {width,height:850,deviceScaleFactor:1,mobile:false});
+    const count = process.argv.includes('--benchmark') ? 6 : 1;
+    for (let i=0; i<count; i++) {
+      const result = await send('Runtime.evaluate', {expression:'runBenchmark()',returnByValue:true});
+      times.push(result.result.value);
+    }
+    if (count > 1) times.shift();
+    const median = times.sort((a,b)=>a-b)[Math.floor(times.length/2)];
+    console.log(`5000 rows, dark colors, first layout at ${width}px, ${times.length} sample(s), ${median.toFixed(1)} ms`);
+  }
+  console.log('Article presentation fixtures passed for seven families, unknown sources, reversible formatting, live controls, keyboard, tables, themes and sanitization.');
 } finally {
   socket?.close();
   if (browser?.pid && browser.exitCode === null && browser.signalCode === null) {

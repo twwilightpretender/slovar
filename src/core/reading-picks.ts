@@ -1,4 +1,5 @@
-import { coverageSpelling, type CoverageCorpus } from './coverage';
+import { readingLemma } from './reading-lemmas';
+import { coverageSpelling, type CoverageCorpus, type CoverageWord } from './coverage';
 
 const words = (text: string) => new Set(text.trim().split(/\s+/u));
 
@@ -133,46 +134,52 @@ function plausibleSpelling(word: string, attested: ReadonlySet<string>) {
     && (parts.length === 2 && compoundPrefixes.has(parts[0]) || parts.every(part => attested.has(part)));
 }
 
-interface Candidate {
+export interface ReadingPick {
   index: number;
   word: string;
   count: number;
-  sections: ReadonlyMap<number, number> | ReadonlySet<number>;
+  sections: ReadonlyMap<number, number>;
+  forms: string[];
+  contexts: CoverageWord['contexts'];
 }
 
-/** Rank word forms from the reading and return indexes into the original corpus. */
-export function readingPicks(corpus: CoverageCorpus, language: string, known: ReadonlySet<string>, limit = 20): number[] {
-  const code = language.trim().toLowerCase().split(/[-_]/u)[0];
-  if ((code !== 'en' && code !== 'fr' && code !== 'de') || !(limit >= 1)) return [];
+export function studyKey(word: string, language: string) {
+  return readingLemma(foldElision(coverageSpelling(word), language), language);
+}
 
-  const normalized = (word: string) => foldElision(coverageSpelling(word), code);
-  const learned = new Set(Array.from(known, normalized));
-  const learnedForms = new Set<string>();
+/** Keep original rows for quotations. Only join an external analysis when it has a single reading. */
+export function rankReading(corpus: CoverageCorpus, language: string): ReadingPick[] {
+  const code = language.trim().toLowerCase().split(/[-_]/u)[0];
+  if (code !== 'en' && code !== 'fr' && code !== 'de') return [];
   const attested = new Set(corpus.words.map(row => row.word));
-  const candidates = new Map<string, Candidate>();
+  const candidates = new Map<string, ReadingPick>();
   const stops = stopWords[code];
 
   for (const [index, row] of corpus.words.entries()) {
-    const word = foldElision(row.word, code);
-    if (learned.has(word) || learnedForms.has(word) || noise.has(word) || stops.has(row.word) || stops.has(word)) continue;
-    if (row.lemmas?.some(lemma => learned.has(normalized(lemma)))) {
-      learnedForms.add(word);
-      candidates.delete(word);
-      continue;
-    }
-    if (!plausibleSpelling(word, attested)) continue;
-
+    const form = foldElision(row.word, code);
+    if (noise.has(form) || stops.has(row.word) || stops.has(form) || !plausibleSpelling(form, attested)) continue;
+    const readings = row.lemmas && new Set(row.lemmas.map(lemma => foldElision(coverageSpelling(lemma),code)));
+    const lemma = readings ? (readings.size === 1 ? [...readings][0] : form) : readingLemma(form, code);
+    const word = plausibleSpelling(lemma,attested) ? lemma : form;
+    if (stops.has(word)) continue;
     const existing = candidates.get(word);
     if (!existing) {
-      candidates.set(word, { index, word, count: row.count, sections: row.sections });
+      candidates.set(word, { index, word, count: row.count, sections: row.sections, forms:[form], contexts:row.contexts });
       continue;
     }
 
-    // Keep an actual corpus row for contexts, preferring the unelided spelling.
     const prior = corpus.words[existing.index];
     if (word === row.word || word !== prior.word && row.count > prior.count) existing.index = index;
     existing.count += row.count;
-    existing.sections = new Set([...existing.sections.keys(), ...row.sections.keys()]);
+    if (!existing.forms.includes(form)) existing.forms.push(form);
+    const sections = new Map(existing.sections);
+    for (const [id, count] of row.sections) sections.set(id,(sections.get(id) ?? 0)+count);
+    existing.sections = sections;
+    const contexts = [...existing.contexts,...row.contexts];
+    // Up to three examples, starting with distinct sections where possible.
+    const distinct = new Set<number>();
+    const primary = contexts.filter(hit => !distinct.has(hit.section) && distinct.add(hit.section));
+    existing.contexts = [...primary,...contexts.filter(hit => !primary.includes(hit))].slice(0,3);
   }
 
   const common = commonWords[code];
@@ -182,6 +189,14 @@ export function readingPicks(corpus: CoverageCorpus, language: string, known: Re
     const lengthBonus = 0.06 * Math.min(word.length - 3, 5);
     return { ...candidate, score: (1 + recurrence + lengthBonus) * (common.has(word) ? 0.15 : 1) };
   });
-  ranked.sort((a, b) => b.score - a.score || b.count - a.count || (a.word < b.word ? -1 : 1));
-  return ranked.slice(0, limit).map(candidate => candidate.index);
+  return ranked.sort((a, b) => b.score - a.score || b.count - a.count || (a.word < b.word ? -1 : 1));
+}
+
+export function readingPicks(corpus: CoverageCorpus, language: string, known: ReadonlySet<string>, limit = 20): number[] {
+  if (!(limit >= 1)) return [];
+  const code = language.trim().toLowerCase().split(/[-_]/u)[0];
+  const learned = new Set(Array.from(known, word => studyKey(word, code)));
+  return rankReading(corpus, code)
+    .filter(pick => !learned.has(pick.word) && !pick.forms.some(form => learned.has(form)))
+    .slice(0, limit).map(pick => pick.index);
 }

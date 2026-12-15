@@ -56,8 +56,9 @@ import {isOed2Article,isOed2Sheet} from './ui/oed2';
 import { isRobertCle, cleThemeCss } from './ui/robert-cle';
 import { buildSearchRegex, parseTerms } from './core/fold';
 import { groupDuplicates } from './core/dups';
-import { adaptColors, esc, prepare, appendStyles } from './ui/render';
-import { fontFaceNames, unifyCss } from './ui/unify';
+import { esc, prepare, appendStyles } from './ui/render';
+import {adaptArticleColors} from './ui/article-source-style';
+import {installArticleSettings} from './ui/article-settings';
 import { setting, strings, stringMap, numberMap, record } from './ui/settings';
 import { EngineClient } from './ui/engine-client';
 import { Resources } from './ui/resources';
@@ -469,9 +470,8 @@ function adaptAll() {
     if(host.classList.contains('grimm-native')) { host.dataset.grimmTheme=isDark()?'dark':'light'; return; }
     if(host.classList.contains('oed-native')) { host.dataset.oedTheme=isDark()?'dark':'light'; return; }
     if(host.classList.contains('cle-native')) { host.dataset.cleTheme=isDark()?'dark':'light'; return; }
-    const art = host.shadowRoot?.querySelector('.art:not(.dict)');
-    if (art) adaptColors(art, isDark(), uniColor);
-    else if (uniColor) { const st = host.shadowRoot?.querySelector('.art.dict'); if (st) adaptColors(st, false, true, true); } // карточку со своим CSS инвертирует фильтр
+    const art = host.shadowRoot?.querySelector<HTMLElement>('.art');
+    if (art) adaptArticleColors(art, isDark());
   });
 }
 
@@ -559,7 +559,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     for (const x of p.entries) {
       if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
       let pr:ReturnType<typeof prepare>;
-      try {pr=prepare(lexBefore(sourceSnapshot[p.dict].main.name,x.html),uniFont,privateMode);}
+      try {pr=prepare(lexBefore(sourceSnapshot[p.dict].main.name,x.html),false,privateMode);}
       catch(error){
         console.warn('Dictionary entry preparation failed',sourceSnapshot[p.dict]?.id,error);
         refs.push({heading:x.h,failed:true});bodies.push('<div class="entry article-error">'+tr('Не удалось безопасно отобразить эту статью.')+'</div>');
@@ -571,7 +571,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
       for (const st of pr.styles) { const c = await resources.inline(p.dict, st); if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null; if (c) css.push(c); }
       refs.push({heading:x.h,entryId:x.entryId});bodies.push(`<div class="entry">${grimm?grimmArticle(pr.body):privateMode?pr.body:isGrandRobert(sourceSnapshot[p.dict].main.name)?linkTableaux(pr.body):lexAfter(sourceSnapshot[p.dict].main.name,pr.body,x.h,!!sourceSnapshot[p.dict].aux['abbr'])}</div>`);
     }
-    if(privateMode&&oed&&!uniFont){
+    if(privateMode&&oed){
       const original=await resources.inline(p.dict,
         '@font-face{font-family:"Slovar OED Georgia";src:url("images/georgia.ttf") format("truetype")}'+
         '@font-face{font-family:"Slovar OED Times";src:url("images/times.ttf") format("truetype")}'+
@@ -583,7 +583,6 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     if (mine!==articleSeq || resourceGeneration!==ingestGeneration) return null;
     let cle = isRobertCle(sourceSnapshot[p.dict].main.name) && (privateMode || css.length > 0) && bodies.some(body=>/class=["'][^"']*\brobert\b/.test(body));
     try{
-      if (uniFont || uniColor) { const faces = fontFaceNames(css.join('\n')); css.forEach((c, i) => (css[i] = unifyCss(c, faces, { font: uniFont, color: uniColor && !cle }))); }
       if(cle) css.forEach((c,i)=>css[i]=cleThemeCss(c));
     }catch(error){
       console.warn('Dictionary appearance fallback',sourceSnapshot[p.dict].id,error);
@@ -603,13 +602,14 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
     if(p.oed)host.dataset.oedTheme=isDark()?'dark':'light';
     if(p.grimm)host.dataset.grimmTheme=isDark()?'dark':'light';
     appendStyles(root,[ART_CSS,...p.css,...(p.cle?[CLE_CSS]:[]),...(p.oed?[OED_CSS]:[]),...(p.grimm?[GRIMM_CSS]:[]),...(p.gdos?[GDOS_CSS]:[])]);
-    const art=document.createElement('div'); art.className=`art${p.styled?' dict':''}${p.cle?' cle-native':''}${p.oed?' oed-native':''}${p.oed&&uniFont?' oed-unified':''}${p.grimm?' grimm-native':''}${p.grimm&&uniFont?' grimm-unified':''}`;
+    const art=document.createElement('div'); art.className=`art${p.styled?' dict':''}${p.cle?' cle-native':''}${p.oed?' oed-native':''}${p.grimm?' grimm-native':''}`;
     art.innerHTML=p.html;
     if(p.gdos){art.classList.add('gdos-native');formatGdos(art);}
     if(p.oed){const b=document.createElement('button');b.className='historical-open';b.textContent='OED Historical Explorer';b.onclick=()=>openHistorical(art);root.append(b);}
-    if(isTlf(sourceSnapshot[p.dict].main.name)){formatTlf(art);if(uniFont)art.classList.add('tlf-unified');}
+    if(isTlf(sourceSnapshot[p.dict].main.name))formatTlf(art);
     const appearance=configureArticlePresentation(art,sourceSnapshot[p.dict].main.name,{
-      sourceId:sourceSnapshot[p.dict].id, unifiedFont:uniFont, unifiedColor:uniColor,
+      sourceId:sourceSnapshot[p.dict].id, sourceTitle:origName(p.dict), headings:p.refs.map(ref=>ref.heading),
+      sourceStyles:Array.from(root.querySelectorAll('style')).slice(1,p.css.length+1), unifiedFont:uniFont, unifiedColor:uniColor,
     });
     if(appearance){appendStyles(root,[ARTICLE_PRESENTATION_CSS]);root.append(appearance);}
     root.append(art);
@@ -2107,6 +2107,7 @@ drawerState();
 
 /* ---------- окно настроек ---------- */
 const settings = $<HTMLDialogElement>('#settings');
+installArticleSettings(settings,{get:()=>fs,set:setFs,initial:touchUI?17:19});
 function renderSourceRoles() {
   const root=$('#source-roles');
   root.replaceChildren();
@@ -2329,7 +2330,8 @@ const frenchProfile = attachProfile($('#fr-panel'),profileTriggers,(lemma,query)
 for(const lang of profileLanguages)profileTriggers[lang].onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,lang);
 function initializeReader(){
  return attachReader(lookupFromReader,()=>frenchProfile.close(false),resetReaderLookup,privateReader,
-   platinumPreview&&!privateMode?draft=>flashcards?.fromReading(draft):undefined
+   platinumPreview&&!privateMode?(draft,added)=>flashcards?.fromReading(draft,added):undefined,
+   scope=>flashcards?.practiceFragment(scope)??false
  ).then(controller=>{readerController=controller;refreshHome();return controller;});
 }
 let readerStarting:ReturnType<typeof initializeReader>|undefined;
@@ -2397,13 +2399,19 @@ async function openCardSource(c:Flashcard){
  if(!parts.length)throw Error(tr('Исходная статья больше не найдена.'));
  frenchProfile.close(false);$('#reader-close').click();closeDrawer();await show(c.heading,c.heading,c.sourceId,{parts,exact:true,current:()=>generation===thematicGeneration&&snapshot===sources});
 }
-function openStudyBook():void{coverage?.open();}
-const flashcards=platinumPreview?installFlashcards(out,id=>sources.some((s,i)=>s.id===id&&status[i]?.s==='ready'),openCardSource,id=>{const i=sources.findIndex(s=>s.id===id);const st=status[i];const lang=catalogueLanguage(id,st?.s==='ready'?st.lang:undefined);return lang==='other'?guessLang(id):lang;},privateMode?undefined:openStudyBook):undefined;
-const coverage=!privateMode?attachCoverage({
+async function openStudyBook(){
+ if(privateReader&&!readerController)await (readerStarting??=initializeReader());
+ coverage?.open();
+}
+const flashcards=platinumPreview?installFlashcards(out,id=>sources.some((s,i)=>s.id===id&&status[i]?.s==='ready'),openCardSource,id=>{const i=sources.findIndex(s=>s.id===id);const st=status[i];const lang=catalogueLanguage(id,st?.s==='ready'?st.lang:undefined);return lang==='other'?guessLang(id):lang;},readerAvailable?openStudyBook:undefined):undefined;
+const coverage=readerAvailable?attachCoverage({
+ remote:privateMode,
  generation:()=>ready?thematicGeneration:undefined,
  cardsAvailable:!!flashcards,
  createCard:flashcards?.fromReading,
- sources:()=>{const active=mask();return sources.flatMap((src,i)=>status[i]?.s==='ready'?[{id:src.id,name:dictName(i),language:sourceMeta(i).value.from,enabled:active[i]}]:[]);},
+ sources:()=>{
+   if(privateMode&&!catalogue?.coverageAvailable)return [];
+   const active=mask();return sources.flatMap((src,i)=>status[i]?.s==='ready'?[{id:src.id,name:dictName(i),language:sourceMeta(i).value.from,enabled:active[i]}]:[]);},
  library:()=>readerController?.coverageLibrary()??[],
  current:()=>readerController?.coverageCurrent(),
  readBook:(id,check)=>readerController?readerController.coverageBook(id,check):Promise.reject(Error('Reader not ready')),
@@ -2416,17 +2424,17 @@ const coverage=!privateMode?attachCoverage({
    const parts=await article(heading,snapshot.map((_,d)=>d===i),true);
    if(snapshot!==sources||generation!==thematicGeneration)throw Error('Dictionary changed');
    if(!parts.length)throw Error('Article unavailable');
-   if(card){if(!flashcards)throw Error('Flashcards are available in Platinum mode');flashcards.prepare(parts.flatMap(p=>p.entries.map(e=>({sourceId:id,sourceName:dictName(i),heading:e.h,entryId:e.entryId}))),word,deck);return;}
-   frenchProfile.close(false);$('#reader-close').click();closeDrawer();await show(heading,word,id,{parts,exact:true,current:()=>snapshot===sources&&generation===thematicGeneration});
+   if(card){if(!flashcards)throw Error('Flashcards are available in Platinum mode');flashcards.prepare(parts.flatMap(p=>p.entries.map(e=>({sourceId:id,sourceName:dictName(i),heading:e.h,entryId:e.entryId}))),word,privateMode?'':deck);return;}
+   frenchProfile.close(false);$('#reader-close').click();closeDrawer();await show(heading,word,id,{parts,exact:true,localReader:privateReader,current:()=>snapshot===sources&&generation===thematicGeneration});
  }
 }):undefined;
 const coverageButton=document.getElementById('reader-coverage');
 if(coverage&&coverageButton)coverageButton.onclick=()=>coverage.open(true);else coverageButton?.remove();
 const coverageClassic=document.getElementById('coverage-open');
-if(coverage&&coverageClassic)coverageClassic.onclick=()=>coverage.open();else coverageClassic?.remove();
+if(coverage&&coverageClassic)coverageClassic.onclick=openStudyBook;else coverageClassic?.remove();
 renderRecent();
 installInterfaceSwitch(platinumPreview);
 if(!privateMode)installPublicAnalyticsSettings();
-installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?()=>coverage.open():undefined);
+installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined);
 start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready, thematicGeneration }; } };

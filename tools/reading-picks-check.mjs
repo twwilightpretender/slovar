@@ -63,14 +63,15 @@ const german = await collect(
   'Eine Erkenntnis des Bewusstseins wäre möglich. Die Gegenständlichkeit hängt mit der Anschauung zusammen.',
 );
 const germanPicks = picks(german, 'de');
-assert.deepEqual(germanPicks.slice(0, 2), ['erkenntnis', 'gegenständlichkeit']);
+assert.deepEqual(germanPicks.slice(0, 3), ['bewusstsein', 'erkenntnis', 'gegenständlichkeit']);
 assert.ok(germanPicks.includes('anschauung'));
 for (const term of ['das', 'die', 'eine', 'sich', 'kann', 'werden', 'haben', 'machen', 'ist', 'gewesen', 'wäre', 'muss', 'nicht']) {
   assert.ok(!germanPicks.includes(term), term);
 }
 const studied = picks(german, 'de', new Set([' BEWUSSTSEIN', 'GEGENSTA\u0308NDLICHKEIT ']));
 assert.ok(!studied.includes('bewusstsein') && !studied.includes('gegenständlichkeit'));
-assert.ok(studied.includes('bewusstseins'));
+assert.ok(!studied.includes('bewusstseins'));
+assert.ok(picks(await collect('Ein Glas, zwei Gläser. Das Gras.'),'de',new Set(['gra'])).includes('gras'));
 
 const short = await collect('Une aporie.');
 assert.deepEqual(picks(short, 'fr'), ['aporie']);
@@ -91,3 +92,72 @@ assert.ok(fullPicks.every(index => full.words[index]));
 assert.deepEqual(readingPicks(full, 'en', new Set()), fullPicks);
 
 console.log('Reading picks for French, German and English, learned forms, elisions, recurrence, noise and corpus limit PASS');
+
+const reading=await rolldown({input:'src/core/reading-corpus.ts',plugins:[{
+ name:'ranker',transform(code,id){if(id.endsWith('/reading-corpus.ts'))return code+"\nexport {rankReading} from './reading-picks';";}
+}]});
+const generated=await reading.generate({format:'esm'});await reading.close();
+const {rankReading,collectReadingCorpus}=await import('data:text/javascript;base64,'+Buffer.from(generated.output[0].code).toString('base64'));
+
+const fixtures=[
+ ['fr','objection',[
+  'Philosophie moderne · 41\nChapitre II\nUne objection à la théorie de la percep-\ntion concerne la conscience.',
+  'Philosophie moderne · 42\nLes objections présupposent la liberté. L’objection suivante vise la con�science.',
+ ]],
+ ['en','lantern',[
+  'Harbour Tales 11\r\nThe lantern appeared between the trees. The wind shook the win-\r\ndows.',
+  '12 · Harbour Tales\nTwo lanterns flickered in the garden. A lantern hung above the gate.',
+ ]],
+ ['de','haus',[
+  'Reisebericht 51\nVor dem Haus warteten Kinder.',
+  'Reisebericht 52\nNeben den Häusern stand ein Haus.',
+ ]],
+];
+for(const [language,term,paragraphs] of fixtures){
+ const sections=paragraphs.map((text,i)=>({text,title:'Part '+i}));
+ const corpus=await collectReadingCorpus(sections);
+ const picks=rankReading(corpus,language);
+ const top=picks[0];
+ assert.equal(top.word,term);assert.equal(top.count,3);assert.equal(top.sections.size,2);
+ assert.equal(top.forms.length,2);
+ assert.equal(new Set(top.contexts.map(hit=>hit.section)).size,2);
+ for(const hit of top.contexts){
+  const quote=sections[hit.section].text.slice(hit.start,hit.end);
+  assert.match(quote,/^(?:objections?|L’objection|lanterns?|Häusern|Haus)$/u);
+ }
+ const rejected=['philosophie','moderne','percep','tion','con','science','harbour','tales','win','dows','reisebericht'];
+ assert.ok(!picks.some(p=>rejected.includes(p.word)));
+ assert.ok(!readingPicks(corpus,language,new Set([term])).includes(top.index));
+ console.log(language,picks.slice(0,4).map(p=>p.word+' × '+p.count).join(' · '));
+}
+const ambiguous=await collect('I saw the saw. The leaves fall. She leaves.');
+ambiguous.words.find(r=>r.word==='leaves').lemmas=['leave','leaf'];
+assert.ok(picks(ambiguous,'en',new Set(['leave'])).includes('leaves'));
+const single=await collect('The fish swims. They swim.');
+single.words.find(r=>r.word==='swims').lemmas=['swim'];
+assert.equal(rankReading(single,'en').find(p=>p.word==='swim').count,2);
+
+// Compare like-for-like original passages, one short philosophical article
+// and one story in the same language. The two lists should be about different
+// things even though the header and the layout are identical.
+const passages=[
+ ['Philosophie',[
+   'Une objection révèle parfois ce que suppose un argument. Si la vérité dépend du jugement, comment un jugement peut-il être faux ? La question porte sur la différence entre le fait de croire et la vérité de la croyance. Aucun exemple ne suffit à lui seul pour résoudre cette difficulté.',
+   'Les arguments en faveur de cette théorie laissent une objection sans réponse. La vérité d’un jugement ne dépend pas du nombre de personnes qui le partagent. Une théorie de la connaissance doit donc distinguer le jugement et ce qui le rend vrai. Cette distinction permet de préciser la question initiale.',
+ ],['vérité','jugement','objection','argument','question']],
+ ['Récit',[
+   'La fenêtre donnait sur un jardin étroit. Au fond du jardin, une lanterne éclairait le chemin de la rivière. Une petite fille attendait son frère près de la maison. Elle portait sous son manteau deux lettres et la clé de la grille.',
+   'Toutes les fenêtres de la maison étaient noires. La lanterne se balançait au vent. La petite fille longea la rivière puis tourna vers le jardin. Sous la première marche, elle trouva une lettre de son frère. Elle la lut à la lumière de la lanterne.',
+ ],['jardin','lanterne','fenêtre','maison','rivière','lettre','frère','fille']],
+];
+for(const [genre,parts,expected] of passages){
+ const sections=parts.map((body,i)=>({title:'Section '+i,text:'La revue du jeudi · '+(i+12)+'\n'+body}));
+ const before=picks(await collectCoverage(sections),'fr',new Set(),12);
+ const result=rankReading(await collectReadingCorpus(sections),'fr');
+ const after=result.slice(0,5).map(p=>p.word);
+ console.log(genre,before,'→',after);
+ assert.ok(before.includes('revue'));
+ assert.equal(after.length,5);
+ assert.ok(after.every(word=>expected.includes(word)));
+ assert.ok(!result.some(p=>['jeudi','revue'].includes(p.word)));
+}

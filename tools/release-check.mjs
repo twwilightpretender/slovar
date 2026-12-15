@@ -8,6 +8,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const nodeChecks = [
+  ['Native PDF annotations and archives', ['tools/reader-pdf-mark-check.mjs']],
+  ['Grammar notes and teacher worksheet', ['tools/government-check.mjs']],
+  ['Classical morphology', ['tools/classics-check.mjs']],
+  ['Reading references, preferences and PDF range mapping', ['tools/reading-bridges-check.mjs']],
+  ['Reader grammar', ['tools/reader-grammar-check.mjs']],
+  ['Private coverage request boundaries', ['--test', 'tools/private-coverage-check.mjs']],
   ['Shared language packs and course content', ['tools/release-language-check.mjs']],
   ['Analytics privacy and collector', ['--test', 'analytics/analytics.test.mjs']],
   ['Published profile and storage compatibility', ['tools/release-upgrade-check.mjs']],
@@ -29,6 +35,8 @@ const nodeChecks = [
 ];
 
 const browserChecks = [
+  ['Paired passages and ungraded review', ['tools/fr-browser-check.js'], { SLOVAR_READING_BRIDGES_ONLY: '1' }],
+  ['Reader grammar on text and PDF', ['tools/fr-browser-check.js'], { SLOVAR_READER_GRAMMAR_ONLY: '1' }],
   ['Production analytics with a mocked receiver', ['tools/fr-browser-check.js'], { SLOVAR_PUBLIC_ANALYTICS_ONLY: '1' }],
   ['PWA update, offline reload and profile data', ['tools/fr-browser-check.js'], { SLOVAR_PWA_ONLY: '1' }],
   ['Language package download, failed update and offline lookup', ['tools/fr-browser-check.js'], { SLOVAR_EN_ONLY: '1' }],

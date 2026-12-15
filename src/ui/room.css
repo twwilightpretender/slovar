@@ -1,19 +1,92 @@
-.pd-desk{width:100%;aspect-ratio:168/72;flex:none}
+.pd-desk{width:100%;aspect-ratio:168/72;flex:none;position:relative;container:study-room/inline-size}
 .pd-desk>svg{display:block;width:100%;height:auto}
-[data-theme=dark] .pd-desk{--sky:#282f65;--haze:#514d91;--dusk:#8b6595;--cloud:#d78491}
 .pd-desk[data-scene="1"]{--frame:#468076;--trim:#aacc89}
 .pd-desk[data-scene="2"]{--frame:#815890;--trim:#d399be}
 .pd-desk[data-scene="3"]{--frame:#ce7829;--trim:#ffd76b}
+
+.pd-window-stars{opacity:var(--pd-window-stars,0)}
+.pd-window-clouds{opacity:var(--pd-window-clouds,1)}
+.pd-lantern-light{opacity:var(--pd-window-lamps,0)}
+.pd-water-lights{opacity:calc(var(--pd-window-lamps,0) * .52)}
+.pd-roof-snow{opacity:var(--pd-window-frost,0)}
+.pd-season{display:none}
+.pd-desk[data-weather=snow] .pd-snow,.pd-desk[data-weather=rain] .pd-rain,
+.pd-desk[data-season=autumn] .pd-autumn,.pd-desk[data-season=summer]:not([data-phase=day]) .pd-fireflies{display:inline}
+.pd-snow{opacity:.83}
+.pd-rain{opacity:.53}
+.pd-fireflies{opacity:var(--pd-window-lamps,0)}
+.pd-desk :is(.pd-window-glass path,.pd-lantern-light,.pd-water-lights,.pd-window-stars,.pd-window-clouds,
+ .pd-roof-snow,.pd-cat-head,.pd-cat-ear,.pd-tail){transition:none}
+
+.pd-desk .pd-pet-cat{
+ position:absolute;left:25%;width:30%;top:29%;height:39%;min-height:44px;
+ margin:0;padding:0;background:transparent;border:0;border-radius:4px;
+ box-shadow:none;cursor:pointer;touch-action:manipulation
+}
+#pd-collection .pd-desk .pd-pet-cat{padding:0;background:transparent;border:0;box-shadow:none}
+.pd-desk .pd-pet-cat:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pd-cat-closed,.pd-cat-hearts{display:none}
+.pd-desk[data-pet] :is(.pd-cat-closed,.pd-cat-hearts){display:inline}
+.pd-desk[data-pet] .pd-cat-sleepy{display:none}
+.pd-desk[data-pet=lean] .pd-cat-head{transform:translate(var(--pd-pet-lean,1px),-3px)}
+.pd-desk[data-pet=flick] .pd-cat-head{transform:translate(calc(2 * var(--pd-pet-lean,1px)),-4px)}
+.pd-desk[data-pet=flick] .pd-cat-ear-left{transform:translate(-1px,1px)}
+.pd-desk[data-pet=flick] .pd-cat-ear-right{transform:translate(1px,-1px)}
+.pd-desk[data-pet=flick] .pd-tail{transform:translate(-1px,-2px)}
+.pd-desk[data-pet=flick] .pd-cat-hearts{transform:translate(2px,-2px)}
+
+.pd-window-choice{
+ position:absolute;z-index:1;right:0;top:0;min-width:40px;height:36px;
+ display:flex;align-items:flex-start;justify-content:flex-end;pointer-events:auto;
+}
+.pd-window-plaque{
+ display:flex;align-items:center;gap:4px;padding:2px 5px;
+ border:1px solid var(--pd-edge,var(--line));background:var(--panel);color:var(--accent);
+ box-shadow:0 2px var(--line);font:600 12px/1.2 system-ui,sans-serif;
+}
+.pd-window-plaque svg{width:14px;height:14px}
+.pd-window-plaque span{display:none}
+.pd-window-plaque i{
+ width:6px;height:6px;align-self:center;border:solid currentColor;border-width:0 1px 1px 0;
+ transform:translateY(-2px) rotate(45deg);
+}
+.pd-window-choice select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pd-window-choice:focus-within .pd-window-plaque{outline:2px solid var(--accent);outline-offset:2px}
+.pd-window-choice:hover .pd-window-plaque{background:var(--accent-soft)}
+@container study-room (min-width:320px){.pd-window-plaque span{display:inline}}
+@media(forced-colors:active){
+ .pd-window-plaque{border-color:ButtonText;color:ButtonText;background:ButtonFace}
+ .pd-desk .pd-pet-cat{forced-color-adjust:none}
+ .pd-desk .pd-pet-cat:focus-visible{outline-color:Highlight}
+}
+
 @media(prefers-reduced-motion:no-preference){
- [data-motion=on][open] .pd-desk .pd-nap{animation:pd-breathe 4.8s steps(1) infinite}
- [data-motion=on][open] .pd-desk .pd-tail{animation:pd-breathe 9s steps(1) -3s infinite}
- [data-motion=on][open] .pd-desk .pd-flame{animation:pd-glow 2.4s steps(3) infinite}
- [data-motion=on][open] .pd-desk .pd-motes{animation:pd-glow 6s steps(4) -2s infinite}
- [data-motion=on][open] .pd-desk .pd-stars{animation:pd-glow 4s steps(3) infinite}
- [data-motion=on][open] .pd-desk .pd-steam{animation:pd-steam 3s steps(5) infinite}
- [data-motion=on][open] .pd-desk [data-piece=balloon]{animation:pd-drift 10s steps(4) infinite alternate}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-window-glass path{transition:fill 850ms linear}
+ [data-motion=on][open] .pd-desk[data-room-active] :is(.pd-lantern-light,.pd-water-lights,.pd-window-stars,.pd-window-clouds,.pd-roof-snow){transition:opacity 850ms linear}
+ [data-motion=on][open] .pd-desk[data-room-active] :is(.pd-cat-head,.pd-cat-ear,.pd-tail){transition:transform 150ms steps(3)}
+ [data-motion=on][open] .pd-desk[data-room-active]:not([data-pet]) .pd-nap{animation:pd-breathe 4.8s steps(1) infinite}
+ [data-motion=on][open] .pd-desk[data-room-active]:not([data-pet]) .pd-tail{animation:pd-breathe 9s steps(1) -3s infinite}
+ [data-motion=on][open] .pd-desk[data-room-active]:not([data-phase=day]) .pd-flame{animation:pd-glow 2.4s steps(3) infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-motes{animation:pd-glow 6s steps(4) -2s infinite}
+ [data-motion=on][open] .pd-desk[data-room-active]:not([data-phase=day]) .pd-stars{animation:pd-glow 4s steps(3) infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-steam{animation:pd-steam 3s steps(5) infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] [data-piece=balloon]{animation:pd-drift 10s steps(4) infinite alternate}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-window-clouds{animation:pd-cloud-drift 36s steps(9) -10s infinite alternate}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-snow path{animation:pd-snow-fall 13s steps(12) -2s infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-snow path+path{animation-delay:-8s}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-rain path{animation:pd-rain-fall 3.2s steps(13) -1s infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-rain path+path{animation-delay:-2.6s}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-leaves{animation:pd-leaf-fall 12s steps(8) -5s infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-fireflies path{animation:pd-glow 5s steps(3) -1s infinite alternate}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-fireflies path+path{animation-delay:-4s}
+ [data-motion=on][open] .pd-desk[data-room-active][data-pet] .pd-cat-hearts{animation:pd-heart .32s steps(3)}
 }
 @keyframes pd-breathe{42%,80%{transform:translateY(-1px)}84%{transform:none}}
 @keyframes pd-glow{0%,55%,100%{opacity:1}28%{opacity:.55}72%{opacity:.76}}
 @keyframes pd-steam{0%{opacity:0}30%{opacity:.85}100%{transform:translate(1px,-5px);opacity:0}}
 @keyframes pd-drift{to{transform:translate(4px,2px)}}
+@keyframes pd-cloud-drift{from{transform:translateX(-4px)}to{transform:translateX(5px)}}
+@keyframes pd-snow-fall{0%{transform:translate(0,-15px);opacity:0}25%,80%{opacity:1}100%{transform:translate(-4px,16px);opacity:0}}
+@keyframes pd-rain-fall{0%{transform:translate(1px,-17px);opacity:0}25%,75%{opacity:.85}100%{transform:translate(-6px,18px);opacity:0}}
+@keyframes pd-leaf-fall{0%{transform:translate(-3px,-6px);opacity:0}30%,75%{opacity:1}100%{transform:translate(8px,11px);opacity:0}}
+@keyframes pd-heart{from{opacity:0}}

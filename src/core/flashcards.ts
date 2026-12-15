@@ -1,3 +1,4 @@
+import {parseLocation,type ReadingPair} from './reading-pair.ts';
 import {
  dateChrono,defineScheduler,Rating as Grade,State,
  schedulerDesiredRetentionMiddleware,schedulerStatsMiddleware,schedulerScheduledDaysMiddleware,
@@ -27,16 +28,13 @@ export function manualSource(language:ManualLanguage,sourceName:string,heading:s
 // Editing the displayed word then leaves the original location intact.
 export interface ReadingDraft {
  title:string;language:string;quote:string;documentId?:string;start:number;
- answer?:string;before?:string;after?:string;
+ answer?:string;before?:string;after?:string;prompt?:string;deck?:string;pair?:ReadingPair;
 }
 export function readingSource(language:ManualLanguage,title:string,documentId:string,start:number,quote:string){
  return {sourceId:'slovar:reader:'+language+':'+documentId,sourceName:title,entryId:start,heading:quote};
 }
 export function readingLocation(sourceId:string){
- const match=/^slovar:reader:([a-z]+):(legacy|[0-9a-f-]{36})$/.exec(sourceId);
- if(!match)return;
- const language=manualLanguages.find(lang=>lang===match[1]);
- if(language)return {language,documentId:match[2]};
+ return parseLocation(sourceId,manualLanguages);
 }
 export function manualLanguage(sourceId:string){
  return readingLocation(sourceId)?.language??manualLanguages.find(code=>sourceId==='slovar:manual:'+code);

@@ -1,0 +1,15 @@
+::highlight(reader-grammar-all) {background-color:#2aa98a47}
+::highlight(reader-grammar-active) {background-color:#de922561;text-decoration:underline #c18727}
+.reader-pdf-sheet .textLayer ::highlight(reader-grammar-all),
+.reader-pdf-sheet .textLayer ::highlight(reader-grammar-active) {color:transparent}
+#reader-panel .reader-research:has(#reader-grammar:not([hidden])) {flex-wrap:wrap}
+#reader-grammar[aria-pressed=true] {border-color:var(--accent);background:var(--accent-soft)}
+#reader-grammar-info {
+  flex:none;max-height:min(28dvh,12rem);overflow:auto;overscroll-behavior:contain;
+  padding:8px 14px;border-top:1px solid var(--line);font-size:.92rem;line-height:1.55;
+  color:var(--text);background:var(--panel);overflow-wrap:anywhere;
+}
+#reader-grammar-info strong {margin-inline-end:.4em;color:var(--accent)}
+#reader-grammar-info .chip {margin:2px 0;padding:4px 10px;min-height:34px}
+#reader-grammar-info .chip:first-child {float:inline-end;margin:0 0 2px 10px;font-size:1.15rem;line-height:1}
+#reader-grammar-review {border-color:var(--accent);background:var(--accent-soft)}

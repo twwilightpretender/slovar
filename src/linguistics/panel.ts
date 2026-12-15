@@ -449,7 +449,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
         result.replaceChildren(classicalPanel(requestedLanguage,rows,lemma=>{
           if(shell.overlay)shell.hide(false);
           openLemma(lemma,word);
-        },example=>{input.value=example;void search('morphology');},!word));
+        },example=>{input.value=example;void search('morphology');},word));
         completedWord=word;live.textContent=rows.length?tr('Разбор готов'):'';
         navigationFor('morphology');
       }catch(error){if(id===sequence)message(tr(languages[requestedLanguage].error)+' '+String(error));}

@@ -89,8 +89,10 @@ export function adjectiveTables(a:GermanAnalysis){
 }
 export type PracticalPattern=[pattern:string,note:string];
 const patterns:Record<string,PracticalPattern[]>={
- warten:[['auf jemanden / etwas warten','auf + Akkusativ · ждать кого-либо / чего-либо']],
- helfen:[['jemandem helfen','Dativ · помогать кому-либо'],['jemandem bei etwas helfen','Dativ + bei + Dativ · помогать в чём-либо']],
+ warten:[['auf jemanden / etwas warten','auf + Akkusativ · ждать кого-либо / чего-либо · Wir warten auf den Lehrer.']],
+ helfen:[['jemandem helfen','Dativ · помогать кому-либо · Ich helfe dem Schüler.'],['jemandem bei etwas helfen','Dativ + bei + Dativ · помогать в чём-либо']],
+ antworten:[['jemandem auf etwas antworten','Dativ + auf + Akkusativ · отвечать кому-либо на что-либо']],
+ teilnehmen:[['an etwas teilnehmen','an + Dativ · участвовать в чём-либо']],
  danken:[['jemandem für etwas danken','Dativ + für + Akkusativ · благодарить за что-либо']],
  folgen:[['jemandem / etwas folgen','Dativ · следовать за кем-либо / чем-либо']],
  vertrauen:[['jemandem / etwas vertrauen','Dativ · доверять кому-либо / чему-либо']],

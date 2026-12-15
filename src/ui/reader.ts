@@ -1,5 +1,5 @@
 import type {CoverageBook,CoverageSection} from '../core/coverage';
-import type {ReadingDraft} from '../core/flashcards';
+import type {MakeReadingCard,ReviewFragment} from './reading-actions';
 import {attachAppearance,label,type Paper} from './reader-appearance';
 import {tr} from './locale';
 import {readerStorage} from './reader-storage';
@@ -7,6 +7,8 @@ import './reader.css';
 import {bookLanguage,type ReaderLanguage} from '../linguistics/languages';
 import { rememberHomeDocument } from './home';
 import { attachResearch } from './reader-research';
+import { importPdfNotes } from './reader-research-store';
+import type { ImportedPdf } from './reader-pdf';
 import { attachMobileReader } from './reader-mobile';
 import { importEpub } from './reader-epub';
 import { attachBookTools } from './reader-book-tools';
@@ -20,7 +22,7 @@ const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 
 export async function attachReader(lookup: (word: string, language:ReaderLanguage) => void, closeProfile: () => void,
-  resetLookup: () => void, privateReader=false,createCard?:(draft:ReadingDraft)=>void) {
+  resetLookup: () => void, privateReader=false,createCard?:MakeReadingCard,review?:ReviewFragment) {
   const get = <T extends HTMLElement>(id: string) => document.getElementById('reader-' + id) as T;
   const panel = get('panel'), workspace = panel.parentElement!;
   const trigger = get<HTMLButtonElement>('open'), editor = get<HTMLTextAreaElement>('text'), page = get('page');
@@ -118,8 +120,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     if(privateReader&&phrase.length>256){showError(tr('Для словарного поиска выделите слово или короткую фразу (до 256 символов).'));return;}
     lookup(phrase,language());
   },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}},
-    createCard?draft=>{clearTimeout(lookupTimer);trackPosition();createCard(draft);}:undefined);
+    createCard?(draft,added)=>{clearTimeout(lookupTimer);trackPosition();createCard(draft,added);}:undefined,review,()=>pdfViewer?.markup);
   const mobile=attachMobileReader(panel,research.bar);
+  research.grammar.view('reading');
   const languages=document.createElement('div');languages.className='reader-tools reader-languages';
   const languageLabel=document.createElement('h3');languageLabel.className='reader-menu-label';
   languageLabel.textContent=label('Язык текста','Text language');
@@ -191,19 +194,27 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     try{
       if(pdfBlobId!==book.id){const blob=await readPdfOriginal(book.id);if(request!==pdfSerial)return;pdfBlob=blob;pdfBlobId=book.id;}
       if(!pdfBlob){
+        pdfViewer?.clear();
         const p=document.createElement('p');p.className='reader-pdf-status';p.textContent=tr('Эта книга была импортирована без исходного PDF. Подключите тот же файл, чтобы показать оригинальные страницы.');
         const button=bookButton(tr('Подключить исходный PDF'));button.id='reader-pdf-attach';button.onclick=()=>attach.click();pdfHost.replaceChildren(p,button);return;
       }
       const module=await import('./reader-pdf-original');if(request!==pdfSerial)return;
-      pdfViewer??=module.createPdfOriginal(pdfHost,word=>{
-        trackPosition();if(compact())setView('dictionary');lookup(word,language());
-      },()=>{research.refresh();});
+      pdfViewer??=module.createPdfOriginal(pdfHost,(word:string,offset?:number)=>{
+        trackPosition();if(compact())setView('dictionary');research.grammar.lookup(offset);lookup(word,language());
+      },()=>{research.refresh();},{doc:currentDocument,language,error:showError,reload:research.reload});
       const scroll=pdfScroll;
       const showing=pdfViewer.show(pdfBlob,book,doc.id,editor.value,zoom);
       pdfViewer.setPaper(paper);
       await showing;
       if(request===pdfSerial)pdfHost.scrollTop=scroll;
     }catch(e){if(request===pdfSerial){pdfKey='';showError(tr('Не удалось открыть оригинал: ')+String(e));}}
+  }
+  async function indexPdfNotes(pdf:ImportedPdf,docs:ReaderDocument[],lang:string){
+    try{
+      await importPdfNotes(docs,lang,pdf.annotations);
+      research.refresh();
+      if(pdf.incomplete)throw Error();
+    }catch{showError(label('Не все комментарии PDF удалось добавить в поиск. Они остались в оригинале.','Some PDF comments could not be indexed. They remain in the original file.'));}
   }
   attach.onchange=async()=>{
     const selected=attach.files?.[0];attach.value='';const book=currentDocument().book;if(!selected||!book||busy)return;
@@ -220,6 +231,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         if(readerStorage.getItem(libraryKey)!==libraryRaw)throw new Error(tr('Каталог изменился. Перезагрузите страницу.'));
         await putPdfOriginal(book.id,selected);
       });pdfBlob=selected;pdfBlobId=book.id;pdfKey='';error.hidden=true;
+      await indexPdfNotes(imported,old,language());
     }catch(e){showError(tr('Не удалось подключить исходный PDF: ')+(e instanceof Error?e.message:String(e)));}
     finally{setBusy(false);}
   };
@@ -243,7 +255,13 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     bookProgress.textContent=book.format==='pdf'?String(book.page)+' / '+String(library.documents.filter(d=>d.book?.id===book.id).at(-1)?.book?.page??book.total)+(book.totalParts>1?' · '+book.part+'/'+book.totalParts:''):book.number+' / '+book.total;
   }
   async function jumpToOffset(offset:number,length=0){
-    if(originalMode){await pendingPdf;const r=pdfViewer?.range(offset,offset+length);if(r){r.startContainer.parentElement?.scrollIntoView({block:'center'});if(length){const s=getSelection();s?.removeAllRanges();s?.addRange(r);}trackPosition();return true;}if(offset||length)showError(tr('Страница открыта. Точное выделение недоступно в оригинале; при необходимости выберите «Текст».'));return true;}
+    if(originalMode){
+      await pendingPdf;
+      const r=pdfViewer?.range(offset,offset+Math.max(1,length));
+      if(r){research.showPassage(r,!!length);trackPosition();return true;}
+      if(offset||length)showError(tr('Страница открыта. Точное выделение недоступно в оригинале; при необходимости выберите «Текст».'));
+      return true;
+    }
     if(editing||page.hidden||!Number.isInteger(offset)||offset<0||offset>editor.value.length||offset+length>editor.value.length)return false;
     const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);let start=0,a:Node|undefined,b:Node|undefined,ao=0,bo=0;
     for(let n=walker.nextNode();n;n=walker.nextNode()){const len=n.textContent?.length??0;
@@ -251,8 +269,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if(offset+length>=start&&offset+length<=start+len){b=n;bo=offset+length-start;break;}start+=len;}
     if(!a||!b)return offset===0&&!editor.value;
     const r=document.createRange();r.setStart(a,ao);r.setEnd(b,bo);
-    page.scrollTop+=r.getBoundingClientRect().top-page.getBoundingClientRect().top-page.clientHeight/3;
-    if(length){const s=window.getSelection();s?.removeAllRanges();s?.addRange(r);}
+    research.showPassage(r,!!length);
     trackPosition();return true;
   }
   function setBusy(value:boolean){
@@ -567,6 +584,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     bookTools.close();
     opened = view !== 'off';
     workspace.dataset.reader = view;
+    research.grammar.view(view);
     if(view==='off'&&expanded)setExpanded(false);
     panel.hidden = !opened;
     document.body.classList.remove('drawer');
@@ -841,6 +859,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if(pdf)try{readerStorage.setItem('reader-pdf-mode:'+bookId,'original');}catch{/* manual toggle */}
       const lang=bookLanguage(book.language);
       showDocument({text:book.parts[0].text,state:{editing:false,...flags(lang)}});
+      if(pdf)await indexPdfNotes(book as ImportedPdf,docs,lang);
       get('title').focus({preventScroll:true});
     }catch(e){if(request===fileRequest&&opened)showError(tr('Не удалось открыть книгу: ')+(e instanceof Error?e.message:String(e)));}
     finally{
@@ -890,6 +909,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       setView('dictionary');
       trigger.focus({preventScroll:true});
     }
+    research.grammar.lookup(wordOffset);
     lookup(word.textContent ?? '',language());
   }
   function target(event: Event) { return (event.target as HTMLElement).closest<HTMLElement>('.reader-word'); }

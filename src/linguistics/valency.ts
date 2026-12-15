@@ -51,13 +51,17 @@ export function practicalSlot(slot: ReturnType<typeof predicate>['slots'][number
   const noun='quelqu’un / quelque chose';
   const after = (suffix:string) => head+' '+suffix;
   const before = (prefix:string) => verbal ? prefix+' '+head : prefix;
+  // A slash cannot be expanded mechanically before a vowel (l’écouter,
+  // les écouter). Don't infer whether initial h permits elision.
+  const object = !verbal || /^h/i.test(head) ? 'le / la / l’ / les' :
+    /^[aeiouœæ]/iu.test(head.normalize('NFD')) ? 'l’'+head+' / les '+head : before('le / la / les');
   const forms: Record<string,[string,string]> = {
     sn:[after(noun),'существительное или группа слов с существительным'],
     sinf:[after('+ infinitif'),'другой глагол в инфинитиве'],
     scompl:[after('+ proposition'),'придаточное предложение'],
     qcompl:[after('+ question indirecte'),'косвенный вопрос'],
     sa:[after('+ adjectif'),'прилагательное или группа прилагательного'],
-    cla:[before('le / la / les'),'прямое дополнение заменяется местоимением (le, la, les)'],
+    cla:[object,'прямое дополнение заменяется местоимением (le, la, l’, les)'],
     cld:[before('lui / leur'),'косвенное дополнение заменяется местоимением (lui, leur)'],
     cll:[before('y'),'местоимение со значением места'],
     clg:[before('en'),'местоименная замена дополнения'],

@@ -1,3 +1,4 @@
+import {pageSocket} from './browser-page.mjs';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -99,8 +100,7 @@ try{
   const port=await until(async()=>{
     try{return (await readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split(/\s/)[0];}catch{return false;}
   },'Edge startup');
-  const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
-  socket=new WebSocket(pages.find(target=>target.type==='page').webSocketDebuggerUrl);
+  socket=await pageSocket(port);
   await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
   let id=0;
   const pending=new Map();
@@ -237,6 +237,12 @@ try{
   if(process.env.SLOVAR_EXAM_ONLY){
     const {checkExam}=await import('./exam-browser-check.js');
     await checkExam({send,evaluate,query,click,url});
+  } else if(process.env.SLOVAR_READING_BRIDGES_ONLY){
+    const {checkReadingBridges}=await import('./reading-bridges-browser-check.js');
+    await checkReadingBridges({send,evaluate,query,click,profile,url});
+  } else if(process.env.SLOVAR_READER_GRAMMAR_ONLY){
+    const {checkReaderGrammar}=await import('./reader-grammar-browser-check.js');
+    await checkReaderGrammar({send,evaluate,query,click,profile,url});
   } else if(process.env.SLOVAR_LESSONS_ONLY){
     const {checkLessons}=await import('./lesson-browser-check.js');
     await checkLessons({send,evaluate,query,click,profile,url});

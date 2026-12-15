@@ -35,7 +35,11 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  // Opening the launcher must not focus a native select or reveal the palette.
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await query("document.activeElement===document.querySelector('#pd-launcher h1')");
- assert.ok(await evaluate(()=>!document.querySelector('#pd-launcher select')&&document.querySelector('#pd-palette-options').hidden));
+ assert.ok(await evaluate(()=>{
+   const controls=document.querySelectorAll('#pd-launcher select');
+   return controls.length===1&&controls[0].matches('.pd-window-choice select')&&
+     document.activeElement!==controls[0]&&document.querySelector('#pd-palette-options').hidden;
+ }));
  await shot('02-mobile-launcher');
  await evaluate(()=>document.querySelector('.pd-palette-trigger').click());
  assert.ok(await evaluate(()=>!document.querySelector('#pd-palette-options').hidden));

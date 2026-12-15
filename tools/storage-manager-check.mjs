@@ -1,3 +1,4 @@
+import {pageSocket} from './browser-page.mjs';
 import assert from 'node:assert/strict';import {createServer} from 'node:http';import {readFile,mkdtemp,rm} from 'node:fs/promises';import {spawn} from 'node:child_process';import path from 'node:path';import {tmpdir} from 'node:os';import {fileURLToPath} from 'node:url';
 import {mdxFixture} from './mdx-fixture.js';
 const root=fileURLToPath(new URL('../dist/',import.meta.url));
@@ -13,7 +14,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,desc){for(let i=0;i<200;i++){const r=await fn();if(r)return r;await wait(100);}throw Error('Timeout: '+desc);}
 try{
  const port=await until(async()=>{try{return (await readFile(path.join(profile,'DevToolsActivePort'),'utf8')).split(/\s/)[0];}catch{return false;}},'Edge startup');
- const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();ws=new WebSocket(pages.find(t=>t.type==='page').webSocketDebuggerUrl);
+ ws=await pageSocket(port);
  await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no;});let serial=0;const pending=new Map(),errors=[],cloud=[];ws.onmessage=({data})=>{const r=JSON.parse(data);const p=pending.get(r.id);if(p){pending.delete(r.id);r.error?p.reject(Error(JSON.stringify(r.error))):p.resolve(r.result);}if(r.method==='Runtime.exceptionThrown')errors.push(r.params.exceptionDetails.text);if(r.method==='Network.requestWillBeSent'&&/yandex/.test(r.params.request.url))cloud.push(r.params.request.url);};
  function send(method,params={}){return new Promise((resolve,reject)=>{const id=++serial;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
  async function ev(expression){const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}

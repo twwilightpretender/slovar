@@ -1,6 +1,6 @@
 import {advance,authoredLesson,canReverse,dueBatch,lessonCards,lessons,milestones,newToday,sessionFor,type Lesson} from '../core/study';
 import {type Checkpoint,decodeCheckpoint,encodeCheckpoint} from '../core/study-resume';
-import {type Flashcard,type Rating,manualLanguage,readingLocation,progressKey,reviewCard,schedule,studyStats,toProgress} from '../core/flashcards';
+import {type Flashcard,type Rating,manualLanguage,readingLocation,readingSource,manualLanguages,progressKey,reviewCard,schedule,studyStats,toProgress} from '../core/flashcards';
 import {readFlashcards,writeFlashcard,deleteFlashcard,isStudyStorageKey,catalogAvailable,platinumPreference,preferenceGet,preferenceRemove,preferenceSet} from '../private/profile-storage';
 import {tr,uiEnglish} from './locale';
 import {forgetCardCover} from './platinum-covers';
@@ -32,7 +32,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  let cards=new Map<string,Flashcard>(),drafts=new Map<string,Flashcard>();
  let savedRound:Checkpoint|undefined;
  let active:Checkpoint|undefined;
- let preview=false;
+ let preview=false,fragment=false;
  let previous:{before?:Flashcard;after:Flashcard;checkpoint:Checkpoint}|undefined;
  let badges:ReturnType<typeof milestones>=[];
  const all=()=>[...cards.values()];
@@ -96,7 +96,8 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   navigate(target);
  }
  function navigate(target:Page){
-  stopSpeech();active=undefined;preview=false;previous=undefined;drafts.clear();page=target;
+  delete view.dataset.fragment;
+  stopSpeech();active=undefined;preview=false;fragment=false;previous=undefined;drafts.clear();page=target;
   view.replaceChildren();view.scrollTop=0;
   top();
   const tabs=el('nav','','pd-study-nav');
@@ -151,7 +152,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   const header=el('div','','pd-card-top'),title=el('h1',tr('Карточки слов'));
   const close=button('×',()=>view.close(),'pd-exit');close.setAttribute('aria-label',tr('Закрыть'));
   if(active){
-   header.append(button('‹ '+say('Назад','Back'),()=>navigate(page)));
+   header.append(button('‹ '+say('Назад','Back'),()=>fragment?view.close():navigate(page)));
    title.textContent=preview?say('Просмотр','Practice'):say('Занятие','Lesson');
    if(previous)header.append(button('↶ '+say('Отмена','Undo'),undo,'pd-undo'));
   }else header.append(title,button(tr('＋ Добавить слово'),()=>edit(),'pd-add-word'));
@@ -265,7 +266,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   };
   const advancePreview=()=>{
    if(!active)return;
-   if(preview){if(index+1===round.queue.length)navigate(page);else step(1);return;}
+   if(preview){if(index+1===round.queue.length){if(fragment)view.close();else navigate(page);}else step(1);return;}
    active={...active,index:0,round:advance(round,card.id,false)};checkpoint();showQuestion();
   };
   const language=manualLanguage(card.sourceId)||sourceLanguage(card.sourceId);
@@ -288,6 +289,16 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    });
    go.disabled=!reading&&!sourceAvailable(card.sourceId);footer.append(go);
   }
+  if(reading?.pair){
+   const b=reading.pair.other;
+   const lang=manualLanguages.find(l=>l===b.language)??'other';
+   const go=button(say('К переводу','Second text'),()=>{
+    const ref=readingSource(lang,b.title,b.documentId,b.start,b.quote);
+    void openSource({...card,...ref}).then(()=>view.close()).catch(e=>notice(e instanceof Error?e.message:String(e)));
+   },'pd-other-source');
+   go.title=b.title;footer.append(go);
+  }
+  if(fragment)return footer;
   const fixed=!!progressKey(card.id);
   if(!fixed)footer.append(button(tr('Изменить'),()=>edit(card)));
   footer.append(button(fixed?say('Сбросить прогресс карточки','Reset card progress'):tr('Удалить'),()=>{
@@ -318,13 +329,21 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   if(e.key!=='Escape')return;
   const picker=view.querySelector<HTMLDetailsElement>('.pd-deck-picker[open]');
   if(picker){picker.open=false;picker.querySelector('summary')?.focus();}
-  else if(active)navigate(page);else view.close();
+  else if(active&&!fragment)navigate(page);else view.close();
   e.preventDefault();e.stopPropagation();
  });
  view.addEventListener('close',stopSpeech);
  window.addEventListener('pd-study-restored',()=>{if(view.open)refresh();});
  window.addEventListener('storage',e=>{if(view.open&&isStudyStorageKey(e.key))refresh();});
  return {
+  practiceFragment(rows:Flashcard[]){
+   options.motion=platinumPreference('pd-motion','1')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+   view.dataset.motion=options.motion?'on':'off';
+   if(!view.open)view.show();
+   cards=new Map(rows.map(c=>[c.id,c]));
+   view.dataset.fragment='';
+   options.direction='forward';fragment=true;start(rows,undefined,0,true);
+  },
   get deck(){return page==='browse'||page==='report'?deck:'';},
   saved(card:Flashcard,existing:boolean){
    if(!existing){deck=card.deck;filter='all';options.direction='forward';}

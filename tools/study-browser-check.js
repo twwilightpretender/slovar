@@ -143,6 +143,21 @@ export async function checkStudy({send,evaluate,query,url}){
   await query("!!document.querySelector('.classical-forms h3')");
   assert.equal(await evaluate(()=>document.querySelector('.classical-forms h3').textContent),lemma);
   await shot(lang);
+  // Capture the exact string sent to the clipboard, without touching the
+  // user's system clipboard or converting NFD to NFC in the test.
+  const text=(lang==='grc'?'ἀρχῇ':'fātō').normalize('NFD');
+  await evaluate(value=>{
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async raw=>{window.copiedForm=raw;}}});
+   document.querySelector('.fr-search input').value=value;document.querySelector('.fr-search').requestSubmit();
+  },text);
+  await query("document.querySelector('.classical-forms > button')?.textContent.includes("+JSON.stringify(text)+")");
+  await click('.classical-forms > button');
+  assert.equal(await evaluate(()=>window.copiedForm),text);
+  await evaluate(()=>{delete navigator.clipboard;delete window.copiedForm;});
+  await evaluate(value=>{document.querySelector('.fr-search input').value=value;document.querySelector('.fr-search').requestSubmit();},lang==='grc'?'ἦν':'fātō');
+  await query("!!document.querySelector('.classical-forms[data-reading=multiple]')");
+  await evaluate(()=>{document.querySelector('.fr-search input').value='zzzzzz';document.querySelector('.fr-search').requestSubmit();});
+  await query("!!document.querySelector('.classical-forms[data-reading=missing] .fr-message')");
  }
  console.log('Platinum UI: mobile shelf, replay, undo, achievements, manual card, reading and both morphology modules OK');
 }

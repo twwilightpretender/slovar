@@ -1,0 +1,67 @@
+#article-preview, .card .body {
+  --ap-teal:#00675e;
+  --ap-rust:#a03623;
+  --ap-link:color-mix(in srgb,var(--accent) 72%,var(--text));
+}
+:root[data-theme=dark] :is(#article-preview,.card .body) {
+  --ap-teal:#8cdad0;
+  --ap-rust:#ffb4a1;
+}
+#article-settings {
+  margin-block:1em .45em;
+  border-block:1px solid var(--line);
+  padding-block-end:.65em;
+}
+#article-preview {
+  font:var(--fs)/var(--lh) var(--bodyfont);
+  padding:clamp(10px,3vw,18px);
+  margin-block:.8em;
+  color:var(--text);
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--rs);
+}
+#article-settings > label {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:.25em .6em;
+  padding:.26em 0;
+  font:400 .94rem/1.35 system-ui,sans-serif;
+}
+#article-settings select {
+  color:var(--text);
+  font:inherit;
+  background:var(--panel);
+  border:1px solid color-mix(in srgb,var(--line) 75%,var(--text));
+  border-radius:var(--rs);
+  padding:.38em .6em;
+  min-block-size:38px;
+  inline-size:min(100%,10.5em);
+}
+#article-settings .srow { border:none; flex-wrap:wrap; gap:.3em; }
+#article-settings .pair { align-items:center; }
+#article-settings output { font:500 .9rem/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums; min-width:3.3em; text-align:center; }
+.ap-actions { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3em; }
+.ap-actions button {
+  background:transparent;
+  color:var(--ap-link,var(--accent));
+  font:500 .84rem/1.3 system-ui,sans-serif;
+  min-block-size:38px;
+  border:0;
+  padding:.2em 0;
+  cursor:pointer;
+  text-decoration:underline;
+  text-underline-offset:.2em;
+}
+.ap-actions button:disabled { color:var(--muted); text-decoration:none; cursor:default; }
+#article-settings :is(button,select):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+@media (max-width:460px) {
+  #article-settings select { font-size:16px; max-inline-size:52%; min-block-size:42px; }
+  #article-settings > label { font-size:.86rem; }
+}
+@media (max-width:460px) {
+  #settings .sethead:has(#pd-settings-font) { display:grid; grid-template-columns:1fr auto; gap:.3em; }
+  #settings .sethead #pd-settings-font { grid-area:2/1/3/3; justify-self:start; }
+}
