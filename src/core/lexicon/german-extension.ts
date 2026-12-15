@@ -56,7 +56,7 @@ feiern|праздновать
 tanzen|танцевать
 küssen|целовать
 umarmen|обнимать
-treffen|встречать, встречаться
+treffen|встречать кого-либо
 vermissen|скучать по кому-либо
 sich verabschieden|прощаться
 #35 Дом и быт
@@ -102,7 +102,7 @@ der Haushalt|домашнее хозяйство, бюджет
 wohnen|жить, проживать
 mieten|снимать жильё, арендовать
 umziehen|переезжать
-einziehen|въезжать в жильё
+einziehen|вселяться
 aufstehen|вставать
 duschen|принимать душ
 waschen|мыть, стирать
@@ -111,7 +111,7 @@ aufräumen|наводить порядок
 spülen|полоскать, мыть посуду
 trocknen|сушить, сохнуть
 bügeln|гладить бельё
-klingeln|звонить в звонок
+klingeln|звонить в дверь, звенеть
 klopfen|стучать
 einschalten|включать
 ausschalten|выключать
@@ -240,7 +240,7 @@ zahlen|платить
 umtauschen|обменивать покупку
 günstig|выгодный, недорогой
 modern|современный
-weit|далёкий, просторный
+weit|широкий, просторный, далёкий
 schmal|узкий
 #38 В городе
 die Stadt|город
@@ -371,7 +371,7 @@ die Wange|щека
 die Lippe|губа
 das Kinn|подбородок
 der Bart|борода
-der Nacken|затылок, задняя часть шеи
+der Nacken|задняя часть шеи, загривок
 der Rücken|спина
 die Brust|грудь
 der Magen|желудок
@@ -490,8 +490,8 @@ zurück|назад
 tun|делать, поступать
 werden|становиться
 lassen|оставлять, позволять
-dürfen|мочь, иметь разрешение
-sollen|быть обязанным по чьему-либо указанию
+dürfen|иметь право, иметь разрешение
+sollen|быть обязанным (по чужому указанию)
 mögen|любить, испытывать симпатию
 bekommen|получать
 behalten|оставлять себе
@@ -549,7 +549,7 @@ danken|благодарить
 sich beeilen|торопиться
 #43 Связи между словами
 es|оно, это
-man|кто-то, люди вообще (неопределённое лицо)
+man|люди вообще, кто-то (неопределённое лицо)
 dieser|этот
 jener|тот
 jeder|каждый
@@ -583,8 +583,8 @@ entweder|либо, или
 also|итак, следовательно
 denn|так как, ведь
 sondern|а (после отрицания)
-als|чем, когда в прошлом
-dass|что в придаточном предложении
+als|чем, когда (однократное событие в прошлом)
+dass|что (союз)
 ob|ли
 damit|чтобы, с этим
 darum|поэтому, об этом
@@ -597,7 +597,7 @@ aus|из
 bei|у, при
 nach|после, в направлении
 in|в
-auf|на поверхности
+auf|на (о поверхности)
 an|у, при, на
 über|над, о
 unter|под, среди
@@ -649,7 +649,7 @@ der Anwalt|адвокат
 der Journalist|журналист
 der Künstler|художник, деятель искусства
 der Übersetzer|письменный переводчик
-sich bewerben|подавать заявление на вакансию
+sich bewerben|претендовать на должность, подавать заявку
 einstellen|принимать на работу, настраивать
 beschäftigen|занимать, нанимать
 verdienen|зарабатывать, заслуживать
@@ -1097,7 +1097,7 @@ unabhängig|независимый
 sich benehmen|вести себя
 sich gewöhnen|привыкать
 #52 Отношения и общение
-die Beziehung|отношение, связь
+die Beziehung|отношения, связь
 die Begegnung|встреча
 die Bekanntschaft|знакомство
 die Verwandtschaft|родство, родня
@@ -1183,7 +1183,7 @@ die Rolle|роль, рулон
 der Schauspieler|актёр
 der Regisseur|режиссёр
 der Film|фильм
-die Serie|серия, сериал
+die Serie|сериал, серия (ряд)
 die Szene|сцена, эпизод
 das Kostüm|сценический костюм
 der Beifall|аплодисменты, одобрение
@@ -1458,7 +1458,7 @@ bestrafen|наказывать
 klagen|жаловаться, подавать иск
 sich beschweren|подавать жалобу, сетовать
 gültig|действительный, имеющий силу
-schuldig|виновный, должный
+schuldig|виновный, задолжавший
 unschuldig|невиновный
 gesetzlich|предусмотренный законом
 rechtlich|правовой, юридический
@@ -1471,7 +1471,7 @@ die Entfernung|расстояние, удаление
 die Fläche|площадь, поверхность
 der Raum|пространство, помещение
 der Inhalt|содержание, содержимое
-der Umfang|объём, окружность
+der Umfang|периметр, длина окружности, объём
 die Mitte|середина
 der Rand|край, поле страницы
 der Punkt|точка, пункт
@@ -1779,7 +1779,7 @@ das Mittelalter|Средневековье
 die Neuzeit|Новое время
 die Renaissance|Возрождение
 die Aufklärung|Просвещение, разъяснение
-die Moderne|современная эпоха, модерн
+die Moderne|современная эпоха, модернизм
 der Ursprung|исток, происхождение
 der Verlauf|ход, течение
 das Ereignis|событие
@@ -1839,7 +1839,7 @@ das Judentum|иудаизм, еврейство
 der Islam|ислам
 die Bibel|Библия
 das Evangelium|Евангелие
-die Schrift|письменность, писание
+die Schrift|письменность, Священное Писание
 der Prophet|пророк
 der Priester|священник
 der Pfarrer|пастор, приходской священник
@@ -2051,7 +2051,7 @@ der Befund|результат обследования, установленны
 die Analyse|анализ
 die Deutung|толкование
 der Beleg|подтверждение, документ
-die Angabe|сведение, указание
+die Angabe|указание, информация
 das Zitat|цитата
 die Fußnote|сноска
 die Anmerkung|примечание
@@ -2180,7 +2180,7 @@ die Chancengleichheit|равенство возможностей
 die Migration|миграция
 die Staatsangehörigkeit|гражданство
 die Bevölkerungsschicht|слой населения
-angehören|принадлежать, состоять в составе
+angehören|принадлежать, входить в состав
 teilhaben|быть причастным, участвовать
 mitwirken|участвовать, содействовать
 sich beteiligen|принимать участие
@@ -2324,11 +2324,11 @@ zusammenhängen|быть связанным
 sich beziehen|ссылаться, относиться к чему-либо
 sich ergeben|следовать из чего-либо, сдаваться
 ausgehen|исходить, выходить из дома
-eingehen|вникать, вступать, увядать
+eingehen|вникать в вопрос, увядать
 auftauchen|появляться, всплывать
 vorkommen|встречаться, случаться
 stattgeben|удовлетворять ходатайство
-vorliegen|иметься в наличии, иметь место
+vorliegen|иметься, иметь место
 sich ereignen|происходить (о событии)
 ausmachen|составлять, договариваться
 beinhalten|включать в себя
@@ -2339,7 +2339,7 @@ einordnen|относить к категории, упорядочивать
 gliedern|делить на разделы
 verteilen|распределять
 zuordnen|соотносить, причислять
-zurückführen|сводить к причине, приводить обратно
+zurückführen|объяснять чем-либо, приводить обратно
 zuschreiben|приписывать
 auslösen|вызывать, приводить в действие
 verursachen|быть причиной, вызывать
@@ -2365,7 +2365,7 @@ ausdehnen|расширять, растягивать
 verstärken|усиливать, укреплять
 aufrechterhalten|поддерживать, сохранять в силе
 fortbestehen|продолжать существовать
-zurückgehen|восходить к истокам, сокращаться
+zurückgehen|восходить к чему-либо, сокращаться
 hervortreten|выступать вперёд, проявляться
 sich vollziehen|происходить, совершаться
 verlaufen|протекать, проходить
@@ -2398,10 +2398,10 @@ eigen|собственный, своеобразный
 eigenständig|самостоятельный, самобытный
 ursprünglich|первоначальный, изначально
 gegenwärtig|нынешний, в настоящее время
-zeitgenössisch|современный описываемой эпохе
-jeweilig|соответствующий, данный в каждом случае
+zeitgenössisch|современный, относящийся к той же эпохе
+jeweilig|соответствующий, данный
 vorherrschend|преобладающий, господствующий
-vorhanden|имеющийся в наличии
+vorhanden|имеющийся, существующий
 zahlreich|многочисленный
 verschieden|различный
 unterschiedlich|неодинаковый, различный
