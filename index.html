@@ -29,11 +29,12 @@
     document.documentElement.dataset.theme = t;
     const look = localStorage.getItem('look') || (localStorage.getItem('style') === 'soft' ? 'violet' : 'classic');
     const L = {
-      classic: [0, '', '#f6f5f2', '#141517'], violet: [1, '', '#f6f1fb', '#1b1a2e'],
-      sunset: [1, 'sunset', '#fff1ea', '#2b1a2e'], sakura: [1, 'sakura', '#fdeef6', '#2a1730'],
-      ocean: [1, 'ocean', '#eaf4fb', '#12202f'], forest: [1, 'forest', '#eef7f1', '#13241f'],
-      paper: [0, 'paper', '#f1e8d4', '#1c1812'],
-    }[look] || [0, '', '#f6f5f2', '#141517'];
+      classic: [0, '', '#f6f5f2', '#1c1a17'], violet: [1, '', '#f6f1fb', '#1d1b25'],
+      sunset: [1, 'sunset', '#fff1ea', '#221b1b'], sakura: [1, 'sakura', '#fdeef6', '#221b22'],
+      ocean: [1, 'ocean', '#eaf4fb', '#151d24'], forest: [1, 'forest', '#eef7f1', '#18201b'],
+      paper: [0, 'paper', '#f1e8d4', '#211b14'],
+      night: [1, 'night', '#eceefa', '#171a29'], graphite: [0, 'graphite', '#e9eaec', '#191b1d'],
+    }[look] || [0, '', '#f6f5f2', '#1c1a17'];
     if (L[0]) document.documentElement.dataset.style = 'soft';
     if (L[1]) document.documentElement.dataset.palette = L[1];
     document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? L[3] : L[2];

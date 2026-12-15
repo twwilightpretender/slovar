@@ -15,6 +15,14 @@ const nodeChecks = [
   ['Search normalization and stale results', ['tools/search-generation-check.mjs']],
   ['Reader archive recovery', ['tools/reader-archive-check.mjs']],
   ['EPUB import cancellation', ['tools/reader-epub-cancel-check.mjs']],
+  ['Lesson slots and catalogue integrity', ['tools/study-check.mjs']],
+  ['Flashcard storage and full archive', ['tools/study-storage-check.mjs']],
+  ['Catalogue filters, limits and browsing', ['tools/study-shelf-check.mjs']],
+  ['FSRS practice and grammar feedback', ['tools/recall-check.mjs']],
+  ['Progress collection', ['tools/study-collection-check.mjs']],
+  ['Lesson transfer', ['tools/study-pack-check.mjs']],
+  ['Reading recommendations', ['tools/reading-picks-check.mjs']],
+  ['Pixel cover rendering', ['tools/platinum-cover-check.mjs']],
   ['Exam', ['tools/exam-check.mjs']],
   ['Syntax', ['tools/syntax-check.mjs']],
 ];
@@ -23,6 +31,9 @@ const browserChecks = [
   ['Production analytics with a mocked receiver', ['tools/fr-browser-check.js'], { SLOVAR_PUBLIC_ANALYTICS_ONLY: '1' }],
   ['PWA update, offline reload and profile data', ['tools/fr-browser-check.js'], { SLOVAR_PWA_ONLY: '1' }],
   ['Language package download, failed update and offline lookup', ['tools/fr-browser-check.js'], { SLOVAR_EN_ONLY: '1' }],
+  ['Offline help and mobile layout', ['tools/fr-browser-check.js'], { SLOVAR_HELP_ONLY: '1' }],
+  ['Classic palettes and reading from home', ['tools/fr-browser-check.js'], { SLOVAR_VISUAL_POLISH_ONLY: '1' }],
+  ['Platinum layout and unavailable storage', ['tools/fr-browser-check.js'], { SLOVAR_PLATINUM_AUDIT_ONLY: '1' }],
   ['Study UI', ['tools/fr-browser-check.js'], { SLOVAR_STUDY_ONLY: '1' }],
   ['Study progress after reload', ['tools/fr-browser-check.js'], { SLOVAR_STUDY_FLOW_ONLY: '1' }],
   ['Lessons and offline lesson packs', ['tools/fr-browser-check.js'], { SLOVAR_LESSONS_ONLY: '1' }],
@@ -34,7 +45,9 @@ const browserChecks = [
   ['Mobile reader', ['tools/fr-browser-check.js'], { SLOVAR_MOBILE_READER_ONLY: '1' }],
   ['Reader library and thematic search', ['tools/fr-browser-check.js'], { SLOVAR_READING_DEPTH_ONLY: '1' }],
   ['Dictionary search and article navigation', ['tools/fr-browser-check.js'], { SLOVAR_NAV_ONLY: '1' }],
+  ['Large index recovery and cache consistency', ['tools/fr-browser-check.js'], { SLOVAR_PERF_CACHE_ONLY: '1' }],
   ['Article rendering and CSS isolation', ['tools/fr-browser-check.js'], { SLOVAR_ARTICLE_OPENING_ONLY: '1' }],
+  ['Article editions, keyboard and safe rendering', ['tools/article-presentation-check.mjs']],
 ];
 
 // Test modes and fixture directories come only from the release suite.

@@ -27,8 +27,13 @@ export async function checkVisualPolish({send,evaluate,query,click,enter,profile
  await click('[data-home-word=bonjour]');await query('document.querySelector("#out h1")?.textContent==="bonjour"');
  await click('#home-button');
  for(const theme of ['light','dark']){
-  for(const look of ['classic','violet','sunset','sakura','ocean','forest','paper']){
-   await evaluate(({theme,look})=>{const r=document.documentElement;r.dataset.theme=theme;if(look==='classic'||look==='paper')delete r.dataset.style;else r.dataset.style='soft';if(['classic','violet'].includes(look))delete r.dataset.palette;else r.dataset.palette=look;},{theme,look});
+  const colours=new Set();
+  for(const look of ['classic','violet','sunset','sakura','ocean','forest','paper','night','graphite']){
+   colours.add(await evaluate(({theme,look})=>{
+    const r=document.documentElement;r.dataset.theme=theme;
+    document.querySelector('#looks [data-look='+look+']').click();
+    return getComputedStyle(r).getPropertyValue('--bg').trim();
+   },{theme,look}));
    for(const [width,height] of [[320,568],[390,844],[844,390],[1450,900]]){
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<821});
     await query('innerWidth==='+width);
@@ -36,6 +41,7 @@ export async function checkVisualPolish({send,evaluate,query,click,enter,profile
     assert.ok(m.page<=m.viewport+1,JSON.stringify({theme,look,width,...m}));assert.ok(m.home<=m.available+1,JSON.stringify(m));assert.ok(m.button>32);
    }
   }
+  assert.equal(colours.size,9,theme+' Classic palettes');
  }
  await evaluate(()=>{document.documentElement.dataset.theme='light';delete document.documentElement.dataset.style;delete document.documentElement.dataset.palette;});
  if(process.env.SLOVAR_VISUAL_PREVIEW){
@@ -49,5 +55,5 @@ export async function checkVisualPolish({send,evaluate,query,click,enter,profile
   await new Promise(resolve=>setTimeout(resolve,350));
   await writeFile(path.join(process.env.SLOVAR_VISUAL_PREVIEW,'slovar-home-mobile.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
  }
- console.log('Visual polish: disconnected reading, saved text resume, favorite source browse, search history, home navigation, language badge and all 14 theme/appearance combinations at four viewport sizes OK');
+ console.log('Visual polish: disconnected reading, saved text resume, favorite source browse, search history, home navigation, language badge and all 18 theme/appearance combinations at four viewport sizes OK');
 }

@@ -8,6 +8,8 @@ export async function checkStudyFlow({send,evaluate,query,url}){
   node.click();
  },selector);
  const count=()=>evaluate(()=>JSON.parse(localStorage.getItem('flashcards-v1')||'[]').length);
+ const pieces=()=>evaluate(()=>[...document.querySelectorAll('#pd-collection .pd-desk [data-piece]')]
+  .filter(e=>e.getClientRects().length).map(e=>e.dataset.piece).sort());
  const viewport=(width,height)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<820});
  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:3});
  await viewport(390,844);
@@ -53,6 +55,7 @@ export async function checkStudyFlow({send,evaluate,query,url}){
  await viewport(320,640);
  await click('.pd-finished .pd-progress-button');
  await query("document.querySelectorAll('.pd-volume.earned').length===2");
+ assert.deepEqual(await pieces(),['quill','tea']);
  assert.ok(await evaluate(()=>{const d=document.querySelector('#pd-collection');return d.scrollWidth<=d.clientWidth+1;}));
  await click('#pd-collection header button');
  await click('.pd-card-top button:first-child');
@@ -70,6 +73,7 @@ export async function checkStudyFlow({send,evaluate,query,url}){
  for(let i=0;i<4;i++)await grade();
  await click('.pd-finished .pd-progress-button');
  await query("document.querySelectorAll('.pd-volume.earned').length===3");
+ assert.deepEqual(await pieces(),['hourglass','quill','tea']);
  await click('.pd-shelf-scenes button:nth-child(2)');
  assert.equal(await evaluate(()=>document.querySelector('#pd-collection').dataset.scene),'1');
  const traces=await evaluate(()=>JSON.parse(localStorage.getItem('study-memory-v1:flashcards-v1')));
