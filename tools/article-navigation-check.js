@@ -55,6 +55,9 @@ export async function checkArticleNavigation({ send, evaluate, query, enter, cli
     assert.equal(await evaluate(() => document.querySelectorAll('#out .card').length), 3);
     assert.deepEqual(await evaluate(() => [...document.querySelectorAll('#out .body')].map(el => +el.dataset.dict)), dictionaryOrder, 'Dictionary ordering is preserved');
   };
+  // The Classic sidebar jump must leave the entire heading below sticky search.
+  await evaluate(i=>document.querySelector('#dictlist .dict[data-i="'+i+'"]').click(),index);
+  await anchored();
   // Use the browser clipboard and real Ctrl+V, including the native input event.
   await send('Browser.grantPermissions', { permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
   const paste = async (word, focused) => {

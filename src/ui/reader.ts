@@ -893,7 +893,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       event.altKey || window.getSelection()?.toString()) return;
     // Let native double-click and drag selection finish before opening an article.
     const show = () => { if (!window.getSelection()?.toString()) openWord(word); };
-    if (event.detail === 0) show();
+    // A native touch tap arrives after gesture recognition. Keep the
+    // double-click selection window only for mouse input.
+    if (event.detail === 0 || (event as PointerEvent).pointerType === 'touch') show();
     else lookupTimer = window.setTimeout(show, 350);
   };
   page.ondblclick = () => clearTimeout(lookupTimer);

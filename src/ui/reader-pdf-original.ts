@@ -120,7 +120,8 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
         const word=[...mapped.text.matchAll(token)].find(m=>at>=m.index&&at<m.index+m[0].length);
         if(!word)return;
         const show=()=>{if(request===serial&&!getSelection()?.toString())lookup(word[0]);};
-        clickTimer=window.setTimeout(show,350);
+        if((e as PointerEvent).pointerType==='touch')show();
+        else clickTimer=window.setTimeout(show,350);
       };
       textLayer.ondblclick=()=>clearTimeout(clickTimer);
       status.textContent=!mapped.text?tr('На странице нет текстового слоя.'):!valid||!aligned?tr('Текстовый слой не удалось точно сопоставить с сохранённым текстом. Цитаты доступны в текстовом режиме.'):'';

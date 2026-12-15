@@ -17,6 +17,15 @@ export async function checkMobileReader({send,evaluate,query,click}){
  await tap('#reader-open');await query('!document.querySelector("#reader-panel").hidden');
  await evaluate(()=>{const e=document.querySelector('#reader-text');e.value='Geist und Vernunft. '+('Ein weiterer Satz. '.repeat(100));e.dispatchEvent(new Event('input',{bubbles:true}));});
  await tap('#reader-edit');await query('!document.querySelector("#reader-page").hidden');
+ // Tap should switch in the click task. Selection and mouse double-click
+ // have their own paths and still have to work afterwards.
+ await evaluate(()=>document.querySelector('#reader-page').addEventListener('click',()=>{
+   window.tapView=document.querySelector('.workspace').dataset.reader;
+ },{once:true}));
+ await tap('#reader-page .reader-word');
+ await query("!!window.tapView");
+ assert.equal(await evaluate(()=>window.tapView),'dictionary');
+ await tap('#reader-open');await query('document.querySelector(".workspace").dataset.reader==="reading"');
  const sizes=[[320,568],[360,640],[390,844],[430,932],[844,390]];
  async function measure(label,width,height){
    await viewport(width,height);

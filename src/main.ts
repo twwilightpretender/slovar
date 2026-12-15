@@ -643,7 +643,10 @@ async function openLex(di:number,kind:string,key:string){
     const parts=entry===undefined?await article(h,sources.map((_,i)=>i===di),true):(await call<Extract<Res,{t:'source-entry'}>>({t:'source-entry',generation:generation!,sourceId:source.id,entry})).parts;
     if(!current()||(dlg&&!dlg.open)||!parts.some(p=>p.entries.some(e=>e.h===h)))return;
     dlg?.close();await show(h,h,undefined,{parts,exact:true,current:()=>generation===thematicGeneration});
-    if(anchor&&generation===thematicGeneration){const root=out.querySelector<HTMLElement>('.body[data-dict="'+di+'"]')?.shadowRoot;root?.getElementById(anchor)?.scrollIntoView({block:'start'});}
+    if(anchor&&generation===thematicGeneration){
+      const target=out.querySelector<HTMLElement>('.body[data-dict="'+di+'"]')?.shadowRoot?.getElementById(anchor);
+      if(target)window.scrollBy({top:target.getBoundingClientRect().top-articleLine()});
+    }
   }
   let dlg:HTMLDialogElement|undefined;
   try{
@@ -1776,8 +1779,8 @@ function jumpToDict(i: number) {
   if (!card) return;
   useDict(i, true);
   closeDrawer();
-  card.classList.remove('closed');
-  window.scrollTo({ top: Math.max(0, card.getBoundingClientRect().top + window.scrollY - 14) });
+  clickedCard = card;
+  anchorArticle(sourceOf(card));
   card.classList.remove('flash');
   void card.offsetWidth; // перезапуск анимации
   card.classList.add('flash');
