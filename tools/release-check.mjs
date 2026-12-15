@@ -1,0 +1,115 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { access, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const nodeChecks = [
+  ['Analytics privacy and collector', ['--test', 'analytics/analytics.test.mjs']],
+  ['Published profile and storage compatibility', ['tools/release-upgrade-check.mjs']],
+  ['Published index cache compatibility', ['tools/release-index-check.mjs']],
+  ['Service worker upgrade and rollback', ['tools/release-shell-check.mjs']],
+  ['Search normalization and stale results', ['tools/search-generation-check.mjs']],
+  ['Reader archive recovery', ['tools/reader-archive-check.mjs']],
+  ['EPUB import cancellation', ['tools/reader-epub-cancel-check.mjs']],
+  ['Exam', ['tools/exam-check.mjs']],
+  ['Syntax', ['tools/syntax-check.mjs']],
+];
+
+const browserChecks = [
+  ['Production analytics with a mocked receiver', ['tools/fr-browser-check.js'], { SLOVAR_PUBLIC_ANALYTICS_ONLY: '1' }],
+  ['PWA update, offline reload and profile data', ['tools/fr-browser-check.js'], { SLOVAR_PWA_ONLY: '1' }],
+  ['Language package download, failed update and offline lookup', ['tools/fr-browser-check.js'], { SLOVAR_EN_ONLY: '1' }],
+  ['Study UI', ['tools/fr-browser-check.js'], { SLOVAR_STUDY_ONLY: '1' }],
+  ['Study progress after reload', ['tools/fr-browser-check.js'], { SLOVAR_STUDY_FLOW_ONLY: '1' }],
+  ['Lessons and offline lesson packs', ['tools/fr-browser-check.js'], { SLOVAR_LESSONS_ONLY: '1' }],
+  ['Exam UI', ['tools/fr-browser-check.js'], { SLOVAR_EXAM_ONLY: '1' }],
+  ['Library downloads and browser storage recovery', ['tools/storage-manager-check.mjs']],
+  ['Reader archive in browser storage', ['tools/reader-archive-browser-check.mjs']],
+  ['EPUB import and offline reading', ['tools/fr-browser-check.js'], { SLOVAR_EPUB_ONLY: '1' }],
+  ['PDF extraction, rendering and offline reading', ['tools/fr-browser-check.js'], { SLOVAR_PDF_ONLY: '1' }],
+  ['Mobile reader', ['tools/fr-browser-check.js'], { SLOVAR_MOBILE_READER_ONLY: '1' }],
+  ['Reader library and thematic search', ['tools/fr-browser-check.js'], { SLOVAR_READING_DEPTH_ONLY: '1' }],
+  ['Dictionary search and article navigation', ['tools/fr-browser-check.js'], { SLOVAR_NAV_ONLY: '1' }],
+  ['Article rendering and CSS isolation', ['tools/fr-browser-check.js'], { SLOVAR_ARTICLE_OPENING_ONLY: '1' }],
+];
+
+// Test modes and fixture directories come only from the release suite.
+const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('SLOVAR_')));
+const chromium = process.env.SLOVAR_BROWSER || (process.platform === 'linux' ? 'chromium' : '');
+
+async function run(name, command, args, env, seconds) {
+  const started = Date.now();
+  console.log(`\n--- ${name}`);
+  const child = spawn(command, args, { cwd: root, env, stdio: 'inherit', detached: true });
+  const stop = () => {
+    // Stop Chromium and the test together so its temporary profile can be removed.
+    if (!child.pid) return;
+    try { process.kill(-child.pid, 'SIGKILL'); }
+    catch (error) { if (error.code !== 'ESRCH') throw error; }
+  };
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    stop();
+  }, seconds * 1000);
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  try {
+    const [code, signal] = await once(child, 'close');
+    if (timedOut) throw new Error(`${name} exceeded ${seconds} seconds`);
+    if (code !== 0) throw new Error(`${name} failed (${signal || `exit ${code}`})`);
+    console.log(`PASS ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
+  } finally {
+    clearTimeout(timer);
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
+  }
+}
+
+if (process.platform === 'win32' || !chromium) {
+  throw new Error('Run the release checks on Linux or macOS with SLOVAR_BROWSER set to the Chromium executable.');
+}
+await access(path.join(root, 'dist/index.html')).catch(() => {
+  throw new Error('Pages build missing. Run npm run build:pages before npm run check:release.');
+});
+
+const scratch = await mkdtemp(path.join(tmpdir(), 'slovar-release-'));
+const proxy = createServer((_request, response) => response.writeHead(403).end());
+proxy.on('connect', (_request, socket) => socket.destroy());
+try {
+  proxy.listen(0, '127.0.0.1');
+  await once(proxy, 'listening');
+  const browserLauncher = path.join(scratch, 'chromium');
+  // Loopback fixture sites are direct. Every other browser request goes to a
+  // denying proxy, including requests to the production analytics IP address.
+  await writeFile(browserLauncher, `#!/bin/sh
+exec "$SLOVAR_RELEASE_CHROMIUM" "$@" \\
+  --disable-background-networking --disable-quic \\
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1' \\
+  '--proxy-bypass-list=127.0.0.1;localhost;[::1]' \\
+  "--proxy-server=http://127.0.0.1:$SLOVAR_RELEASE_PROXY_PORT"
+`, { mode: 0o700 });
+  const fixtures = { ...environment, TMPDIR: scratch };
+  const browserEnv = {
+    ...fixtures,
+    SLOVAR_BROWSER: browserLauncher,
+    SLOVAR_RELEASE_CHROMIUM: chromium,
+    SLOVAR_RELEASE_PROXY_PORT: String(proxy.address().port),
+    XDG_CACHE_HOME: scratch,
+    XDG_CONFIG_HOME: scratch,
+  };
+  await run('Chromium version', browserLauncher, ['--version'], browserEnv, 10);
+  for (const [name, args] of nodeChecks) {
+    await run(name, process.execPath, args, fixtures, 45);
+  }
+  for (const [name, args, variables] of browserChecks) {
+    await run(name, process.execPath, args, { ...browserEnv, ...variables }, 90);
+  }
+} finally {
+  proxy.close();
+  await rm(scratch, { recursive: true, force: true, maxRetries: 3 });
+}

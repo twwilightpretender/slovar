@@ -1,40 +1,53 @@
-name: Deploy to GitHub Pages
+name: GitHub Pages release checks
 
 on:
   push:
+    branches: [main, feature/reader-3-epub]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build and verify the Pages release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Compatibility fixtures read the source of a previously published build.
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node --test analytics/analytics.test.mjs
-      - run: npm run build
+      - run: npm run build:pages
+      - name: Check release in Node and Chromium
         env:
-          VITE_PUBLIC_ANALYTICS_ENDPOINT: https://144.31.183.52/public-analytics/v2/events
+          SLOVAR_BROWSER: /usr/bin/google-chrome
+        run: npm run check:release
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
