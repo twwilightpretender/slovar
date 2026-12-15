@@ -6,7 +6,7 @@ import {rolldown} from 'rolldown';
 const bundle = await rolldown({input: fileURLToPath(new URL('../src/core/dictionary-cover.ts', import.meta.url))});
 const {output} = await bundle.generate({format: 'esm'});
 await bundle.close();
-const {dictionaryCover} = await import('data:text/javascript;base64,' + Buffer.from(output[0].code).toString('base64'));
+const {dictionaryCover,lessonCover} = await import('data:text/javascript;base64,' + Buffer.from(output[0].code).toString('base64'));
 const svg = id => decodeURIComponent(dictionaryCover(id).split(',')[1]);
 const label = id => {
  const match = /<g class="cover-title"><path fill="#fff0cc" d="([^"]+)"\/><\/g>/.exec(svg(id));
@@ -53,3 +53,24 @@ if(process.argv[2]){
  console.log('Local library identities: '+sourceIds.length+' distinct cover designs (no article content read).');
 }
 console.log('PASS 64×80 covers, visible CAT bitmap, Unicode, escaping, 2048 distinct IDs, equal basenames, repeatability and path privacy');
+
+const lessons = [];
+for (let language = 1; language <= 5; language++) {
+ lessons.push('0'+language, '1'+language);
+ for (let slot = 1; slot <= 82; slot++) {
+  if (slot <= 26 || slot >= 31) lessons.push(language + String(slot).padStart(2, '0'));
+ }
+}
+const bindings = lessons.map(lessonCover);
+assert.equal(new Set(bindings).size, lessons.length);
+for (const [i, code] of lessons.entries()) {
+ const cover = decodeURIComponent(bindings[i]);
+ assert.equal(lessonCover(code), bindings[i]);
+ assert.match(cover, /width="64" height="80" viewBox="0 0 64 80"/);
+ assert.doesNotMatch(cover, /undefined|NaN|<text|<image|href=|url\(/i);
+ const task = Number(code.slice(-2));
+ const grammar = code.length === 2 ? code.startsWith('1') : (task >= 31 && task <= 33) || task >= 75;
+ assert.equal(cover.includes('#e64535'), grammar, 'grammar seal on ' + code);
+}
+assert.doesNotMatch(decodeURIComponent(lessonCover('PRIVATE/<script onload="alert(1)">')), /PRIVATE|script|onload|alert/i);
+console.log('PASS '+lessons.length+' distinct lesson covers, grammar seals, escaping and repeatability');

@@ -1,0 +1,211 @@
+// Original 13×11 enamel stamps. Keep the outlines open so leather shows through.
+const enamels: Record<string, string> = {
+  w:'#fff4ce', g:'#ffcf69', o:'#cb7644', r:'#f46752', d:'#902f3c',
+  b:'#53bad7', a:'#a6f2ec', n:'#384774', l:'#a7de72', t:'#419071', k:'#301e2b',
+};
+
+const plates = {
+  quill: [
+    '.........wwwg',
+    '.......wwwwgo',
+    '......wwwggo.',
+    '.....wwwggo..',
+    '.....wwg.ooo.',
+    '....wwgooo...',
+    '....wgo......',
+    '...wg........',
+    '..wg.........',
+    '.g...kkkk....',
+    'ogggg....gggo',
+  ],
+  globe: [
+    '....gggg.g...',
+    '...gbbllgo.g.',
+    '..gallllbbgo.',
+    '..gallbbbtgo.',
+    '..gabblttngo.',
+    '..ogbbllng.o.',
+    '...oggnng.o..',
+    '..g..oooog...',
+    '...oggwgo....',
+    '.....wgo.....',
+    '...wgggggo...',
+  ],
+  lyre: [
+    '..wg.....wg..',
+    '.wg.......go.',
+    '.wgggggggggo.',
+    '..go.w.w.go..',
+    '..go.w.w.go..',
+    '.wg..w.w..go.',
+    '.wg..w.w..go.',
+    '.wgogggggogo.',
+    '..ggorrrgoo..',
+    '...oggwgoo...',
+    '....ooooo....',
+  ],
+  scroll: [
+    '..gggggggggg.',
+    '.gwwwwwwwwgog',
+    '.gwwoooowwgog',
+    '.gwwwwwwwwg..',
+    '.gwoooooowg..',
+    '.gwwwwwwwrg..',
+    '.gwooowwrrrd.',
+    '.gwwwwwwdrdd.',
+    'ggggggggdr.d.',
+    'wgowwwwg...d.',
+    '.ooooooo.....',
+  ],
+  ink: [
+    '..........www',
+    '.........wwgo',
+    '........wwgo.',
+    '.......wwgo..',
+    '......wgo....',
+    '..gggggg.....',
+    '...nbbn......',
+    '.kaabbbnk....',
+    '.kawbnbnk....',
+    '.kabbnnnk....',
+    '..kkkkkk.....',
+  ],
+  book: [
+    '.............',
+    '..www...www..',
+    '.wwwwwgwwwww.',
+    'gwgggwgwgggwo',
+    'gwwwwwgwwwwwo',
+    'gwgggwgwgggwo',
+    'gwwwwwgwwwwwo',
+    'gggggwgwggggo',
+    'oorrgggggoooo',
+    '..rr..o......',
+    '..rd.........',
+  ],
+  rose: [
+    '....rrrr.....',
+    '...rwwrgrr...',
+    '..rgrrrdgrd..',
+    '..rrdgrrrdd..',
+    '...drrrddd...',
+    '....ddddd....',
+    '.llt..l..lll.',
+    '.tllltl.lltt.',
+    '...tttlltt...',
+    '......l......',
+    '......t......',
+  ],
+  heart: [
+    '.............',
+    '..rrr...rrr..',
+    '.rwggr.rrrrd.',
+    'rwwrrrrrrrrrd',
+    'rwrrrrrrrrrrd',
+    'drrrrrrrrrrdd',
+    '.drrrrrrrrdd.',
+    '..drrrrrrdd..',
+    '...drrrrdd...',
+    '....drrdd....',
+    '.....ddd.....',
+  ],
+  hourglass: [
+    '.wwggggggggo.',
+    '..oawwwwwao..',
+    '..oagggggao..',
+    '..o.agggb.o..',
+    '..o..agb..o..',
+    '..o...g...o..',
+    '..o..agb..o..',
+    '..o.awggb.o..',
+    '..oawggggbo..',
+    '..oagggggbo..',
+    '.wwggggggggo.',
+  ],
+  lamp: [
+    '......w......',
+    '.....gwg.....',
+    '.....gwo.....',
+    '......k......',
+    '.....www.....',
+    '.....wwg.....',
+    '.....wwg..gg.',
+    '.....wwg.g.og',
+    '..gggggggggo.',
+    '...owggggo...',
+    '....ooooo....',
+  ],
+  cottage: [
+    '......g..og..',
+    '.....grr.og..',
+    '....grrrrog..',
+    '...grrrrdrr..',
+    '..grrdrdrrrd.',
+    '.grrdrdrrdrdd',
+    '..wwwwwwwwg..',
+    '..wabwkookg..',
+    '..wbnwkogkg..',
+    '..ggggkookg..',
+    '.lltttgggttt.',
+  ],
+  ship: [
+    '......rrrd...',
+    '......g......',
+    '....w.gw.....',
+    '...ww.gww....',
+    '..www.gwww...',
+    '.wwwg.gwwwg..',
+    'ggggggggggggg',
+    '.ogooooooogo.',
+    '..ooooooooo..',
+    'aa..aabb..aab',
+    '..bb....bb...',
+  ],
+  temple: [
+    '.....ggg.....',
+    '...ggwwwgg...',
+    '.ggwwwgwwwgg.',
+    'wwwwwwwwwwwwg',
+    '.ooooooooooo.',
+    '..wg..wg..wg.',
+    '..wg..wg..wg.',
+    '..wg..wg..wg.',
+    '..wg..wg..wg.',
+    '.wwwwwwwwwwg.',
+    'ggggggggggggo',
+  ],
+  key: [
+    '........gggg.',
+    '.......gw..go',
+    '.......wg..go',
+    '.......gggggo',
+    '......wg.ooo.',
+    '.....wg......',
+    '....wgo......',
+    '...wgggo.....',
+    '..wg..o......',
+    '.wgg.........',
+    '..ogg........',
+  ],
+};
+export type Stamp = keyof typeof plates;
+export const stamps = Object.keys(plates) as Stamp[];
+
+// Combine runs by enamel to keep each inline SVG small.
+const paths = new Map<Stamp, string>();
+export function stamp(name: Stamp, top: number, scale: number, center = 37): string {
+  let art = paths.get(name);
+  if (!art) {
+    const layers = new Map<string,string>();
+    plates[name].forEach((row, y) => {
+      for (const {0: run, index} of row.matchAll(/([a-z])\1*/g)) {
+        const color = enamels[run[0]];
+        const d = `M${index} ${y}h${run.length}v1h-${run.length}z`;
+        layers.set(color, (layers.get(color) ?? '') + d);
+      }
+    });
+    art = Array.from(layers, ([fill, d]) => `<path fill="${fill}" d="${d}"/>`).join('');
+    paths.set(name, art);
+  }
+  return `<g transform="translate(${center - scale * 6.5} ${top}) scale(${scale})">${art}</g>`;
+}

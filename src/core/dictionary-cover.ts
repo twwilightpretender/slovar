@@ -1,15 +1,16 @@
 import {coverLettering} from './cover-lettering';
+import {stamp, stamps, type Stamp} from './binding-art';
 
-// Spine shadow, leather, raised edge, blind tooling, gilt, and ribbon.
+// Spine shadow, dyed leather, highlight, blind tooling, gilt, and silk ribbon.
 const palettes = [
-  ['#352019','#633b2a','#9b6447','#84523a','#cdb07b','#ac6952'],
-  ['#192631','#2f485e','#577891','#405b71','#b3c9cc','#ab6554'],
-  ['#172f29','#305448','#5a8371','#426b5b','#c4c89e','#b27853'],
-  ['#33202d','#57384e','#8d647d','#714d66','#d3acaa','#a58051'],
-  ['#352a17','#594827','#8d7749','#725e37','#d5ba7b','#8b614e'],
-  ['#23233a','#424263','#6e6e98','#555579','#c3bbd5','#ac8051'],
-  ['#351f21','#633538','#9a6460','#804a4c','#d6ae90','#947854'],
-  ['#1d2c2d','#365153','#648484','#4b6869','#b2ccbb','#aa6959'],
+  ['#15203c','#284581','#648fcd','#3c5fa2','#ffd37e','#e95450'],
+  ['#152e2d','#146052','#53b18b','#257d67','#ffd78c','#f09d46'],
+  ['#40172b','#8b2340','#de6372','#b33951','#ffd886','#51c1bc'],
+  ['#472012','#904022','#e78547','#b55830','#ffe19d','#49b2bc'],
+  ['#301735','#633879','#af74bd','#844d97','#ffe599','#e8654d'],
+  ['#102e3d','#10617a','#4ab2bc','#1b8094','#ffd985','#ea5d49'],
+  ['#381f25','#633634','#ac6960','#864541','#ffca78','#e95450'],
+  ['#212038','#3e4263','#827bb1','#535881','#ffe1a0','#ec8641'],
 ] as const;
 
 function fingerprint(id: string): bigint {
@@ -36,9 +37,8 @@ function tooling(hash: bigint): string {
   return d;
 }
 
-export function dictionaryCover(id: string): string {
-  const hash = fingerprint(id);
-  const [shadow, leather, edge, emboss, gold, ribbon] = palettes[Number(hash & 7n)];
+function binding(hash: bigint, palette: number, panel: string): string {
+  const [shadow, leather, edge, emboss, gold, ribbon] = palettes[palette];
   const bookmark = 21 + Number((hash >> 3n) & 15n);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="80" viewBox="0 0 64 80" shape-rendering="crispEdges">'
     // Board silhouette and paper block, visible below the front cover.
@@ -59,12 +59,69 @@ export function dictionaryCover(id: string): string {
     + path('M58 8h1v57H13v-1h45z', shadow)
     + path('M6 12h4v3H6zm0 11h4v2H6zm0 22h4v2H6zm0 12h4v3H6z', edge)
     + path('M6 14h4v1H6zm0 9h4v1H6zm0 22h4v1H6zm0 14h4v1H6z', gold)
-    // Double rule, stepped corners, and a gilt ornament above the title.
-    + path('M15 9h42v55H15zm1 1v53h40V10z', gold)
-    + path('M17 11h38v1H17zm0 51h38v1H17zm0-48h1v44h-1zm37 0h1v44h-1z', emboss)
-    + path('M17 12h4v1h-3v3h-1zm34 0h4v4h-1v-3h-3zM17 56h1v3h3v1h-4zm37 0h1v4h-4v-1h3z', gold)
-    + path('M35 12h2v1h1v2h-1v1h-2v-1h-1v-2h1zm-5 1h2v2h-2zm10 0h2v2h-2z', gold)
+    // Brass corner protectors, with studs and a recessed panel.
+    + path('M15 9h43v55H15zm1 1v53h41V10z', gold)
+    + path('M16 10h41v1H16zm0 52h41v1H16z', emboss)
+    + path('M14 8h8v2h-4v2h-2v4h-2zM58 8h-8v2h4v2h2v4h2zM14 64v-8h2v4h2v2h4v2zM58 64v-8h-2v4h-2v2h-4v2z', gold)
+    + path('M15 9h2v2h-2zM55 9h2v2h-2zM15 61h2v2h-2zM55 61h2v2h-2z', shadow)
     + path(tooling(hash), emboss)
-    + `<g class="cover-title">${path(coverLettering(id), '#fff0cc')}</g></svg>`;
+    + panel + '</svg>';
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function flourish(y: number, fill: string): string {
+  return path(`M35 ${y}h3v1h1v2h-1v1h-3v-1h-1v-2h1zM23 ${y+1}h9v2h-9zm18 0h9v2h-9z`, fill);
+}
+
+export function dictionaryCover(id: string): string {
+  const hash = fingerprint(id);
+  const palette = Number(hash & 7n);
+  const [shadow,,,, gold] = palettes[palette];
+  const mark = stamps[Number((hash >> 9n) % BigInt(stamps.length))];
+  const title = coverLettering(id);
+  // Lettering is vertically centred. Respect all three lines, including accents.
+  const top = Number(/^M\d+ (\d+)/.exec(title)?.[1]);
+  const crest = top >= 30 ? stamp(mark, 12, 1.5)
+    : top >= 23 ? stamp(mark, 11, 1) : flourish(11, gold);
+  const foot = top >= 30 ? 50 : top >= 23 ? 53 : 58;
+  return binding(hash, palette, crest
+    + `<g transform="translate(0 1)">${path(title, shadow)}</g>`
+    + `<g class="cover-title">${path(title, '#fff0cc')}</g>`
+    + flourish(foot, gold));
+}
+
+const languages = ['FR','DE','EN','LA','GRC'];
+const firstWords: Stamp[] = ['rose','book','globe','scroll','lyre'];
+const topics: Stamp[] = [
+  'cottage','heart','hourglass','globe','cottage','rose',
+  'key','ship','ink','heart','temple','quill',
+  'hourglass','heart','temple','ship','lamp','lyre',
+  'scroll','globe','cottage','hourglass','book','ink','quill','key',
+];
+const classics: Stamp[] = ['heart','ink','globe','temple','lamp','scroll','hourglass','key'];
+const grammarMarks: Stamp[] = ['ink','quill','scroll','key'];
+
+export function lessonCover(code: string): string {
+  if (!/^(?:[01][1-5]|[1-5]\d{2})$/.test(code)) return dictionaryCover(code);
+  const starter = code.length === 2;
+  const language = Number(code[starter ? 1 : 0]) - 1;
+  const slot = starter ? 0 : Number(code.slice(1));
+  const grammar = starter ? code[0] === '1' : (slot >= 31 && slot <= 33) || slot >= 75;
+  const mark = grammar ? grammarMarks[slot % grammarMarks.length]
+    : starter ? firstWords[language]
+    : language >= 3 && slot >= 19 && slot <= 26 ? classics[slot - 19]
+    : topics[slot - 1] ?? stamps[slot % stamps.length];
+  const [shadow,,,, gold] = palettes[language];
+  const label = (text: string, top: number, fill: string) =>
+    `<g transform="translate(0 ${top - 32})">${path(coverLettering(text), fill)}</g>`;
+  // Grammar volumes carry a pale cartouche and a red wax seal.
+  const panel = rect(21, 11, 31, 14, grammar ? gold : shadow)
+    + label(languages[language], 13, grammar ? shadow : '#fff0cc')
+    + stamp(mark, 27, 2, grammar ? 34 : 37)
+    + (grammar ? path('M47 42h5v2h2v5h-2v2h-5v-2h-2v-5h2z', '#e64535')
+      + rect(48, 45, 3, 3, gold) : '')
+    + path(starter ? 'M22 53h2v2h2v2h-2v2h-2v-2h-2v-2h2zm27 0h2v2h2v2h-2v2h-2v-2h-2v-2h2z'
+      : 'M20 55h6v2h-6zm27 0h6v2h-6z', gold)
+    + label(code.slice(-2), 51, '#fff0cc');
+  return binding(fingerprint(code), language, panel);
 }
