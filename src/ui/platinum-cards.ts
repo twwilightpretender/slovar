@@ -84,8 +84,11 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
    // Cancel the compatibility click so it cannot land on Save after collapse.
    e.preventDefault();choose(pending.name);
   },{passive:false});
+  // Snapshot suggestions for one edit. Saving still reads and checks current data.
+  let suggestions:ReturnType<typeof deckCounts>|undefined;
   function populate(query:string){
-   let known:ReturnType<typeof deckCounts>=[];try{known=deckCounts(get());}catch{/* saving reports storage errors */}
+   try{suggestions??=deckCounts(get());}catch{/* saving reports storage errors */}
+   const known=suggestions??[];
    const key=nameKey(query),matches=(name:string)=>!key||nameKey(name).includes(key);
    const names=new Set(known.map(d=>nameKey(d.name)));
    const groups:[string,{name:string;count?:number}[]][]=[

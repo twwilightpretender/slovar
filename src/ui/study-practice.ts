@@ -80,7 +80,7 @@ function speaker(text:string,code:string,notice:Actions['notice']){
 export function practiceCard(card:Flashcard,source:string,language:string,options:PracticeOptions,actions:Actions,initiallyRevealed:boolean){
  const {grade,step,next,undo}=actions,reverse=options.direction==='reverse';
  const panel=el('section','','pd-practice');
- const gap=reverse||isGrammar(card.id)?clozeFor(card,uiEnglish()):null;
+ const grammar=isGrammar(card),gap=reverse||grammar?clozeFor(card,uiEnglish()):null;
  const question=reverse?card.back:card.front,answer=reverse?card.front:card.back;
  const face=button('',()=>flip(!revealed),'pd-flash-face');
  const byline=el('span','','pd-card-source-line'),img=el('img','','pd-cover');
@@ -163,8 +163,8 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   face.setAttribute('aria-label',[clue,cloze?.hint,on?answer:'',on?say('Скрыть ответ','Hide answer'):say('Показать ответ','Show answer')].filter(Boolean).join('. '));
 
   if(!reverse&&!cloze||on){
-   const play=speaker(isGrammar(card.id)?card.back:card.front,language,actions.notice);
-   if(play&&(!isGrammar(card.id)||on))auxiliary.append(play);
+   const play=speaker(grammar?card.back:card.front,language,actions.notice);
+   if(play&&(!grammar||on))auxiliary.append(play);
   }
   if(step){
    const arrow=(delta:number)=>{

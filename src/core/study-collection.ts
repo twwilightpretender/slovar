@@ -11,7 +11,7 @@ export function studyCollection(cards:Flashcard[],notes:number|null,privateProfi
  for(const c of cards){
   if(!c.reviews)continue;
   reviewed++;
-  if(isGrammar(c.id))grammar++;
+  if(isGrammar(c))grammar++;
   if(!c.id.startsWith('f1a5ca4d-0100-5000-8'))personal++;
   const lang=manualLanguage(c.sourceId);
   if(!lang)sources.add(JSON.stringify([c.sourceId,c.heading,c.entryId]));

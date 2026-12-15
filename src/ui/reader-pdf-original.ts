@@ -117,11 +117,14 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
         const fallback=!caret?document.caretRangeFromPoint?.(e.clientX,e.clientY):null;
         const at=caret&&target.contains(caret.offsetNode)?position(caret.offsetNode,caret.offset):fallback&&target.contains(fallback.startContainer)?position(fallback.startContainer,fallback.startOffset):undefined;
         if(at===undefined)return;
-        const word=[...mapped.text.matchAll(token)].find(m=>at>=m.index&&at<m.index+m[0].length);
-        if(!word)return;
-        const show=()=>{if(request===serial&&!getSelection()?.toString())lookup(word[0]);};
-        if((e as PointerEvent).pointerType==='touch')show();
-        else clickTimer=window.setTimeout(show,350);
+        for(const word of mapped.text.matchAll(token)){
+          if(word.index>at)return;
+          if(at>=word.index+word[0].length)continue;
+          const show=()=>{if(request===serial&&!getSelection()?.toString())lookup(word[0]);};
+          if((e as PointerEvent).pointerType==='touch')show();
+          else clickTimer=window.setTimeout(show,350);
+          break;
+        }
       };
       textLayer.ondblclick=()=>clearTimeout(clickTimer);
       status.textContent=!mapped.text?tr('На странице нет текстового слоя.'):!valid||!aligned?tr('Текстовый слой не удалось точно сопоставить с сохранённым текстом. Цитаты доступны в текстовом режиме.'):'';

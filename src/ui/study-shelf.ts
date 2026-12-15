@@ -14,7 +14,15 @@ export function book(index:number){
 
 export const shelfState=()=>({language:'',kind:'',level:'',query:'',page:0,limit:Number(platinumPreference('pd-new-limit','10'))});
 export const normalized=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ς/g,'σ');
-const searchKeys=new Map(lessons.map(l=>[l,normalized([l.title,...l.items.flat()].join(' '))]));
+const searchKeys=new Map<Lesson,string>();
+function searchKey(l:Lesson){
+ let key=searchKeys.get(l);
+ if(key===undefined){
+  key=normalized([l.title,...l.items.flat()].join(' '));
+  searchKeys.set(l,key);
+ }
+ return key;
+}
 const titles=['Français','Deutsch','English','Latina','Ἑλληνική'];
 const codes=['fr','de','en','la','grc'];
 // Presentation order is independent of the slot codes stored in profiles.
@@ -65,7 +73,7 @@ export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<
    if(l.code.length===3&&(!catalogAvailable()||home))return false;
    if(state.language&&l.language!==state.language||state.level&&String(l.level)!==state.level)return false;
    if(state.kind==='grammar'&&!l.grammar||state.kind==='words'&&l.grammar)return false;
-   if(key&&!searchKeys.get(l)?.includes(key))return false;
+   if(key&&!searchKey(l).includes(key))return false;
    if(!progress.has(l)){
     const items=l.items.map((_,j)=>saved.get(lessonId(l,j)));
     progress.set(l,{

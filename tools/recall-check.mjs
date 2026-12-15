@@ -5,7 +5,7 @@ const b=await rolldown({input:'recall-test',plugins:[{
  load(id){if(id==='\0recall-test')return "export * from './src/core/study.ts';export * from './src/core/recall.ts';"},
 }]});
 const {output}=await b.generate({format:'esm'});await b.close();
-const {checkAnswer,clozeFor,grammarNote,lessons,lessonCards}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
+const {checkAnswer,clozeFor,grammarNote,lessons,lessonCards,dueBatch}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
 assert.equal(checkAnswer('  L’idée  ',"l'idée"),'correct');
 assert.equal(checkAnswer('l’idee','l’idée'),'close');
 assert.equal(checkAnswer('λόγω','λόγῳ'),'close');
@@ -29,4 +29,13 @@ assert.equal(clozeFor(find('un exemple')).answer,'un');
 assert.match(grammarNote(find('helfen')),/Dativ/);
 assert.match(grammarNote(find('attendre')),/прям/);
 assert.equal(clozeFor({...find('die Frage'),front:'die Frage stellen',sourceId:'user'}),null);
+// The first ten sets have always been editable. A slot alone cannot guarantee
+// that a learner still has the question and answer the drill was written for.
+const edited={...find('ich ___ (sein)'),front:'die Bücher',back:'книги'};
+assert.equal(grammarNote(edited),'');
+assert.equal(clozeFor(edited),null);
+assert.deepEqual(dueBatch([edited],0,5,5,'reverse'),[edited]);
+assert.equal(clozeFor({...find('die Frage'),front:'die Bücher'}),null);
+assert.equal(grammarNote({...find('die Frage'),sourceId:'slovar:manual:en'}),'');
+assert.equal(clozeFor({...find('die Frage'),deck:'С урока'}).answer,'die');
 console.log('PASS recall grading, articles, government and cloze for 350 morphology exercises');

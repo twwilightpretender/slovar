@@ -1,4 +1,4 @@
-import {advance,dueBatch,isGrammar,lessonCards,lessonId,lessons,milestones,newToday,sessionFor,type Lesson} from '../core/study';
+import {advance,authoredLesson,dueBatch,isGrammar,lessonCards,lessons,milestones,newToday,sessionFor,type Lesson} from '../core/study';
 import {type Checkpoint,decodeCheckpoint,encodeCheckpoint} from '../core/study-resume';
 import {type Flashcard,type Rating,manualLanguage,progressKey,reviewCard,schedule,studyStats,toProgress} from '../core/flashcards';
 import {readFlashcards,writeFlashcard,deleteFlashcard,isStudyStorageKey,catalogAvailable,platinumPreference,preferenceGet,preferenceRemove,preferenceSet} from '../private/profile-storage';
@@ -31,7 +31,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  let previous:{before?:Flashcard;after:Flashcard;checkpoint:Checkpoint}|undefined;
  let badges:ReturnType<typeof milestones>=[];
  const all=()=>[...cards.values()];
- const available=()=>all().filter(c=>options.direction==='forward'||!isGrammar(c.id));
+ const available=()=>all().filter(c=>options.direction==='forward'||!isGrammar(c));
  const lessonOf=(p?:Checkpoint)=>p?.lessonCode?lessons.find(l=>l.code===p.lessonCode):undefined;
  const nextAt=(rows:Flashcard[],now:number)=>{
   let min=Infinity;
@@ -49,8 +49,8 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    else preferenceRemove(resumeKey);
   }catch{notice(say('Не удалось сохранить место в занятии.','Could not save your place.'));}
  }
- function lessonBatch(item:Lesson,now:number){
-  return dueBatch(lessonCards(item,now).map(c=>cards.get(c.id)??c),now,5,catalog.limit-newToday(cards.values(),now),options.direction);
+ function lessonBatch(item:Lesson,now:number,left=catalog.limit-newToday(cards.values(),now)){
+  return dueBatch(lessonCards(item,now).map(c=>cards.get(c.id)??c),now,5,left,options.direction);
  }
  function resume(p:Checkpoint,practice=false){
   stopSpeech();previous=undefined;active=p;preview=practice;options.direction=p.direction;
@@ -136,9 +136,12 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   const pending=savedRound?.direction===options.direction?savedRound:undefined;
   const next=nextAt(rows,now);
   const left=Math.max(0,catalog.limit-newToday(cards.values(),now));
-  const recent=lessons.filter(l=>(!l.grammar||options.direction==='forward')&&l.items.some((_,i)=>cards.has(lessonId(l,i))))
-   .map(l=>({l,last:Math.max(...l.items.map((_,i)=>cards.get(lessonId(l,i))?.createdAt??0))}))
-   .sort((a,b)=>b.last-a.last).find(({l})=>lessonBatch(l,now).length)?.l;
+  const started=new Map<Lesson,number>();
+  if(!pending&&!due.length&&left)for(const card of rows){
+   const item=authoredLesson(card);
+   if(item)started.set(item,Math.max(started.get(item)??0,card.createdAt));
+  }
+  const recent=[...started].sort((a,b)=>b[1]-a[1]).find(([l])=>lessonBatch(l,now,left).length)?.[0];
   const title=pending?lessonOf(pending)?.title||pending.deck||tr('Все наборы'):
    due.length?stats.due?tr('К повторению'):say('Новые слова','New words'):recent?.title||
     (rows.length?say('План выполнен','Up to date'):say('Выбери язык','Choose a language'));

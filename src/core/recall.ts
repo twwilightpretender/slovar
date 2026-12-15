@@ -1,4 +1,5 @@
 import type {Flashcard} from './flashcards';
+import {authoredLesson} from './study';
 
 // Compare spellings, not meanings. Keep accents, vowel length and iota subscripts
 // in the primary comparison. A near match is feedback, never an automatic grade.
@@ -58,7 +59,7 @@ const constructions:Record<string,Pair>={
  penser:['penser à для объекта мысли, penser de для мнения. À quoi penses-tu ? Qu’en penses-tu ?','Use penser à for the object of thought, penser de for an opinion. À quoi penses-tu ? Qu’en penses-tu ?'],
  expliquer:['expliquer quelque chose à quelqu’un. Il explique le passage à son élève.','expliquer quelque chose à quelqu’un. Il explique le passage à son élève.'],
 };
-const drillCode=(c:Flashcard)=>/^f1a5ca4d-0100-5000-8(\d{3})-/.exec(c.id)?.[1]??'';
+const drillCode=(c:Flashcard)=>authoredLesson(c)?.code.padStart(3,'0')??'';
 function article(c:Flashcard){
  const pattern=c.sourceId==='slovar:manual:de'?/^(der|die|das) (\p{Lu}\p{L}+)$/u:
   c.sourceId==='slovar:manual:fr'?/^(le|la|un|une) (\p{L}+)$/u:

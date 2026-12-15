@@ -43,7 +43,7 @@ export function decodeCheckpoint(raw:string|null,cards:Flashcard[],now:number):C
  const drafts=new Map(lesson?lessonCards(lesson,parsed.at).map(c=>[c.id,c]):[]);
  for(const id of [...round.queue,...round.missed]){
   const c=saved.get(id)??drafts.get(id);
-  if(!c||direction==='reverse'&&isGrammar(id)||(lesson?!drafts.has(id):deck&&deck!==c.deck))return;
+  if(!c||direction==='reverse'&&isGrammar(c)||(lesson?!drafts.has(id):deck&&deck!==c.deck))return;
   const progress=schedule(c,direction);
   if(round.missed.includes(id)){
    if(progress.last!=='again'||progress.due-progress.interval*60_000>parsed.at)return;

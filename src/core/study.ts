@@ -1,5 +1,5 @@
 import type {Direction,Flashcard,ManualLanguage,ProgressRow} from './flashcards';
-import {localDay,schedule} from './flashcards';
+import {schedule} from './flashcards';
 import {commonOne} from './lexicon/commonOne';
 import {commonTwo} from './lexicon/commonTwo';
 import {commonThree} from './lexicon/commonThree';
@@ -214,35 +214,51 @@ for(const [i,language] of tracks.entries()){
 }
 export const lessonId=(lesson:Lesson,index:number)=>
  'f1a5ca4d-0100-5000-8'+lesson.code.padStart(3,'0')+'-'+String(index+1).padStart(12,'0');
-const starterIds=new Set(lessons.flatMap(l=>l.items.map((_,i)=>lessonId(l,i))));
-const grammarIds=new Set(lessons.filter(l=>l.grammar).flatMap(l=>l.items.map((_,i)=>lessonId(l,i))));
-export const isGrammar=(id:string)=>grammarIds.has(id);
+const byCode=new Map(lessons.map(l=>[l.code.padStart(3,'0'),l]));
+function slot(id:string){
+ const match=/^f1a5ca4d-0100-5000-8(\d{3})-(\d{12})$/.exec(id);
+ if(!match)return;
+ const lesson=byCode.get(match[1]),index=Number(match[2])-1;
+ if(lesson&&lesson.items[index])return {lesson,index};
+}
+// Older sets let people replace the text while keeping the same ID. Only
+// show authored explanations if they still describe the stored exercise.
+export function authoredLesson(card:Flashcard){
+ const found=slot(card.id);
+ if(!found)return;
+ const {lesson,index}=found,[front,back]=lesson.items[index];
+ if(front===card.front&&back===card.back&&card.sourceId==='slovar:manual:'+lesson.language)return lesson;
+}
+export const isGrammar=(card:Flashcard|string)=>!!(typeof card==='string'?slot(card)?.lesson:authoredLesson(card))?.grammar;
 export function newToday(cards:Iterable<Flashcard>,now:number){
- const today=localDay(now);
+ const start=new Date(now).setHours(0,0,0,0);
+ const end=new Date(now).setHours(24,0,0,0);
  let count=0;
- for(const c of cards)if(starterIds.has(c.id)&&c.reviews&&localDay(c.createdAt)===today)count++;
+ for(const c of cards)if(c.reviews&&c.createdAt>=start&&c.createdAt<end&&slot(c.id))count++;
  return count;
 }
 
-export function lessonCards(lesson:Lesson,now:number):Flashcard[]{
- return lesson.items.map(([front,back],i)=>({
+function lessonCard(lesson:Lesson,i:number,now:number):Flashcard{
+ const [front,back]=lesson.items[i];
+ return {
   id:lessonId(lesson,i),deck:lesson.title,sourceName:lesson.title,sourceId:'slovar:manual:'+lesson.language,
   heading:front,front,back,createdAt:now,due:now,interval:0,reviews:0,
- }));
+ };
+}
+export function lessonCards(lesson:Lesson,now:number):Flashcard[]{
+ return lesson.items.map((_,i)=>lessonCard(lesson,i,now));
 }
 
-let templates:Map<string,Flashcard>|undefined;
 export function restoreProgress([id,createdAt,due,interval,reviews,stats]:ProgressRow):Flashcard{
- templates??=new Map(lessons.filter(l=>l.code.length===3).flatMap(l=>lessonCards(l,0)).map(c=>[c.id,c]));
- const template=templates.get(id);
- if(!template)throw Error('Unknown study card');
- return {...template,createdAt,due,interval,reviews,stats};
+ const found=slot(id);
+ if(!found||found.lesson.code.length!==3)throw Error('Unknown study card');
+ return {...lessonCard(found.lesson,found.index,createdAt),due,interval,reviews,stats};
 }
 
 // A newly introduced word costs one daily slot across both directions.
 // A first attempt on the other side is still new, never a due review.
 export function dueBatch(cards:Flashcard[],now:number,limit=15,allowNew=5,direction:Direction='forward'){
- const eligible=cards.filter(c=>direction==='forward'||!isGrammar(c.id))
+ const eligible=cards.filter(c=>direction==='forward'||!isGrammar(c))
   .map(c=>({c,...schedule(c,direction)})).filter(item=>item.due<=now)
   .sort((a,b)=>a.due-b.due||a.c.createdAt-b.c.createdAt);
  const due=eligible.filter(item=>item.reviews).map(item=>item.c);
@@ -272,7 +288,7 @@ export function milestones(cards:Flashcard[]){
  const days=new Set(reviewed.flatMap(c=>c.stats?.days.map(d=>d[0])??[]));
  return [
   {ru:'Первая страница',en:'First page',count:reviewed.length,goal:5,unit:['карточек','cards']},
-  {ru:'Грамматик',en:'Grammarian',count:reviewed.filter(c=>grammarIds.has(c.id)).length,goal:10,unit:['упражнений','exercises']},
+  {ru:'Грамматик',en:'Grammarian',count:reviewed.filter(isGrammar).length,goal:10,unit:['упражнений','exercises']},
   {ru:'Ритм',en:'Rhythm',count:days.size,goal:7,unit:['дней занятий','study days']},
   {ru:'Первый том',en:'First volume',count:reviewed.length,goal:100,unit:['карточек','cards']},
  ];
