@@ -30,6 +30,11 @@ export async function checkHelp({send,evaluate,query,click}){
  }
  await click('a[href="#thesauri"]');
  await query('location.hash==="#thesauri"');
+ // The hash changes before native smooth scrolling ends. Verify the actual
+ // destination, then keep the FAQ stationary during the pointer click.
+ await query('Math.abs(document.querySelector("#thesauri").getBoundingClientRect().top-18)<2');
+ assert.ok(await evaluate(()=>!!document.querySelector('#study')&&document.querySelector('#reader').textContent.includes('Фон')));
+ await evaluate(()=>document.querySelector('#faq summary').scrollIntoView({block:'center',behavior:'instant'}));
  await click('#faq summary');
  await query('document.querySelector("#faq details").open');
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});
