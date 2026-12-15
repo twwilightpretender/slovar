@@ -1,0 +1,90 @@
+:root[data-platinum] :is(#pd-launcher,#pd-card-workspace) button.pd-progress-button {
+ display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:40px;
+ max-width:min(100%,278px); padding:6px 12px; line-height:1.3;
+ background:transparent; color:var(--accent); font-family:var(--pd-ui,Georgia,serif);font-size:16px;
+ border:1px solid transparent; border-radius:0; pointer-events:auto; box-shadow:none;
+}
+:root[data-platinum] :is(#pd-launcher,#pd-card-workspace) button.pd-progress-button[hidden]{display:none}
+:root[data-platinum] :is(#pd-launcher,#pd-card-workspace) button.pd-progress-button:hover{background:var(--accent-soft);border-color:var(--pd-edge)}
+.pd-progress-button svg{width:24px;height:24px;color:var(--text);flex:none}
+#pd-collection {
+ width:min(540px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 24px);
+ padding:clamp(12px,4vw,24px);background:var(--panel);color:var(--text);border:2px solid var(--pd-edge);
+ box-shadow:0 6px var(--pd-shadow);border-radius:0;
+ font:15px/1.45 system-ui,sans-serif;overscroll-behavior:contain;
+ --wood:#956244;--edge:#583931;--grain:#c18c5a;--back:#3e2930;--fleck:#503634;
+}
+#pd-collection::backdrop{background:rgb(17 21 29 / 62%)}
+#pd-collection[data-scene="1"]{--wood:#527964;--edge:#223b3b;--grain:#94b481;--back:#142e31;--fleck:#1a3e3a}
+#pd-collection[data-scene="2"]{--wood:#79618b;--edge:#302648;--grain:#af91bf;--back:#212040;--fleck:#3a2f56}
+#pd-collection[data-scene="3"]{--wood:#c98632;--edge:#704022;--grain:#ffcc62;--back:#523028;--fleck:#6e3d27}
+#pd-collection :is(header,.pd-collection-rank,.pd-volume-detail>div){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pd-collection :is(h2,h3,p){margin:0}
+#pd-collection h2{font:400 clamp(22px,6vw,28px)/1.2 var(--pd-ui,Georgia,serif)}
+#pd-collection .pd-collection-rank{margin:12px 0 8px;font-size:14px;color:var(--muted)}
+#pd-collection .pd-collection-rank strong{color:var(--accent);font:400 18px var(--pd-ui,Georgia,serif)}
+#pd-collection button:not(.pd-volume){
+ font:400 15px/1.25 var(--pd-ui,Georgia,serif);border:1px solid var(--pd-edge);border-radius:0;
+ background:var(--panel);color:var(--text);padding:7px 10px;min-height:38px;box-shadow:0 2px var(--pd-shadow)
+}
+#pd-collection button:not(.pd-volume):enabled:is(:hover,[aria-pressed=true]){
+ background:var(--accent-soft);border-color:var(--accent);color:var(--accent)
+}
+#pd-collection button:disabled{color:var(--muted);background:var(--bg);box-shadow:none;cursor:default}
+#pd-collection :is(button,summary):focus-visible,.pd-progress-button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#pd-collection .pd-volumes{
+ --row:clamp(74px,20vw,108px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:var(--row);
+ padding:0 clamp(2px,.85vw,8px);border:4px solid var(--wood);outline:2px solid var(--edge);
+ box-shadow:inset 4px 3px var(--edge),inset -4px 0 var(--edge),0 5px var(--edge);
+ background:repeating-linear-gradient(to bottom,
+ var(--edge) 0 5px, transparent 5px calc(var(--row) - 7px),var(--grain) calc(var(--row) - 7px) calc(var(--row) - 4px),
+ var(--wood) calc(var(--row) - 4px) var(--row)),
+ repeating-linear-gradient(90deg, var(--back) 0 15px,var(--fleck) 15px 17px);
+ margin:0 2px 18px;
+}
+#pd-collection .pd-volume{
+ display:flex;align-items:flex-end;justify-content:center;position:relative;
+ border:none;background:transparent;box-shadow:none;padding:0 3px 7px;min-width:0;width:100%
+}
+#pd-collection .pd-volume>span{
+ position:relative;display:grid;place-items:center;
+ height:75%;width:100%;max-width:54px;background:var(--binding);color:#ffe28c;
+ border:2px solid #211924;box-shadow:inset 2px 0 #ffffff66,inset 5px 0 #0005,inset 0 -3px #24182866,3px 0 #150d24aa;
+}
+#pd-collection .pd-volume:nth-child(3n+1)>span{height:81%}
+#pd-collection .pd-volume:nth-child(3n+2)>span{height:71%}
+#pd-collection .pd-volume>span::before{
+ content:"";position:absolute;inset:5px 3px 7px 6px;border:2px solid currentColor;opacity:.72
+}
+#pd-collection .pd-volume>span::after{
+ content:"";position:absolute;background:currentColor;left:8px;top:-2px;height:5px;width:6px;box-shadow:0 2px #24182866
+}
+#pd-collection .pd-volume svg{width:43%;margin-left:4px}
+#pd-collection .pd-volume:not(.earned)>span{color:#ae9885;background:var(--fleck);box-shadow:inset 3px 0 #22142480;border-color:#1d132375}
+#pd-collection .pd-volume:not(.earned)>span::before{opacity:.42}
+#pd-collection .pd-volume:not(.earned)>span::after{display:none}
+#pd-collection button.pd-volume:is([aria-pressed=true],:focus-visible)>span{outline:2px solid #ffdc7f;outline-offset:1px;transform:translateY(-5px)}
+#pd-collection .pd-volume:not(.earned)[aria-pressed=true]>span{color:#fff1cd}
+#pd-collection button.pd-volume:focus-visible{outline:2px dashed #fff;outline-offset:-1px}
+#pd-collection .pd-volume-detail{min-height:104px}
+#pd-collection .pd-volume-detail h3{font:600 19px/1.25 Georgia,serif}
+#pd-collection .pd-volume-detail span{font-size:13px;color:var(--accent);white-space:nowrap}
+#pd-collection .pd-volume-detail progress{width:100%;display:block;height:8px;accent-color:var(--accent);margin:8px 0}
+#pd-collection .pd-volume-detail p{font:15px/1.4 system-ui,sans-serif}
+#pd-collection .pd-shelf-scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#pd-collection .pd-shelf-scenes button{font-size:14px;padding:5px;line-height:1.3;min-height:40px}
+#pd-collection .pd-shelf-hint,#pd-collection details p{color:var(--muted);font:13px/1.45 system-ui,sans-serif;margin:12px 0}
+#pd-collection details{border-top:1px solid var(--line);margin-top:14px}
+#pd-collection summary{padding:10px 0 4px;cursor:pointer;font:16px/1.4 var(--pd-ui,Georgia,serif)}
+#pd-collection details div:not([hidden]){display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:440px){
+ #pd-collection .pd-shelf-scenes{grid-template-columns:repeat(2,1fr)}
+ #pd-collection .pd-volume-detail{font-size:14px;min-height:98px}
+ #pd-collection .pd-volume>span::before{inset:4px 2px 5px 4px;border-width:1px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #pd-collection[data-motion=on] .pd-volume>span{transition:transform .15s steps(3)}
+ #pd-collection[data-motion=on] .pd-volume:hover>span{transform:translateY(-5px)}
+ #pd-collection[data-motion=on] .earned>span{animation:pd-shelve .24s steps(4)}
+}
+@keyframes pd-shelve{from{transform:translateY(-10px);opacity:.2}}

@@ -34,6 +34,7 @@ async function run<T>(mode:IDBTransactionMode, fn:(store:IDBObjectStore)=>IDBReq
   });
 }
 export const readNotes=(id:string)=>run<ReaderNote[]>('readonly',s=>s.index('documentId').getAll(id));
+export const countNotes=()=>run<number>('readonly',s=>s.count());
 export const allNotes=()=>run<ReaderNote[]>('readonly',s=>s.getAll());
 export class NoteConflict extends Error { constructor(){super('Note changed or was deleted in another tab');this.name='NoteConflict';} }
 /** Compare and mutate in the same readwrite transaction; legacy notes start at revision zero. */
