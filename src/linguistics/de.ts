@@ -1,6 +1,7 @@
 import { germanRelease, readGerman } from './de-package';
 import { compounds, dePersons, type GermanGrammar, type Auxiliary, type GovernmentRow, type WikiAuxRow } from './de-grammar';
 import { functionWordAnalyses } from './de-function-words';
+import { correctNounGender } from './de-nouns';
 import { lexicalKey,synonymIndex,splitCompound,type GermanLexicon,type Collocation } from './de-lexicon';
 export type GermanPos='N'|'V'|'ADJ'|'PRON'|'DET';
 export type GermanForm=[form:string,tags:string[]];
@@ -45,8 +46,9 @@ export async function analyseGerman(base:string,word:string):Promise<GermanAnaly
   if(!db)return;
   const q=norm(word),key=lower(q),out:GermanAnalysis[]=functionWordAnalyses(q);
   const record=(i:number):GermanAnalysis=>{
-    const [lemma,pos,gender,source,rows]=db.payload.records[i];
+    const [lemma,pos,originalGender,source,rows]=db.payload.records[i];
     const forms:GermanForm[]=rows.map(([form,id])=>[form,db.payload.tags[id].split(';')]);
+    const gender=pos==='N'?correctNounGender(lemma,source,originalGender,forms):originalGender;
     const exact=forms.filter(([form])=>norm(form)===q);
     const lemmaMatch=norm(lemma)===q;
     const matches=exact.length?exact:lemmaMatch?[]:forms.filter(([form])=>lower(form)===key);
