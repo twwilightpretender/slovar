@@ -49,6 +49,9 @@ def check(page, url, screenshots):
     page.goto(url, wait_until='domcontentloaded')
     scene('dusk', 'winter', 'snow')
     expect(room.locator('.pd-snow')).to_be_visible()
+    expect(room).to_have_attribute('data-snow', '2')
+    expect(room.locator('.pd-flurry').first).to_be_visible()
+    expect(room.locator('.pd-blizzard').first).to_be_hidden()
     assert float(room.evaluate("e => e.style.getPropertyValue('--pd-window-lamps')")) > .5
     page.evaluate('document.fonts.ready')
     screenshot('moscow-december-dusk')
@@ -138,12 +141,106 @@ def check(page, url, screenshots):
     page.wait_for_function('window.purrs.length === 1')
     cat.click(click_count=2)
     sound = page.evaluate('window.purrs')
-    assert len(sound) == 1 and 1 < sound[0]['duration'] < 1.2 and 0 < sound[0]['peak'] < .11
+    assert len(sound) == 1 and 1 < sound[0]['duration'] < 1.2 and 0 < sound[0]['peak'] < .045
     launcher.get_by_role('button', name='ЗВУК ВКЛ').click()
     assert page.evaluate('window.purrStops') == 1
     cat.click()
     assert page.evaluate('window.purrs.length') == 1
+    page.context.set_offline(True)
+    launcher.get_by_role('button', name='ЗВУК ВЫКЛ').click()
+    cat.press('Space')
+    page.wait_for_function('window.purrs.length === 2')
+    sounds = page.evaluate('window.purrs')
+    assert 0 < sounds[1]['peak'] < .045 and sounds[0]['peak'] != sounds[1]['peak']
+    page.context.set_offline(False)
     print('PASS Moscow day and seasons, persisted view, pause, touch and keyboard petting, rewards, and purr')
+
+
+def companion(page, url):
+    page.set_default_timeout(5000)
+    page.add_init_script("localStorage.setItem('pd-public-analytics-basic-v3','no')")
+    page.clock.install(time=datetime.fromisoformat('2026-12-15T20:59:30+00:00'))
+    page.goto(url, wait_until='domcontentloaded')
+    launcher = page.locator('#pd-launcher')
+    room = launcher.locator('.pd-desk')
+    panel = page.locator('#pd-cat-dialog')
+    paw = room.locator('.pd-cat-choice')
+
+    def command(key):
+        paw.click()
+        panel.locator('[data-command=' + key + ']').click()
+        expect(room).to_have_attribute('data-act', key)
+
+    expect(room).to_have_attribute('data-snow', '2')
+    page.clock.fast_forward(31_000)
+    expect(room).to_have_attribute('data-phase', 'night')
+    expect(room).to_have_attribute('data-snow', '3')
+    expect(room.locator('.pd-blizzard').first).to_be_visible()
+    launcher.locator('.pd-choice button').last.click()
+    page.set_viewport_size(dict(width=320, height=640))
+    expect(launcher.locator('.pd-book-float:visible').first).to_be_visible()
+    assert launcher.locator('.pd-book-float').evaluate_all(
+        "books => books.every(b => b.src.startsWith('data:image/svg+xml,'))")
+    paw.tap()
+    panel.locator('input').fill('   Мурзик  <3   ')
+    panel.locator('input').press('Enter')
+    expect(paw).to_have_text('Мурзик <3')
+    expect(room).to_have_attribute('data-act', 'welcome')
+    page.reload(wait_until='domcontentloaded')
+    expect(paw).to_have_text('Мурзик <3')
+    launcher.locator('.pd-choice button').last.tap()
+    rect = room.bounding_box()
+
+    def at(x, y):
+        return rect['x'] + x * rect['width'] / 168, rect['y'] + y * rect['height'] / 72
+
+    page.touchscreen.tap(*at(70, 29))
+    expect(room).to_have_attribute('data-act', 'scratch')
+    page.touchscreen.tap(*at(52, 42))
+    expect(room).to_have_attribute('data-act', 'tail')
+    page.mouse.move(*at(100, 54))
+    page.mouse.down()
+    page.mouse.move(*at(87, 38), steps=3)
+    expect(room).to_have_attribute('data-dragging', '')
+    expect(room.locator('.pd-tassel')).to_be_visible()
+    page.mouse.up()
+    expect(room).not_to_have_attribute('data-dragging', '')
+    for action in ['stretch', 'yawn', 'wash', 'roll', 'watch', 'feed', 'arch', 'walk']:
+        command(action)
+    expect(launcher.locator('.pd-cat-stage')).to_be_visible()
+    # Step through one real trip without depending on the random direction or pace.
+    steps = set()
+    for _ in range(60):
+        step = room.get_attribute('data-roaming')
+        if not step:
+            break
+        steps.add(step)
+        if step == 'peek':
+            assert room.locator('.pd-window-glass .pd-peek').count() == 1
+        page.clock.fast_forward(500)
+    assert {'rise', 'jump', 'walk', 'stand', 'away', 'peek', 'settle'} <= steps
+    assert launcher.locator('.pd-cat-stage,.pd-peek').count() == 0
+    command('walk')
+    launcher.locator('.pd-progress-button').click()
+    expect(page.locator('#pd-collection')).to_be_visible()
+    expect(launcher.locator('.pd-cat-stage')).to_have_count(0)
+    assert page.locator('#pd-collection .pd-cat-choice').count() == 0
+    page.keyboard.press('Escape')
+    command('walk')
+    page.emulate_media(reduced_motion='reduce')
+    expect(launcher.locator('.pd-cat-stage')).to_have_count(0)
+    paw.click()
+    expect(panel.locator('[data-command=walk]')).to_be_disabled()
+    page.keyboard.press('Escape')
+    page.clock.fast_forward(600_000)
+    assert room.get_attribute('data-act') is None
+    page.emulate_media(reduced_motion='no-preference')
+    page.set_viewport_size(dict(width=1366, height=800))
+    command('walk')
+    launcher.locator('[data-pd-action=search]').click()
+    expect(launcher).to_be_hidden()
+    expect(page.locator('.pd-cat-stage')).to_have_count(0)
+    print('PASS Moscow midnight, mobile books, name, touch, dragging, walk, return and motion limits')
 
 
 if __name__ == '__main__':
@@ -154,4 +251,6 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(executable_path=os.getenv('SLOVAR_BROWSER'))
         page = browser.new_page(viewport=dict(width=1366, height=768), timezone_id='America/Los_Angeles', has_touch=True)
         check(page, sys.argv[1], output)
+        page.close()
+        companion(browser.new_page(timezone_id='America/Los_Angeles', has_touch=True), sys.argv[1])
         browser.close()

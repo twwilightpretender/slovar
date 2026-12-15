@@ -1,24 +1,22 @@
+import breathA from '../assets/room/purr-1.wav?inline';
+import breathB from '../assets/room/purr-2.wav?inline';
+
 let context:AudioContext|undefined;
-let buffer:AudioBuffer|undefined;
+const samples=[breathA,breathB];
+const buffers:AudioBuffer[]=[];
+let next=0;
 let source:AudioBufferSourceNode|undefined;
 let pending=false;
 let request=0;
 
-function synthesizePurr(audio:AudioContext){
- const length=Math.floor(audio.sampleRate*1.12);
- const recording=audio.createBuffer(1,length,audio.sampleRate);
- const samples=recording.getChannelData(0);
- let noise=0,phase=0;
- for(let i=0;i<length;i++){
-  const t=i/audio.sampleRate;
-  noise+=.07*(Math.random()*2-1-noise);
-  phase+=2*Math.PI*(24+2*Math.sin(2*Math.PI*t))/audio.sampleRate;
-  const pulse=.18+.82*(.5+.5*Math.cos(phase))**3;
-  const breath=.78+.22*Math.sin(2*Math.PI*t*1.6);
-  const envelope=Math.min(1,t/.09,(length-i)/(audio.sampleRate*.27));
-  samples[i]=.11*envelope*breath*pulse*(.66*noise+.22*Math.sin(3*phase)+.10*Math.sin(5*phase));
+// Keep both breaths in the offline app. Decode on the first enabled gesture only.
+async function recording(audio:AudioContext){
+ const index=next;
+ if(!buffers[index]){
+  const pcm=atob(samples[index].split(',')[1]);
+  buffers[index]=await audio.decodeAudioData(Uint8Array.from(pcm,c=>c.charCodeAt(0)).buffer);
  }
- return recording;
+ return buffers[index];
 }
 
 export async function playPurr(enabled:()=>boolean){
@@ -29,7 +27,9 @@ export async function playPurr(enabled:()=>boolean){
   const audio=context??=new AudioContext();
   await audio.resume();
   if(request!==ticket||!enabled())return;
-  buffer??=synthesizePurr(audio);
+  const buffer=await recording(audio);
+  if(request!==ticket||!enabled())return;
+  next=1-next;
   const purr=audio.createBufferSource();
   purr.buffer=buffer;
   purr.connect(audio.destination);

@@ -308,6 +308,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   return footer;
  }
  function finished(p:Checkpoint){
+  if(!preview&&!p.round.replay)window.dispatchEvent(new Event('pd-session-complete'));
   const now=Date.now(),lesson=lessonOf(p),rows=available().filter(c=>!p.deck||p.deck===c.deck);
   const batch=lesson?lessonBatch(lesson,now):dueBatch(rows,now,5,5,p.direction);
   const next=nextAt(rows,now);

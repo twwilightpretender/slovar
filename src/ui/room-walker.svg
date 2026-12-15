@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" shape-rendering="crispEdges" aria-hidden="true">
+ <!-- One pixel grid for the full stride, origin (32,36) between the paws. -->
+ <g class="pd-far-legs">
+  <g data-leg="rear">
+   <path fill="#392031" d="M22 22h7v7h-3v4h3v3h-8v-9h1z"/>
+   <path fill="#bb5832" d="M23 23h5v5h-3v6h-3v-6h1z"/><path fill="#efb769" d="M22 34h6v1h-6z"/>
+  </g>
+  <g data-leg="fore">
+   <path fill="#392031" d="M37 20h6v13h3v3h-8v-9h-1z"/>
+   <path fill="#bd5b31" d="M38 20h4v14h-3v-8h-1z"/><path fill="#efb769" d="M39 34h6v1h-6z"/>
+  </g>
+ </g>
+ <g class="pd-striding-body">
+  <g class="pd-raised-tail">
+   <path fill="#3c2231" d="M20 22h-4v-2h-4v-3h-2v-3H9V7H8v1H6v3H2V6h2V4h2V3h5v1h2v2h1v7h1v2h2v1h5z"/>
+   <path fill="#f58936" d="M20 21h-3v-2h-4v-3h-2v-3h-1V6H7v1H5v3H3V7h2V5h2V4h4v1h1v2h1v6h1v3h2v1h4z"/>
+   <path fill="#ffda87" d="M3 10V7h2V5h2v2H5v3z"/>
+   <path fill="#ac3e2e" d="M10 8h3v2h-3zM11 14h3v2h-3zM15 17h2v2h-2z"/>
+  </g>
+  <path fill="#392132" d="M16 23v-5h1v-3h2v-2h4v-1h12v1h5v1h3v3h3v7h-2v2h-3v2h-9v-1h-8v1h-6v-2h-1v-3z"/>
+  <path fill="#df662e" d="M17 23v-5h1v-3h3v-1h3v-1h11v1h5v1h3v3h2v5h-2v2h-4v2h-7v-1H19v-3z"/>
+  <path fill="#ffad47" d="M18 21v-4h2v-2h4v-2h10v1h5v1h3v7h-5v2H26v-1h-6v-2z"/>
+  <path fill="#ffd479" d="M20 16v-1h3v-2h12v1H24v2zM27 24h11v2h-6v-1h-5z"/>
+  <path fill="#ab412c" d="M22 14h2v4h-2zM27 13h3v4h-1v2h-2zM33 13h2v5h-2z"/>
+ </g>
+ <g class="pd-near-legs">
+  <g data-leg="rear">
+   <path fill="#3c2231" d="M17 20h8v6h-1v2h-2v4h3v1h1v3h-9v-2h-1v-6h1v-3h-1v-5z"/>
+   <path fill="#e17032" d="M17 19h7v7h-2v1h-1v6h-4v-5h1v-3h-1z"/>
+   <path fill="#feac45" d="M18 18h6v2h1v4h-2v2h-4v-2h-1zM18 29h2v3h-2z"/>
+   <path fill="#ffe1a0" d="M18 33h6v1h1v1h-7z"/>
+   <path fill="#ac412c" d="M17 21h4v2h-4z"/>
+  </g>
+  <g data-leg="fore">
+   <path fill="#3c2231" d="M34 22h7v10h2v1h1v3h-9v-8h-1z"/>
+   <path fill="#ffab46" d="M35 21h5v12h-4v-6h-1z"/>
+   <path fill="#b4492e" d="M36 28h3v2h-3z"/>
+   <path fill="#ffe1a0" d="M36 32h4v1h2v1h1v1h-7z"/>
+  </g>
+ </g>
+ <!-- The actual desk cat's head is inserted here, including its ears and eyes. -->
+ <g class="pd-striding-head" transform="translate(-31 -22)"/>
+</svg>

@@ -3,6 +3,7 @@ import {collected,type Volume} from '../core/study-collection';
 import {platinumPreference,savePlatinumPreference} from '../private/profile-storage';
 import {moscowWindow,type WindowMode} from './room-window';
 import {playPurr,stopPurr} from './room-purr';
+import {launcherCat} from './room-cat';
 import './room.css';
 
 // One illustration per shelf slot, in studyCollection order. The private
@@ -54,14 +55,18 @@ export function createRoom(dialog:HTMLDialogElement){
 
  const lifetime=new AbortController();
  let clock:number|undefined,petTimer:number|undefined;
- const isVisible=()=>dialog.open&&!document.hidden&&view.isConnected;
+ const launcher=dialog.id==='pd-launcher';
+ const isVisible=()=>dialog.open&&!document.hidden&&view.isConnected&&
+  !(launcher&&document.querySelector('#pd-collection[open],#settings[open]'));
  const soundOn=()=>platinumPreference('pd-sound','0')==='1';
  const clearPet=()=>{
   clearTimeout(petTimer);
   delete view.dataset.pet;
  };
+ const purr=()=>void playPurr(()=>isVisible()&&soundOn());
+ const companion=launcher?launcherCat(view,dialog,cat,clearPet,purr,lifetime.signal):undefined;
  cat.onclick=event=>{
-  if(!isVisible())return;
+  if(!isVisible()||companion?.touch(event))return;
   const bounds=view.getBoundingClientRect();
   const leanLeft=event.detail>0&&event.clientX<bounds.left+bounds.width*(76/168);
   view.style.setProperty('--pd-pet-lean',leanLeft?'-1px':'1px');
@@ -69,13 +74,14 @@ export function createRoom(dialog:HTMLDialogElement){
   view.dataset.pet=pose==='lean'?'flick':'lean';
   clearTimeout(petTimer);
   petTimer=window.setTimeout(clearPet,1500);
-  void playPurr(()=>isVisible()&&soundOn());
+  purr();
  };
 
  function updateWindow(){
   const mode=windowMode();
-  const {phase,season,weather,colors,lamps,stars,clouds,frost}=moscowWindow(new Date(),mode);
-  Object.assign(view.dataset,{phase,season,weather});
+  const {phase,season,weather,colors,lamps,stars,clouds,frost,snow,storm}=moscowWindow(new Date(),mode);
+  Object.assign(view.dataset,{phase,season,weather,snow});
+  view.toggleAttribute('data-storm',storm);
   for(const [name,value] of colors)view.style.setProperty(name,value);
   for(const [name,value] of Object.entries({lamps,stars,clouds,frost})){
    view.style.setProperty('--pd-window-'+name,value.toFixed(3));
@@ -89,21 +95,35 @@ export function createRoom(dialog:HTMLDialogElement){
   window.dispatchEvent(new Event('pd-window-change'));
  };
 
+ function tick(){
+  updateWindow();
+  clock=window.setTimeout(tick,60_000-Date.now()%60_000);
+ }
  function syncVisibility(){
-  clearInterval(clock);
+  clearTimeout(clock);
   clock=undefined;
   const visible=isVisible();
   view.toggleAttribute('data-room-active',visible);
   if(visible){
-   updateWindow();
-   clock=window.setInterval(updateWindow,60_000);
+   tick();
   }else{
    clearPet();
    stopPurr();
   }
+  companion?.sync(visible);
  }
  const dialogObserver=new MutationObserver(syncVisibility);
- dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open']});
+ dialogObserver.observe(dialog,{attributes:true,attributeFilter:['open','data-motion','data-screen']});
+ if(launcher){
+  // showModal focuses the launcher before the observer sees its open attribute.
+  // Only nested windows need this extra sync, or the greeting resets immediately.
+  const overlay=(event:Event)=>{
+   if(!dialog.open||!(event.target instanceof Element)||!event.target.closest('#pd-collection,#settings'))return;
+   if(isVisible()!==view.hasAttribute('data-room-active'))syncVisibility();
+  };
+  document.addEventListener('focusin',overlay,{signal:lifetime.signal});
+  document.addEventListener('close',overlay,{signal:lifetime.signal,capture:true});
+ }
  document.addEventListener('visibilitychange',syncVisibility,{signal:lifetime.signal});
  window.addEventListener('pd-window-change',updateWindow,{signal:lifetime.signal});
  window.addEventListener('storage',e=>{
@@ -118,6 +138,7 @@ export function createRoom(dialog:HTMLDialogElement){
   const catLabel=english?'Pet the cat':'Погладить кота';
   cat.setAttribute('aria-label',catLabel);
   cat.title=catLabel;
+  companion?.update(english);
   choice.querySelector('.pd-window-plaque span')!.textContent=english?'Moscow':'Москва';
   select.setAttribute('aria-label',english?'Moscow window':'Московское окно');
   for(const [index,[,ru,en]] of modes.entries())select.options[index].text=english?en:ru;

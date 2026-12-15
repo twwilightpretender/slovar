@@ -67,11 +67,18 @@ const generated=covers.savedCardCover(legacy);
 assert.match(generated,/^data:image\/svg\+xml/);
 const packA=await load({'a.mdx':a}),packB=await load({'a.mdx':z});
 covers.setCoverPack(packA);
+const emptyRoom=covers.launcherCovers();
+assert.equal(emptyRoom.length,9);
+assert.ok(emptyRoom.every(b=>b.url.startsWith('data:image/svg+xml,')));
+assert.equal(new Set(emptyRoom.map(b=>b.url)).size,9);
+assert.equal(covers.launcherCovers([{id:sourceId}])[0].url,packA.get(sourceId));
 const scopeA=covers.coverScope();
 covers.rememberCardCover(cardA,scopeA);
 assert.equal(covers.savedCardCover(cardA),packA.get(sourceId));
 assert.equal(covers.savedCardCover(legacy),generated);
 covers.setCoverPack(packB);
+assert.equal(covers.launcherCovers([{id:sourceId}])[0].url,packB.get(sourceId));
+assert.ok(covers.launcherCovers([]).every(b=>b.url!==packB.get(sourceId)));
 assert.equal(covers.coverById(sourceId),packB.get(sourceId));
 assert.equal(covers.coverById(sourceId,scopeA),generated);
 covers.rememberCardCover(cardA,scopeA); // An editor from library A saved after the switch.

@@ -61,6 +61,7 @@ def check(page):
     page.click('#brand-home')
     page.wait_for_selector('#pd-launcher .pd-desk [data-piece=tea]')
     assert visible_pieces('pd-launcher') == ['quill', 'tea']
+    page.wait_for_selector('#pd-launcher .pd-desk[data-act=welcome] .pd-cat-hearts')
 
     page.click('#pd-launcher .pd-preview-label .pd-back')
     animations = 'd => d.getAnimations({subtree:true}).length'

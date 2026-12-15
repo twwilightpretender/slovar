@@ -43,7 +43,13 @@
   <g class="pd-season pd-snow" fill="#f3f6ff">
    <path d="M53 28h1v1h-1zm6-10h1v1h-1zm9 2h1v1h-1zm8-5h1v1h-1zm7 13h1v1h-1zm14-9h1v1h-1zm12 8h1v1h-1zm3 13h1v1h-1z"/>
    <path d="M56 37h1v1h-1zm8-12h1v1h-1zm7-10h1v1h-1zm12 7h1v1h-1zm7-10h1v1h-1zm7 18h1v1h-1zm5-5h1v1h-1zm8 7h1v1h-1z"/>
+   <path class="pd-flurry" d="M55 22h1v1h-1zM72 25h1v1h-1zM80 17h1v1h-1zM87 35h1v1h-1zM95 24h1v1h-1zM104 28h1v1h-1zM109 39h1v1h-1z"/>
+   <path class="pd-flurry" d="M57 35h2v1h-2zM67 28h1v1h-1zM72 19h1v2h-1zM85 14h1v1h-1zM91 31h2v1h-2zM98 16h1v1h-1zM108 22h1v1h-1z"/>
+   <path class="pd-blizzard" d="M54 21h2v2h-2zM67 16h1v1h-1zM70 29h2v2h-2zM74 24h1v1h-1zM78 11h2v2h-2zM84 23h2v2h-2zM90 18h1v1h-1zM97 32h1v1h-1zM100 23h2v2h-2zM110 35h2v2h-2z"/>
+   <path class="pd-blizzard" d="M58 31h1v1h-1zM64 24h1v1h-1zM70 21h1v1h-1zM75 10h1v1h-1zM82 30h1v1h-1zM86 17h1v1h-1zM93 25h1v1h-1zM99 19h1v1h-1zM105 34h1v1h-1zM113 20h1v1h-1z"/>
+   <path class="pd-blizzard" d="M58 19h1v1h-1zM61 27h1v1h-1zM68 13h2v2h-2zM76 18h1v1h-1zM83 11h1v1h-1zM88 27h1v1h-1zM95 37h1v1h-1zM99 15h1v1h-1zM102 30h1v1h-1zM108 24h1v1h-1z"/>
   </g>
+  <path class="pd-bolt" fill="#fff5a8" d="M98 13h3l-5 8h4l-9 10 4-8h-4z"/>
   <g class="pd-season pd-autumn" fill="#d77844">
    <path d="M53 39h1v-2h2v1h1v-2h2v1h2v2h1v2h-3v1h-6zm57 0h1v-1h2v1h2v4h-5v-1h-1z"/>
    <path class="pd-leaves" fill="#f4a35b" d="M57 30h1v1h1v1h-2zm11-2h1v1h2v1h-3zm31 2h2v1h-1v1h-1zm12-3h2v1h-2z"/>
@@ -139,11 +145,14 @@
  <path fill="#f3ce88" d="M67 47h20v3H67zm-2 7h20v3H65zm-16-8h2v5h-2zm12 0h2v5h-2zm-14 7h2v5h-2zm12 0h2v5h-2z"/>
  <path fill="#fff1b7" d="M67 47h20v2H67zm-2 7h20v1H65z"/>
  <path fill="#b8744c" d="M72 49h10v1H72zm-4 7h7v1h-7z"/>
+ <g class="pd-rest">
+ <g class="pd-hind">
  <path fill="#3c2231" d="M47 44v-5h1v-3h2v-2h3v-2h5v-1h9v1h5v13H49v-1z"/>
  <path fill="#d86635" d="M48 43v-4h1v-3h2v-2h3v-1h5v-1h8v1h4v11H49v-1z"/>
  <path fill="#ffad47" d="M49 40v-3h2v-2h3v-2h5v-1h7v1h4v5h-4v2h-5v1h-8v-1z"/>
  <path fill="#ffd479" d="M51 36v-2h3v-1h5v-1h7v1h-7v1h-4v1h-3v1z"/>
  <path fill="#b44a30" d="M55 34h2v3h-2zm5-2h2v4h-2zm5 1h2v3h-2z"/>
+ </g>
  <g class="pd-tail">
   <path fill="#3b2330" d="M46 38h1v3h4v1h8v-2h5v1h1v3h-2v1H48v-1h-2z"/>
   <path fill="#ef8537" d="M47 39h1v3h5v1h6v-2h4v3H49v-1h-2z"/>
@@ -151,6 +160,15 @@
   <path fill="#a83c2c" d="M51 42h2v2h-2zm5 0h1v2h-1z"/>
  </g>
  <path fill="#d86635" d="M67 36h12v7h-3v1h-9z"/>
+ <g class="pd-belly">
+  <path fill="#ffe0a2" d="M52 39v-3h3v-2h8v1h4v5h-3v2h-9v-1h-3z"/>
+  <g class="pd-toes">
+   <path fill="#452335" d="M49 35v-6h1v-2h5v1h1v6h-3v1zM58 34v-6h1v-2h5v2h1v6z"/>
+   <path fill="#ffb24c" d="M50 34v-5h5v4h-3v1zM59 33v-5h5v5z"/>
+   <path fill="#ffe0a2" d="M50 29h1v-1h3v3h-4zM60 27h3v1h1v2h-5v-2h1z"/>
+   <path fill="#da7470" d="M51 29h2v1h-2zM61 28h2v1h-2z"/>
+  </g>
+ </g>
  <g class="pd-cat-head">
   <g class="pd-nap">
    <g class="pd-cat-ear pd-cat-ear-left">
@@ -169,10 +187,28 @@
    <path fill="#a63c30" d="M71 32h2v2h-2zm4-1h1v4h-1zm3 1h2v2h-2z"/>
    <path fill="#ffe1a0" d="M70 41v-1h3v-1h5v1h3v2h-1v1h-9v-1h-1z"/>
    <path class="pd-cat-sleepy" fill="#422332" d="M69 36h4v2h-3v-1h-1zm9 0h4v1h-1v1h-3z"/>
+   <g class="pd-alert">
+    <path fill="#321e2d" d="M69 35h4v4h-4zM78 35h4v4h-4z"/>
+    <path fill="#b9ce7a" d="M69 36h4v2h-4zM78 36h4v2h-4z"/>
+    <g class="pd-pupils">
+     <path fill="#321e2d" d="M70 35h2v4h-2zM79 35h2v4h-2z"/>
+     <path fill="#fff9dc" d="M70 35h1v1h-1zM79 35h1v1h-1z"/>
+    </g>
+   </g>
    <path class="pd-cat-closed" fill="#422332" d="M69 36h1v1h3v1h-4zm9 1h3v-1h1v2h-4z"/>
    <path fill="#79353a" d="M75 39h2v1h-2zm-1 2h1v1h-1zm2 0h2v1h-2z"/>
    <path fill="#f07847" d="M68 39h3v1h-3zm12 0h3v1h-3z"/>
    <path fill="#ffcd6d" d="M64 39h3v1h-3zm20 0h4v1h-4z"/>
+   <g class="pd-yawn">
+    <path fill="#562037" d="M73 40h5v1h1v4h-1v1h-5v-1h-1v-4h1z"/>
+    <path fill="#fff1d2" d="M73 41h1v1h-1zM77 41h1v1h-1z"/>
+    <path fill="#f37470" d="M74 43h3v1h1v1h-5v-1h1z"/>
+   </g>
+   <g class="pd-nape">
+    <path fill="#e47631" d="M67 34h17v6H67zM69 40h13v2H69zM71 42h9v1h-9z"/>
+    <path fill="#ffb24c" d="M68 34h14v5H68zM70 39h11v2H70z"/>
+    <path fill="#ae442d" d="M70 33h2v4h-2zM75 33h2v5h-2zM80 33h2v4h-2zM73 42h5v1h-5z"/>
+   </g>
   </g>
  </g>
  <g class="pd-cat-hearts">
@@ -180,8 +216,23 @@
   <path fill="#ff9b94" d="M88 23h3v1h1v-1h3v4h-1v1h-1v1h-3v-1h-1v-1h-1z"/>
   <path fill="#ffe1c1" d="M89 24h1v2h-1zm11-1h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/>
  </g>
+ <g class="pd-paws">
  <path fill="#452335" d="M62 43h2v-2h5v1h2v4h-9zm17 0h1v-1h5v1h1v3h-7z"/>
  <path fill="#ffe0a2" d="M63 44h1v-2h4v1h2v2h-7zm17 0h1v-1h3v1h1v1h-5z"/>
+ </g>
+ <g class="pd-reach">
+  <path fill="#482335" d="M67 41h20v-1h5v1h2v4H67z"/>
+  <path fill="#e27a36" d="M68 42h21v2H68z"/>
+  <path fill="#ffe4a0" d="M87 42h1v-1h4v1h1v2h-6z"/>
+ </g>
+ </g>
+ <g class="pd-sparrow">
+  <path fill="#382130" d="M94 21h5v1h1v3h2v1h3v2h-4v1h-2v2h-1v-2h-2v2h-1v-2h-2v-2h-1v-4h2z"/>
+  <path fill="#ab6545" d="M94 22h5v2h-5zM96 24h3v2h3v1h-6z"/>
+  <path fill="#fff0bd" d="M93 24h2v2h2v1h2v1h-5v-1h-1z"/>
+  <path fill="#f6ad4f" d="M90 24h3v2h-3z"/>
+  <path fill="#372134" d="M94 23h1v2h-1z"/>
+ </g>
  <g data-piece="butterfly" transform="translate(2 1)">
   <path fill="#392436" d="M56 19h4v1h2v2h2v-2h2v-2h4v5h-2v4h-3v1h-3v-1h-4v-3h-2z"/>
   <path fill="#35b3cb" d="M57 20h3v1h1v2h1v3h-3v-2h2v-1h-4zm7 3h1v-2h2v-2h2v3h-2v2h-2v1h2v1h-3z"/>
@@ -237,5 +288,24 @@
   <path fill="#b4e2ad" d="M26 48h11v2H26zm1 3h2v4h-2zm-2 7h13v1H25z"/>
   <path fill="#653338" d="M28 48h7v1h-7z"/><path fill="#ffe3a2" d="M30 52h3v1h1v1h-1v1h-3v-1h-1v-1h1z"/>
   <path class="pd-steam" fill="#ffdb9d" d="M28 45v-2h1v-2h-1v-3h1v2h1v4h-1v1zm5 1v-3h1v-2h1v3h-1v2z"/>
+ </g>
+ <!-- Temporary toys do not unlock or cover up shelf rewards. -->
+ <g class="pd-bowl">
+  <path fill="#382130" d="M75 51v-6h3v-2h2v-1h3v2h2v-1h4v2h3v6h-1v2H76v-2z"/>
+  <path fill="#c77831" d="M79 44h2v-1h1v2h-3zM85 44h3v1h-3z"/>
+  <path fill="#16847f" d="M76 46h15v4h-1v2H77v-2h-1z"/>
+  <path fill="#8bd3ba" d="M76 46h15v1H76zM77 48h1v2h-1zM78 50h3v1h-3z"/>
+  <path fill="#fff2b0" d="M82 48h4v1h1v-1h1v3h-1v-1h-1v1h-4v-1h-1v-1h1z"/>
+ </g>
+ <g class="pd-tassel">
+  <path fill="#572032" d="M94 39h13v2H97v11h-1v-1h-1v-1h-1v1h-1v1h-1V40h2z"/>
+  <path fill="#e13b43" d="M93 41h3v8h-3zM94 40h12v1H94z"/>
+  <path fill="#ffc859" d="M93 46h3v1h-3zM94 38h3v2h-3z"/>
+ </g>
+ <g class="pd-high-five">
+  <path fill="#412338" d="M80 42h4v-2h3v-1h3v-1h6v1h2v4h-2v1h-6v1h-4v1h-6z"/>
+  <path fill="#e87934" d="M81 43h4v-2h3v-1h4v3h-3v1h-4v1h-4z"/>
+  <path fill="#ffe4a8" d="M91 39h5v1h1v2h-2v1h-4z"/>
+  <path fill="#e2a766" d="M94 40h3v1h-3zM94 42h2v1h-2z"/>
  </g>
 </svg>

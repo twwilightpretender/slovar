@@ -25,7 +25,7 @@ const bundle=await rolldown({input:'fixture',plugins:[{
  resolveId(id){if(id==='fixture'||id==='./platinum-covers')return id;},
  load(id){
   if(id==='fixture')return ["ui/study-shelf","private/profile-storage","core/flashcards","core/study"].map(p=>"export * from './src/"+p+".ts';").join('\n');
-  if(id==='./platinum-covers')return "export const launcherCovers=()=>[{url:'local'}];export const studyCover=code=>'lesson:'+code;";
+  if(id==='./platinum-covers')return "export const shelfCovers=['local'];export const studyCover=code=>'lesson:'+code;";
  },
  transform(code,id){if(id.endsWith('profile-storage.ts'))return code.replaceAll('import.meta.env.MODE','globalThis.fixtureMode');}
 }]});

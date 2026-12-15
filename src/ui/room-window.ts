@@ -42,6 +42,23 @@ function mix(from:string,to:string,amount:number){
  return 'rgb('+channels.join(',')+')';
 }
 
+// Two entries per month, switching at midnight on the 16th in Moscow.
+// Snow density, rainy days out of eleven, snow cover on rooftops.
+const calendar=[
+ [3,0,1], [3,0,1],     // January
+ [3,0,1], [2,0,1],
+ [2,0,.9],[1,2,.7],
+ [0,2,.5],[0,4,.2],
+ [0,3,0], [0,4,0],
+ [0,4,0], [0,3,0],
+ [0,3,0], [0,4,0],
+ [0,3,0], [0,2,0],
+ [0,3,0], [0,5,0],
+ [0,5,0], [0,6,0],
+ [0,6,.1],[1,3,.4],
+ [2,0,.8],[3,0,1],     // December always snows
+] as const;
+
 export function moscowWindow(date:Date,mode:WindowMode){
  const parts=Object.fromEntries(moscowClock.formatToParts(date).map(({type,value})=>[type,Number(value)]));
  const {year,month,day,hour,minute}=parts;
@@ -56,16 +73,19 @@ export function moscowWindow(date:Date,mode:WindowMode){
  const phase=darkness===0?'day':darkness===2?'night':minutes<720&&mode==='auto'?'dawn':'dusk';
  const season=month<=2||month===12?'winter':month<=5?'spring':month<=8?'summer':'autumn';
  // Stable within a Moscow day so reopening the room never rerolls the weather.
+ const [density,rainDays,frost]=calendar[(month-1)*2+Number(day>15)];
  const weatherDay=(dayOfYear*43+year*19)%11;
- const weather=season==='winter'&&weatherDay<5?'snow':season==='autumn'&&weatherDay<4?'rain':'clear';
+ const rain=weatherDay<rainDays;
+ const snow=rain?0:density;
+ const storm=rain&&season==='summer'&&weatherDay===0;
+ const weather=rain?'rain':snow?'snow':'clear';
  const colors=Object.entries(palette).map(([name,[daylight,twilight,night]])=>[
   '--pd-window-'+name,darkness<1?mix(daylight,twilight,darkness):mix(twilight,night,darkness-1),
  ] as const);
  return {
-  phase,season,weather,colors,
+  phase,season,weather,colors,snow,storm,frost,
   lamps:clamp((darkness-.16)/.68),
   stars:clamp((darkness-.65)/.95),
   clouds:1-.73*clamp((darkness-.45)/1.55),
-  frost:season==='winter'?1:season==='spring'?clamp((4.8-month+(15-day)/30)/2):0,
  };
 }

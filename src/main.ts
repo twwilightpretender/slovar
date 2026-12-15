@@ -1039,6 +1039,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
   engine.restart(); stopSound(); res.reset(); streams.clear(); ftId=0;
   q.disabled=true; q.placeholder='Выберите словари…'; sug.classList.remove('open');
   sources=[];status=[];enabled=[];renderDicts();
+  window.dispatchEvent(new Event('library-source-changed'));
   out.innerHTML='<div class="empty" role="status">Оцениваю скачанную библиотеку…</div>';
   const [display,covers]=await Promise.all([readDisplayNames(cached.entries),readCoverPack(cached.entries,allFiles.map(s=>s.id))]);
   if(generation!==ingestGeneration)return;
@@ -2435,6 +2436,6 @@ if(coverage&&coverageClassic)coverageClassic.onclick=openStudyBook;else coverage
 renderRecent();
 installInterfaceSwitch(platinumPreview);
 if(!privateMode)installPublicAnalyticsSettings();
-installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined);
+installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined,()=>sources);
 start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready, thematicGeneration }; } };

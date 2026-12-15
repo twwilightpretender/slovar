@@ -13,6 +13,9 @@
 .pd-desk[data-weather=snow] .pd-snow,.pd-desk[data-weather=rain] .pd-rain,
 .pd-desk[data-season=autumn] .pd-autumn,.pd-desk[data-season=summer]:not([data-phase=day]) .pd-fireflies{display:inline}
 .pd-snow{opacity:.83}
+.pd-desk[data-snow="1"] .pd-flurry,.pd-desk:not([data-snow="3"]) .pd-blizzard,.pd-bolt{display:none}
+.pd-desk[data-snow="3"] .pd-snow{opacity:.96}
+.pd-desk[data-storm] .pd-window-glass{filter:brightness(.83) saturate(.72)}
 .pd-rain{opacity:.53}
 .pd-fireflies{opacity:var(--pd-window-lamps,0)}
 .pd-desk :is(.pd-window-glass path,.pd-lantern-light,.pd-water-lights,.pd-window-stars,.pd-window-clouds,
@@ -64,8 +67,8 @@
  [data-motion=on][open] .pd-desk[data-room-active] .pd-window-glass path{transition:fill 850ms linear}
  [data-motion=on][open] .pd-desk[data-room-active] :is(.pd-lantern-light,.pd-water-lights,.pd-window-stars,.pd-window-clouds,.pd-roof-snow){transition:opacity 850ms linear}
  [data-motion=on][open] .pd-desk[data-room-active] :is(.pd-cat-head,.pd-cat-ear,.pd-tail){transition:transform 150ms steps(3)}
- [data-motion=on][open] .pd-desk[data-room-active]:not([data-pet]) .pd-nap{animation:pd-breathe 4.8s steps(1) infinite}
- [data-motion=on][open] .pd-desk[data-room-active]:not([data-pet]) .pd-tail{animation:pd-breathe 9s steps(1) -3s infinite}
+ [data-motion=on][open] .pd-desk[data-room-active]:not([data-pet],[data-act]) .pd-nap{animation:pd-breathe 4.8s steps(1) infinite}
+ [data-motion=on][open] .pd-desk[data-room-active]:not([data-pet],[data-act]) .pd-tail{animation:pd-breathe 9s steps(1) -3s infinite}
  [data-motion=on][open] .pd-desk[data-room-active]:not([data-phase=day]) .pd-flame{animation:pd-glow 2.4s steps(3) infinite}
  [data-motion=on][open] .pd-desk[data-room-active] .pd-motes{animation:pd-glow 6s steps(4) -2s infinite}
  [data-motion=on][open] .pd-desk[data-room-active]:not([data-phase=day]) .pd-stars{animation:pd-glow 4s steps(3) infinite}
@@ -74,6 +77,11 @@
  [data-motion=on][open] .pd-desk[data-room-active] .pd-window-clouds{animation:pd-cloud-drift 36s steps(9) -10s infinite alternate}
  [data-motion=on][open] .pd-desk[data-room-active] .pd-snow path{animation:pd-snow-fall 13s steps(12) -2s infinite}
  [data-motion=on][open] .pd-desk[data-room-active] .pd-snow path+path{animation-delay:-8s}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-snow .pd-flurry{animation-duration:9s;animation-delay:-3s}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-snow .pd-flurry+.pd-flurry{animation-delay:-7s}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-snow .pd-blizzard{animation:pd-gust 6s steps(24) -1s infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-blizzard+.pd-blizzard{animation-delay:-3s}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-blizzard:last-child{animation-delay:-5s}
  [data-motion=on][open] .pd-desk[data-room-active] .pd-rain path{animation:pd-rain-fall 3.2s steps(13) -1s infinite}
  [data-motion=on][open] .pd-desk[data-room-active] .pd-rain path+path{animation-delay:-2.6s}
  [data-motion=on][open] .pd-desk[data-room-active] .pd-leaves{animation:pd-leaf-fall 12s steps(8) -5s infinite}
@@ -87,6 +95,7 @@
 @keyframes pd-drift{to{transform:translate(4px,2px)}}
 @keyframes pd-cloud-drift{from{transform:translateX(-4px)}to{transform:translateX(5px)}}
 @keyframes pd-snow-fall{0%{transform:translate(0,-15px);opacity:0}25%,80%{opacity:1}100%{transform:translate(-4px,16px);opacity:0}}
+@keyframes pd-gust{0%{transform:translate(7px,-16px);opacity:0}28%,72%{opacity:1}100%{transform:translate(-6px,18px);opacity:0}}
 @keyframes pd-rain-fall{0%{transform:translate(1px,-17px);opacity:0}25%,75%{opacity:.85}100%{transform:translate(-6px,18px);opacity:0}}
 @keyframes pd-leaf-fall{0%{transform:translate(-3px,-6px);opacity:0}30%,75%{opacity:1}100%{transform:translate(8px,11px);opacity:0}}
 @keyframes pd-heart{from{opacity:0}}

@@ -5,6 +5,7 @@ import {CARD_LIMIT,type Flashcard} from '../core/flashcards';
 const urls=import.meta.glob<string>('../assets/platinum-covers/*.png',{eager:true,query:'?url&no-inline',import:'default'});
 const books=Object.entries(urls).sort(([a],[b])=>a.localeCompare(b)).map(([,url])=>url);
 export const coverReserve=books[0];
+export const shelfCovers=books.slice(0,9);
 const coverCacheLimit=1024;
 const coverCache=new Map<string,string>();
 const bindings=new Map<string,string>();
@@ -50,4 +51,13 @@ function generatedCover(id:string):string{
  coverCache.set(id,url);
  return url;
 }
-export const launcherCovers=()=>books.slice(0,9).map((url,id)=>({id,url}));
+// Keep the room furnished before the catalogue arrives (or with no dictionaries).
+// Sample across the current library so adjacent volumes aren't all from one series.
+const bindingsForEmptySlots=['Lexis','Latin','Слово','Atlas','Écho','Logos','Даль','Myth','Dict'];
+export function launcherCovers(sources:readonly {id:string}[]=[]){
+ const count=Math.min(sources.length,bindingsForEmptySlots.length);
+ return bindingsForEmptySlots.map((title,i)=>{
+  const source=i<count?sources[Math.floor(i*sources.length/count)]:undefined;
+  return {id:i,url:source?coverById(source.id):generatedCover(title)};
+ });
+}

@@ -1,15 +1,14 @@
 import {lessons,lessonId,newToday,type milestones,type Lesson} from '../core/study';
 import {catalogAvailable,platinumPreference,savePlatinumPreference} from '../private/profile-storage';
 import {type Direction,type Flashcard,isDue,isNew} from '../core/flashcards';
-import {launcherCovers,studyCover} from './platinum-covers';
+import {shelfCovers,studyCover} from './platinum-covers';
 import {uiEnglish} from './locale';
 
 export const say=(ru:string,en:string)=>uiEnglish()?en:ru;
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>Object.assign(document.createElement(tag),{textContent:text,className});
-const books=launcherCovers().map(b=>b.url);
 export function book(index:number){
  const img=el('img','','pd-cover');
- img.alt='';img.src=books[index%books.length];return img;
+ img.alt='';img.src=shelfCovers[index%shelfCovers.length];return img;
 }
 
 export const shelfState=()=>({language:'',kind:'',level:'',query:'',page:0,limit:Number(platinumPreference('pd-new-limit','10'))});

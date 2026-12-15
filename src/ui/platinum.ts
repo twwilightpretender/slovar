@@ -20,7 +20,7 @@ const svg=(p:string)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const btn=(label:string,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;return b;};
 const el=(id:string)=>document.getElementById(id);
 const click=(id:string)=>el(id)?.click();
-export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void){
+export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void,librarySources:()=>readonly {id:string}[]=()=>[]){
  if(!platinumPreview)return;
  document.title='Platinum Dict';
  const override=new URLSearchParams(location.search).get('pixel');
@@ -112,6 +112,13 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  for(const id of ['library-dialog','settings','concept-dialog','pd-card-workspace','coverage-workspace'])el(id)?.addEventListener('close',updateActive);
  // The launcher is a native dialog, so it leaves the actual workspace and its state intact.
  const room=launcherRoom(dialog,()=>!!lang);
+ function refreshBindings(){
+   const covers=launcherCovers(librarySources());
+   dialog.querySelectorAll<HTMLImageElement>('.pd-book-float').forEach((img,i)=>{
+     if(img.src!==covers[i].url)img.src=covers[i].url;
+   });
+ }
+ window.addEventListener('library-source-changed',refreshBindings);
  let choose=true;
  const draw=()=>{
    flight.clear();const focusedIndex=[...dialog.querySelectorAll('button')].findIndex(b=>b===document.activeElement);
@@ -169,7 +176,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    main.append(createProgressButton(!!lang,room.refresh));
    const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0';foot.className='pd-preview-label';
    const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
-   launcherCovers().forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');field.append(img);});
+   launcherCovers(librarySources()).forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');field.append(img);});
    const enabled=motion&&!reducedMotion.matches;
    const motionButton=pixelButton(enabled?(lang?'Motion on':'Анимация вкл'):(lang?'Motion off':'Анимация выкл'),'pd-back');
    motionButton.setAttribute('aria-pressed',String(enabled));
@@ -235,8 +242,20 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      }else if(corners[i])place(i,corners[i],48);
    });
    if(!wide&&!books.some(img=>img.style.getPropertyValue('--flight-visible')==='visible')){
-     place(0,[2,y0,l-2,y1],27,1,0,3);
-     place(1,[r+2,y0,W-2,y1],27,1,0,3);
+     // On a compact menu there can still be room beside the two short links
+     // below the grid. Keep the whole flight, including rotation, clear of them.
+     const menu=main.querySelector('.pd-menu')?.getBoundingClientRect();
+     const links=items.filter(item=>menu&&item.top>=menu.bottom);
+     if(menu&&links.length){
+       const start=menu.bottom-box.top+6;
+       const left=Math.min(...links.map(link=>link.left))-box.left;
+       const right=Math.max(...links.map(link=>link.right))-box.left;
+       place(0,[6,start,left-6,y1],38);
+       place(1,[right+6,start,W-6,y1],38);
+     }else{
+       place(0,[2,y0,l-2,y1],27,1,0,3);
+       place(1,[r+2,y0,W-2,y1],27,1,0,3);
+     }
    }
    flight.layout(books);
  }

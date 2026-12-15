@@ -1,0 +1,139 @@
+/* Both plaques sit in the margins of the arch, independent of the menu layout. */
+#pd-launcher .pd-cat-choice,#pd-launcher .pd-play-book{
+ position:absolute;display:flex;align-items:flex-start;justify-content:flex-start;
+ margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;cursor:pointer
+}
+#pd-launcher .pd-cat-choice{top:0;left:0;max-width:29%;min-width:40px;height:36px}
+.pd-cat-choice .pd-window-plaque{max-width:100%;box-sizing:border-box}
+.pd-cat-choice .pd-window-plaque svg{flex:none}
+.pd-cat-choice .pd-window-plaque span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd-cat-choice:hover .pd-window-plaque{color:var(--text);background:var(--accent-soft)}
+#pd-launcher .pd-play-book{left:55%;top:61%;width:16%;height:34%;cursor:grab;touch-action:none}
+#pd-launcher .pd-play-book:active{cursor:grabbing}
+#pd-cat-dialog{
+ width:min(340px,calc(100vw - 32px));max-width:none;box-sizing:border-box;max-height:calc(100dvh - 24px);
+ margin:auto;padding:16px;background:var(--bg);color:var(--text);border:2px solid var(--accent);
+ border-radius:0;box-shadow:0 6px var(--line);font:15px/1.35 system-ui,sans-serif;overscroll-behavior:contain
+}
+#pd-cat-dialog::backdrop{background:rgb(17 21 29 / 38%)}
+#pd-cat-dialog header,#pd-cat-dialog form{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#pd-cat-dialog h2{margin:0;font:500 24px/1.2 var(--pd-ui,Georgia,serif);overflow-wrap:anywhere}
+#pd-cat-dialog>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#pd-cat-dialog input,#pd-cat-dialog button{
+ font:inherit;padding:5px 7px;min-height:44px;background:var(--panel);color:var(--text);min-width:0;
+ border:1px solid var(--line);border-radius:0;box-shadow:0 2px var(--line)
+}
+#pd-cat-dialog input{flex:1;font-size:16px;box-shadow:inset 0 2px var(--line)}
+#pd-cat-dialog button:enabled:hover{border-color:var(--accent);background:var(--accent-soft)}
+#pd-cat-dialog button:disabled{opacity:.55}
+#pd-cat-dialog .pd-cat-save{color:var(--accent);font-weight:600}
+#pd-cat-dialog .pd-cat-close{min-width:40px;min-height:40px;font-size:22px;line-height:1}
+#pd-cat-dialog small{display:block;color:var(--muted);margin-top:14px}
+#pd-cat-dialog :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Each drawing uses the same units as the desk, including the moving pupils. */
+.pd-alert,.pd-yawn,.pd-belly,.pd-nape,.pd-sparrow,.pd-bowl,.pd-tassel,.pd-reach,.pd-high-five,
+.pd-desk[data-roaming] .pd-rest{display:none}
+.pd-desk[data-act=yawn] .pd-yawn,
+.pd-desk[data-act=stretch] .pd-reach,
+.pd-desk[data-act=roll] .pd-belly,
+.pd-desk[data-act=bird] .pd-sparrow,
+.pd-desk[data-act=storm] .pd-bolt,
+.pd-desk[data-act=feed] .pd-bowl,
+.pd-desk[data-act=play] .pd-tassel,
+.pd-desk[data-act=play] .pd-high-five,
+.pd-desk[data-act=wash] .pd-high-five,
+.pd-desk[data-act=watch] .pd-nape,
+.pd-desk:is([data-act=welcome],[data-act=scratch]) :is(.pd-cat-hearts,.pd-cat-closed){display:inline}
+.pd-desk:is([data-act=welcome],[data-act=scratch]) .pd-cat-sleepy{display:none}
+.pd-desk:is([data-act=tail],[data-act=blink],[data-act=play],[data-act=bird],[data-gaze]) .pd-alert,
+.pd-cat-stage .pd-alert,.pd-peek .pd-alert{display:inline}
+.pd-desk:is([data-act=blink],[data-act=play],[data-act=tail],[data-act=bird],[data-gaze]) .pd-cat-sleepy,
+.pd-cat-stage .pd-cat-sleepy,.pd-peek .pd-cat-sleepy{display:none}
+.pd-desk[data-gaze] .pd-pupils{transform:translate(var(--look-x),var(--look-y))}
+.pd-desk[data-gaze] .pd-cat-head{transform:translate(var(--look-x),calc(var(--look-y) - 2px))}
+.pd-desk[data-act=play] .pd-pupils,.pd-cat-stage .pd-pupils{transform:translate(1px,0)}
+.pd-desk[data-act=bird] .pd-pupils{transform:translate(1px,-1px)}
+.pd-desk[data-act=tail] .pd-pupils{transform:translate(-1px,0)}
+.pd-desk[data-act=stretch] .pd-cat-head{transform:translate(3px,-2px)}
+.pd-desk[data-act=yawn] .pd-cat-head,.pd-desk[data-act=welcome] .pd-cat-head{transform:translateY(-4px)}
+.pd-desk[data-act=roll] .pd-cat-head{transform:translate(1px,-2px) rotate(15deg);transform-origin:76px 36px}
+.pd-desk[data-act=watch] .pd-cat-head{transform:translate(2px,-4px)}
+.pd-desk[data-act=wash] .pd-high-five{transform:translate(-16px,-1px)}
+.pd-desk[data-act=feed] .pd-cat-head{transform:translate(5px,1px)}
+.pd-desk[data-act=play] .pd-tassel{transform:translate(var(--toy-x,0px),var(--toy-y,0px))}
+.pd-desk[data-dragging] .pd-high-five{transform:translate(clamp(-4px,var(--toy-x),4px),clamp(-5px,var(--toy-y),2px))}
+.pd-desk[data-act=tail] .pd-tail{transform:translate(-1px,-2px)}
+.pd-desk[data-act=scratch] .pd-cat-head{transform:translate(-2px,-3px)}
+.pd-desk[data-act=storm] .pd-cat-head{transform:translate(-5px,1px)}
+.pd-cat-stage{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.pd-cat-stage.pd-floor{z-index:0}
+:root[data-platinum] #pd-launcher .pd-floor~.pd-launch-main button.pd-progress-button:not(:hover){background:var(--bg)}
+.pd-cat-stage svg{display:block;position:absolute;left:0;top:0;transform-origin:50% 90%;height:auto}
+.pd-desk[data-roaming] .pd-pet-cat{cursor:pointer}
+.pd-cat-stage[data-step=arch] .pd-striding-head{transform:translate(-31px,-19px)}
+.pd-cat-stage[data-step=jump] .pd-striding-head{transform:translate(-29px,-21px)}
+
+@media(prefers-reduced-motion:no-preference){
+ #pd-launcher[data-motion=on][open] .pd-desk[data-room-active]{
+  /* No idle timer drives these frames. They only exist for one gesture. */
+  &[data-act] :is(.pd-rest,.pd-hind,.pd-belly,.pd-toes,.pd-cat-head,.pd-cat-ear,.pd-tail,.pd-paws,
+   .pd-nape,.pd-yawn,.pd-alert,.pd-reach,.pd-high-five,.pd-tassel,.pd-bowl,.pd-cat-hearts,.pd-sparrow,.pd-bolt){
+   animation-duration:var(--cat-duration);animation-timing-function:steps(4);animation-fill-mode:both
+  }
+  &[data-act=stretch] .pd-hind{animation-name:pd-tuck}
+  &[data-act=stretch] .pd-cat-head{animation-name:pd-stretch}
+  &[data-act=stretch] .pd-reach{animation-name:pd-reach}
+  &[data-act=stretch] .pd-paws{animation-name:pd-slide}
+  &[data-act=yawn] .pd-yawn{animation-name:pd-yawn;transform-origin:76px 40px}
+  &:is([data-act=yawn],[data-act=welcome],[data-act=blink]) .pd-cat-head{animation-name:pd-head-up}
+  &:is([data-act=blink],[data-act=bird],[data-act=tail]) .pd-alert{animation-name:pd-blink;transform-origin:75px 37px}
+  &:is([data-act=scratch],[data-act=welcome]) .pd-cat-hearts{animation-name:pd-love}
+  &:is([data-act=scratch],[data-act=twitch]) .pd-cat-ear-left{animation-name:pd-ear;transform-origin:68px 34px}
+  &:is([data-act=twitch],[data-act=tail]) .pd-cat-ear-right{animation-name:pd-ear;animation-direction:reverse;transform-origin:83px 34px}
+  &[data-act=scratch] .pd-cat-head{animation-name:pd-scratch;transform-origin:75px 36px}
+  &:is([data-act=tail],[data-act=bird],[data-act=roll]) .pd-tail{animation-name:pd-swish;transform-origin:47px 41px}
+  &[data-act=tail] .pd-cat-head{animation-name:pd-glare}
+  &[data-act=roll] .pd-rest{animation-name:pd-roll;transform-origin:65px 44px}
+  &[data-act=roll] .pd-belly{animation-name:pd-show-middle}
+  &[data-act=roll] .pd-toes{animation-name:pd-toes}
+  &[data-act=watch] .pd-nape{animation-name:pd-show-middle}
+  &:is([data-act=watch],[data-act=bird]) .pd-cat-head{animation-name:pd-watch}
+  &[data-act=bird] .pd-sparrow{animation-name:pd-hop}
+  &[data-act=storm] .pd-bolt{animation-name:pd-bolt}
+  &[data-act=storm] .pd-cat-head{animation-name:pd-duck}
+  &[data-act=wash] .pd-high-five{animation-name:pd-wash}
+  &[data-act=wash] .pd-cat-head{animation-name:pd-wash-face}
+  &[data-act=feed] .pd-bowl{animation-name:pd-dish}
+  &[data-act=feed] .pd-cat-head{animation-name:pd-eat}
+  &[data-act=play]:not([data-dragging]) .pd-tassel{animation-name:pd-string}
+  &[data-act=play]:not([data-dragging]) .pd-high-five{animation-name:pd-catch}
+  &[data-act=play] .pd-cat-head{animation-name:pd-hunt}
+ }
+}
+@keyframes pd-stretch{0%,100%{transform:none}18%{transform:translate(-1px,-3px)}48%,74%{transform:translate(4px,-1px)}}
+@keyframes pd-tuck{0%,100%{transform:none}22%{transform:translate(-1px,-2px)}45%,80%{transform:translate(-3px,0)}}
+@keyframes pd-reach{0%,18%,94%,100%{visibility:hidden;transform:translateX(-15px)}48%,73%{visibility:visible;transform:none}}
+@keyframes pd-slide{0%,100%{transform:none}40%,70%{transform:translate(5px,1px)}}
+@keyframes pd-head-up{0%,100%{transform:none}26%,75%{transform:translateY(-4px)}}
+@keyframes pd-yawn{0%,18%,84%,100%{transform:scale(0)}37%,60%{transform:scale(1)}67%{transform:scale(.75)}}
+@keyframes pd-blink{0%,43%,52%,90%,100%{transform:scaleY(1)}46%,49%{transform:scaleY(.28)}}
+@keyframes pd-love{0%{opacity:0;transform:translateY(3px)}16%,77%{opacity:1}100%{opacity:0;transform:translate(2px,-6px)}}
+@keyframes pd-ear{0%,34%,74%,100%{transform:none}18%,52%{transform:rotate(-25deg) translateY(1px)}}
+@keyframes pd-scratch{0%,100%{transform:none}25%,63%{transform:translate(-2px,-3px) rotate(-8deg)}44%,78%{transform:translate(0,-2px)}}
+@keyframes pd-swish{0%,35%,76%,100%{transform:none}18%,54%{transform:rotate(-22deg)}}
+@keyframes pd-glare{0%,100%{transform:none}23%,68%{transform:translate(-4px,-2px)}}
+@keyframes pd-roll{0%,100%{transform:none}14%,82%{transform:translateY(-2px) rotate(5deg)}23%,74%{transform:translateX(-2px) rotate(-3deg)}}
+@keyframes pd-show-middle{0%,16%,83%,100%{visibility:hidden}17%,82%{visibility:visible}}
+@keyframes pd-toes{0%,35%,69%,100%{transform:none}26%,56%,80%{transform:translate(1px,-2px)}}
+@keyframes pd-watch{0%,100%{transform:none}20%,73%{transform:translate(3px,-5px)}53%{transform:translate(5px,-4px)}}
+@keyframes pd-hop{0%,100%{transform:translate(20px,-12px);opacity:0}20%,40%,64%,79%{opacity:1;transform:none}51%,71%{transform:translate(-2px,-3px)}}
+@keyframes pd-bolt{0%,26%,100%{opacity:0}6%,12%{opacity:.9}}
+@keyframes pd-duck{0%,7%,100%{transform:none}18%,70%{transform:translate(-6px,1px)}}
+@keyframes pd-wash{0%,100%{transform:translate(-14px,2px);opacity:0}20%,52%,85%{transform:translate(-17px,0);opacity:1}35%,68%{transform:translate(-19px,-6px)}}
+@keyframes pd-wash-face{0%,100%{transform:none}20%,52%,85%{transform:translate(1px,0)}35%,68%{transform:translate(-1px,-2px)}}
+@keyframes pd-dish{0%,100%{opacity:0;transform:translateY(4px)}12%,90%{opacity:1;transform:none}}
+@keyframes pd-eat{0%,100%{transform:none}20%,45%,70%{transform:translate(5px,-1px)}32%,57%,80%{transform:translate(6px,2px)}}
+@keyframes pd-string{0%,100%{transform:translate(11px,8px);opacity:0}15%,46%,76%{transform:translate(1px,-4px);opacity:1}32%,62%,89%{transform:translate(-5px,1px)}}
+@keyframes pd-catch{0%,14%,52%,100%{opacity:0;transform:translate(-7px,2px)}32%,78%,87%{opacity:1;transform:translate(1px,-2px)}}
+@keyframes pd-hunt{0%,100%{transform:none}20%,55%{transform:translate(1px,-3px)}34%,78%{transform:translate(5px,0)}}
