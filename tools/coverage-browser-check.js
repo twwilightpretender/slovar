@@ -22,8 +22,14 @@ export async function checkCoverage({send,evaluate,query,profile,url,click}){
  await writeFile(a,'### Glossary section:\nalpha\nFirst letter\n\ncafe\nCoffee place\n\nwalk\nMove on foot\n\nbeta\nSecond letter\n\nwell‑being\nWelfare\n\nre‐entry\nReentering\n\n'+Array.from({length:10},(_,i)=>'homonym\nDefinition '+(i+1)+'\n\n').join(''));
  await writeFile(b,'### Glossary section:\nalpha\nFirst letter\n\nslouch\nStooped posture\n');
  await writeFile(epub,fixture());
+ await query("!document.querySelector('#pd-launcher').open && !!document.querySelector('#drop')");
+ await evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
  for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:720,y:350,data:{items:[],files:[a,b],dragOperationsMask:1}});
- await query('window.__dbg.state.ready&&window.__dbg.state.sources.length===2');
+ try{await query('window.__dbg.state.ready&&window.__dbg.state.sources.length===2');}
+ catch(error){
+  console.log('Coverage fixture',await evaluate(()=>({ready:window.__dbg.state.ready,sources:window.__dbg.state.sources.map(s=>s.id),status:document.querySelector('#status')?.textContent})));
+  throw error;
+ }
  const packed=gzipSync(JSON.stringify({version:1,tags:['BASE','ING'],sources:['A','U','C'],records:[['walk','V',[['walk',0,0],['walking',1,0]]]]}));
  const hash=createHash('sha256').update(packed).digest('hex');
  await evaluate(async ({hash,bytes})=>{const cache=await caches.open('slovar-en-pack-v1'),base=new URL('en/',document.baseURI);await cache.put(new URL('.active',base),new Response(hash));await cache.put(new URL('.data/'+hash+'/paradigms.gz',base),new Response(Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))));},{hash,bytes:packed.toString('base64')});

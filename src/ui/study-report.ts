@@ -23,7 +23,7 @@ export function deckPicker(cards:Flashcard[],deck:string,pick:(name:string)=>voi
 }
 
 export function browse(cards:Flashcard[],direction:Direction,now:number,filter:Filter,select:(f:Filter)=>void,
- start:(rows:Flashcard[],index:number)=>void,study:()=>void){
+ start:(rows:Flashcard[],index:number)=>void,study:(rows:Flashcard[])=>void){
  const panel=el('section','','pd-browse');
  const tabs=el('div','','pd-study-tabs');
  const rows:Record<Filter,Flashcard[]>={
@@ -38,7 +38,7 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
  const query=el('input');query.type='search';query.maxLength=80;
  query.placeholder=say('Слово или значение','Word or definition');query.setAttribute('aria-label',query.placeholder);
  const actions=el('div','','pd-card-actions'),list=el('div','','pd-card-list');
- const sorted=rows[filter].sort((a,b)=>a.front.localeCompare(b.front));
+ const sorted=rows[filter].slice().sort((a,b)=>a.front.localeCompare(b.front));
  function draw(){
   const q=normalized(query.value.trim());
   const matches=q?sorted.filter(c=>normalized(c.front+' '+c.back).includes(q)):sorted;
@@ -47,7 +47,7 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
    list.append(el('p',tr('В этом режиме нет карточек.'),'pd-muted'));return;
   }
   if(!q&&(filter==='due'||filter==='all'||filter==='new')&&(rows.due.length||rows.new.length))
-   actions.append(button(say('Учить набор','Study deck'),study,'pd-card-primary'));
+   actions.append(button(say('Учить набор','Study deck'),()=>study(rows[filter]),'pd-card-primary'));
   actions.append(button(say('Без оценки · ','Practice · ')+matches.length,()=>start(matches,0)));
   let shown=0;
   function more(){

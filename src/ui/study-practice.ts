@@ -1,6 +1,6 @@
 import {reviewCard,schedule,type Direction,type Flashcard,type Rating} from '../core/flashcards';
 import {isGrammar} from '../core/study';
-import {checkAnswer,clozeFor,grammarNote} from '../core/recall';
+import {answerParts,checkAnswer,clozeFor,grammarNote} from '../core/recall';
 import {savePlatinumPreference} from '../private/profile-storage';
 import {tr,uiEnglish} from './locale';
 import {say} from './study-shelf';
@@ -81,7 +81,8 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
  const {grade,step,next,undo}=actions,reverse=options.direction==='reverse';
  const panel=el('section','','pd-practice');
  const grammar=isGrammar(card),gap=reverse||grammar?clozeFor(card,uiEnglish()):null;
- const question=reverse?card.back:card.front,answer=reverse?card.front:card.back;
+ const {meaning,example}=answerParts(card.back);
+ const question=reverse?meaning:card.front,answer=reverse?card.front:meaning;
  const face=button('',()=>flip(!revealed),'pd-flash-face');
  const byline=el('span','','pd-card-source-line'),img=el('img','','pd-cover');
  img.alt='';img.src=savedCardCover(card);byline.append(img,el('span',source));
@@ -119,13 +120,14 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
    const note=grammarNote(card,uiEnglish());
    solution.setAttribute('role','status');
    if(options.typed&&typed.value.trim()){
-    const full=checkAnswer(typed.value,answer,question);
+    const full=checkAnswer(typed.value,reverse?answer:card.back,question);
     const result=cloze&&full==='different'?checkAnswer(typed.value,cloze.answer,question):full;
     const feedback=el('p','','pd-check');
     feedback.dataset.result=result;
     feedback.append(el('strong',result==='correct'?say('Верно','Correct'):result==='close'?say('Почти','Almost'):say('Сравни с ответом','Compare your answer')),el('span',typed.value));
     solution.append(feedback);
    }
+   if(example)solution.append(el('p',example,'pd-card-example'));
    if(note)solution.append(el('p',note,'pd-grammar-note'));
    if(grade){
     const ratings=el('div','','pd-card-ratings'+(options.advanced?'':' pd-simple-ratings'));
@@ -163,8 +165,10 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   face.setAttribute('aria-label',[clue,cloze?.hint,on?answer:'',on?say('Скрыть ответ','Hide answer'):say('Показать ответ','Show answer')].filter(Boolean).join('. '));
 
   if(!reverse&&!cloze||on){
-   const play=speaker(grammar?card.back:card.front,language,actions.notice);
-   if(play&&(!grammar||on))auxiliary.append(play);
+   const fill=card.front.includes('___');
+   const speak=fill?card.front.replaceAll('___',()=>meaning):grammar?card.back:card.front;
+   const play=speaker(speak,language,actions.notice);
+   if(play&&(on||!grammar&&!fill))auxiliary.append(play);
   }
   if(step){
    const arrow=(delta:number)=>{

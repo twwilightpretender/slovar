@@ -1,4 +1,5 @@
 import type {CoverageBook,CoverageSection} from '../core/coverage';
+import type {ReadingDraft} from '../core/flashcards';
 import {attachAppearance,label,type Paper} from './reader-appearance';
 import {tr} from './locale';
 import {readerStorage} from './reader-storage';
@@ -19,7 +20,7 @@ const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 
 export async function attachReader(lookup: (word: string, language:ReaderLanguage) => void, closeProfile: () => void,
-  resetLookup: () => void, privateReader=false) {
+  resetLookup: () => void, privateReader=false,createCard?:(draft:ReadingDraft)=>void) {
   const get = <T extends HTMLElement>(id: string) => document.getElementById('reader-' + id) as T;
   const panel = get('panel'), workspace = panel.parentElement!;
   const trigger = get<HTMLButtonElement>('open'), editor = get<HTMLTextAreaElement>('text'), page = get('page');
@@ -111,7 +112,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     if(compact())setView('dictionary');
     if(privateReader&&phrase.length>256){showError(tr('Для словарного поиска выделите слово или короткую фразу (до 256 символов).'));return;}
     lookup(phrase,language());
-  },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}});
+  },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}},
+    createCard?draft=>{clearTimeout(lookupTimer);trackPosition();createCard(draft);}:undefined);
   const mobile=attachMobileReader(panel,research.bar);
   const languages=document.createElement('div');languages.className='reader-tools reader-languages';
   const languageLabel=document.createElement('h3');languageLabel.className='reader-menu-label';
@@ -228,7 +230,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   previous.onclick=()=>adjacent(-1);next.onclick=()=>adjacent(1);
   function renderBookNav(){
     const book=currentDocument().book;
-    const coverage=document.getElementById('reader-coverage') as HTMLButtonElement|null;if(coverage)coverage.disabled=busy||book?.format==='pdf';
+    const coverage=document.getElementById('reader-coverage') as HTMLButtonElement|null;if(coverage)coverage.disabled=busy;
     bookNav.hidden=!book;
     if(!book)return;
     previous.disabled=busy||book.number<=1;next.disabled=busy||book.number>=book.total;
@@ -932,13 +934,13 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     coverageLibrary(){
       if(busy||!libraryReadable)return [];
       const seen=new Set<string>();
-      return library.documents.flatMap(d=>{const id=d.book?.id??d.id;if(d.book?.format==='pdf'||seen.has(id))return [];seen.add(id);return [{id,title:d.book?.title??d.title,author:d.author,language:d.book?.language}];});
+      return library.documents.flatMap(d=>{const id=d.book?.id??d.id;if(seen.has(id))return [];seen.add(id);return [{id,title:d.book?.title??d.title,author:d.author,language:d.book?.language}];});
     },
-    coverageCurrent(){if(busy||!libraryReadable)return;const d=currentDocument();return d.book?.format==='pdf'?undefined:{id:d.book?.id??d.id,group:d.book?.path};},
+    coverageCurrent(){if(busy||!libraryReadable)return;const d=currentDocument();return {id:d.book?.id??d.id,group:d.book?.path};},
     async coverageBook(id:string,check:()=>void):Promise<CoverageBook>{
       if(busy||!libraryReadable||readerStorage.getItem(libraryKey)!==libraryRaw)throw Error(tr('Библиотека изменилась в другой вкладке. Перезагрузите страницу.'));
       const snapshot=libraryRaw,docs=library.documents.filter(d=>(d.book?.id??d.id)===id).sort((a,b)=>(a.book?.number??0)-(b.book?.number??0));
-      if(!docs.length||docs.some(d=>d.book?.format==='pdf'))throw Error('EPUB or TXT required');
+      if(!docs.length)throw Error(label('Книга недоступна.','Book unavailable.'));
       const first=docs[0],sections:CoverageSection[]=[];
       if(first.book&&(docs.length!==first.book.total||docs.some((d,i)=>d.book?.number!==i+1)))throw Error('Book has missing sections');
       let chars=0;
@@ -950,16 +952,27 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         if(b&&b.part>1&&last?.group===b.path){last.parts!.push({id:d.id,start:last.text.length});last.text+=text;}else sections.push({title:b?.chapter??d.title,id:d.id,group:b?.path,text,parts:[{id:d.id,start:0}]});
       }
       check();if(readerStorage.getItem(libraryKey)!==snapshot)throw Error('Reader library changed');
-      return {title:first.book?.title??first.title,author:first.author,language:first.book?.language??(first.id===library.active?language():undefined),sections};
+      const current=docs.some(d=>d.id===library.active);
+      const selected=current?language():first.book?readerStorage.getItem('reader-book-language-v1:'+first.book.id):undefined;
+      return {title:first.book?.title??first.title,author:first.author,language:selected&&selected!=='none'?selected:first.book?.language,sections};
     },
-    async openDocument(id?:string,offset?:number){
+    async openDocument(id?:string,offset?:number,quote?:string){
     if(busy||!libraryReadable)return false;
     if(id&&!library.documents.some(d=>d.id===id))return false;
     if(readerStorage.getItem(libraryKey)!==libraryRaw){showReading();showError(tr('Библиотека изменилась в другой вкладке. Перезагрузите страницу.'));return false;}
     showReading();
     const ok=id?await switchDocument(id):true;
+    if(quote!==undefined){
+      if(!ok||offset===undefined||!quote||editor.value.slice(offset,offset+quote.length)!==quote)return false;
+      research.closeNotes();
+      if(editing){editing=false;renderMode();}
+      const jumped=await jumpToOffset(offset,quote.length);
+      saveView();
+      return jumped;
+    }
     if(ok&&offset!==undefined&&Number.isSafeInteger(offset)&&offset>=0&&offset<=editor.value.length){
-      if(editing){caret=offset;editor.setSelectionRange(offset,offset);editor.focus({preventScroll:true});}
+      if(originalMode)await jumpToOffset(offset);
+      else if(editing){caret=offset;editor.setSelectionRange(offset,offset);editor.focus({preventScroll:true});}
       else{renderText();let i=wordsOnPage.findIndex(w=>Number(w.dataset.offset)+(w.textContent?.length??0)>offset);if(i<0)i=wordsOnPage.length-1;if(i>=0){select(i,true);wordsOnPage[i].scrollIntoView({block:'center'});}}
       trackPosition();saveView();
     }

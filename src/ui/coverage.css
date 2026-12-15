@@ -1,5 +1,6 @@
 #coverage-workspace{box-sizing:border-box;width:min(1240px,96vw);max-width:96vw;height:min(94dvh,1000px);max-height:94dvh;padding:24px clamp(16px,3vw,42px);background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r);overflow:auto;font:14px/1.5 system-ui,sans-serif}
 #coverage-workspace::backdrop{background:#10141a77}
+#coverage-workspace [hidden],#coverage-workspace .coverage-morph[hidden],#coverage-status:empty,.coverage-book-title:empty{display:none}
 #coverage-workspace .coverage-head{position:sticky;top:-24px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
 #coverage-workspace h2,#coverage-workspace h3,#coverage-workspace h4{font-family:var(--h1font,Georgia);font-weight:500;line-height:1.2}
 #coverage-workspace h2{font-size:30px;margin:0}#coverage-workspace h3{font-size:23px;margin:24px 0 12px}
@@ -22,6 +23,18 @@
 #coverage-workspace input[type=checkbox],#coverage-workspace progress{accent-color:var(--accent)}
 #coverage-workspace .coverage-primary{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
 .coverage-actions progress{flex:1;min-width:80px}
+#study-words{max-width:780px;margin:14px auto;scroll-margin-block-start:84px;outline:none}
+#study-words summary{cursor:pointer;padding:12px 6px;font:21px/1.35 Georgia,serif;overflow-wrap:anywhere}
+#study-words summary::marker{font-size:.65em;color:var(--muted)}
+#study-words summary small{float:right;padding-block:6px}
+#study-words details{border-top:1px solid var(--line)}
+#study-words details[open]{background:var(--panel)}
+#study-words details[open] summary{color:var(--accent)}
+#study-words>p,#study-words small{color:var(--muted);font:14px/1.45 system-ui,sans-serif}
+#study-words details>div{padding:10px 18px 16px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#study-words details p{font:18px/1.5 Georgia,serif;margin:6px 0 12px}
+#study-words mark{background:var(--accent-soft);color:var(--text);border-bottom:2px solid var(--accent)}
+#study-words .chip{min-height:42px}
 .coverage-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .coverage-metrics>div{border:1px solid var(--line);background:var(--panel);padding:14px}
 .coverage-metrics small{display:block;color:var(--muted)}.coverage-metrics strong{font:500 29px/1.25 Georgia,serif;font-variant-numeric:tabular-nums}

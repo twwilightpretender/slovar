@@ -1,9 +1,13 @@
 import {tr} from './locale';
 import {NoteConflict,anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type ReaderNote} from './reader-research-store';
 import type {ReaderDocument} from './reader-files';
+import type {ReadingDraft} from '../core/flashcards';
+import {readingContext} from '../core/reading-card';
+import {label} from './reader-appearance';
 
 export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>ReaderDocument, text:()=>string,
-  search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,original?:{selection:()=>{start:number;end:number;quote:string;documentId:string}|undefined;visible:()=>boolean;range:(start:number,end:number)=>Range|undefined;wait:()=>Promise<void>}){
+  search:(phrase:string)=>void, error:(message:string)=>void, library:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,original?:{selection:()=>{start:number;end:number;quote:string;documentId:string}|undefined;visible:()=>boolean;range:(start:number,end:number)=>Range|undefined;wait:()=>Promise<void>},
+  createCard?:(draft:ReadingDraft)=>void){
   const button=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const bar=document.createElement('div');bar.className='reader-tools reader-research';
   const find=button(tr('Найти выделение')), save=button(tr('Сохранить цитату')), toggle=button(tr('Заметки')), exportBtn=button('Markdown');
@@ -24,7 +28,11 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   notesClose.onclick=()=>{setNotes(false);toggle.focus({preventScroll:true});};
   toggle.setAttribute('aria-controls',list.id);
   const status=document.createElement('p');status.setAttribute('role','status');status.hidden=true;
-  bar.append(find,save,toggle);tools.append(bar,status);page.before(list);
+  const study=button(label('В карточку','Make card'));
+  study.id='reader-make-card';
+  bar.append(find,save);
+  if(createCard)bar.append(study);
+  bar.append(toggle);tools.append(bar,status);page.before(list);
   // Keep failed edits in this session, including drafts for notes deleted elsewhere.
   const drafts=new Map<string,string>();
   const recovery=document.createElement('section');recovery.className='reader-note-recovery';list.append(recovery);
@@ -52,9 +60,29 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     const start=prefix.toString().length,quote=r.toString(),end=start+quote.length;
     if(quote.trim()&&text().slice(start,end)===quote)return {start,end,quote,documentId:doc().id};
   }
-  function updateSelection(){selected=selection();find.disabled=save.disabled=!selected;}
+  function updateSelection(){selected=selection();study.disabled=find.disabled=save.disabled=!selected;}
   document.addEventListener('selectionchange',updateSelection);
-  for(const b of [find,save])b.addEventListener('pointerdown',e=>e.preventDefault());
+  for(const b of [find,save,study])b.addEventListener('pointerdown',e=>e.preventDefault());
+  function draft(s:NonNullable<typeof selected>,note?:ReaderNote){
+    if(!createCard)return;
+    const section=library().find(d=>d.id===s.documentId);
+    if(!section)return;
+    if(!note&&(s.documentId!==doc().id||text().slice(s.start,s.end)!==s.quote))return;
+    const quote=s.quote.trim(),start=s.start+s.quote.length-s.quote.trimStart().length;
+    if(!quote)return;
+    if(quote.length>256){
+      error(label('Для карточки выделите фрагмент до 256 символов.','Select up to 256 characters for a card.'));
+      return;
+    }
+    const live=s.documentId===doc().id&&text().slice(s.start,s.end)===s.quote;
+    const source=live?text():(note?.before??'')+s.quote+(note?.after??'');
+    const offset=live?start:(note?.before.length??0)+start-s.start;
+    createCard({
+      title:section.book?.title??section.title,language:note?.language||page.lang,documentId:s.documentId,
+      quote,start,answer:note?.comment,...readingContext(source,offset,offset+quote.length),
+    });
+  }
+  study.onclick=()=>{const s=selection()??selected;if(s)draft(s);};
   function rangeFor(start:number,end:number){
     if(original?.visible())return original.range(start,end);
     const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);let offset=0,a:Node|undefined,b:Node|undefined,ao=0,bo=0;
@@ -108,7 +136,12 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
         try{await putNote({...n,comment:value,updated:new Date().toISOString()},n.revision??0);drafts.delete(n.id);await refresh();}catch(e){drafts.set(n.id,value);await refresh();renderDrafts();setNotes(true);if(e instanceof NoteConflict){error(tr('Заметка изменена или удалена в другой вкладке. Список обновлён; несохранённый комментарий оставлен ниже.'));return;}error(tr('Не удалось сохранить комментарий.'));}};
       remove.onclick=async()=>{if(!confirm(tr('Удалить эту цитату?')))return;
         try{await deleteNote(n);await refresh();}catch(e){if(e instanceof NoteConflict){await refresh();error(tr('Заметка изменена или удалена в другой вкладке. Проверьте обновлённую заметку перед удалением.'));return;}error(tr('Не удалось удалить цитату.'));}};
-      actions.append(jump,edit,remove);card.append(quote,comment,actions);notesBody.append(card);
+      actions.append(jump,edit);
+      if(createCard){
+        const make=button(label('В карточку','Make card'));make.className+=' reader-note-card';
+        make.onclick=()=>draft(n,n);actions.append(make);
+      }
+      actions.append(remove);card.append(quote,comment,actions);notesBody.append(card);
     }
     highlights();
   }
@@ -139,5 +172,5 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
     Object.assign(document.createElement('a'),{href:url,download:'slovar-research.md'}).click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch{error(tr('Не удалось экспортировать заметки.'));}};
   updateSelection();
-  return {bar,closeNotes:()=>setNotes(false),refresh:()=>{selected=undefined;find.disabled=save.disabled=true;notes=[];render();void refresh();}};
+  return {bar,closeNotes:()=>setNotes(false),refresh:()=>{selected=undefined;study.disabled=find.disabled=save.disabled=true;notes=[];render();void refresh();}};
 }

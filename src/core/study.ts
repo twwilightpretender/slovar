@@ -230,6 +230,9 @@ export function authoredLesson(card:Flashcard){
  if(front===card.front&&back===card.back&&card.sourceId==='slovar:manual:'+lesson.language)return lesson;
 }
 export const isGrammar=(card:Flashcard|string)=>!!(typeof card==='string'?slot(card)?.lesson:authoredLesson(card))?.grammar;
+// Inverting a gap would require reciting an arbitrary sentence from a single
+// word. The plain-text marker also survives exports to a student's profile.
+export const canReverse=(card:Flashcard)=>!card.front.includes('___')&&!isGrammar(card);
 export function newToday(cards:Iterable<Flashcard>,now:number){
  const start=new Date(now).setHours(0,0,0,0);
  const end=new Date(now).setHours(24,0,0,0);
@@ -258,7 +261,7 @@ export function restoreProgress([id,createdAt,due,interval,reviews,stats]:Progre
 // A newly introduced word costs one daily slot across both directions.
 // A first attempt on the other side is still new, never a due review.
 export function dueBatch(cards:Flashcard[],now:number,limit=15,allowNew=5,direction:Direction='forward'){
- const eligible=cards.filter(c=>direction==='forward'||!isGrammar(c))
+ const eligible=cards.filter(c=>direction==='forward'||canReverse(c))
   .map(c=>({c,...schedule(c,direction)})).filter(item=>item.due<=now)
   .sort((a,b)=>a.due-b.due||a.c.createdAt-b.c.createdAt);
  const due=eligible.filter(item=>item.reviews).map(item=>item.c);

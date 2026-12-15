@@ -1,4 +1,9 @@
 /* Keep controls in Platinum's UI face and the vocabulary itself in a book face. */
+#pd-card-editor .pd-reading-title{font:13px/1.4 system-ui,sans-serif;color:var(--muted);overflow-wrap:anywhere;margin:0 0 8px}
+#pd-card-editor .pd-reading-context{font:17px/1.5 Georgia,serif;overflow-wrap:anywhere;margin:12px 0;padding:4px 14px;border-inline-start:3px solid var(--accent)}
+#pd-card-editor .pd-reading-context mark{background:var(--accent-soft);color:var(--text);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+#pd-card-editor .pd-reading-gap{min-height:40px}
+#pd-card-editor textarea#pd-card-front{field-sizing:content;min-height:44px;max-height:12em;resize:vertical}
 #pd-card-workspace[open]{
  --study-ui:var(--pd-ui,system-ui,sans-serif);
  --study-shadow:inset 0 2px 0 color-mix(in srgb,var(--panel) 70%,transparent),0 3px var(--pd-shadow);
@@ -99,6 +104,8 @@
 .pd-flash-face .pd-flash-word.pd-long{font-size:22px}
 .pd-cloze-hint{color:var(--muted);font:15px/1.5 system-ui}
 .pd-flash-face .pd-flash-answer{font:400 24px/1.45 Georgia,serif}
+.pd-solution .pd-card-example{font:16px/1.48 system-ui,sans-serif;white-space:pre-line;margin:14px 0 0;padding-inline-start:13px;border-inline-start:3px solid var(--accent)}
+.pd-solution .pd-card-example::first-line{font:18px/1.5 Georgia,serif}
 #pd-card-workspace[open] .pd-flash-face>small{margin-top:auto;font-size:14px}
 #pd-card-workspace[open] .pd-flash-face[data-swipe=again]{background:color-mix(in srgb,#be6357 27%,var(--panel))}
 #pd-card-workspace[open] .pd-flash-face[data-swipe=good]{background:color-mix(in srgb,#519e73 27%,var(--panel))}

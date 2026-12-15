@@ -1,6 +1,7 @@
 #pd-card-workspace[open] .pd-pack{
  border-block:1px solid var(--line);margin-block:12px;padding:0 0 2px;overflow-wrap:anywhere
 }
+#pd-card-workspace .pd-from-book{width:100%;margin-block-start:12px;min-height:44px}
 .pd-pack>summary{cursor:pointer;padding:12px 0;font:18px/1.3 var(--study-ui)}
 .pd-pack-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-block:6px 12px}
 .pd-pack-row>*{min-width:0;max-width:100%}

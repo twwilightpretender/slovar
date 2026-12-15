@@ -1,7 +1,8 @@
 import {tr} from './locale';
 import {studyWorkspace} from './study-workspace';
+import {gapPrompt} from '../core/reading-card';
 import {say} from './study-shelf';
-import {type Flashcard,type ManualLanguage,manualLanguages,manualLanguage,manualSource,validCard} from '../core/flashcards';
+import {type Flashcard,type ManualLanguage,type ReadingDraft,manualLanguages,manualLanguage,newCardId,manualSource,readingLocation,readingSource,validCard} from '../core/flashcards';
 import {languages} from './library-meta';
 import {flashcardsAvailable,readFlashcards,writeFlashcard} from '../private/profile-storage';
 import {coverById,coverScope,rememberCardCover,savedCardCover} from './platinum-covers';
@@ -13,14 +14,7 @@ const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='')=>Object.assign(d
 const button=(text:string,fn:()=>void,cls='')=>Object.assign(el('button',text),{type:'button',onclick:fn,className:cls});
 const label=(name:string,field:HTMLElement)=>{const l=el('label');l.append(el('span',name),field);return l;};
 const cleaned=(v:string)=>v.trim().replace(/\s+/g,' ');
-// getRandomValues is available on local HTTP as well as HTTPS. Never use Math.random.
-function newCardId(){
- if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
- const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
- const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
- return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
-}
-export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>boolean,openSource:(c:Flashcard)=>Promise<void>,sourceLanguage:(id:string)=>string){
+export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>boolean,openSource:(c:Flashcard)=>Promise<void>,sourceLanguage:(id:string)=>string,openBook?:()=>void){
  const view=el('dialog');view.id='pd-card-workspace';view.setAttribute('aria-label',tr('Карточки слов'));
  const editor=el('dialog');editor.id='pd-card-editor';editor.setAttribute('aria-label',tr('Новая карточка'));
  const toast=el('div');toast.className='pd-card-toast';toast.hidden=true;toast.setAttribute('role','status');
@@ -33,7 +27,7 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
  view.addEventListener('keydown',hideNotice,true);
  view.addEventListener('close',hideNotice);
  const get=()=>readFlashcards();
- const workspace=studyWorkspace(view,{edit,notice,sourceAvailable,openSource,sourceLanguage});
+ const workspace=studyWorkspace(view,{edit,notice,sourceAvailable,openSource,sourceLanguage,openBook});
  let lastLanguage:ManualLanguage='other',lastDeck='';
  const languageName=(code:string)=>tr(code==='grc'?'Древнегреческий':languages[code]||languages.other);
  const personalName=(code:ManualLanguage)=>code==='other'?tr('Моя карточка'):tr('Моя карточка')+' · '+languageName(code);
@@ -199,23 +193,29 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   add.setAttribute('aria-label',tr('Добавить значение в карточки'));add.title=tr('Добавить значение в карточки');add.addEventListener('click',e=>e.stopPropagation());
   header.querySelector('.chev')?.before(add);
  }
- function edit(existing?:Flashcard,entries:Entry[]=[],quote='',selected?:Entry){
+ function edit(existing?:Flashcard,entries:Entry[]=[],quote='',selected?:Entry,draft?:ReadingDraft,added?:()=>void){
   editor.replaceChildren();
   const personal=existing?manualLanguage(existing.sourceId)!==undefined:entries.length===0;
   const language=el('select');
   if(personal){
    for(const code of manualLanguages)language.add(new Option(languageName(code),code));
-   language.value=existing?manualLanguage(existing.sourceId)!:lastLanguage;
+   language.value=existing?manualLanguage(existing.sourceId)!:draft?manualLanguages.find(lang=>lang===draft.language)??'other':lastLanguage;
   }
   const heading=el('h2',existing?tr('Редактировать карточку'):tr('Новая карточка'));editor.append(heading);
   editor.setAttribute('aria-label',heading.textContent!);
   const picker=el('select');picker.setAttribute('aria-label',tr('Словарная статья'));
   for(const [i,e] of entries.entries())picker.add(new Option(e.ref.heading+(entries.length>1?' · '+(i+1):''),String(i)));
   if(selected&&entries.includes(selected))picker.value=String(entries.indexOf(selected));
-  const front=el('input');front.maxLength=256;front.value=existing?.front||entries[Number(picker.value)]?.ref.heading.slice(0,256)||'';
-  const back=el('textarea');back.maxLength=1200;back.rows=5;back.value=existing?.back||quote;
+  const link=existing&&readingLocation(existing.sourceId);
+  const front=draft||link||existing?.front.includes('___')?el('textarea'):el('input');
+  front.id='pd-card-front';front.maxLength=256;
+  front.value=existing?.front||(draft?cleaned(draft.quote):entries[Number(picker.value)]?.ref.heading.slice(0,256))||'';
+  const fitFront=()=>{if(front instanceof HTMLTextAreaElement)front.rows=Math.min(6,Math.max(1,Math.ceil(front.value.length/32)));};
+  fitFront();
+  const back=el('textarea');back.id='pd-card-back';back.maxLength=1200;back.rows=draft?3:5;back.value=existing?.back||draft?.answer||quote;
   back.placeholder=personal?tr('Перевод или значение'):tr('Выдели нужное значение в статье или введи его здесь');
-  const deckInput=el('input');deckInput.id='pd-deck-input';deckInput.maxLength=80;deckInput.value=existing?.deck||workspace.deck||(personal&&lastDeck)||tr('Общее');
+  const title=draft?cleaned(draft.title).slice(0,256)||say('Из чтения','Reading'):'';
+  const deckInput=el('input');deckInput.id='pd-deck-input';deckInput.maxLength=80;deckInput.value=existing?.deck||title.slice(0,80)||workspace.deck||(personal&&lastDeck)||tr('Общее');
   const deckControl=deckField(deckInput);
   const source=el('p');source.className='pd-card-source pd-card-source-line';
   const picked=()=>entries[Number(picker.value)];
@@ -233,7 +233,9 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   const submit=(another:boolean)=>{
    try{
     const entry=picked(),code=language.value as ManualLanguage;
-    const ref:Ref|undefined=personal?manualSource(code,personalName(code),front.value.trim()):existing||entry?.ref;
+    const ref:Ref|undefined=draft?.documentId?readingSource(code,title,draft.documentId,draft.start,draft.quote):
+     link&&existing?.entryId!==undefined?readingSource(code,existing.sourceName,link.documentId,existing.entryId,existing.heading):
+     personal?manualSource(code,personalName(code),front.value.trim()):existing||entry?.ref;
     if(!ref)throw Error(tr('Источник недоступен.'));
     const now=Date.now(),record:Flashcard={...existing,id:existing?.id||newCardId(),sourceId:ref.sourceId,sourceName:ref.sourceName,heading:ref.heading,...(ref.entryId===undefined?{}:{entryId:ref.entryId}),front:front.value.trim(),back:back.value.trim(),deck:deckInput.value.trim(),createdAt:existing?.createdAt??now,due:existing?.due??now,interval:existing?.interval??0,reviews:existing?.reviews??0,...(existing?.stats?{stats:existing.stats}:{})};
     if(!validCard(record))throw Error(tr('Заполни слово, значение и название набора.'));
@@ -243,21 +245,64 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
     if(cards.some(c=>c.id!==record.id&&c.sourceId===record.sourceId&&c.heading===record.heading&&c.entryId===record.entryId&&c.back===record.back&&c.deck===record.deck))throw Error(tr('Это значение уже есть в этом наборе.'));
     writeFlashcard(record,existing??null);
     if(!existing&&entry)rememberCardCover(record,entry.scope);
-    if(personal&&!existing){lastLanguage=code;lastDeck=record.deck;}
+    if(personal&&!existing&&!draft){lastLanguage=code;lastDeck=record.deck;}
     if(view.open)workspace.saved(record,!!existing);
     if(another){
      front.value='';back.value='';deckInput.value=record.deck;
      message.textContent=tr('Карточка добавлена');front.focus();return;
     }
-    editor.close();last=undefined;notice(existing?tr('Карточка обновлена'):tr('Карточка добавлена'));
+    editor.close();last=undefined;notice(existing?tr('Карточка обновлена'):tr('Карточка добавлена'));added?.();
    }catch(e){message.textContent=e instanceof Error?e.message:String(e);}
   };
   const actions=el('div');actions.className='pd-card-actions';actions.append(button(tr('Отмена'),()=>editor.close()));
-  if(personal&&!existing)actions.append(button(tr('Сохранить и ещё'),()=>submit(true)));
+  if(personal&&!existing&&!draft)actions.append(button(tr('Сохранить и ещё'),()=>submit(true)));
   actions.append(button(tr('Сохранить'),()=>submit(false),'pd-card-primary'));
+  if(draft||link){
+   const caption=el('p',title||existing?.sourceName);caption.className='pd-reading-title';
+   editor.append(caption);
+  }
+  const frontLabel=label(personal?tr('Слово или выражение'):tr('Лицевая сторона'),front);
+  const backLabel=label(personal?tr('Перевод или значение'):tr('Значение / оборот'),back);
+  const describe=(gap:boolean)=>{
+   if(!personal)return;
+   frontLabel.firstElementChild!.textContent=gap?say('Фраза с пропуском','Sentence with a gap'):tr('Слово или выражение');
+   backLabel.firstElementChild!.textContent=gap?say('Пропущенное слово или фраза','Missing word or phrase'):tr('Перевод или значение');
+  };
+  describe(front.value.includes('___'));
+  if(draft&&/[\p{L}\p{N}]/u.test((draft.before??'')+(draft.after??''))){
+   const context=el('blockquote');context.className='pd-reading-context';
+   const before=draft.before??'',after=draft.after??'';
+   context.append(before,el('mark',draft.quote),after);
+   const texts=[{front:front.value,back:back.value},{front:gapPrompt(before,draft.quote,after),back:cleaned(draft.quote)}];
+   let index=0;
+   const labels=[say('Пропуск в тексте','Fill the gap'),say('Слово и перевод','Word and meaning')];
+   const change=button(labels[0],()=>{
+    texts[index]={front:front.value,back:back.value};
+    index=1-index;
+    front.value=texts[index].front;back.value=texts[index].back;
+    change.textContent=labels[index];fitFront();describe(index===1);
+    context.hidden=index===1;
+    if(index)front.setSelectionRange(0,0);
+    (index?front:back).focus();
+   },'pd-reading-gap');
+   editor.append(context,change);
+  }
   editor.append(personal?label(tr('Язык слова'),language):source);if(entries.length>1)editor.append(label(tr('Статья'),picker));
-  editor.append(label(personal?tr('Слово или выражение'):tr('Лицевая сторона'),front),label(personal?tr('Перевод или значение'):tr('Значение / оборот'),back),deckControl,message,actions);
-  if(!editor.open)editor.showModal();(personal||back.value?front:back).focus();
+  editor.append(frontLabel,backLabel,deckControl,message,actions);
+  if(!editor.open)editor.showModal();(draft?back:personal||back.value?front:back).focus();
  }
- return {attach,prepare(refs:Ref[],front:string,book:string){if(!flashcardsAvailable()||!refs.length)throw Error(tr('Источник недоступен.'));const scope=coverScope();edit(undefined,refs.map(ref=>({ref,node:el('div'),scope})));const input=editor.querySelector<HTMLInputElement>('input');if(input)input.value=front.slice(0,256);const deck=editor.querySelector<HTMLInputElement>('#pd-deck-input');if(deck)deck.value=book.slice(0,80);},open(){if(!flashcardsAvailable()){notice(tr('Сервер пока не поддерживает карточки.'));return;}workspace.open();},close(){if(view.open)view.close();},view};
+ return {
+  attach,view,
+  fromReading(draft:ReadingDraft,added?:()=>void){
+   if(flashcardsAvailable()&&draft.quote.trim())edit(undefined,[],'',undefined,draft,added);
+  },
+  prepare(refs:Ref[],front:string,book:string){
+   if(!flashcardsAvailable()||!refs.length)throw Error(tr('Источник недоступен.'));
+   const scope=coverScope();edit(undefined,refs.map(ref=>({ref,node:el('div'),scope})));
+   const input=editor.querySelector<HTMLInputElement>('input');if(input)input.value=front.slice(0,256);
+   const deck=editor.querySelector<HTMLInputElement>('#pd-deck-input');if(deck)deck.value=book.slice(0,80);
+  },
+  open(){if(!flashcardsAvailable()){notice(tr('Сервер пока не поддерживает карточки.'));return;}workspace.open();},
+  close(){if(view.open)view.close();},
+ };
 }

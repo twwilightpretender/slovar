@@ -5,12 +5,21 @@ import {authoredLesson} from './study';
 // in the primary comparison. A near match is feedback, never an automatic grade.
 const clean=(s:string)=>s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[’‘ʼ]/gu,"'").toLowerCase();
 const unmarked=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'');
+// Secondary examples often repeat the target expression. Keep them behind
+// the reveal in both directions, including on an imported teacher's card.
+export function answerParts(answer:string){
+ const split=/^([^\n\r]+)\r?\n[ \t]*\r?\n([\s\S]+)$/u.exec(answer);
+ return split?.[1].trim()?{meaning:split[1].trim(),example:split[2].trim()}:{meaning:answer,example:''};
+}
 export function checkAnswer(input:string,answer:string,prompt=''):'correct'|'close'|'different'{
  const typed=clean(input);
  if(!typed)return 'different';
  const target=clean(answer),accepted=[target];
+ // Lesson packs may follow a short translation with a blank line and examples.
  // Commas in principal parts or in sentences don't mean a choice of translations.
- if(/^[\p{Script=Cyrillic} ,;-]+$/u.test(target))accepted.push(...target.split(/[,;]/u).map(s=>s.trim()));
+ const translation=clean(answerParts(answer).meaning);
+ accepted.push(translation);
+ if(/^[\p{Script=Cyrillic} ,;-]+$/u.test(translation))accepted.push(...translation.split(/[,;]/u).map(s=>s.trim()));
  const subject=clean(prompt).match(/^(\p{L}+) ___/u)?.[1];
  if(subject&&target.startsWith(subject+' '))accepted.push(target.slice(subject.length+1));
  if(prompt.endsWith('(ν)')&&target.endsWith('ε'))accepted.push(target+'ν');

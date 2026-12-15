@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readingContext,gapPrompt} from '../src/core/reading-card.ts';
 import {rolldown} from 'rolldown';
 const bundle=await rolldown({input:'fixture',plugins:[{
  name:'study-contract',
@@ -9,11 +10,31 @@ const {output}=await bundle.generate({format:'esm'});
 await bundle.close();
 const {tracks,lessons,lessonCards,sessionFor,advance,dueBatch,milestones,newToday,restoreProgress,encodeCheckpoint,decodeCheckpoint,isGrammar}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
 import {decodeProgress,toProgress,progressKey,CARD_BYTES} from '../src/core/flashcards.ts';
-import {validCard,reviewCard,encodeCards,decodeCards,manualLanguage,validMemory,schedule,studyStats,isNew,isDue,difficult} from '../src/core/flashcards.ts';
+import {validCard,reviewCard,encodeCards,decodeCards,manualLanguage,readingSource,readingLocation,validMemory,schedule,studyStats,isNew,isDue,difficult} from '../src/core/flashcards.ts';
 
 const now=new Date(2026,1,1,12).getTime(),day=86400000;
 const stripMemory=({memory,...legacy})=>legacy;
 const cards=lessons.flatMap(l=>lessonCards(l,now));
+const linked={...cards[0],...readingSource('de','Philosophie','legacy',21,'dem Begriff')};
+const paragraph='Vorwort. Mit dem Begriff verbinden wir andere Begriffe. Nächster Satz.';
+const position=paragraph.indexOf('dem Begriff');
+const context=readingContext(paragraph,position,position+'dem Begriff'.length);
+assert.deepEqual(context,{before:'Mit ',after:' verbinden wir andere Begriffe.'});
+assert.equal(gapPrompt(context.before,'dem Begriff',context.after),'Mit ___ verbinden wir andere Begriffe.');
+assert.equal(gapPrompt('La ','conscience',' de la Conscience, inconscience.'),'La ___ de la ___, inconscience.');
+assert.equal(gapPrompt('Un ','mot?',' Un mot?'),'Un ___ Un ___');
+const longText='phrase entière '.repeat(21);
+const fragment=readingContext(longText,120,126);
+assert.match(fragment.before,/^… (?:phrase entière )+$/u);
+assert.match(fragment.after,/^ entière(?: phrase entière)*(?: phrase)? …$/u);
+const gap={...linked,front:'Mit ___ verbinden wir andere Begriffe.',back:'dem Begriff'};
+assert.deepEqual(dueBatch([gap],now,5,5,'reverse'),[]);
+assert.deepEqual(dueBatch([gap],now,5,5,'forward'),[gap]);
+assert.equal(manualLanguage(linked.sourceId),'de');
+assert.equal(readingLocation(linked.sourceId)?.documentId,'legacy');
+assert.deepEqual(decodeCards(encodeCards([linked])),[linked]);
+assert.equal(readingLocation('slovar:reader:de:../../foo'),undefined);
+assert.equal(readingLocation('slovar:reader:xx:legacy'),undefined);
 assert.equal(cards.length,3050);
 assert.equal(lessons.length,155);
 assert.equal(cards[0].id,'f1a5ca4d-0100-5000-8001-000000000001');

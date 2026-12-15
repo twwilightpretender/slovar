@@ -1,6 +1,6 @@
-import {advance,authoredLesson,dueBatch,isGrammar,lessonCards,lessons,milestones,newToday,sessionFor,type Lesson} from '../core/study';
+import {advance,authoredLesson,canReverse,dueBatch,lessonCards,lessons,milestones,newToday,sessionFor,type Lesson} from '../core/study';
 import {type Checkpoint,decodeCheckpoint,encodeCheckpoint} from '../core/study-resume';
-import {type Flashcard,type Rating,manualLanguage,progressKey,reviewCard,schedule,studyStats,toProgress} from '../core/flashcards';
+import {type Flashcard,type Rating,manualLanguage,readingLocation,progressKey,reviewCard,schedule,studyStats,toProgress} from '../core/flashcards';
 import {readFlashcards,writeFlashcard,deleteFlashcard,isStudyStorageKey,catalogAvailable,platinumPreference,preferenceGet,preferenceRemove,preferenceSet} from '../private/profile-storage';
 import {tr,uiEnglish} from './locale';
 import {forgetCardCover} from './platinum-covers';
@@ -10,6 +10,8 @@ import {achievements,book,say,shelf,shelfState} from './study-shelf';
 import {el,button,dateLabel,meter} from './study-elements';
 import {practiceCard,stopSpeech,type PracticeOptions} from './study-practice';
 import {browse,deckPicker,report,type Filter} from './study-report';
+import {studyPack} from './study-pack';
+import {readingPatterns} from '../core/reading-patterns';
 
 type Page='today'|'sets'|'browse'|'report';
 interface Services {
@@ -18,9 +20,10 @@ interface Services {
  sourceAvailable:(id:string)=>boolean;
  sourceLanguage:(id:string)=>string;
  openSource:(card:Flashcard)=>Promise<void>;
+ openBook?:()=>void;
 }
 const resumeKey='study-round-v1';
-export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,sourceAvailable,sourceLanguage}:Services){
+export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,sourceAvailable,sourceLanguage,openBook}:Services){
  const catalog=shelfState();
  const options:PracticeOptions={direction:'forward',advanced:platinumPreference('pd-rating','0')==='1',typed:false,article:false,motion:false};
  let page:Page='today',filter:Filter='all',deck='';
@@ -31,7 +34,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  let previous:{before?:Flashcard;after:Flashcard;checkpoint:Checkpoint}|undefined;
  let badges:ReturnType<typeof milestones>=[];
  const all=()=>[...cards.values()];
- const available=()=>all().filter(c=>options.direction==='forward'||!isGrammar(c));
+ const available=()=>all().filter(c=>options.direction==='forward'||canReverse(c));
  const lessonOf=(p?:Checkpoint)=>p?.lessonCode?lessons.find(l=>l.code===p.lessonCode):undefined;
  const nextAt=(rows:Flashcard[],now:number)=>{
   let min=Infinity;
@@ -109,13 +112,20 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    view.append(sides);
   }
   if(page==='today')today(rows,now);
-  else if(page==='sets')view.append(shelf(cards,badges,startLesson,true,now,catalog,direction));
+  else if(page==='sets'){
+   if(catalogAvailable()&&openBook)view.append(button(say('Слова из книги','Words from a book'),openBook,'pd-from-book'));
+   if(catalogAvailable())view.append(studyPack(all(),name=>{
+    deck=name;filter='all';options.direction='forward';refresh('browse');
+    notice(say('Набор добавлен','Set added'));
+   },readingPatterns,sourceLanguage));
+   view.append(shelf(cards,badges,startLesson,true,now,catalog,direction));
+  }
   else{
    view.append(deckPicker(rows,deck,name=>{deck=name;navigate(page);view.querySelector('summary')?.focus();}));
    const selected=rows.filter(c=>!deck||c.deck===deck);
    if(page==='browse'){
     view.append(browse(selected,direction,now,filter,key=>{filter=key;navigate('browse');},
-     (items,index)=>start(items,undefined,index,true),()=>start(dueBatch(selected,Date.now(),5,5,direction))));
+     (items,index)=>start(items,undefined,index,true),items=>start(dueBatch(items,Date.now(),5,5,direction))));
    }else view.append(report(selected,direction,now,sourceLanguage,c=>start([c],undefined,0,true)),achievements(badges));
   }
   tabs.querySelector<HTMLButtonElement>('[aria-current]')?.focus({preventScroll:true});
@@ -252,12 +262,13 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  }
  function cardFooter(card:Flashcard){
   const footer=el('div','','pd-card-footer');
-  if(!manualLanguage(card.sourceId)){
-   const go=button(tr('К словарной статье'),()=>{
-    if(!sourceAvailable(card.sourceId)){notice(tr('Источник недоступен.'));return;}
+  const reading=readingLocation(card.sourceId);
+  if(reading||!manualLanguage(card.sourceId)){
+   const go=button(reading?tr('К тексту'):tr('К словарной статье'),()=>{
+    if(!reading&&!sourceAvailable(card.sourceId)){notice(tr('Источник недоступен.'));return;}
     void openSource(card).then(()=>view.close()).catch(e=>notice(e instanceof Error?e.message:String(e)));
    });
-   go.disabled=!sourceAvailable(card.sourceId);footer.append(go);
+   go.disabled=!reading&&!sourceAvailable(card.sourceId);footer.append(go);
   }
   const fixed=!!progressKey(card.id);
   if(!fixed)footer.append(button(tr('Изменить'),()=>edit(card)));

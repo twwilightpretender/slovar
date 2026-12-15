@@ -12,11 +12,34 @@ export type Rating='again'|'hard'|'good'|'easy';
 // personal cards alongside dictionary references without a schema migration.
 export const manualLanguages=['other','fr','de','en','ru','la','grc'] as const;
 export type ManualLanguage=typeof manualLanguages[number];
+// getRandomValues is available on local HTTP as well as HTTPS. Never use Math.random.
+export function newCardId(){
+ if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+ const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
+ const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
 export function manualSource(language:ManualLanguage,sourceName:string,heading:string){
  return {sourceId:'slovar:manual:'+language,sourceName,heading};
 }
+// A local reader document is a source like a dictionary. Reuse the v1
+// entry reference for the UTF-16 offset and keep the exact quote as heading.
+// Editing the displayed word then leaves the original location intact.
+export interface ReadingDraft {
+ title:string;language:string;quote:string;documentId?:string;start:number;
+ answer?:string;before?:string;after?:string;
+}
+export function readingSource(language:ManualLanguage,title:string,documentId:string,start:number,quote:string){
+ return {sourceId:'slovar:reader:'+language+':'+documentId,sourceName:title,entryId:start,heading:quote};
+}
+export function readingLocation(sourceId:string){
+ const match=/^slovar:reader:([a-z]+):(legacy|[0-9a-f-]{36})$/.exec(sourceId);
+ if(!match)return;
+ const language=manualLanguages.find(lang=>lang===match[1]);
+ if(language)return {language,documentId:match[2]};
+}
 export function manualLanguage(sourceId:string){
- return manualLanguages.find(code=>sourceId==='slovar:manual:'+code);
+ return readingLocation(sourceId)?.language??manualLanguages.find(code=>sourceId==='slovar:manual:'+code);
 }
 export type Direction='forward'|'reverse';
 // Only in the memory sidecar. Old clients still read the v1 card and progress

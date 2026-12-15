@@ -13,7 +13,7 @@ import {countSignature,parseCounts,parsePresets,estimateSource,summarizeLoad,typ
 import {platinumPreview,installPlatinum} from './ui/platinum';
 import {installInterfaceSwitch} from './ui/interface-mode';
 import {installFlashcards} from './ui/platinum-cards';
-import {exactCardParts,type Flashcard} from './core/flashcards';
+import {exactCardParts,readingLocation,type Flashcard} from './core/flashcards';
 import {catalogueLanguage} from './core/usage-analytics';
 import {publicTelemetry,installPublicAnalyticsSettings} from './ui/public-analytics';
 import {coverById,coverReserve,setCoverPack} from './ui/platinum-covers';
@@ -74,6 +74,7 @@ import { refreshThematicMentions, type ThematicLookup, type ThematicScope } from
 import {preferenceGet,preferenceSet,counterRequestAllowed,authenticatedProfileIdentity,platinumPreference,savePlatinumPreference} from './private/profile-storage';
 import {PrivateApi} from './private/api';
 import {PrivateCatalogue} from './private/catalogue';
+import './ui/classic.css';
 
 const privateMode = import.meta.env.MODE === 'private-unified';
 const privateReader=privateMode&&platinumPreview&&!!authenticatedProfileIdentity();
@@ -448,8 +449,17 @@ async function doSug() {
     (r.fuzzy && !exact ? '<div class="hint">'+tr('Возможно, вы имели в виду:')+'</div>' : '') +
     cur.map((e, i) => `<div class="row${i === sel ? ' sel' : ''}" data-i="${i}"><span>${e.form ? `${esc(e.h)} <span class="via">← ${esc(e.form)}</span>` : r.fuzzy && !exact ? esc(e.h) : hl(e.h, v)}</span><span class="dots">${dots(e.dicts)}</span></div>`).join('');
   sug.classList.add('open');
+  sug.scrollTop=0;
 }
-const markSel = () => [...sug.querySelectorAll('.row')].forEach((r, i) => r.classList.toggle('sel', i === sel));
+function markSel(){
+  const rows=sug.querySelectorAll<HTMLElement>('.row');
+  rows.forEach((row,i)=>row.classList.toggle('sel',i===sel));
+  const row=rows[sel];
+  if(!row)return;
+  const top=row.getBoundingClientRect().top-sug.getBoundingClientRect().top-sug.clientTop;
+  if(top<0)sug.scrollTop+=top;
+  else if(top+row.offsetHeight>sug.clientHeight)sug.scrollTop+=top+row.offsetHeight-sug.clientHeight;
+}
 
 /* ---------- статья ---------- */
 const isDark = () => document.documentElement.dataset.theme === 'dark';
@@ -882,7 +892,7 @@ async function start() {
     } catch (error) { workerFailed(error instanceof Error ? error : Error(String(error))); }
     return;
   }
-  q.placeholder = tr('Сначала выберите папку со словарями');
+  q.placeholder = platinumPreview?tr('Сначала выберите папку со словарями'):uiEnglish()?'Choose a folder…':'Выберите папку…';
   const cl = store.get(CLOUD_KEY);
   if (store.get('src') === 'cloud' && cloudSupported()) {
     if(cl&&await openCachedCloud(cl))return;
@@ -2317,7 +2327,11 @@ const tableauLookup:TableauLookup={
 };
 const frenchProfile = attachProfile($('#fr-panel'),profileTriggers,(lemma,query)=>{void show(lemma,query);},lookupThesauri,thematicLookup,lookupEnglishUsage,tableauLookup,privateMode);
 for(const lang of profileLanguages)profileTriggers[lang].onclick=()=>frenchProfile.toggle(readerWord || q.value.trim() || morphologyQuery,lang);
-function initializeReader(){return attachReader(lookupFromReader, () => frenchProfile.close(false), resetReaderLookup,privateReader).then(controller=>{readerController=controller;refreshHome();return controller;});}
+function initializeReader(){
+ return attachReader(lookupFromReader,()=>frenchProfile.close(false),resetReaderLookup,privateReader,
+   platinumPreview&&!privateMode?draft=>flashcards?.fromReading(draft):undefined
+ ).then(controller=>{readerController=controller;refreshHome();return controller;});
+}
 let readerStarting:ReturnType<typeof initializeReader>|undefined;
 async function openPrivateReader(id?:string){
  if(!privateReader)return;
@@ -2367,6 +2381,12 @@ if (privateMode) {
   $('#helplink').removeAttribute('href');
 }
 async function openCardSource(c:Flashcard){
+ const location=readingLocation(c.sourceId);
+ if(location){
+   if(privateMode||c.entryId===undefined||!await readerController?.openDocument(location.documentId,c.entryId,c.heading))
+     throw Error(uiEnglish()?'The text has changed or the book is unavailable.':'Текст изменился или книга недоступна.');
+   return;
+ }
  const i=sources.findIndex(s=>s.id===c.sourceId),generation=thematicGeneration,snapshot=sources,seq=articleSeq;
  if(i<0||status[i]?.s!=='ready'||generation===undefined||!ready)throw Error(tr('Словарь сейчас недоступен.'));
  const current=()=>generation===thematicGeneration&&snapshot===sources&&seq===articleSeq;
@@ -2377,10 +2397,12 @@ async function openCardSource(c:Flashcard){
  if(!parts.length)throw Error(tr('Исходная статья больше не найдена.'));
  frenchProfile.close(false);$('#reader-close').click();closeDrawer();await show(c.heading,c.heading,c.sourceId,{parts,exact:true,current:()=>generation===thematicGeneration&&snapshot===sources});
 }
-const flashcards=platinumPreview?installFlashcards(out,id=>sources.some((s,i)=>s.id===id&&status[i]?.s==='ready'),openCardSource,id=>{const i=sources.findIndex(s=>s.id===id);const st=status[i];const lang=catalogueLanguage(id,st?.s==='ready'?st.lang:undefined);return lang==='other'?guessLang(id):lang;}):undefined;
+function openStudyBook():void{coverage?.open();}
+const flashcards=platinumPreview?installFlashcards(out,id=>sources.some((s,i)=>s.id===id&&status[i]?.s==='ready'),openCardSource,id=>{const i=sources.findIndex(s=>s.id===id);const st=status[i];const lang=catalogueLanguage(id,st?.s==='ready'?st.lang:undefined);return lang==='other'?guessLang(id):lang;},privateMode?undefined:openStudyBook):undefined;
 const coverage=!privateMode?attachCoverage({
  generation:()=>ready?thematicGeneration:undefined,
  cardsAvailable:!!flashcards,
+ createCard:flashcards?.fromReading,
  sources:()=>{const active=mask();return sources.flatMap((src,i)=>status[i]?.s==='ready'?[{id:src.id,name:dictName(i),language:sourceMeta(i).value.from,enabled:active[i]}]:[]);},
  library:()=>readerController?.coverageLibrary()??[],
  current:()=>readerController?.coverageCurrent(),

@@ -1,4 +1,4 @@
-import {CARD_LIMIT,manualLanguage,manualLanguages,manualSource,type ManualLanguage,type Flashcard} from './flashcards';
+import {CARD_LIMIT,newCardId,manualLanguage,manualLanguages,manualSource,type ManualLanguage,type Flashcard} from './flashcards';
 import {planStudyImport,readStudy} from './study-storage';
 
 export type LessonPack={title:string;cards:{language:ManualLanguage;front:string;back:string}[]};
@@ -62,14 +62,6 @@ export function pasteLesson(raw:string,language:ManualLanguage,title:string):Les
 
 // Match composed and decomposed accents, but keep case and diacritics significant.
 const key=({language,front,back}:Item)=>JSON.stringify([language,front.trim().normalize('NFC'),back.trim().normalize('NFC')]);
-function newId(){
- if(crypto.randomUUID)return crypto.randomUUID();
- // Local HTTP can still use getRandomValues.
- const bytes=crypto.getRandomValues(new Uint8Array(16));
- bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
- const hex=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
- return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
-}
 export function planLesson(store:Parameters<typeof planStudyImport>[0],pack:LessonPack,resolve?:SourceLanguage){
  const deck=checked(pack).title.trim();
  const seen=new Set(readStudy(store).filter(c=>c.deck===deck).map(c=>key(item(c,resolve))));
@@ -79,7 +71,7 @@ export function planLesson(store:Parameters<typeof planStudyImport>[0],pack:Less
   if(seen.has(pair))continue;
   seen.add(pair);
   const {language,front,back}=c;
-  cards.push({id:newId(),...manualSource(language,deck,front),front,back,deck,createdAt:now,due:now,interval:0,reviews:0});
+  cards.push({id:newCardId(),...manualSource(language,deck,front),front,back,deck,createdAt:now,due:now,interval:0,reviews:0});
  }
  const plan=planStudyImport(store,JSON.stringify({format:'platinum-study',version:1,cards}));
  return {deck,added:plan.added,skipped:pack.cards.length-plan.added,apply:plan.apply};

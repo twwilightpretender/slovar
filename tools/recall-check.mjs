@@ -10,6 +10,8 @@ assert.equal(checkAnswer('  L’idée  ',"l'idée"),'correct');
 assert.equal(checkAnswer('l’idee','l’idée'),'close');
 assert.equal(checkAnswer('λόγω','λόγῳ'),'close');
 assert.equal(checkAnswer('учить','учить, узнавать'),'correct');
+assert.equal(checkAnswer('только','только, лишь\n\nIl ne lit que ce texte.'),'correct');
+assert.equal(checkAnswer('только','только\nчасть ответа'),'different');
 assert.equal(checkAnswer('der Mund','die Mund'),'different');
 assert.equal(checkAnswer('Mund','der Mund'),'different');
 assert.equal(checkAnswer('ou','où'),'close');
