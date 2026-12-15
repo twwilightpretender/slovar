@@ -130,7 +130,7 @@ try{
   const query=expression=>until(async()=>{try{return await run(expression);}catch{return false;}},expression);
   async function click(selector){
     if(selector!=='#reader-settings-toggle'&&await evaluate(s=>{const el=document.querySelector(s),menu=document.querySelector('#reader-settings');return !!el&&!!menu&&menu.contains(el)&&!menu.getClientRects().length;},selector))await click('#reader-settings-toggle');
-    const center=await until(()=>evaluate(s=>{
+    const center=await until(()=>evaluate(async s=>{
       const element=document.querySelector(s);
       if(!element || !element.getClientRects().length)return null;
       const current=element.getBoundingClientRect();
@@ -139,6 +139,12 @@ try{
       }
       const r=element.getBoundingClientRect();
       const x=r.x+r.width/2,y=r.y+r.height/2;
+      // The next paint can still move a control after a viewport or font change.
+      // CDP clicks a fixed point, so confirm it still targets the same control.
+      if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if(!element.isConnected)return null;
+      const currentRect=element.getBoundingClientRect();
+      if(Math.abs(x-currentRect.x-currentRect.width/2)>1||Math.abs(y-currentRect.y-currentRect.height/2)>1)return null;
       if(!element.contains(document.elementFromPoint(x,y))){
         element.scrollIntoView({block:'center',inline:'nearest'});
         return null;
@@ -222,7 +228,7 @@ try{
     console.log('PWA: failed install, two waiting updates, old lazy asset offline, activation and new offline reload OK');
   }
   try {
-    if(!process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY)await query('!!navigator.serviceWorker.controller && !!document.querySelector("#fr-open")');
+    if(!process.env.SLOVAR_PUBLIC_ANALYTICS_ONLY)await query('!!navigator.serviceWorker.controller && !!window.__dbg && !!document.querySelector("#fr-open")');
   } catch(error) {
     console.error(browserLog);
     if(socket.readyState===WebSocket.OPEN)console.error(await evaluate(async()=>({url:location.href,title:document.title,text:document.body?.textContent?.slice(0,200),worker:navigator.serviceWorker?.controller?.scriptURL,registrations:await navigator.serviceWorker?.getRegistrations().then(list=>list.map(r=>({scope:r.scope,active:r.active?.state,waiting:r.waiting?.state,installing:r.installing?.state})))})));

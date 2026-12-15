@@ -4,10 +4,22 @@ import {writeFile} from 'node:fs/promises';
 
 export async function checkEnglish({send,evaluate,query,click,enter,profile,url,failEnglish,advanceEnglish}){
  await send('Emulation.setDeviceMetricsOverride',{width:1450,height:950,deviceScaleFactor:1,mobile:false});
+ await query('innerWidth===1450 && typeof document.querySelector("#en-open")?.onclick==="function"');
+ await evaluate(async()=>{await document.fonts.ready;});
  const errors=()=>evaluate(()=>window.__enErrors||[]);
  await evaluate(()=>{window.__enErrors=[];addEventListener('unhandledrejection',e=>window.__enErrors.push(String(e.reason?.stack||e.reason)));addEventListener('error',e=>window.__enErrors.push(String(e.error?.stack||e.message)));});
  await click('#en-open');
- await query('document.querySelector("#fr-panel").dataset.language==="en" && document.querySelector(".fr-install h3")?.textContent==="Английский пакет"');
+ try {
+  await query('document.querySelector("#fr-panel").dataset.language==="en" && document.querySelector(".fr-install h3")?.textContent==="Английский пакет"');
+ } catch(error) {
+  console.error(await evaluate(()=>({
+   language:document.querySelector('#fr-panel')?.dataset.language,
+   expanded:document.querySelector('#en-open')?.getAttribute('aria-expanded'),
+   result:document.querySelector('.fr-result')?.textContent?.slice(0,200),
+   errors:window.__enErrors,
+  })));
+  throw error;
+ }
  assert.equal(await evaluate(()=>document.querySelector('#en-open').getAttribute('aria-expanded')),'true');
  const marker=()=>evaluate(async()=>{const c=await caches.open('slovar-en-pack-v1');return (await c.match(new URL('en/.active',location.href)))?.text()??null;});
  assert.equal(await marker(),null);
