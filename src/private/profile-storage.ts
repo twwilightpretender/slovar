@@ -1,5 +1,5 @@
-import {progressKey,progressKeys,decodeProgress,mergeProgress,toProgress} from '../core/flashcards';
-import {restoreProgress} from '../core/study';
+import {readStudy,updateStudy,ensureSameCard,StudyConflict,legacyCard} from '../core/study-storage';
+export {isStudyStorageKey} from '../core/study-storage';
 import {tr} from '../ui/locale';
 import {privateRequest} from './request';
 import {platinumPreferences,validPlatinumPreference,type PlatinumPreference} from '../core/platinum-preferences';
@@ -107,29 +107,31 @@ export function isProfileOwner(){return privateMode&&identity==='owner';}
 export function saveIndexHeight(v:string){if(!privateMode||studyCapability)preferenceSet('pd-index-height',v);}
 export const flashcardsAvailable=()=>!privateMode||cardCapability&&studyCapability;
 export const catalogAvailable=()=>!privateMode;
-const personalCards=()=>decodeCards(preferenceGet(CARD_KEY));
-export function readFlashcards(){
- const cards=personalCards();
- if(catalogAvailable())for(const key of progressKeys)cards.push(...decodeProgress(key,preferenceGet(key)).map(restoreProgress));
- return cards;
+// The existing private API only accepts the v1 fields. Keep additional FSRS
+// state in this authenticated session, never in the browser's public profile.
+const sessionCards=new Map<string,Flashcard>();
+function privateCards(){
+ return decodeCards(values.get(CARD_KEY)).map(c=>sessionCards.get(c.id)??c);
 }
-export function writeFlashcard(card:Flashcard){
- if(!flashcardsAvailable()||!validCard(card))throw Error(tr('Карточки недоступны или данные некорректны.'));
- const key=progressKey(card.id);
- if(key&&!privateMode){localStorage.setItem(key,mergeProgress(key,preferenceGet(key),card.id,toProgress(card)));return;}
- const cards=personalCards();const next=encodeCards([...cards.filter(c=>c.id!==card.id),card]);
- if(!privateMode){localStorage.setItem(CARD_KEY,next);return;}
- values.set(CARD_KEY,next);if(enabled){queue.push({type:'cardPut',card});schedule();}
-
+export function readFlashcards(){return privateMode?privateCards():readStudy(localStorage);}
+function changeCard(id:string,card:Flashcard|null,expected?:Flashcard|null){
+ if(!flashcardsAvailable()||card&&!validCard(card))throw Error(tr('Карточки недоступны или данные некорректны.'));
+ try{
+  if(!privateMode){updateStudy(localStorage,id,card,expected);return;}
+  const cards=privateCards();
+  ensureSameCard(cards.find(c=>c.id===id),expected);
+  const next=cards.filter(c=>c.id!==id);
+  if(card)next.push(card);
+  values.set(CARD_KEY,encodeCards(next.map(legacyCard)));
+  if(card)sessionCards.set(id,card);else sessionCards.delete(id);
+  if(enabled){queue.push(card?{type:'cardPut',card:legacyCard(card)}:{type:'cardDelete',id});schedule();}
+ }catch(error){
+  if(error instanceof StudyConflict)throw Error(tr('Карточка уже изменилась.'));
+  throw error;
+ }
 }
-export function deleteFlashcard(id:string){
- if(!flashcardsAvailable())throw Error(tr('Карточки недоступны.'));
- const key=progressKey(id);
- if(key&&!privateMode){localStorage.setItem(key,mergeProgress(key,preferenceGet(key),id,null));return;}
- const next=encodeCards(personalCards().filter(c=>c.id!==id));
- if(!privateMode){localStorage.setItem(CARD_KEY,next);return;}
- values.set(CARD_KEY,next);if(enabled){queue.push({type:'cardDelete',id});schedule();}
-}
+export function writeFlashcard(card:Flashcard,expected?:Flashcard|null){changeCard(card.id,card,expected);}
+export function deleteFlashcard(id:string,expected?:Flashcard){changeCard(id,null,expected);}
 
 // A preference write has its own acknowledgement and never enters the card queue.
 export const countersAvailable=()=>requestCounters;
