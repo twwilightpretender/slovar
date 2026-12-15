@@ -1,30 +1,33 @@
-const rowA = new Int32Array(80),
-  rowB = new Int32Array(80);
-/** Расстояние Левенштейна с отсечкой; результат > max значит «слишком далеко». */
-export function lev(a: string, b: string, max: number): number {
-  const la = a.length,
-    lb = b.length;
-  if (Math.abs(la - lb) > max || lb > 78) return max + 1;
-  let prev = rowA,
-    cur = rowB;
-  for (let j = 0; j <= lb; j++) prev[j] = j;
-  for (let i = 1; i <= la; i++) {
-    cur[0] = i;
-    let best = i;
-    const ca = a.charCodeAt(i - 1);
-    // A path within the edit budget cannot leave this diagonal band.
-    const start = Math.max(1, i - max), end = Math.min(lb, i + max);
-    if (start > 1) cur[start - 1] = max + 1;
-    if (end < lb) cur[end + 1] = max + 1;
-    for (let j = start; j <= end; j++) {
-      const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca === b.charCodeAt(j - 1) ? 0 : 1));
-      cur[j] = v;
-      if (v < best) best = v;
-    }
-    if (best > max) return max + 1;
-    const t = prev;
-    prev = cur;
-    cur = t;
-  }
-  return prev[lb];
+/** Skip an equal prefix, using the same UTF-16 units as the index keys. */
+function mismatch(a: string, ai: number, b: string, bi: number): number {
+  const end = Math.min(a.length, ai + b.length - bi);
+  while (ai < end && a.charCodeAt(ai) === b.charCodeAt(bi)) { ai++; bi++; }
+  return ai;
+}
+
+function withinOneEdit(a: string, ai: number, b: string, bi: number): boolean {
+  const delta = (a.length - ai) - (b.length - bi);
+  if (Math.abs(delta) > 1) return false;
+  const next = mismatch(a, ai, b, bi);
+  bi += next - ai;
+  return next === a.length || bi === b.length || afterOneEdit(a, next, b, bi, delta);
+}
+
+// At a mismatch, the length difference determines which single edit can work.
+function afterOneEdit(a: string, ai: number, b: string, bi: number, delta: number): boolean {
+  return mismatch(a, ai + Number(delta >= 0), b, bi + Number(delta <= 0)) === a.length;
+}
+
+/** Levenshtein distance for the search budgets of one or two edits. */
+export function lev(a: string, b: string, max: 1 | 2): number {
+  const delta = a.length - b.length;
+  if (Math.abs(delta) > max || b.length > 78) return max + 1;
+  const i = mismatch(a, 0, b, 0);
+  if (i === Math.min(a.length, b.length)) return Math.abs(delta);
+  if (Math.abs(delta) <= 1 && afterOneEdit(a, i, b, i, delta)) return 1;
+  if (max === 1) return 2;
+  if (withinOneEdit(a, i + 1, b, i + 1) ||
+      withinOneEdit(a, i + 1, b, i) ||
+      withinOneEdit(a, i, b, i + 1)) return 2;
+  return 3;
 }

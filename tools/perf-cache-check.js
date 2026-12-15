@@ -63,11 +63,11 @@ export async function checkPerfCache({evaluate}){
 
 // Shared workload for the browser runner and the Node worker-handler benchmark.
 // Each trial has unique source IDs so the initial load cannot reuse an index.
-export async function syntheticBenchmark(call=window.__dbg.call, browserCache=true, environment={runtime:navigator.userAgent,mode:"browser worker with IndexedDB"}){
+export async function syntheticBenchmark(call=window.__dbg.call, browserCache=true, environment={runtime:navigator.userAgent,mode:"browser worker with IndexedDB"}, sizes=[4096,40960]){
  const rows=[];
  const roots=['cadence','carbon','céramique','chronicle','cobalt','concept','coral','crystal','culture','cypress','delta','dynamo','folio','graph','lingua','matrix'];
  const word=i=>roots[i%roots.length]+' '+String(Math.floor(i/roots.length)).padStart(5,'0');
- for(const size of [4096,40960]){
+ for(const size of sizes){
   for(let trial=0;trial<5;trial++){
    const sources=[0,1].map(di=>{
     const id='synthetic-'+size+'-'+trial+'-'+di+'.gls',lines=['### Glossary section:\n'];
@@ -99,12 +99,13 @@ export async function syntheticBenchmark(call=window.__dbg.call, browserCache=tr
     }finally{db.close();}
     row.warmMs=await timed(async()=>{const r=await call({t:'load',sources});generation=r.id;if(r.total!==size||r.phases.merged===undefined)throw Error('warm restore missed');row.warmPhases=r.phases;});
    }
-   for(const kind of ['exact','prefix','fuzzy']){
+   for(const kind of ['exact','prefix','fuzzy','repeatFuzzy']){
+    const fuzzy=kind==='fuzzy'||kind==='repeatFuzzy';
     row[kind+'24Ms']=await timed(async()=>{
      for(let j=0;j<24;j++){
-      const target=word(j*16+5),q=kind==='exact'?target:kind==='prefix'?'co':target.replace('concept','conxept');
+      const target=word((kind==='repeatFuzzy'?j%4:j)*16+5),q=kind==='exact'?target:kind==='prefix'?'co':target.replace('concept','conxept');
       const r=await call({t:'search',q,enabled:[true,true]});
-      if(!r.items.length || (kind==='exact'&&r.items[0].h!==target) || (kind==='fuzzy'&&(!r.fuzzy||!r.items.some(h=>h.h===target))))throw Error('lookup mismatch '+kind);
+      if(!r.items.length || (kind==='exact'&&r.items[0].h!==target) || (fuzzy&&(!r.fuzzy||!r.items.some(h=>h.h===target))))throw Error('lookup mismatch '+kind);
      }
     });
    }

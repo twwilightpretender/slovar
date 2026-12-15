@@ -11,9 +11,9 @@ function reference(a,b){
  }
  return prev[b.length];
 }
-const words=['','🙂','🙃','café','cafe','наука'];
+const words=['','🙂','🙃','café','cafe','наука','science','sience','sciense','sciece','sciience','scienece','sciene'];
 for(let n=1;n<128;n++)words.push(n.toString(2).slice(1).replaceAll('0','a').replaceAll('1','b'));
-words.push('z'.repeat(78),'z'.repeat(77)+'a','y'.repeat(79),'z'.repeat(80));
+words.push('z'.repeat(78),'z'.repeat(77)+'a','y'.repeat(79),'z'.repeat(80),'zz'+'a'.repeat(76),'a'.repeat(78),'a'.repeat(77)+'z');
 let checks=0;
 for(const a of words)for(const b of words)for(const max of [1,2]){
  const expected=b.length>78?max+1:Math.min(reference(a,b),max+1);

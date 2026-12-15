@@ -281,12 +281,18 @@ async function load(id: number, sources: Source[]) {
   const t0 = performance.now();
   const mine = ++loadSeq;
   thematicGeneration = undefined;
+  // Reader ordinals belong to this load. Release the previous index before
+  // opening replacement readers, and keep lookup unavailable until it is ready.
+  K = [];
+  D = new Uint16Array(0);
+  E = C = order = new Uint32Array(0);
   thematicIndexes.clear();
   robertIndexes.clear();
   lexIndexes.clear();reyIndexes.clear();legendIndexes.clear();oxfordIndexes.clear();
   dornseiffCatalogs.clear();
   dicts = sources.map((src) => ({ src, reader: null }));
   redirectCache.clear();
+  searchCache.clear();
   looseIdx.clear();
   articleOrders.clear();
   browseIndexes.clear();
@@ -368,7 +374,10 @@ async function load(id: number, sources: Source[]) {
   setTimeout(async () => {
     if (mine !== loadSeq) return; // тем временем началась новая загрузка
     if (fresh && cacheable) await mergedPut(sig, { keys: K, o: order, d: D, e: E, c: C });
-    for (const r of repack) await cachePut(r.id, r.rec);
+    for (const r of repack) {
+      if (mine !== loadSeq) return;
+      await cachePut(r.id, r.rec);
+    }
   }, 50);
 }
 
@@ -502,9 +511,9 @@ function score(base: number, pop: number): number {
 // Only cache the redirect target (or a confirmed ordinary entry), never article HTML.
 const redirectCache = new Map<string, string | null>();
 const REDIRECT_CACHE_LIMIT = 8192;
-async function addRedirects(items: Hit[], used: string, enabled: boolean[]) {
-  const generation = loadSeq;
+async function addRedirects(items: Hit[], used: string, enabled: boolean[], stale: () => boolean) {
   let reads = 0;
+  let complete = true;
   for (let p = lowerBound(used); p < order.length && K[order[p]] === used && reads < 24; p++) {
     const o = order[p], di = D[o];
     if (!enabled[di] || hiddenOrdinal(o) || dicts[di].src.format !== 'mdx') continue;
@@ -514,10 +523,11 @@ async function addRedirects(items: Hit[], used: string, enabled: boolean[]) {
     if (target === undefined) {
       let html: string;
       try { html = await dicts[di].reader!.read(E[o]); } catch {
-        if (generation !== loadSeq) throw new Error('Список словарей изменился.');
+        if (stale()) return false;
+        complete = false;
         continue;
       }
-      if (generation !== loadSeq) throw new Error('Список словарей изменился.');
+      if (stale()) return false;
       target = /^@@@LINK=(.+)/.exec(html.trim())?.[1].trim() ?? null;
       if (target === null || target.length <= 512) {
         redirectCache.set(cacheKey, target);
@@ -538,6 +548,7 @@ async function addRedirects(items: Hit[], used: string, enabled: boolean[]) {
     if (hit) { if (!hit.dicts.includes(di)) hit.dicts.push(di); if (!hit.form && hit.k !== used) { hit.form = headword(o); hit.mk = used; } }
     else items.push({ h: target, k: tk, dicts: [di], form: headword(o), mk: used });
   }
+  return complete;
 }
 
 function coverageLookup(m:Extract<Req,{t:'coverage'}>){
@@ -565,14 +576,29 @@ function coverageLookup(m:Extract<Req,{t:'coverage'}>){
  return {matches,headings};
 }
 let searchEpoch=0;
-async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fuzzy: boolean }> {
-  const epoch=++searchEpoch,generation=thematicGeneration;
-  const stale=()=>epoch!==searchEpoch||generation!==thematicGeneration;
+type SearchResult = { items: Hit[]; fuzzy: boolean };
+const searchCache = new Map<string, SearchResult>();
+const SEARCH_CACHE_LIMIT = 128;
+const emptySearch = (): SearchResult => ({ items: [], fuzzy: false });
+
+async function search(q: string, enabled: boolean[], stale: () => boolean): Promise<SearchResult> {
+  if (thematicGeneration === undefined) return emptySearch();
   const k = key(q);
-  if (!k) return { items: [], fuzzy: false };
+  if (!k) return emptySearch();
   // l'opportunité → opportunité: сразу, если апостроф был; без апострофа («lopportunite») — только если иначе ничего не нашлось
   const ap = /^\s*(qu|[ldsjmtnc])['’‘`]/i.exec(q);
   const elided = ap ? k.slice(ap[1].length) : k.replace(/^(l|d|s|j|m|t|n|c|qu)(?=[a-z]{3})/, '');
+  const cacheKey = k.length <= 256 && dicts.length <= 512
+    ? (ap?.[1].length ?? 0) + ':' + k + ':' + dicts.map((_, di) => enabled[di] ? '1' : '0').join('')
+    : undefined;
+  if (cacheKey !== undefined) {
+    const cached = searchCache.get(cacheKey);
+    if (cached) {
+      searchCache.delete(cacheKey);
+      searchCache.set(cacheKey, cached);
+      return cached;
+    }
+  }
   let items = mergeVariants(collect(k, enabled, 200));
   let used = k;
   if (!items.length && ap && elided !== k) {
@@ -580,8 +606,17 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
     used = elided;
   }
   const viaForm = (i: Hit, u: string) => i.form !== undefined && i.mk === u;
-  await addRedirects(items, used, enabled);
-  if(stale())return {items:[],fuzzy:false};
+  const complete = await addRedirects(items, used, enabled, stale);
+  if (stale()) return emptySearch();
+  function finish(result: SearchResult): SearchResult {
+    // A failed MDX read can succeed on the next search.
+    if (complete && cacheKey !== undefined && result.items.every(hit =>
+      hit.h.length <= 512 && hit.k.length <= 512 && (hit.form?.length ?? 0) <= 512 && (hit.mk?.length ?? 0) <= 512)) {
+      searchCache.set(cacheKey, result);
+      if (searchCache.size > SEARCH_CACHE_LIMIT) searchCache.delete(searchCache.keys().next().value!);
+    }
+    return result;
+  }
   withAllDicts(items, enabled);
   const exact = items.some((i) => i.k === used || viaForm(i, used));
   const prefOf = (i: Hit, u: string) =>
@@ -589,7 +624,7 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
   const pref = (i: Hit) => prefOf(i, used);
   if (exact || k.length < 4) {
     items.sort((a, b) => pref(a) - pref(b));
-    return { items: items.slice(0, 8), fuzzy: false };
+    return finish({ items: items.slice(0, 8), fuzzy: false });
   }
 
   // опечатки: все ключи на ту же первую букву (в отсортированном порядке они идут подряд)
@@ -598,7 +633,7 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
   let prev = '';
   let deadline=performance.now()+12;
   for (let p = lowerBound(k[0]); p < order.length; p++) {
-    if((p&1023)===0&&performance.now()>deadline){await new Promise<void>(r=>setTimeout(r,0));if(stale())return {items:[],fuzzy:false};deadline=performance.now()+12;}
+    if((p&1023)===0&&performance.now()>deadline){await new Promise<void>(r=>setTimeout(r,0));if(stale())return emptySearch();deadline=performance.now()+12;}
     const o = order[p],
       kk = K[o];
     if (kk[0] !== k[0]) break;
@@ -616,8 +651,9 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
   const have = new Set(items.map((i) => i.k));
   const fuzzyHits: { hit: Hit; sc: number }[] = [];
   const raw: Hit[] = [];
-  for (const n of near.slice(0, 80)) if (!have.has(n.kk)) raw.push(...hitsForKey(n.kk, enabled));
-  const nearOf = new Map(near.map((n) => [n.kk, n]));
+  const closest = near.slice(0, 80);
+  for (const n of closest) if (!have.has(n.kk)) raw.push(...hitsForKey(n.kk, enabled));
+  const nearOf = new Map(closest.map((n) => [n.kk, n]));
   for (const hit of mergeVariants(raw)) {
     const n = nearOf.get(hit.mk ?? hit.k)!;
     // общее начало с запросом — признак того, что слово то самое (опечатка чаще в конце)
@@ -626,7 +662,7 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
 
   if (!items.length && !fuzzyHits.length && !ap && elided !== k) {
     const e = mergeVariants(collect(elided, enabled, 200));
-    if (e.length) return { items: e.sort((a, b) => prefOf(a, elided) - prefOf(b, elided)).slice(0, 8), fuzzy: false };
+    if (e.length) return finish({ items: e.sort((a, b) => prefOf(a, elided) - prefOf(b, elided)).slice(0, 8), fuzzy: false });
   }
   const ranked = [
     ...items.map((hit) => ({ hit, sc: pref(hit) })),
@@ -634,12 +670,14 @@ async function search(q: string, enabled: boolean[]): Promise<{ items: Hit[]; fu
   ].sort((a, b) => a.sc - b.sc).slice(0, 8);
   const seen = new Set<string>();
   const out = ranked.filter((r) => !seen.has(r.hit.h.toLowerCase()) && !!seen.add(r.hit.h.toLowerCase())).map((r) => r.hit);
-  return { items: withAllDicts(out, enabled), fuzzy: out.some((i) => !i.k.startsWith(used) && !viaForm(i, used)) };
+  return finish({ items: withAllDicts(out, enabled), fuzzy: out.some((i) => !i.k.startsWith(used) && !viaForm(i, used)) });
 }
 
 /* ---------- статья ---------- */
 async function readEntry(di: number, ei: number, depth = 0): Promise<string> {
+  const generation = loadSeq;
   const html = await dicts[di].reader!.read(ei);
+  if (generation !== loadSeq) throw new Error('Список словарей изменился.');
   const m = /^@@@LINK=(.+)/.exec(html.trim());
   if (m && depth < 5) {
     const name = m[1].trim(),
@@ -684,11 +722,20 @@ async function article(h: string, enabled: boolean[], exact = false,limit=8): Pr
 }
 
 async function readPart(di: number, os: number[], want: string,limit:number): Promise<ArticlePart> {
+  const generation = loadSeq;
   const exact = os.filter((o) => headword(o).toLowerCase() === want);
   const candidates=[...new Map((exact.length?exact:os).map(o=>[E[o],o])).values()];
   const use=candidates.slice(0,Math.max(8,Number.isSafeInteger(limit)?limit:8));
   const all:ArticlePart['entries']=[];
-  for(let i=0;i<use.length;i+=8)all.push(...await Promise.all(use.slice(i,i+8).map(async(o)=>{const html=await readEntry(di,E[o]);return {h:displayHeading(di,E[o],html),html,entryId:E[o]};})));
+  for (let i = 0; i < use.length; i += 8) {
+    if (generation !== loadSeq) throw new Error('Список словарей изменился.');
+    all.push(...await Promise.all(use.slice(i, i + 8).map(async o => {
+      const entryId = E[o];
+      const html = await readEntry(di, entryId);
+      if (generation !== loadSeq) throw new Error('Список словарей изменился.');
+      return { h: displayHeading(di, entryId, html), html, entryId };
+    })));
+  }
   // несколько заголовков/синонимов могут вести на одну и ту же статью
   const seen = new Set<string>();
   const entries = all.filter((e) => !seen.has(e.html) && !!seen.add(e.html));
@@ -746,9 +793,11 @@ function looseResources(di:number){
 }
 /** Ресурс словаря: сначала внутри его контейнера (MDD, ZIP, Slob), затем файлы рядом с ним. */
 async function resource(di: number, name: string): Promise<Resource | null> {
+  const generation = loadSeq;
   const d = dicts[di];
-  if (!d?.reader) return null;
+  if (thematicGeneration === undefined || !d?.reader) return null;
   const inside = await d.reader.resource?.(name);
+  if (generation !== loadSeq) return null;
   if (inside) return inside;
   const f = looseResources(di).get(name);
   return f ? { mime: mimeOf(f.name), data: new Uint8Array(await f.arrayBuffer()) } : null;
@@ -800,9 +849,12 @@ async function ftsearch(id: number, q: string, all: boolean, enabled: boolean[],
   const generation = loadSeq;
   const res = parseTerms(q, all).map((t) => buildSearchRegex(t)).filter((r): r is RegExp => !!r).sort((x, y) => y.source.length - x.source.length);
   const re = res.length ? res : null;
-  const list = order_.filter((di) => enabled[di] && dicts[di]?.reader);
+  const list = thematicGeneration === undefined ? [] : order_.filter((di) => enabled[di] && dicts[di]?.reader);
   let scanned = 0, found = 0;
-  const send = (m: Omit<Extract<Res, { t: 'ft' }>, 't' | 'id' | 'dictCount'>) => post({ t: 'ft', id, dictCount: list.length, ...m });
+  const send = (m: Omit<Extract<Res, { t: 'ft' }>, 't' | 'id' | 'dictCount'>) => post({
+    t: 'ft', id, dictCount: list.length, ...m,
+    ...(generation !== loadSeq ? { hits: [], finished: true, stopped: true } : {}),
+  });
   if (!re) { send({ hits: [], dict: -1, dictNo: 0, done: 0, total: 0, scanned: 0, finished: true }); return; }
   activeScans.add(id);
   let batch: FtHit[] = [];
@@ -923,8 +975,17 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
       post({t:'source-entry',id:m.id,parts:[{dict:di,entries:[{h:displayHeading(di,m.entry,html),html,entryId:m.entry}]}]});
     }
     else if(m.t==='coverage')post({t:'coverage',id:m.id,...coverageLookup(m)});
-    else if (m.t === 'search') post({ t: 'search', id: m.id, ...(await search(m.q, m.enabled)) });
-    else if (m.t === 'article') post({ t: 'article', id: m.id, parts: await article(m.h, m.enabled, m.exact,m.limit) });
+    else if (m.t === 'search') {
+      const epoch = ++searchEpoch, generation = loadSeq;
+      const stale = () => epoch !== searchEpoch || generation !== loadSeq;
+      const result = await search(m.q, m.enabled, stale);
+      post({ t: 'search', id: m.id, ...(stale() ? emptySearch() : result) });
+    }
+    else if (m.t === 'article') {
+      const generation = loadSeq;
+      const parts = await article(m.h, m.enabled, m.exact, m.limit);
+      post({ t: 'article', id: m.id, parts: generation === loadSeq ? parts : [] });
+    }
     else if (m.t === 'thematic-search') post({ t: 'thematic-search', id: m.id, hits: await thematicSearch(m) });
     else if (m.t === 'thematic-article') post({ t: 'thematic-article', id: m.id, article: await thematicArticle(m) });
     else if (m.t === 'stats') post({ t: 'stats', id: m.id, ...stats() });
@@ -932,7 +993,9 @@ self.onmessage = async (ev: MessageEvent<Req>) => {
     else if (m.t === 'ftcancel') { if (activeScans.has(m.id)) cancelled.add(m.id); }
     else if (m.t === 'clear') { await cacheClear(); post({ t: 'cleared', id: m.id }); }
     else if (m.t === 'resource') {
-      const r = await resource(m.dict, m.name);
+      const generation = loadSeq;
+      const resourceResult = await resource(m.dict, m.name);
+      const r = generation === loadSeq ? resourceResult : null;
       const data = r ? (r.data.buffer.slice(r.data.byteOffset, r.data.byteOffset + r.data.byteLength) as ArrayBuffer) : null;
       (self as unknown as { postMessage(m: Res, t: Transferable[]): void }).postMessage({ t: 'resource', id: m.id, mime: r?.mime ?? '', data }, data ? [data] : []);
     }
