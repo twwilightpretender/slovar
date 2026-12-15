@@ -204,7 +204,7 @@ la casserole|кастрюля
 la poêle|сковорода
 la poule|курица
 le poulet|куриное мясо, цыплёнок
-le bœuf|говядина, бык
+le bœuf|говядина, вол
 le jambon|ветчина
 la saucisse|колбаска
 les pâtes|макароны (мн. ч.)
@@ -215,7 +215,7 @@ la salade|салат
 la tomate|помидор
 la carotte|морковь
 un oignon|репчатый лук
-un ail|чеснок
+l’ail|чеснок (м. р.)
 le chou|капуста
 le champignon|гриб
 une orange|апельсин
@@ -290,7 +290,7 @@ la montre|наручные часы
 les lunettes|очки (мн. ч.)
 le parapluie|зонт
 le bijou|украшение
-la bague|кольцо на палец
+la bague|кольцо (украшение)
 le coton|хлопок
 la laine|шерсть
 le cuir|кожа (материал)
@@ -356,8 +356,8 @@ se promener|прогуливаться
 se garer|парковаться
 le nord|север
 le sud|юг
-un ouest|запад
-un est|восток
+l’ouest|запад (м. р.)
+l’est|восток (м. р.)
 le côté|сторона
 la distance|расстояние
 en face|напротив
@@ -371,7 +371,7 @@ la journée|день (от утра до вечера)
 la matinée|первая половина дня
 un après-midi|вторая половина дня
 la soirée|вечер, вечеринка
-le minuit|полночь
+minuit|полночь (м. р.)
 la seconde|секунда
 le moment|момент
 un instant|мгновение
@@ -675,7 +675,7 @@ une émotion|эмоция
 le bonheur|счастье
 le malheur|несчастье
 la surprise|удивление, сюрприз
-la peine|горе, труд
+la peine|горе, наказание
 le chagrin|печаль
 une inquiétude|беспокойство
 une angoisse|тревога, тоска
@@ -879,7 +879,7 @@ la somme|сумма
 le montant|сумма платежа
 la monnaie|валюта, сдача
 un euro|евро
-le portefeuille|кошелёк, портфель
+le portefeuille|бумажник, портфель ценных бумаг
 le chèque|чек (банковский)
 le compte|счёт
 le paiement|платёж
@@ -921,8 +921,8 @@ le moteur|двигатель
 la roue|колесо
 le véhicule|транспортное средство
 le carburant|топливо
-une essence|бензин, сущность
-une électricité|электричество
+l’essence|бензин, сущность (ж. р.)
+l’électricité|электричество (ж. р.)
 le courant|ток, течение
 une énergie|энергия
 le gaz|газ
@@ -1113,7 +1113,7 @@ s’arrêter|останавливаться
 foncer|мчаться
 s’échapper|ускользать
 démarrer|трогаться с места, начинаться
-fuir|бежать от, избегать
+fuir|спасаться бегством, избегать
 poursuivre|преследовать, продолжать
 rattraper|догонять
 atteindre|достигать
@@ -1190,8 +1190,8 @@ le trou|дыра, яма
 la fente|щель
 le métal|металл
 le fer|железо
-un acier|сталь
-un or|золото
+l’acier|сталь (м. р.)
+l’or|золото (м. р.)
 le cuivre|медь
 le plastique|пластик
 le carton|картон, коробка
@@ -1287,10 +1287,10 @@ le magazine|журнал
 le journaliste|журналист
 le reportage|репортаж
 une émission|передача, выпуск
-une information|информация, сведение
+une information|сообщение, информация
 un article|статья, артикль
 le titre|заголовок, название
-une actualité|текущие события
+l’actualité|текущие события (ж. р.)
 la nouvelle|новость, новелла
 un événement|событие
 le fait|факт, событие
@@ -1470,7 +1470,7 @@ le doute|сомнение
 la certitude|уверенность
 la conviction|убеждение
 la réflexion|размышление
-un oubli|забвение, забывчивость
+un oubli|упущение, забывчивость
 une impression|впечатление, печать
 une attitude|отношение, поведение
 une intention|намерение
@@ -1961,7 +1961,7 @@ le millénaire|тысячелетие
 la décennie|десятилетие
 la chronologie|хронология
 la chronique|хроника, рубрика
-une antiquité|древность
+une antiquité|предмет старины
 la préhistoire|доисторический период
 la renaissance|возрождение
 la civilisation|цивилизация
@@ -1976,7 +1976,7 @@ la ruine|развалина, разорение
 le tombeau|гробница
 une inscription|надпись, регистрация
 la relique|реликвия
-la fouille|обыск, археологические раскопки
+les fouilles|археологические раскопки (мн. ч.)
 le règne|царствование
 la dynastie|династия
 un empire|империя
@@ -2218,9 +2218,9 @@ la végétation|растительность
 le réchauffement|потепление
 une atmosphère|атмосфера
 le carbone|углерод
-un oxygène|кислород
+l’oxygène|кислород (м. р.)
 la pollution|загрязнение
-le déchet|отход, отброс
+les déchets|отходы, мусор (мн. ч.)
 le recyclage|переработка отходов
 un emballage|упаковка
 le pétrole|нефть
@@ -2237,7 +2237,7 @@ une empreinte|отпечаток, след
 le dommage|ущерб, вред
 préserver|оберегать, сохранять
 polluer|загрязнять
-recycler|перерабатывать вторично
+recycler|перерабатывать отходы
 épuiser|истощать, исчерпывать
 absorber|поглощать
 émettre|излучать, высказывать
@@ -2271,7 +2271,7 @@ le deuil|траур, скорбь
 la mélancolie|меланхолия
 la détresse|отчаяние, бедственное положение
 le désespoir|отчаяние
-le remords|угрызение совести
+le remords|угрызения совести
 une amertume|горечь
 la rancune|затаённая обида
 le mépris|презрение
