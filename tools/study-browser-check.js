@@ -20,6 +20,7 @@ export async function checkStudy({send,evaluate,query,url}){
  await query("document.querySelector('#pd-launcher')?.open");
  await click('#pd-launcher button[aria-label=Компьютер]');
  await click('#pd-launcher [data-pd-action=cards]');
+ await click('.pd-study-nav [data-page=sets]');
  await query("document.querySelector('.pd-shelf')?.open");
  await viewport(360);
  await shot('shelf');
@@ -51,11 +52,11 @@ export async function checkStudy({send,evaluate,query,url}){
  assert.ok(await evaluate(()=>document.querySelector('.pd-card-toast').textContent.includes('Первая страница')));
  assert.equal(await count(),5);
  await click('.pd-flash-face');
- await click('#pd-card-workspace > .pd-card-primary');
+ await click('.pd-response .pd-card-primary');
  assert.ok(await evaluate(()=>document.querySelector('.pd-round-score').textContent.includes('4 / 5')));
  assert.equal(await evaluate(()=>document.querySelectorAll('.pd-badges [data-earned=true]').length),1);
  await viewport(1250);
- await click('#pd-card-workspace > .pd-card-primary');
+ await click('.pd-finished .pd-card-primary');
  const question=()=>evaluate(()=>document.querySelector('.pd-flash-word').textContent);
  const first=await question();
  assert.ok(await evaluate(()=>!JSON.parse(localStorage.getItem('flashcards-v1')).some(c=>c.front===document.querySelector('.pd-flash-word').textContent)));
@@ -72,7 +73,7 @@ export async function checkStudy({send,evaluate,query,url}){
  assert.ok(await evaluate(()=>JSON.parse(localStorage.getItem('flashcards-v1')).at(-1).stats.last==='good'));
  await click('.pd-undo');
  assert.equal(await count(),5);
- await click('.pd-shelf > summary');
+ await click('.pd-card-top button:first-child');
  await query("!!document.querySelector('[data-lesson]')");
  await filter('.pd-catalog-language','la');
  await filter('.pd-catalog-limit','5');
@@ -88,6 +89,7 @@ export async function checkStudy({send,evaluate,query,url}){
  assert.equal(await progress(),0);
  await click('[data-rating=good]');
  assert.equal(await progress(),1);
+ await click('.pd-card-top button:first-child');
  await click('.pd-add-word');
  await evaluate(()=>{
   const e=document.querySelector('#pd-card-editor');

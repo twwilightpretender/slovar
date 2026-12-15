@@ -132,9 +132,12 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await query("getComputedStyle(document.querySelector('.pd-mobile')).display!=='none'");
  await evaluate(()=>document.querySelector('.pd-mobile [data-pd-action=cards]').click());
+ await evaluate(()=>document.querySelector('.pd-study-nav [data-page=browse]').click());
+ await fonts(['#pd-card-workspace h1'],['.pd-deck-option[data-deck-value="Audit"] span']);
+ await evaluate(()=>document.querySelector('.pd-word-row').click());
  await query("document.querySelector('.pd-flash-word')?.textContent==='Polish'");
- await fonts(['#pd-card-workspace h1','.pd-study-summary-label','.pd-card-footer button'],
-   ['.pd-flash-word','.pd-card-source-line span','.pd-deck-option[data-deck-value="Audit"] span']);
+ await fonts(['.pd-study-summary-current','.pd-card-footer button'],
+   ['.pd-flash-word','.pd-card-source-line span']);
  const savedCover=await evaluate(()=>document.querySelector('.pd-card-source-line img.pd-cover').src);
  if(packed)assert.match(savedCover,/^data:image\/svg\+xml,/,'legacy cards cannot resolve custom artwork by relative ID');
  else assert.equal(savedCover,covers.find(c=>c.id===source.id).src);

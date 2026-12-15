@@ -1,19 +1,19 @@
 import {lessons,lessonId,newToday,type milestones,type Lesson} from '../core/study';
 import {catalogAvailable,platinumPreference,savePlatinumPreference} from '../private/profile-storage';
-import type {Flashcard} from '../core/flashcards';
+import {type Direction,type Flashcard,isDue,isNew} from '../core/flashcards';
 import {launcherCovers} from './platinum-covers';
 import {uiEnglish} from './locale';
 
 export const say=(ru:string,en:string)=>uiEnglish()?en:ru;
 const el=<K extends keyof HTMLElementTagNameMap>(tag:K,text='',className='')=>Object.assign(document.createElement(tag),{textContent:text,className});
 const books=launcherCovers().map(b=>b.url);
-function book(index:number){
+export function book(index:number){
  const img=el('img','','pd-cover');
  img.alt='';img.src=books[index%books.length];return img;
 }
 
 export const shelfState=()=>({language:'',kind:'',level:'',query:'',page:0,limit:Number(platinumPreference('pd-new-limit','10'))});
-const normalized=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ς/g,'σ');
+export const normalized=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ς/g,'σ');
 const searchKeys=new Map(lessons.map(l=>[l,normalized([l.title,...l.items.flat()].join(' '))]));
 const titles=['Français','Deutsch','English','Latina','Ἑλληνική'];
 const codes=['fr','de','en','la','grc'];
@@ -28,7 +28,7 @@ function order(l:Lesson){
  return l.level*100+(l.grammar?2:route.indexOf(Number(l.code.slice(1))));
 }
 
-export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<typeof milestones>,start:(lesson:Lesson)=>void,open:boolean,now:number,state:ReturnType<typeof shelfState>){
+export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<typeof milestones>,start:(lesson:Lesson)=>void,open:boolean,now:number,state:ReturnType<typeof shelfState>,direction:Direction='forward'){
  const panel=el('details','','pd-shelf');
  panel.open=open;
  const summary=el('summary',say('Готовые наборы и достижения','Starter sets & achievements'));
@@ -53,20 +53,26 @@ export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<
  const query=el('input');query.type='search';query.value=state.query;query.maxLength=80;
  query.placeholder=say('Тема, слово или перевод','Topic, word or translation');query.setAttribute('aria-label',query.placeholder);
  query.oninput=()=>{state.query=query.value;reset();};tools.append(limit,query);
- const progress=new Map<Lesson,{seen:number;due:number}>();
+ const progress=new Map<Lesson,{seen:number;due:number;alternate:number}>();
+ info.setAttribute('role','status');
  function draw(){
   results.replaceChildren();
   const key=normalized(state.query.trim());
   const home=!key&&!state.kind&&!state.language&&!state.level;
   const left=Math.max(0,state.limit-today);
   const matches=lessons.filter(l=>{
+   if(direction==='reverse'&&l.grammar)return false;
    if(l.code.length===3&&(!catalogAvailable()||home))return false;
    if(state.language&&l.language!==state.language||state.level&&String(l.level)!==state.level)return false;
    if(state.kind==='grammar'&&!l.grammar||state.kind==='words'&&l.grammar)return false;
    if(key&&!searchKeys.get(l)?.includes(key))return false;
    if(!progress.has(l)){
     const items=l.items.map((_,j)=>saved.get(lessonId(l,j)));
-    progress.set(l,{seen:items.filter(Boolean).length,due:items.filter(c=>c&&c.due<=now).length});
+    progress.set(l,{
+     seen:items.filter(c=>c&&!isNew(c,direction)).length,
+     alternate:items.filter(c=>c&&isNew(c,direction)).length,
+     due:items.filter(c=>c&&isDue(c,now,direction)).length,
+    });
    }
    const {seen,due}=progress.get(l)!;
    return state.kind==='seen'?seen>0:state.kind==='due'?due>0:true;
@@ -81,14 +87,17 @@ export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<
   for(const grammar of [false,true]){
    const grid=el('div','','pd-lessons');
    visible.filter(l=>l.grammar===grammar).forEach(l=>{
-    const {seen,due}=progress.get(l)!;
+    const {seen,due,alternate}=progress.get(l)!;
     const item=el('div'),choice=el('button');
     choice.type='button';choice.dataset.lesson=l.code;
     const label=due?say('повторить ','due ')+due:seen===l.items.length?say('готово','done'):
-     left?(seen?say('продолжить','continue'):say('начать','start')):say('завтра','tomorrow');
-    choice.disabled=!due&&(seen===l.items.length||!left);
+     left||alternate?(seen?say('продолжить','continue'):say('начать','start')):say('завтра','tomorrow');
+    choice.disabled=!due&&(seen===l.items.length||!left&&!alternate);
     choice.append(book(codes.indexOf(l.language)+(grammar?4:0)),el('strong',l.title),
       el('small',['','I','II','III'][l.level]+' · '+seen+' / '+l.items.length+' · '+label));
+    const bar=el('progress');bar.max=l.items.length;bar.value=seen;
+    bar.setAttribute('aria-label',l.title);
+    choice.append(bar);
     choice.onclick=()=>start(l);
     const preview=el('details','','pd-preview');
     preview.append(el('summary',say('Состав','Preview')));
@@ -113,7 +122,12 @@ export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<
   }
  }
  if(open)draw();
- panel.ontoggle=()=>{if(panel.open)draw();};
+ panel.ontoggle=()=>{if(panel.open&&!results.childElementCount)draw();};
+ panel.append(achievements(badgesInfo));
+ return panel;
+}
+export function achievements(badgesInfo:ReturnType<typeof milestones>){
+ const panel=el('section','','pd-achievements');
  const badges=el('div','','pd-badges');
  badgesInfo.forEach((m,i)=>{
   const badge=el('div'),earned=m.count>=m.goal;

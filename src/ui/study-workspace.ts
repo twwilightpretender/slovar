@@ -1,0 +1,304 @@
+import {advance,dueBatch,isGrammar,lessonCards,lessonId,lessons,milestones,newToday,sessionFor,type Lesson} from '../core/study';
+import {type Checkpoint,decodeCheckpoint,encodeCheckpoint} from '../core/study-resume';
+import {type Flashcard,type Rating,manualLanguage,progressKey,reviewCard,schedule,studyStats,toProgress} from '../core/flashcards';
+import {readFlashcards,writeFlashcard,deleteFlashcard,isStudyStorageKey,catalogAvailable,platinumPreference,preferenceGet,preferenceRemove,preferenceSet} from '../private/profile-storage';
+import {tr,uiEnglish} from './locale';
+import {forgetCardCover} from './platinum-covers';
+import {sprite} from './platinum-sprites';
+import {createProgressButton} from './platinum-progress';
+import {achievements,book,say,shelf,shelfState} from './study-shelf';
+import {el,button,dateLabel,meter} from './study-elements';
+import {practiceCard,stopSpeech,type PracticeOptions} from './study-practice';
+import {browse,deckPicker,report,type Filter} from './study-report';
+
+type Page='today'|'sets'|'browse'|'report';
+interface Services {
+ notice:(text:string)=>void;
+ edit:(card?:Flashcard)=>void;
+ sourceAvailable:(id:string)=>boolean;
+ sourceLanguage:(id:string)=>string;
+ openSource:(card:Flashcard)=>Promise<void>;
+}
+const resumeKey='study-round-v1';
+export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,sourceAvailable,sourceLanguage}:Services){
+ const catalog=shelfState();
+ const options:PracticeOptions={direction:'forward',advanced:platinumPreference('pd-rating','0')==='1',typed:false,motion:false};
+ let page:Page='today',filter:Filter='all',deck='';
+ let cards=new Map<string,Flashcard>(),drafts=new Map<string,Flashcard>();
+ let savedRound:Checkpoint|undefined;
+ let active:Checkpoint|undefined;
+ let preview=false;
+ let previous:{before?:Flashcard;after:Flashcard;checkpoint:Checkpoint}|undefined;
+ let badges:ReturnType<typeof milestones>=[];
+ const all=()=>[...cards.values()];
+ const available=()=>all().filter(c=>options.direction==='forward'||!isGrammar(c.id));
+ const lessonOf=(p?:Checkpoint)=>p?.lessonCode?lessons.find(l=>l.code===p.lessonCode):undefined;
+ const nextAt=(rows:Flashcard[],now:number)=>{
+  let min=Infinity;
+  for(const c of rows){
+   const {due}=schedule(c,options.direction);
+   if(due>now)min=Math.min(min,due);
+  }
+  return Number.isFinite(min)?dateLabel(min):'';
+ };
+ function checkpoint(){
+  if(!active||preview)return;
+  savedRound=active.round.queue.length?active:undefined;
+  try{
+   if(savedRound)preferenceSet(resumeKey,encodeCheckpoint(savedRound,Date.now()));
+   else preferenceRemove(resumeKey);
+  }catch{notice(say('Не удалось сохранить место в занятии.','Could not save your place.'));}
+ }
+ function lessonBatch(item:Lesson,now:number){
+  return dueBatch(lessonCards(item,now).map(c=>cards.get(c.id)??c),now,5,catalog.limit-newToday(cards.values(),now),options.direction);
+ }
+ function resume(p:Checkpoint,practice=false){
+  stopSpeech();previous=undefined;active=p;preview=practice;options.direction=p.direction;
+  const lesson=lessonOf(p);
+  drafts=new Map(lesson?lessonCards(lesson,Date.now()).map(c=>[c.id,c]):[]);
+  checkpoint();showQuestion();
+ }
+ function start(rows:Flashcard[],item?:Lesson,index=0,practice=false){
+  if(!rows.length){notice(say('Нет доступных карточек.','No cards available.'));return;}
+  resume({round:sessionFor(rows),direction:options.direction,index,lessonCode:item?.code,deck:item?'':deck},practice);
+ }
+ function startLesson(item:Lesson){
+  if(savedRound?.lessonCode===item.code&&savedRound.direction===options.direction){resume(savedRound);return;}
+  start(lessonBatch(item,Date.now()),item);
+ }
+ function refresh(target:Page='today'){
+  try{
+   cards=new Map(readFlashcards().map(c=>[c.id,c]));
+   badges=milestones(all());
+   savedRound=decodeCheckpoint(preferenceGet(resumeKey),all(),Date.now());
+   if(savedRound?.direction==='reverse'&&!catalogAvailable())savedRound=undefined;
+   if(savedRound&&target==='today')options.direction=savedRound.direction;
+  }catch{
+   view.replaceChildren(el('p',tr('Не удалось прочитать сохранённые карточки. Данные не перезаписывались.')),button(tr('Закрыть'),()=>view.close()));
+   return;
+  }
+  navigate(target);
+ }
+ function navigate(target:Page){
+  stopSpeech();active=undefined;preview=false;previous=undefined;drafts.clear();page=target;
+  view.replaceChildren();view.scrollTop=0;
+  top();
+  const tabs=el('nav','','pd-study-nav');
+  for(const [key,title,icon] of [
+   ['today',say('Сегодня','Today'),'cards'],['sets',say('Наборы','Sets'),'library'],
+   ['browse',say('Слова','Words'),'reader'],['report',say('Итоги','Stats'),'coverage'],
+  ] as const){
+   const b=button(title,()=>navigate(key));b.insertAdjacentHTML('afterbegin',sprite(icon));
+   b.dataset.page=key;
+   if(key===page)b.setAttribute('aria-current','page');
+   tabs.append(b);
+  }
+  view.append(tabs);
+  const rows=available(),now=Date.now(),direction=options.direction;
+  if(deck&&!rows.some(c=>c.deck===deck))deck='';
+  if(catalogAvailable()){
+   const sides=el('div','','pd-direction');
+   for(const [key,label] of [['forward',say('Слово → значение','Word → meaning')],['reverse',say('Значение → слово','Meaning → word')]] as const){
+    const b=button(label,()=>{
+     options.direction=key;
+     if(key==='reverse'&&catalog.kind==='grammar')catalog.kind='';
+     navigate(page);
+    });
+    b.dataset.side=key;b.setAttribute('aria-pressed',String(direction===key));sides.append(b);
+   }
+   view.append(sides);
+  }
+  if(page==='today')today(rows,now);
+  else if(page==='sets')view.append(shelf(cards,badges,startLesson,true,now,catalog,direction));
+  else{
+   view.append(deckPicker(rows,deck,name=>{deck=name;navigate(page);view.querySelector('summary')?.focus();}));
+   const selected=rows.filter(c=>!deck||c.deck===deck);
+   if(page==='browse'){
+    view.append(browse(selected,direction,now,filter,key=>{filter=key;navigate('browse');},
+     (items,index)=>start(items,undefined,index,true),()=>start(dueBatch(selected,Date.now(),5,5,direction))));
+   }else view.append(report(selected,direction,now,sourceLanguage,c=>start([c],undefined,0,true)),achievements(badges));
+  }
+  tabs.querySelector<HTMLButtonElement>('[aria-current]')?.focus({preventScroll:true});
+ }
+ function top(){
+  const header=el('div','','pd-card-top'),title=el('h1',tr('Карточки слов'));
+  const close=button('×',()=>view.close(),'pd-exit');close.setAttribute('aria-label',tr('Закрыть'));
+  if(active){
+   header.append(button('‹ '+say('Назад','Back'),()=>navigate(page)));
+   title.textContent=preview?say('Просмотр','Practice'):say('Занятие','Lesson');
+   if(previous)header.append(button('↶ '+say('Отмена','Undo'),undo,'pd-undo'));
+  }else header.append(title,button(tr('＋ Добавить слово'),()=>edit(),'pd-add-word'));
+  header.append(close);view.append(header);
+ }
+ function today(rows:Flashcard[],now:number){
+  const stats=studyStats(rows,now,options.direction),due=dueBatch(rows,now,5,5,options.direction);
+  const hero=el('section','','pd-study-hero');
+  const pending=savedRound?.direction===options.direction?savedRound:undefined;
+  const next=nextAt(rows,now);
+  const left=Math.max(0,catalog.limit-newToday(cards.values(),now));
+  const recent=lessons.filter(l=>(!l.grammar||options.direction==='forward')&&l.items.some((_,i)=>cards.has(lessonId(l,i))))
+   .map(l=>({l,last:Math.max(...l.items.map((_,i)=>cards.get(lessonId(l,i))?.createdAt??0))}))
+   .sort((a,b)=>b.last-a.last).find(({l})=>lessonBatch(l,now).length)?.l;
+  const title=pending?lessonOf(pending)?.title||pending.deck||tr('Все наборы'):
+   due.length?stats.due?tr('К повторению'):say('Новые слова','New words'):recent?.title||
+    (rows.length?say('План выполнен','Up to date'):say('Выбери язык','Choose a language'));
+  hero.append(el('small',say('Сегодня','Today')+'  /  '+new Date(now).toLocaleDateString(say('ru','en'),{day:'numeric',month:'long'})),
+   el('h2',title));
+  if(pending){
+   const p=pending.round;
+   hero.append(meter(p.answered,p.total,say('Пройдено','Completed')),
+    button((p.replay?say('Разобрать ошибки','Retry misses'):say('Продолжить','Resume'))+' · '+p.answered+' / '+p.total,()=>resume(pending),'pd-card-primary pd-resume'));
+  }else if(due.length){
+   hero.append(button(say('Начать','Start')+' · '+due.length,()=>{deck='';start(due);},'pd-card-primary pd-start'));
+  }else if(recent){
+   hero.append(button(say('Продолжить','Continue')+' · '+lessonBatch(recent,now).length,()=>startLesson(recent),'pd-card-primary pd-start'));
+  }else{
+   hero.append(el('p',rows.length?say('Можно потренироваться без оценки.','You can practice without a rating.'):
+    say('Пять карточек за занятие. Вспомни ответ и оцени себя.','Five cards per round. Recall the answer and rate yourself.')));
+   if(rows.length)hero.append(button(say('Повторить без оценки','Practice without ratings'),()=>start(rows,undefined,0,true),'pd-card-primary'));
+  }
+  if(!stats.due&&next)hero.append(el('p',say('Следующее повторение · ','Next review · ')+next));
+  const shelfArt=el('div','','pd-hero-books');shelfArt.append(book(1),book(2),book(0));hero.append(shelfArt);
+  view.append(hero);
+  if(cards.size){
+   const summary=el('div','','pd-today-metrics');
+   for(const [name,value,key] of [[tr('К повторению'),stats.due,'due'],[tr('Новые'),stats.newCards,'new'],[tr('Трудные'),stats.difficult,'hard'],[say('Оценки','Ratings'),stats.today,'report']] as const){
+    const b=button('',()=>{deck='';if(key==='report')navigate('report');else{filter=key;navigate('browse');}});
+    b.append(el('strong',String(value)),el('small',name));summary.append(b);
+   }
+   view.append(summary);
+  }
+  const header=el('div','','pd-set-title');
+  header.append(el('h2',say('Первые слова','First words')),button(say('Все наборы ›','All sets ›'),()=>navigate('sets')));
+  const sets=el('div','','pd-first-sets');
+  for(const [i,l] of lessons.slice(0,5).entries()){
+   const b=button('',()=>{
+    if(lessonBatch(l,Date.now()).length)startLesson(l);
+    else{catalog.language=l.language;catalog.query=catalog.kind=catalog.level='';catalog.page=0;navigate('sets');}
+   });
+   b.dataset.starter=l.code;
+   b.append(book(i),el('span',l.title.split(' · ')[0]));sets.append(b);
+  }
+  const info=el('div','','pd-today-info');
+  info.append(el('small',say('Новые из наборов · ','New from sets · ')+(catalog.limit-left)+' / '+catalog.limit),createProgressButton(uiEnglish()));
+  view.append(header,sets,info,el('p',tr('Введи слово и перевод через «Добавить слово» или выдели значение в словаре и нажми «В карточку».'),'pd-muted'));
+ }
+ function grade(card:Flashcard,rating:Rating){
+  if(!active||preview||active.round.replay)return;
+  try{
+   const before=cards.get(card.id),now=Date.now();
+   if(!before&&newToday(cards.values(),now)>=catalog.limit){
+    notice(say('Достигнут лимит новых. Измени его в наборах.','Daily limit reached. Adjust it in Sets.'));
+    navigate('sets');return;
+   }
+   const after=reviewCard(card,rating,now,active.direction);
+   if(!before)after.createdAt=now;
+   if(progressKey(after.id))after.stats=toProgress(after)[5];
+   const round=advance(active.round,card.id,rating==='again');
+   writeFlashcard(after,before??null);cards.set(card.id,after);
+   previous={before,after,checkpoint:active};
+   active={...active,round,index:0};checkpoint();
+   const prior=badges;badges=milestones(all());
+   const earned=badges.filter((m,i)=>prior[i].count<m.goal&&m.count>=m.goal);
+   if(earned.length)notice(say('Получено · ','Earned · ')+earned.map(m=>say(m.ru,m.en)).join(', '));
+   showQuestion();
+  }catch(e){notice(String(e));}
+ }
+ function undo(){
+  if(!previous)return;
+  try{
+   const {after,before}=previous;
+   if(before){writeFlashcard(before,after);cards.set(before.id,before);}
+   else{deleteFlashcard(after.id,after);cards.delete(after.id);}
+   active=previous.checkpoint;previous=undefined;badges=milestones(all());checkpoint();
+   notice(say('Оценка отменена','Rating undone'));showQuestion(true);
+  }catch(e){notice(String(e));}
+ }
+ function showQuestion(revealed=false){
+  if(!active)return;
+  stopSpeech();
+  const {round,index}=active,lesson=lessonOf(active),id=round.queue[index];
+  view.replaceChildren();view.scrollTop=0;top();
+  if(!id){finished(active);return;}
+  const card=cards.get(id)??drafts.get(id);
+  if(!card){refresh();return;}
+  const progress=el('div','','pd-card-progress');
+  const text=preview?say('Без оценки','Ungraded'):round.replay?say('Ошибки · без оценки','Misses · ungraded'):
+   options.direction==='reverse'?say('Значение → слово','Meaning → word'):say('Слово → значение','Word → meaning');
+  const current=preview?index+1:round.answered;
+  progress.append(el('span',text,'pd-study-summary-current'),meter(current,round.total,text),
+   el('span',round.replay?String(round.queue.length):current+' / '+round.total));
+  const step=(delta:number)=>{
+   if(!active)return;
+   active={...active,index:(index+delta+round.queue.length)%round.queue.length};checkpoint();showQuestion();
+  };
+  const advancePreview=()=>{
+   if(!active)return;
+   if(preview){if(index+1===round.queue.length)navigate(page);else step(1);return;}
+   active={...active,index:0,round:advance(round,card.id,false)};checkpoint();showQuestion();
+  };
+  const language=manualLanguage(card.sourceId)||sourceLanguage(card.sourceId);
+  const {panel,focus}=practiceCard(card,lesson?.title||card.sourceName,language,options,{
+   step:round.queue.length>1?step:undefined,
+   grade:preview||round.replay?undefined:r=>grade(card,r),
+   next:preview||round.replay?advancePreview:undefined,undo,notice,
+  },revealed);
+  view.append(progress,panel);
+  if(cards.has(card.id)&&!round.replay)view.append(cardFooter(card));
+  focus();
+ }
+ function cardFooter(card:Flashcard){
+  const footer=el('div','','pd-card-footer');
+  if(!manualLanguage(card.sourceId)){
+   const go=button(tr('К словарной статье'),()=>{
+    if(!sourceAvailable(card.sourceId)){notice(tr('Источник недоступен.'));return;}
+    void openSource(card).then(()=>view.close()).catch(e=>notice(e instanceof Error?e.message:String(e)));
+   });
+   go.disabled=!sourceAvailable(card.sourceId);footer.append(go);
+  }
+  const fixed=!!progressKey(card.id);
+  if(!fixed)footer.append(button(tr('Изменить'),()=>edit(card)));
+  footer.append(button(fixed?say('Сбросить прогресс карточки','Reset card progress'):tr('Удалить'),()=>{
+   if(!confirm(fixed?say('Сбросить историю этой карточки?','Reset this card’s history?'):tr('Удалить эту карточку?')))return;
+   try{deleteFlashcard(card.id,card);forgetCardCover(card.id);refresh(page);}catch(e){notice(String(e));}
+  }));
+  return footer;
+ }
+ function finished(p:Checkpoint){
+  const now=Date.now(),lesson=lessonOf(p),rows=available().filter(c=>!p.deck||p.deck===c.deck);
+  const batch=lesson?lessonBatch(lesson,now):dueBatch(rows,now,5,5,p.direction);
+  const next=nextAt(rows,now);
+  const result=el('section','','pd-finished'),h=el('h2',say('Занятие завершено','Session complete'));
+  h.tabIndex=-1;
+  result.append(book(3),h,el('p',say('С первого раза · ','On first try · ')+(p.round.total-p.round.missed.length)+' / '+p.round.total,'pd-round-score'));
+  if(next)result.append(el('p',say('Следующее повторение · ','Next review · ')+next));
+  if(batch.length)result.append(button(say('Дальше · ','Next · ')+batch.length,()=>start(batch,lesson),'pd-card-primary'));
+  if(lesson&&catalog.limit<=newToday(cards.values(),now))result.append(el('p',say('Лимит новых на сегодня исчерпан.','Daily new card limit reached.')));
+  result.append(button(say('Сегодня','Today'),()=>navigate('today')),button(say('Выбрать набор','Choose a set'),()=>navigate('sets')));
+  result.append(createProgressButton(uiEnglish()));
+  view.append(result,achievements(badges));h.focus({preventScroll:true});
+ }
+ view.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const picker=view.querySelector<HTMLDetailsElement>('.pd-deck-picker[open]');
+  if(picker){picker.open=false;picker.querySelector('summary')?.focus();}
+  else if(active)navigate(page);else view.close();
+  e.preventDefault();e.stopPropagation();
+ });
+ view.addEventListener('close',stopSpeech);
+ window.addEventListener('pd-study-restored',()=>{if(view.open)refresh();});
+ window.addEventListener('storage',e=>{if(view.open&&isStudyStorageKey(e.key))refresh();});
+ return {
+  get deck(){return page==='browse'||page==='report'?deck:'';},
+  saved(card:Flashcard,existing:boolean){
+   if(!existing){deck=card.deck;filter='all';options.direction='forward';}
+   refresh('browse');
+  },
+  open(){
+   options.motion=platinumPreference('pd-motion','1')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+   view.dataset.motion=options.motion?'on':'off';
+   if(!view.open)view.show();
+   refresh();
+  },
+ };
+}

@@ -1,0 +1,158 @@
+/* Keep controls in Platinum's UI face and the vocabulary itself in a book face. */
+#pd-card-workspace[open]{
+ --study-ui:var(--pd-ui,system-ui,sans-serif);
+ --study-shadow:inset 0 2px 0 color-mix(in srgb,var(--panel) 70%,transparent),0 3px var(--pd-shadow);
+ font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;overscroll-behavior:contain;
+}
+#pd-card-workspace[open]>*{max-width:740px}
+#pd-card-workspace[open] h2{font:400 20px/1.35 var(--study-ui);margin:18px 0 10px}
+#pd-card-workspace[open] :is(button:not(.pd-flash-face),select){
+ font:400 15px/1.35 var(--study-ui);min-height:44px;background:var(--panel);color:var(--text);border-radius:3px;
+ border:1px solid var(--pd-edge);padding:8px 12px;overflow-wrap:anywhere;
+}
+#pd-card-workspace[open] button:enabled:hover{border-color:var(--accent);background:var(--accent-soft)}
+#pd-card-workspace[open] button:disabled{opacity:.68}
+#pd-card-workspace[open] :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#pd-card-workspace[open] :is(.pd-card-primary,button[aria-pressed=true]){
+ background:var(--accent-soft);border-color:var(--accent);box-shadow:var(--study-shadow)
+}
+#pd-card-workspace[open] button.pd-card-primary{padding:10px 20px;min-height:50px;font-size:17px}
+#pd-card-workspace[open] .pd-card-top{flex-wrap:nowrap;gap:8px;margin-bottom:16px}
+#pd-card-workspace[open] .pd-card-top>:first-child{margin-right:auto}
+#pd-card-workspace[open] button.pd-exit{min-width:44px;padding:0;font:24px/1 system-ui}
+#pd-card-workspace[open] button.pd-undo{margin:0}
+#pd-card-workspace[open] .pd-study-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:2px solid var(--line);margin-bottom:14px}
+#pd-card-workspace[open] .pd-study-nav button{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding-inline:0;color:var(--muted);
+ background:transparent;border:0;border-radius:0
+}
+#pd-card-workspace[open] .pd-study-nav button[aria-current]{background:var(--panel);box-shadow:0 2px var(--accent);color:var(--text)}
+#pd-card-workspace .pd-sprite{width:24px;height:24px}
+#pd-card-workspace[open] .pd-direction{display:flex;gap:6px;justify-content:center;margin-block:0 20px}
+#pd-card-workspace[open] .pd-direction button{flex:1;background:transparent;border-color:transparent;font-size:14px;color:var(--muted)}
+#pd-card-workspace[open] .pd-direction button[aria-pressed=true]{color:var(--text);background:var(--accent-soft);border-color:var(--pd-edge);box-shadow:none}
+#pd-card-workspace progress{width:100%;height:8px;appearance:none;background:var(--line);border:0;accent-color:var(--accent)}
+#pd-card-workspace progress::-webkit-progress-bar{background:var(--line)}
+#pd-card-workspace progress::-webkit-progress-value{background:var(--accent)}
+#pd-card-workspace progress::-moz-progress-bar{background:var(--accent)}
+.pd-study-hero,.pd-finished{
+ position:relative;background:var(--panel);border:1px solid var(--pd-edge);box-shadow:var(--study-shadow);
+ padding:26px min(36%,250px) 28px 28px;
+}
+#pd-card-workspace[open] .pd-study-hero h2{font:500 clamp(26px,3vw,34px)/1.15 Georgia,serif;margin:7px 0 16px}
+.pd-study-hero>small{font:16px var(--study-ui);color:var(--accent)}
+.pd-study-hero>progress{display:block;margin:10px 0 18px}
+.pd-study-hero p,.pd-muted,.pd-report>small{color:var(--muted);font:14px/1.55 system-ui}
+.pd-study-hero p:last-of-type{margin-bottom:0}
+.pd-hero-books{position:absolute;inset:0 4% 0 auto;display:flex;width:29%;justify-content:center;align-items:center;pointer-events:none}
+.pd-hero-books img{width:45%;height:auto;filter:drop-shadow(3px 4px var(--pd-shadow));transform:translateX(32%) rotate(-12deg)}
+.pd-hero-books img:nth-child(2){z-index:1;transform:translateY(-8%)}
+.pd-hero-books img:nth-child(3){transform:translateX(-32%) rotate(12deg)}
+#pd-card-workspace[open] .pd-today-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:18px}
+#pd-card-workspace[open] .pd-today-metrics button{padding:10px 2px;border-color:var(--line)}
+.pd-today-metrics strong{display:block;font:500 27px Georgia,serif}
+.pd-today-metrics small{font:13px system-ui;color:var(--muted)}
+#pd-card-workspace[open] .pd-set-title,.pd-today-info{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:20px}
+#pd-card-workspace[open] .pd-set-title h2{margin:0}
+#pd-card-workspace[open] .pd-set-title button{background:transparent;border:0;color:var(--accent)}
+#pd-card-workspace[open] .pd-first-sets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:8px}
+#pd-card-workspace[open] .pd-first-sets button{padding:16px 3px 12px;border-color:var(--line);font:16px Georgia,serif;box-shadow:var(--study-shadow)}
+#pd-card-workspace[open] .pd-first-sets button:hover{border-color:var(--accent)}
+.pd-first-sets img{display:block;margin:0 auto 12px;width:54px;height:68px}
+.pd-today-info small{color:var(--muted)}
+#pd-card-workspace[open] .pd-shelf{background:transparent;border:0;padding:0}
+#pd-card-workspace[open] .pd-shelf>summary{font:18px/1.3 var(--study-ui)}
+#pd-card-workspace[open] .pd-catalog-tools select{font:14px system-ui}
+#pd-card-workspace[open] .pd-lessons,.pd-badges{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
+#pd-card-workspace[open] .pd-lessons button{height:auto;min-height:96px;align-content:center;box-shadow:var(--study-shadow)}
+.pd-lessons progress{grid-column:2}
+.pd-badges>div{background:var(--panel);border:1px solid var(--line);font:16px Georgia,serif}
+#pd-card-workspace[open] .pd-preview summary{padding:10px 6px;font-size:13px}
+.pd-achievements{margin-block:24px}
+.pd-achievements :is(small,p){color:var(--muted);font:13px/1.5 system-ui}
+#pd-card-workspace[open] .pd-study-tabs{grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));margin:12px 0;gap:8px}
+#pd-card-workspace[open] .pd-study-tabs button{font-size:13px;flex-direction:row;padding:8px 4px}
+#pd-card-workspace[open] input{width:100%;padding:12px;background:var(--panel);border:1px solid var(--pd-edge);border-radius:3px;color:var(--text);font:17px Georgia,serif}
+#pd-card-workspace[open] button.pd-deck-option{font:15px system-ui;border:none}
+#pd-card-workspace[open] .pd-deck-option:not([data-deck-value=""])>span{font:15px/1.4 system-ui,sans-serif}
+.pd-card-list{display:grid;gap:6px;margin-block:18px}
+#pd-card-workspace[open] .pd-word-row{display:grid;grid-template-columns:1fr 1.6fr auto;align-items:center;gap:8px;text-align:left;border-color:var(--line);font:16px/1.4 Georgia,serif}
+.pd-word-row :is(strong,span){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pd-word-row small{color:var(--muted);font:13px system-ui}
+.pd-report .pd-study-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0}
+.pd-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);background:var(--panel);padding:12px 0}
+.pd-week>div{align-self:end;text-align:center}
+.pd-week i{display:block;margin:4px auto;background:var(--accent);width:45%;min-height:2px}
+.pd-week small{color:var(--muted)}
+#pd-card-workspace[open] .pd-study-breakdown button{font:16px Georgia,serif;margin:4px}
+#pd-card-workspace[open] .pd-study-breakdown p{display:flex;flex-wrap:wrap;justify-content:space-between}
+#pd-card-workspace[open] .pd-card-progress{margin-block:12px 16px;font-size:15px}
+#pd-card-workspace[open] .pd-flash-face{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;
+ min-height:clamp(240px,43dvh,410px);padding:24px 22px;
+ background:var(--panel);border:1px solid var(--pd-edge);box-shadow:0 3px var(--line),0 4px var(--pd-edge),0 7px var(--panel),0 8px var(--pd-edge);
+ color:var(--text);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none
+}
+#pd-card-workspace[open] .pd-flash-face:hover{background:var(--panel)}
+.pd-flash-face .pd-card-source-line{margin-bottom:auto;font-size:14px}
+.pd-flash-face .pd-flash-word{font:400 clamp(32px,4.4vw,48px)/1.22 Georgia,serif}
+.pd-flash-face .pd-flash-word.pd-long{font-size:22px}
+.pd-cloze-hint{color:var(--muted);font:15px/1.5 system-ui}
+.pd-flash-face .pd-flash-answer{font:400 24px/1.45 Georgia,serif}
+#pd-card-workspace[open] .pd-flash-face>small{margin-top:auto;font-size:14px}
+#pd-card-workspace[open] .pd-flash-face[data-swipe=again]{background:color-mix(in srgb,#be6357 27%,var(--panel))}
+#pd-card-workspace[open] .pd-flash-face[data-swipe=good]{background:color-mix(in srgb,#519e73 27%,var(--panel))}
+.pd-response{display:flex;gap:10px;margin-top:24px}
+.pd-response>button{flex:auto}
+.pd-response input{flex:1;min-width:80px}
+.pd-response .pd-card-ratings{margin:0;width:100%}
+#pd-card-workspace[open] .pd-card-ratings button{min-height:62px;box-shadow:var(--study-shadow)}
+#pd-card-workspace[open] .pd-card-ratings [data-rating=again]{background:color-mix(in srgb,#ba6c60 15%,var(--panel));border-color:#ba6c60}
+#pd-card-workspace[open] .pd-card-ratings [data-rating=good]{background:color-mix(in srgb,#59947a 18%,var(--panel));border-color:#59947a}
+.pd-response .pd-card-ratings small{font:13px system-ui}
+.pd-solution>p{margin:18px 0 -8px;line-height:1.55}
+.pd-check{display:flex;gap:12px}
+.pd-check strong{color:var(--accent)}
+.pd-check span{font:18px/1.35 Georgia,serif}
+.pd-practice-tools{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:12px}
+#pd-card-workspace[open] .pd-practice-tools button{border:0;background:transparent;color:var(--muted);padding:6px;margin:0}
+#pd-card-workspace[open] .pd-practice-tools button:hover{color:var(--text);background:var(--panel)}
+#pd-card-workspace[open] .pd-practice-tools button.pd-step{font:24px/1 system-ui;min-width:44px}
+.pd-practice-tools button.pd-step:first-child{margin-right:auto!important}
+.pd-practice-tools button.pd-step:last-child{margin-left:auto!important}
+#pd-card-workspace[open] .pd-finished{text-align:center;padding:24px}
+.pd-finished img{width:64px;height:80px}
+.pd-finished button{margin:4px}
+@media (prefers-reduced-motion:no-preference){
+ #pd-card-workspace[data-motion=on] .pd-flash-answer{animation:pd-uncover .14s steps(4)}
+ #pd-card-workspace[data-motion=on] .pd-first-sets button:hover img{transform:translateY(-4px)}
+}
+@keyframes pd-uncover{from{opacity:0;transform:translateY(6px)}}
+@media (max-width:620px){
+ #pd-card-workspace[open] .pd-card-top .pd-add-word{order:0;flex-basis:auto;font-size:13px;padding:6px}
+ #pd-card-workspace[open] .pd-study-nav button{flex-direction:column;gap:4px;font-size:13px}
+ #pd-card-workspace[open] .pd-direction button{font-size:12px;padding:5px 2px}
+ #pd-card-workspace[open] .pd-study-hero{padding:18px 26% 18px 14px}
+ #pd-card-workspace[open] .pd-hero-books{width:21%;right:5%}
+ #pd-card-workspace[open] .pd-study-hero button.pd-card-primary{font-size:14px;padding:8px 10px}
+ #pd-card-workspace[open] .pd-today-metrics{gap:4px}
+ #pd-card-workspace[open] .pd-today-metrics small{font-size:11px;display:block}
+ #pd-card-workspace[open] .pd-first-sets{gap:4px}
+ #pd-card-workspace[open] .pd-first-sets button{padding:10px 0;font-size:clamp(11px,3.2vw,15px)}
+ .pd-first-sets img{width:34px;height:44px}
+ #pd-card-workspace[open] .pd-set-title h2{font-size:16px}
+ #pd-card-workspace[open] .pd-set-title button{font-size:13px;padding-inline:4px}
+ #pd-card-workspace[open] .pd-study-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pd-card-workspace[open] .pd-study-tabs button:last-child{grid-column:1/-1}
+ #pd-card-workspace[open] .pd-word-row{grid-template-columns:1fr 1.5fr}
+ .pd-word-row small{grid-column:1/-1}
+ .pd-report .pd-study-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pd-card-workspace[open] .pd-flash-face{min-height:clamp(172px,calc(100dvh - 420px),320px);gap:10px;padding:14px}
+ #pd-card-workspace[open] .pd-flash-face>small{font-size:12px}
+ #pd-card-workspace[open] .pd-card-ratings button{font-size:13px}
+ #pd-card-workspace[open] .pd-practice-tools button{font-size:13px;padding-inline:2px}
+ #pd-card-workspace[open] .pd-card-progress{font-size:13px;gap:6px}
+ #pd-card-workspace[open] .pd-response{flex-wrap:wrap}
+ #pd-card-workspace[open] .pd-response input{flex-basis:100%}
+ .pd-flash-face .pd-flash-answer{font-size:21px}
+}
