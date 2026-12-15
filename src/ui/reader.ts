@@ -1,4 +1,5 @@
 import type {CoverageBook,CoverageSection} from '../core/coverage';
+import {attachAppearance,label,type Paper} from './reader-appearance';
 import {tr} from './locale';
 import {readerStorage} from './reader-storage';
 import './reader.css';
@@ -32,7 +33,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   const size = get<HTMLInputElement>('size'), width = get<HTMLInputElement>('width');
   const divider = get('resizer');
   const narrow = matchMedia('(max-width: 1030px)');
-  const compact = () => narrow.matches || workspace.clientWidth < 740;
+  let expanded=false;
+  const compact = () => expanded || narrow.matches || workspace.clientWidth < 740;
   let readingScroll = 0, editorScroll = 0, caret = 0, wordOffset = -1;
   let editing = true, opened = false, rendered: string | undefined;
   let textTimer = 0, positionTimer = 0, lookupTimer = 0, fileRequest = 0;
@@ -51,12 +53,34 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   smaller.setAttribute('aria-label',tr('Уменьшить шрифт'));
   larger.setAttribute('aria-label',tr('Увеличить шрифт'));
   caption.className='reader-quick-caption';
-  quick.append(openFile,formats,caption,smaller,larger);editor.before(quick);
+  const styleButton=quickButton('Aa'),expandButton=quickButton('⛶');
+  styleButton.id='reader-appearance';expandButton.id='reader-expand';
+  styleButton.title=label('Фон и оформление страницы','Page appearance');
+  styleButton.setAttribute('aria-label',styleButton.title);
+  styleButton.setAttribute('aria-controls','reader-settings');
+  styleButton.onpointerdown=e=>e.preventDefault();
+  styleButton.onclick=()=>{mobile.openSettings();appearance.show();};
+  expandButton.onclick=()=>{
+    setExpanded(!expanded);
+    if(expanded&&document.fullscreenEnabled&&!document.fullscreenElement){
+      // Keep native dialogs and the dictionary available above the page.
+      void document.documentElement.requestFullscreen().catch(()=>{/* stay in wide view */});
+    }
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    if(expanded&&!document.fullscreenElement)setExpanded(false);
+  });
+  quick.append(openFile,formats,caption,expandButton,styleButton,smaller,larger);editor.before(quick);
   function updateQuick(){
     const empty=editing&&!editor.value&&!currentDocument().book;
-    quick.hidden=busy||(!empty&&(editing||originalMode));
+    quick.hidden=busy||(!empty&&editing);
     openFile.hidden=formats.hidden=!empty;
-    caption.hidden=smaller.hidden=larger.hidden=empty;
+    caption.hidden=styleButton.hidden=expandButton.hidden=empty;
+    smaller.hidden=larger.hidden=empty||originalMode;
+    expandButton.title=expanded?label('Вернуть словарь','Show dictionary'):label('На весь экран','Expand reader');
+    expandButton.setAttribute('aria-label',expandButton.title);
+    expandButton.setAttribute('aria-pressed',String(expanded));
+    expandButton.textContent=expanded?'↙':'⛶';
     const doc=currentDocument();
     caption.textContent=caption.title=doc.book?.title??doc.title;
     smaller.disabled=size.valueAsNumber<=Number(size.min);
@@ -89,6 +113,22 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     lookup(phrase,language());
   },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}});
   const mobile=attachMobileReader(panel,research.bar);
+  const languages=document.createElement('div');languages.className='reader-tools reader-languages';
+  const languageLabel=document.createElement('h3');languageLabel.className='reader-menu-label';
+  languageLabel.textContent=label('Язык текста','Text language');
+  for(const input of Object.values(controls))languages.append(input.closest('label')!);
+  get('settings').prepend(languageLabel,languages);
+  let paper:Paper;
+  const appearance=attachAppearance(panel,size,currentDocument,()=>applySize(),value=>{
+    paper=value;pdfViewer?.setPaper(value);
+  },showError);
+  size.value=getComputedStyle(panel).getPropertyValue('--fs').trim().replace(/px$/, '');
+  let defaultSize=size.valueAsNumber;
+  try {
+    const saved=JSON.parse(readerStorage.getItem(preferencesKey)??'{}');
+    if(Number.isFinite(saved?.size))defaultSize=saved.size;
+    if(Number.isFinite(saved?.width))width.value=String(saved.width);
+  }catch{/* use defaults */}
   const bookNav=document.createElement('div');bookNav.className='reader-tools reader-book-nav';bookNav.hidden=true;
   const bookButton=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const previous=bookButton('‹'),next=bookButton('›'),bookProgress=document.createElement('span');
@@ -103,12 +143,16 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   const attach=Object.assign(document.createElement('input'),{type:'file',accept:'.pdf,application/pdf',hidden:true});
   const viewMenu=document.createElement('div');viewMenu.className='reader-tools reader-pdf-zoom';viewMenu.hidden=true;
   const zoomLabel=document.createElement('h3');zoomLabel.className='reader-menu-label';zoomLabel.textContent=tr('Масштаб PDF');zoomLabel.hidden=true;
-  viewMenu.append(minus,fit,plus,attach);get('settings').append(zoomLabel,viewMenu);
+  viewMenu.append(minus,fit,plus,attach);panel.querySelector('.reader-preferences')!.before(zoomLabel,viewMenu);
   pdfBar.append(originalBtn,textBtn);bookNav.insertBefore(pdfBar,next);
   originalBtn.title=tr('Показать оригинальную страницу PDF');textBtn.title=tr('Переключиться в текстовый режим');
   originalBtn.onclick=()=>setPdfMode(true);textBtn.onclick=()=>setPdfMode(false);
   minus.onclick=()=>setZoom(Math.max(.75,zoom-.25));plus.onclick=()=>setZoom(Math.min(3,zoom+.25));fit.onclick=()=>setZoom(1);
-  function setZoom(value:number){zoom=value;pdfKey='';syncPdf();saveView();}
+  function setZoom(value:number){
+    if(zoom===value)return;
+    pdfScroll=pdfHost.scrollTop*value/zoom;
+    zoom=value;appearance.saveZoom(value);void syncPdf();saveView();
+  }
   function setPdfMode(value:boolean){
     if(currentDocument().book?.format!=='pdf')return;
     if(originalMode!==value){trackPosition();originalMode=value;try{readerStorage.setItem('reader-pdf-mode:'+currentDocument().book!.id,value?'original':'text');}catch{/* optional */}}
@@ -121,6 +165,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     pdfHost.hidden=!visible;page.hidden=editing||visible;
     pdfBar.hidden=book?.format!=='pdf';originalBtn.hidden=!!visible;textBtn.hidden=!visible;
     viewMenu.hidden=zoomLabel.hidden=!visible;
+    appearance.mode(!!visible);
+    minus.disabled=zoom<=.75;plus.disabled=zoom>=3;
     originalBtn.setAttribute('aria-pressed',String(visible));textBtn.setAttribute('aria-pressed',String(!visible));
     fit.textContent=Math.round(zoom*100)+'%';
     const key=doc.id+':'+zoom+':'+pdfHost.clientWidth;
@@ -145,7 +191,10 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       pdfViewer??=module.createPdfOriginal(pdfHost,word=>{
         trackPosition();if(compact())setView('dictionary');lookup(word,language());
       },()=>{research.refresh();});
-      const scroll=pdfScroll;await pdfViewer.show(pdfBlob,book,doc.id,editor.value,zoom);
+      const scroll=pdfScroll;
+      const showing=pdfViewer.show(pdfBlob,book,doc.id,editor.value,zoom);
+      pdfViewer.setPaper(paper);
+      await showing;
       if(request===pdfSerial)pdfHost.scrollTop=scroll;
     }catch(e){if(request===pdfSerial){pdfKey='';showError(tr('Не удалось открыть оригинал: ')+String(e));}}
   }
@@ -238,6 +287,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     rendered = undefined;
     readingScroll = Math.max(0, Number(state.readingScroll) || 0);
     pdfScroll=Math.max(0,Number(state.pdfScroll)||0);zoom=Math.max(.75,Math.min(3,Number(state.pdfZoom)||1));
+    zoom=appearance.load(defaultSize,zoom);
     const book=currentDocument().book;originalMode=book?.format==='pdf'&&(readerStorage.getItem('reader-pdf-mode:'+book.id)==='original');pdfKey='';
     editorScroll = Math.max(0, Number(state.editorScroll) || 0);
     caret = Math.max(0, Number(state.caret) || 0);
@@ -360,7 +410,6 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     page.hidden = editing||(currentDocument().book?.format==='pdf'&&originalMode);
     edit.textContent = editing ? tr('Читать') : tr('Редактировать');
     const book=currentDocument().book;
-    edit.textContent=editing?tr('Читать'):tr('Редактировать');
     page.toggleAttribute('data-empty-pdf',book?.format==='pdf'&&!editor.value);
     edit.hidden=!!book;edit.disabled=busy||!!book||(editing&&!editor.value);
     download.textContent=book?tr('Скачать раздел TXT'):tr('Скачать TXT');
@@ -397,8 +446,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     divider.setAttribute('aria-valuenow',width.value);
     divider.setAttribute('aria-valuetext',width.value+'%');
   }
-  size.value = getComputedStyle(panel).getPropertyValue('--fs').trim().replace(/px$/, '');
-  const applySize = () => {
+  function reflow(change:()=>void){
     // Keep the first visible word in place when reflowing long chapters.
     let anchor:HTMLElement|undefined;
     const top=page.getBoundingClientRect().top;
@@ -411,28 +459,35 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       anchor=wordsOnPage[a];
     }
     const before=anchor?.getBoundingClientRect().top;
-    panel.style.setProperty('--reader-size', size.value + 'px');
+    change();
     if(anchor&&before!==undefined)page.scrollTop+=anchor.getBoundingClientRect().top-before;
+  }
+  function applySize(){
+    reflow(()=>{
+      panel.style.setProperty('--reader-size',size.value+'px');
+      appearance.apply();
+    });
     updateQuick();
-  };
-  try {
-    const saved = JSON.parse(readerStorage.getItem(preferencesKey) ?? '{}');
-    if (Number.isFinite(saved?.size)) { size.value = String(saved.size); applySize(); }
-    if (Number.isFinite(saved?.width)) width.value = String(saved.width);
-  } catch { /* use the default controls */ }
+  }
   applyWidth();
   size.oninput = applySize;
   width.oninput = applyWidth;
   function savePreferences() {
     try { readerStorage.setItem(preferencesKey, JSON.stringify({
-      size: panel.style.getPropertyValue('--reader-size') ? size.valueAsNumber : null,
+      size: defaultSize,
       width: width.valueAsNumber,
     })); }
     catch { showError(tr('Не удалось сохранить настройки чтения.')); }
   }
-  size.onchange = width.onchange = savePreferences;
-  smaller.onclick=()=>{size.stepDown();applySize();savePreferences();};
-  larger.onclick=()=>{size.stepUp();applySize();savePreferences();};
+  function saveSize(){
+    appearance.save();
+    // Existing TXT users also have a default size for unconfigured texts.
+    if(!currentDocument().book){defaultSize=size.valueAsNumber;savePreferences();}
+  }
+  size.onchange=saveSize;
+  width.onchange=savePreferences;
+  smaller.onclick=()=>{size.stepDown();applySize();saveSize();};
+  larger.onclick=()=>{size.stepUp();applySize();saveSize();};
   let drag: {pointer:number;x:number;percent:number;space:number}|undefined;
   function setWidth(percent:number,save=false){
     width.value=String(Math.round(Math.min(Number(width.max),Math.max(Number(width.min),percent))));
@@ -482,12 +537,30 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     } else if(originalMode)pdfHost.scrollTop=pdfScroll;
     else page.scrollTop = readingScroll;
   }
+  function setExpanded(value:boolean){
+    expanded=value;
+    if(!value&&document.fullscreenElement===document.documentElement)void document.exitFullscreen().catch(()=>{});
+    reflow(()=>{
+      workspace.toggleAttribute('data-reader-expanded',value);
+      workspace.toggleAttribute('data-reader-compact',compact());
+      renderDivider();
+      updateQuick();
+    });
+    trackPosition();
+  }
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&expanded&&workspace.dataset.reader==='reading'&&
+      !document.querySelector('dialog[open],body.drawer,[data-reader-settings-open],.reader-notes:not([hidden])')){
+      setExpanded(false);
+    }
+  },true);
   function setView(view: 'off' | 'reading' | 'dictionary') {
     trackPosition();
     mobile.closeSettings();
     bookTools.close();
     opened = view !== 'off';
     workspace.dataset.reader = view;
+    if(view==='off'&&expanded)setExpanded(false);
     panel.hidden = !opened;
     document.body.classList.remove('drawer');
     renderDivider();
@@ -723,6 +796,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if(!saveLibrary({active:target.id,documents:remaining})){if(book)await reconcileBookOperations();return;}
       showDocument(data);
       for(const id of ids)removeDocumentFiles(id);
+      appearance.forget(doc);
       if(book){bookTools.forget(book.id);try{readerStorage.removeItem('reader-book-language-v1:'+book.id);readerStorage.removeItem('reader-pdf-mode:'+book.id);}catch{/* ignore */}
         await reconcileBookOperations();}
       documents.focus({preventScroll:true});

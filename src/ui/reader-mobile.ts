@@ -7,19 +7,26 @@ export function attachMobileReader(panel:HTMLElement,bar:HTMLElement){
   const toggle=header.querySelector<HTMLButtonElement>('#reader-settings-toggle')!;
   const row=header.querySelector<HTMLElement>('.reader-mobile-document')!;
   const button=(id:string)=>panel.querySelector<HTMLElement>('#reader-'+id)!;
+  const close=button('close');
+  const closeText=document.createElement('span'),closeIcon=document.createElement('span');
+  closeText.className='reader-close-text';closeText.textContent=tr('Закрыть');
+  closeIcon.className='reader-close-icon';closeIcon.textContent='×';closeIcon.setAttribute('aria-hidden','true');
+  close.setAttribute('aria-label',closeText.textContent);close.title=closeText.textContent;
+  close.replaceChildren(closeText,closeIcon);
   const compact=document.documentElement.dataset.platinum==='1';
   if(compact){
     // Leave the document picker in its original library/settings section.
     row.hidden=true;
     row.classList.add('reader-document-in-menu');
-    title.append(button('dictionary'),button('edit'),button('close'),toggle);
+    title.append(button('dictionary'),button('edit'),close,toggle);
   }else{
     row.append(button('document'),button('edit'));
-    title.append(button('dictionary'),button('close'),toggle);
+    title.append(button('dictionary'),close,toggle);
   }
   panel.append(bar);
   const dictionary=button('dictionary');dictionary.textContent=tr('Словари');
   function setOpen(open:boolean){
+    if(open)settings.scrollTop=0;
     panel.toggleAttribute('data-reader-settings-open',open);
     toggle.setAttribute('aria-expanded',String(open));
   }
@@ -37,5 +44,5 @@ export function attachMobileReader(panel:HTMLElement,bar:HTMLElement){
   });
   const update=()=>{panel.toggleAttribute('data-reader-mobile',media.matches);setOpen(false);};
   media.addEventListener('change',update);update();
-  return {closeSettings:()=>setOpen(false)};
+  return {openSettings:()=>setOpen(true),closeSettings:()=>setOpen(false)};
 }

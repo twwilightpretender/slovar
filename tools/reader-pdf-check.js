@@ -5,13 +5,14 @@ import path from 'node:path';
 // A deterministic three-page PDF, including a deliberately empty page.
 // No copyrighted test content, no network sources.
 export function pdfFixture(blank=false){
-  const stream=text=>{const body=text?'BT /F1 14 Tf 50 700 Td ('+text+') Tj ET':'';return '<< /Length '+Buffer.byteLength(body)+' >>\nstream\n'+body+'\nendstream';};
+  const stream=text=>{const body=text?'1 g 0 0 612 792 re f 0 g q 72 0 0 72 50 560 cm /Photo Do Q BT /F1 14 Tf 50 700 Td ('+text+') Tj ET':'';return '<< /Length '+Buffer.byteLength(body)+' >>\nstream\n'+body+'\nendstream';};
   const objects=[
     '<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /S /r >> 1 << /S /D /St 17 >>] >> >>',
     '<< /Type /Pages /Count 3 /Kids [3 0 R 4 0 R 5 0 R] >>',
-    ...[6,7,8].map(n=>'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 9 0 R >> >> /Contents '+n+' 0 R >>'),
+    ...[6,7,8].map(n=>'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Photo 11 0 R >> /Font << /F1 9 0 R >> >> /Contents '+n+' 0 R >>'),
     stream(blank?'':'A synthetic philosophical sentence.'),stream(''),stream(blank?'':'Another sentence on page three.'),
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Title (Synthetic book) /Author (Test author) >>'
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Title (Synthetic book) /Author (Test author) >>',
+    '<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length 3 >>\nstream\nAzB\nendstream'
   ];
   let pdf='%PDF-1.4\n',offsets=[0];
   for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+objects[i]+'\nendobj\n';}
@@ -33,6 +34,40 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await importFile(original);
   try{await query('document.querySelector("#reader-pdf-text").getClientRects().length && !document.querySelector("#reader-document").disabled');}catch(e){console.error(await evaluate(()=>({error:document.querySelector('#reader-error').textContent,status:document.querySelector('#reader-save').textContent,catalog:localStorage.getItem('reader-library-v1'),journals:Object.keys(localStorage).filter(k=>k.startsWith('reader-book-operation-v1:')),locks:!!navigator.locks})));throw e;}
+  await query('document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  const pixel=(x=1,y=1)=>evaluate((x,y)=>{
+    const canvas=document.querySelector('#reader-pdf-original canvas');
+    return [...canvas.getContext('2d').getImageData(x*canvas.width/612,y*canvas.height/792,1,1).data];
+  },x,y);
+  const originalImage=await pixel(80,190);
+  assert.deepEqual(originalImage,[65,122,66,255]);
+  await evaluate(()=>{
+    const word=document.querySelector('[data-pdf-item]').firstChild;
+    getSelection().setBaseAndExtent(word,2,word,11);
+  });
+  await click('#reader-appearance');
+  await click('[data-paper=warm]');
+  assert.deepEqual(await pixel(),[245,234,210,255]);
+  await click('[data-paper=dark]');
+  assert.deepEqual(await pixel(),[34,40,49,255]);
+  assert.deepEqual(await pixel(80,190),originalImage);
+  assert.equal(await evaluate(()=>getSelection().toString()),'synthetic');
+  assert.ok(await evaluate(()=>{
+    const c=document.querySelector('#reader-pdf-original canvas');
+    const data=c.getContext('2d').getImageData(0,0,c.width,Math.floor(c.height*.16)).data;
+    return data.some((v,i)=>i%4===0&&v>170);
+  }),'Ink remains visible on dark paper');
+  await click('#reader-paper-scans');
+  assert.notDeepEqual(await pixel(80,190),originalImage);
+  await click('#reader-paper-scans');
+  await click('[data-paper=original]');
+  assert.deepEqual(await pixel(),[255,255,255,255]);
+  await evaluate(()=>{
+    const input=document.querySelector('#reader-paper-color');
+    input.value='#d0ebdf';input.dispatchEvent(new Event('change'));
+  });
+  assert.deepEqual(await pixel(),[208,235,223,255]);
+  await click('#reader-settings-toggle');
   await click('#reader-pdf-text');
   try{await query('document.querySelector("#reader-document optgroup")?.label==="Synthetic book" && !document.querySelector("#reader-document").disabled && document.querySelector("#reader-page").textContent.includes("A synthetic philosophical sentence.")');}
   catch(e){console.error(await evaluate(()=>({error:document.querySelector('#reader-error').textContent,status:document.querySelector('#reader-save').textContent})));throw e;}
@@ -150,6 +185,8 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   assert.equal(await evaluate(()=>document.querySelector('.reader-research').textContent.includes('Markdown')),false);
   await send('Page.reload');
   await query('!document.querySelector("#reader-pdf-original").hidden && document.querySelector("#reader-pdf-original [data-pdf-item]")');
+  assert.deepEqual(await pixel(),[208,235,223,255],'custom paper survives page changes and reload');
+  assert.deepEqual(await pixel(80,190),originalImage);
   await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});
   await query('innerWidth===320 && document.querySelector("#reader-panel").hasAttribute("data-reader-mobile")');
   assert.ok(await evaluate(()=>document.querySelector('#reader-panel').scrollWidth<=document.querySelector('#reader-panel').clientWidth+1&&document.querySelector('#reader-pdf-original').clientHeight>220));
@@ -174,6 +211,7 @@ export async function checkPdf({send,evaluate,query,click,profile}){
   await importFile(empty);
   await query('document.querySelector("#reader-pdf-original canvas") && document.querySelector("#reader-pdf-original .reader-pdf-status").textContent.includes("нет текстового слоя") && !document.querySelector("#reader-document").disabled');
   assert.notEqual(await evaluate(()=>document.querySelector('#reader-document').value),docs[2].id);
+  assert.deepEqual(await pixel(),[255,255,255,255],'new PDF uses original paper');
   assert.equal(await evaluate(()=>document.querySelector('.reader-research button:nth-child(2)').disabled),true);
   await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   console.log('PDF: offline import, page labels, citations, book-wide search, bookmarks, resume, cross-page notes, offline reload and original canvas, real word click, page citation, zoom, mobile, offline reload and image-only mode OK');

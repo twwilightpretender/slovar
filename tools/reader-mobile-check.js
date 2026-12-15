@@ -54,5 +54,23 @@ export async function checkMobileReader({send,evaluate,query,click}){
  assert.equal(await evaluate(()=>document.querySelector('#reader-panel').hasAttribute('data-reader-mobile')),false);
  assert.equal(await evaluate(()=>document.querySelector('.reader-research').parentElement===document.querySelector('#reader-panel')),true);
  assert.equal(await evaluate(()=>document.querySelector('.reader-mobile-document').contains(document.querySelector('#reader-document'))),true);
- console.log('Mobile reader: touch controls, settings, citation, notes overlay, dictionary return and desktop restoration OK');
+
+ // Platinum keeps the edit button in the title row, where it must fit
+ // alongside the dictionary, close and settings buttons at 320px.
+ const platinumUrl=await evaluate(()=>new URL('?platinum=1',location.href).href);
+ await viewport(320,568);
+ await send('Page.navigate',{url:platinumUrl});
+ await query('document.documentElement.dataset.platinum==="1" && !!document.querySelector(".pd-nav [data-pd-action=reader]") && typeof document.querySelector("#reader-open").onclick==="function"');
+ await evaluate(()=>document.querySelector('.pd-nav [data-pd-action=reader]').click());
+ await query('!document.querySelector("#reader-page").hidden && document.querySelector("#reader-panel").hasAttribute("data-reader-mobile")');
+ await evaluate(()=>document.fonts.ready.then(()=>true));
+ await tap('#reader-settings-toggle');await query('document.querySelector("#reader-settings-toggle").getAttribute("aria-expanded")==="true"');
+ await tap('#reader-settings-toggle');await query('document.querySelector("#reader-settings-toggle").getAttribute("aria-expanded")==="false"');
+ await tap('#reader-appearance');
+ await tap('[data-paper=warm]');
+ assert.equal(await evaluate(()=>getComputedStyle(document.querySelector('#reader-page')).backgroundColor),'rgb(245, 234, 210)');
+ await tap('#reader-settings-toggle');
+ assert.ok(await evaluate(()=>document.querySelector('#reader-close').getAttribute('aria-label')));
+ await tap('#reader-close');await query('document.querySelector("#reader-panel").hidden');
+ console.log('Mobile reader: touch controls, settings, citation, notes overlay, dictionary return, desktop restoration and 320px Platinum toolbar OK');
 }

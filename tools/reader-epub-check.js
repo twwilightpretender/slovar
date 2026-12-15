@@ -52,6 +52,24 @@ export async function checkEpub({send,evaluate,query,click,profile}){
   assert.equal(info.storedInLocalStorage,false);assert.equal(info.edit,true);
   assert.ok(!info.text.includes('NEVER_RENDER'));assert.ok(info.text.includes('Illustration'));
   assert.equal(await evaluate(()=>localStorage.getItem('reader-text-v1')),'Ancien texte conservé.');
+  await click('#reader-expand');
+  await query('document.querySelector("#reader-panel").clientWidth>=innerWidth-2');
+  await click('#reader-expand');
+  await query('document.querySelector("#reader-panel").clientWidth<innerWidth*.7');
+  await click('#reader-appearance');
+  await click('[data-paper=dark]');
+  await evaluate(()=>{
+    const font=document.querySelector('#reader-font'),line=document.querySelector('#reader-line');
+    font.value='sans';font.dispatchEvent(new Event('change'));
+    line.value='1.85';line.dispatchEvent(new Event('input'));
+  });
+  await click('#reader-settings-toggle');
+  const appearance=()=>evaluate(()=>{
+    const style=getComputedStyle(document.querySelector('#reader-page'));
+    return [style.backgroundColor,style.fontFamily,Math.round(100*parseFloat(style.lineHeight)/parseFloat(style.fontSize))/100];
+  });
+  const expected=['rgb(34, 40, 49)','system-ui, sans-serif',1.85];
+  assert.deepEqual(await appearance(),expected);
   await send('Page.enable');
   await evaluate(()=>{
     const w=[...document.querySelectorAll('#reader-page .reader-word')].find(x=>x.textContent==='pensée');
@@ -63,12 +81,14 @@ export async function checkEpub({send,evaluate,query,click,profile}){
   await query('document.querySelector("#reader-notes").textContent.includes("Note EPUB")');
   await click('.reader-book-nav > button:last-child');
   await query('document.querySelector("#reader-page").textContent.startsWith("Suite") && !document.querySelector("#reader-document").disabled');
+  assert.deepEqual(await appearance(),expected);
   const nextId=await evaluate(()=>document.querySelector('#reader-document').value);
   await click('#reader-close');
   await query('Array.from(document.querySelectorAll(".home-book")).some(b=>b.dataset.homeDoc==='+JSON.stringify(nextId)+')');
   // Open the legacy text and then return to the last section of the EPUB.
   await evaluate(()=>Array.from(document.querySelectorAll('.home-book')).find(b=>b.dataset.homeDoc==='legacy').click());
   await query('document.querySelector("#reader-document").value==="legacy"');
+  assert.notDeepEqual(await appearance(),expected);
   await click('#reader-close');
   await evaluate(id=>Array.from(document.querySelectorAll('.home-book')).find(b=>b.dataset.homeDoc===id).click(),nextId);
   await query('document.querySelector("#reader-document").value==='+JSON.stringify(nextId)+' && document.querySelector("#reader-page").textContent.startsWith("Suite") && !document.querySelector("#reader-document").disabled');
@@ -80,6 +100,7 @@ export async function checkEpub({send,evaluate,query,click,profile}){
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
   await send('Page.reload');
   await query('document.querySelector("#reader-document").value==='+JSON.stringify(info.active)+' && document.querySelector("#reader-page").textContent.includes("Une pensée libre.")');
+  assert.deepEqual(await appearance(),expected);
   await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});
   await query('innerWidth===320 && document.querySelector("#reader-panel").hasAttribute("data-reader-mobile")');
   assert.ok(await evaluate(()=>document.querySelector('#reader-panel').scrollWidth<=document.querySelector('#reader-panel').clientWidth+1&&document.querySelector('#reader-page').clientHeight>250));

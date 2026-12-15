@@ -15,7 +15,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   const notesBody=document.createElement('div');notesBody.className='reader-notes-body';
   const filter=document.createElement('input');filter.type='search';filter.className='reader-note-filter';
   filter.placeholder=tr('Поиск по цитатам и комментариям');filter.setAttribute('aria-label',filter.placeholder);
-  const matches=document.createElement('small');matches.setAttribute('role','status');
+  const matches=document.createElement('span');matches.className='reader-note-count';matches.setAttribute('role','status');
   list.append(notesHead,filter,matches,notesBody);
   exportBtn.textContent=tr('Все заметки · Markdown');
   filter.oninput=()=>render();

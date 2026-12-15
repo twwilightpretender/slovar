@@ -132,7 +132,8 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 .reader-notes article { padding:8px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
 .reader-notes blockquote { margin:0 0 6px; padding-left:10px; border-left:2px solid var(--accent); white-space:pre-wrap; }
 .reader-notes p { white-space:pre-wrap; margin:4px 0 8px; }
-.reader-notes small { display:block; color:var(--muted); margin-bottom:6px; }
+.reader-notes :is(small,.reader-note-count) { display:block; color:var(--muted); margin-bottom:6px; }
+.reader-note-count:empty { margin-bottom:0; }
 .reader-notes article div { display:flex; flex-wrap:wrap; gap:5px; }
 ::highlight(reader-citations) { background:#e8c65c66; }
 
@@ -258,3 +259,55 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 
 /* An opened settings menu must remain usable above the notes overlay. */
 #reader-panel[data-reader-settings-open] .reader-header { z-index:6; }
+
+/* Keep the dictionary's large home-screen padding out of the split view. */
+.workspace[data-reader="reading"]:not([data-reader-compact]) > main { padding-bottom:24px; }
+:root .workspace[data-reader] #reader-panel :is(#reader-text,#reader-page) {
+  font-family:var(--reader-font,var(--bodyfont));
+  line-height:var(--reader-leading,1.65);
+  padding-inline:max(18px,calc((100% - 65ch)/2));
+  background:var(--reader-paper,transparent);
+  color:var(--reader-ink,var(--text));
+}
+#reader-panel #reader-text::placeholder { color:currentColor; opacity:.72; }
+#reader-panel .reader-word:is(:hover,:focus-visible) { background:color-mix(in srgb,currentColor 14%,transparent); }
+#reader-pdf-original .reader-pdf-sheet { background:var(--reader-paper,white); }
+.reader-quick { flex:none; flex-wrap:nowrap; }
+.reader-quick .chip { flex:none; min-width:36px; padding-inline:8px; }
+#reader-appearance { font:18px Georgia,serif; }
+#reader-expand { font:20px/1 system-ui,sans-serif; }
+#reader-panel .reader-paper-options { gap:6px; margin-block:8px; }
+.reader-paper-options button { display:flex; align-items:center; gap:6px; min-height:36px; }
+.reader-paper-options button::before {
+  content:""; width:1em; height:1em; border-radius:50%;
+  border:1px solid #8889; background:var(--swatch);
+}
+.reader-paper-options button[aria-pressed=true], #reader-expand[aria-pressed=true] {
+  background:var(--accent-soft); color:var(--text); border-color:var(--accent);
+}
+#reader-paper-color { width:42px; height:36px; padding:2px; cursor:pointer; }
+#reader-paper-color,#reader-font { background:var(--panel); border:1px solid var(--line); border-radius:var(--rs); color:var(--text); }
+#reader-font { font:inherit; padding:6px; }
+.reader-preferences label { min-height:34px; }
+#reader-panel .reader-menu-label { scroll-margin-block:12px; }
+#reader-panel #reader-settings { padding-bottom:20px; }
+.reader-languages label { min-height:32px; padding-right:6px; cursor:pointer; }
+.reader-close-icon { display:none; }
+@media (max-width:420px) {
+  #reader-panel[data-reader-mobile] #reader-close { min-width:36px; justify-content:center; }
+  .reader-close-text { display:none; }
+  .reader-close-icon { display:block; font:22px/1 system-ui,sans-serif; }
+}
+@media (max-width:1030px) { .workspace:not([data-reader-expanded]) #reader-expand { display:none; } }
+@media (max-height:500px) {
+  #reader-panel .reader-quick { padding-block:3px; }
+  #reader-panel .reader-header { padding-block:calc(3px + env(safe-area-inset-top)) 3px; }
+  #reader-panel[data-reader-mobile] .reader-title-row { margin-bottom:0; }
+  #reader-panel[data-reader-mobile] .reader-research { padding-block:3px calc(3px + env(safe-area-inset-bottom)); }
+}
+@media (min-width:620px) and (max-height:500px) {
+  #reader-panel[data-reader-mobile] .reader-header { display:grid; grid-template-columns:1fr minmax(0,1fr); gap:0 10px; }
+  #reader-panel[data-reader-mobile] .reader-title-row:has(+.reader-document-in-menu),
+  #reader-panel[data-reader-mobile] .reader-header > :is(p,.reader-book-nav) { grid-column:1/-1; }
+  #reader-panel[data-reader-mobile] .reader-book-nav { margin-top:3px; }
+}

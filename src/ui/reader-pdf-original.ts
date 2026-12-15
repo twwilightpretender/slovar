@@ -1,3 +1,5 @@
+import type {Paper} from './reader-appearance';
+import {pdfPaper} from './reader-pdf-paper';
 import {tr} from './locale';
 import { TextLayer, type PDFDocumentProxy, type RenderTask } from 'pdfjs-dist';
 import { openPdf, pdfText } from './reader-pdf';
@@ -8,12 +10,13 @@ type Selection={start:number;end:number;quote:string;documentId:string};
 const token=/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
 export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,changed:()=>void){
   let pdf:PDFDocumentProxy|undefined, sourceId='',serial=0,renderTask:RenderTask|undefined,layer:TextLayer|undefined;
+  let paper:Paper|undefined, paint:ReturnType<typeof pdfPaper>|undefined;
   let selectionFor:()=>Selection|undefined=()=>undefined;
   let rangeFor:(a:number,b:number)=>Range|undefined=()=>undefined;
   let clickTimer=0;
   let visibleOffset=()=>0;
   let surface:HTMLElement|undefined;
-  const clear=()=>{serial++;clearTimeout(clickTimer);renderTask?.cancel();layer?.cancel();renderTask=undefined;layer=undefined;selectionFor=()=>undefined;rangeFor=()=>undefined;visibleOffset=()=>0;host.replaceChildren();surface=undefined;};
+  const clear=()=>{serial++;paint=undefined;clearTimeout(clickTimer);renderTask?.cancel();layer?.cancel();renderTask=undefined;layer=undefined;selectionFor=()=>undefined;rangeFor=()=>undefined;visibleOffset=()=>0;host.replaceChildren();surface=undefined;};
   async function close(){clear();const old=pdf;pdf=undefined;sourceId='';await old?.loadingTask.destroy().catch(()=>{});}
   async function show(blob:Blob,book:ReaderBookRef,id:string,text:string,zoom:number){
     clear();const request=serial;
@@ -37,19 +40,22 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
       sheet.style.setProperty('--user-unit',String(page.userUnit));
       sheet.style.setProperty('--scale-round-x','1px');sheet.style.setProperty('--scale-round-y','1px');
       const canvas=document.createElement('canvas'),textLayer=document.createElement('div');
-      textLayer.className='textLayer';sheet.append(canvas,textLayer);
+      canvas.style.visibility='hidden';textLayer.className='textLayer';sheet.append(canvas,textLayer);
       const ratio=Math.min(devicePixelRatio||1,2,Math.sqrt(10000000/(viewport.width*viewport.height)));
       canvas.width=Math.max(1,Math.floor(viewport.width*ratio));canvas.height=Math.max(1,Math.floor(viewport.height*ratio));
       canvas.style.width='100%';canvas.style.height='100%';canvas.setAttribute('aria-label',book.chapter);
       host.replaceChildren(sheet,status);
       const content=await page.getTextContent({includeMarkedContent:false});
       if(request!==serial)return;
-      const task=page.render({canvas,viewport,transform:[ratio,0,0,ratio,0,0],background:'white'});
+      const task=page.render({canvas,viewport,recordImages:true,transform:[ratio,0,0,ratio,0,0],background:'white'});
       renderTask=task;
       const tl=new TextLayer({container:textLayer,textContentSource:content,viewport});layer=tl;
       await Promise.all([task.promise,tl.render()]);
       if(request!==serial)return;
       renderTask=undefined;layer=undefined;
+      paint=pdfPaper(canvas,page.imageCoordinates);
+      if(paper)paint(paper);
+      canvas.style.visibility='';
       const mapped=pdfText(content),chunks=splitBookText(mapped.text);
       const partStart=chunks.slice(0,book.part-1).reduce((n,s)=>n+s.length,0);
       const valid=(chunks[book.part-1]??'')===text;
@@ -122,5 +128,5 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string)=>void,ch
       page.cleanup();changed();
     }catch(e){if(request===serial){status.textContent=tr('Не удалось показать PDF: ')+(e instanceof Error?e.message:String(e));host.replaceChildren(status);changed();}}
   }
-  return {show,close,clear,selection:()=>selectionFor(),range:(a:number,b:number)=>rangeFor(a,b),ready:()=>!!surface&&!!host.querySelector('canvas'),visible:()=>!host.hidden,visibleOffset:()=>visibleOffset()};
+  return {show,close,clear,setPaper(value:Paper){paper=value;paint?.(value);},selection:()=>selectionFor(),range:(a:number,b:number)=>rangeFor(a,b),ready:()=>!!surface&&!!host.querySelector('canvas'),visible:()=>!host.hidden,visibleOffset:()=>visibleOffset()};
 }

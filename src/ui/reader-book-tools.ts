@@ -69,7 +69,15 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
         results.append(el);
       }
     };
-    filter.oninput=render;render();
+    filter.oninput=render;
+    filter.onkeydown=event=>{
+      if(event.key!=='Enter'||event.isComposing)return;
+      const number=Number(filter.value);
+      const exact=list.find(d=>(d.book?.page??d.book?.number)===number);
+      if(exact)void go(exact.id);
+      else if(results.childElementCount===1)results.querySelector('button')?.click();
+    };
+    render();
   }
   function showSearch(){
     reset('search');
