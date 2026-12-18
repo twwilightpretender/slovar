@@ -1,4 +1,5 @@
 import {lessons,lessonId,newToday,type milestones,type Lesson} from '../core/study';
+import {dailyNewLimits} from '../core/platinum-preferences';
 import {catalogAvailable,platinumPreference,savePlatinumPreference} from '../private/profile-storage';
 import {type Direction,type Flashcard,isDue,isNew} from '../core/flashcards';
 import {shelfCovers,studyCover} from './platinum-covers';
@@ -11,7 +12,10 @@ export function book(index:number){
  img.alt='';img.src=shelfCovers[index%shelfCovers.length];return img;
 }
 
-export const shelfState=()=>({language:'',kind:'',level:'',query:'',page:0,limit:Number(platinumPreference('pd-new-limit','10'))});
+// Keep the preference textual. Only the scheduler needs a numeric allowance.
+const dailyLimit=(value:string)=>value==='unlimited'?Infinity:Number(value);
+export const shelfState=()=>({language:'',kind:'',level:'',query:'',page:0,limit:dailyLimit(platinumPreference('pd-new-limit','unlimited'))});
+export const dailyProgress=(count:number,limit:number)=>Number.isFinite(limit)?count+' / '+limit:count+say(' · без лимита',' · unlimited');
 export const normalized=(text:string)=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ς/g,'σ');
 const searchKeys=new Map<Lesson,string>();
 function searchKey(l:Lesson){
@@ -71,9 +75,12 @@ export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<
  select('level',say('Все ступени','All stages'),[say('I · Начало','I · First steps'),say('II · Практика','II · Practice'),say('III · Чтение','III · Reading')],['1','2','3']);
  const limit=el('select','','pd-catalog-limit');
  limit.setAttribute('aria-label',say('Новых в день','New per day'));
- for(const n of [5,10,20,40])limit.append(new Option(n+say(' новых в день',' new per day'),String(n)));
- limit.value=String(state.limit);
- limit.onchange=()=>{state.limit=Number(limit.value);if(catalogAvailable())savePlatinumPreference('pd-new-limit',limit.value);reset();};
+ for(const value of dailyNewLimits){
+  const label=value==='unlimited'?say('Без лимита','Unlimited'):value+say(' новых в день',' new per day');
+  limit.append(new Option(label,value));
+ }
+ limit.value=Number.isFinite(state.limit)?String(state.limit):'unlimited';
+ limit.onchange=()=>{state.limit=dailyLimit(limit.value);if(catalogAvailable())savePlatinumPreference('pd-new-limit',limit.value);reset();};
  const query=el('input');query.type='search';query.value=state.query;query.maxLength=80;
  query.placeholder=say('Тема, слово или перевод','Topic, word or translation');query.setAttribute('aria-label',query.placeholder);
  query.oninput=()=>{state.query=query.value;reset();};tools.append(limit,query);
@@ -122,7 +129,7 @@ export function shelf(saved:ReadonlyMap<string,Flashcard>,badgesInfo:ReturnType<
   const size=home?10:6;
   state.page=Math.max(0,Math.min(state.page,Math.ceil(matches.length/size)-1));
   info.textContent=(home?say('Выбери язык для всех тем. Занятия по 5 карточек. ','Choose a language for all topics. Five cards per round. '):say('Найдено наборов · ','Sets found · ')+matches.length+'. ')+
-   (left?say('Новых сегодня · ','New today · ')+today+' / '+state.limit:say('Лимит новых исчерпан. Повторения доступны.','New card limit reached. Reviews remain available.'));
+   (left?say('Новых сегодня · ','New today · ')+dailyProgress(today,state.limit):say('Лимит новых исчерпан. Повторения доступны.','New card limit reached. Reviews remain available.'));
   if(!catalogAvailable())info.textContent=say('До обновления сервера доступны стартовые наборы.','Starter sets available until the server is updated.');
   else if(home)info.textContent=say('Французский, немецкий и английский · по 3 000 слов. ','French, German and English · 3,000 words each. ')+info.textContent;
   else if(!matches.length)info.textContent=state.kind==='exam'?

@@ -24,6 +24,7 @@ export async function checkStudy({send,evaluate,query,url}){
  await query("document.querySelector('.pd-shelf')?.open");
  await viewport(360);
  await shot('shelf');
+ assert.equal(await evaluate(()=>document.querySelector('.pd-catalog-limit').value),'unlimited');
  assert.ok(await evaluate(()=>{const w=document.querySelector('#pd-card-workspace');return w.scrollWidth<=w.clientWidth+1;}));
  const filter=(selector,value)=>evaluate(([s,v])=>{
   const field=document.querySelector('.pd-catalog-tools '+s);field.value=v;
@@ -38,6 +39,7 @@ export async function checkStudy({send,evaluate,query,url}){
  await query("document.querySelectorAll('.pd-preview dt').length===20");
  assert.equal(await count(),0);
  await filter('input','');await filter('.pd-catalog-level','');await filter('.pd-catalog-kind','');await filter('.pd-catalog-language','');
+ await filter('.pd-catalog-limit','10');
  await click('[data-lesson="11"]');
  assert.equal(await count(),0);
  assert.ok(await evaluate(()=>!document.querySelector('.pd-study-summary-current').textContent.includes('(0)')));
@@ -73,13 +75,17 @@ export async function checkStudy({send,evaluate,query,url}){
  assert.ok(await evaluate(()=>JSON.parse(localStorage.getItem('flashcards-v1')).at(-1).stats.last==='good'));
  await click('.pd-undo');
  assert.equal(await count(),5);
+ await click('[data-rating=good]');
+ for(let i=0;i<4;i++)await grade('good');
+ assert.equal(await count(),10);
+ assert.ok(await evaluate(()=>document.querySelector('.pd-finished').textContent.includes('Лимит новых на сегодня исчерпан')));
  await click('.pd-card-top button:first-child');
  await query("!!document.querySelector('[data-lesson]')");
  await filter('.pd-catalog-language','la');
- await filter('.pd-catalog-limit','5');
  await filter('input','отец');
  assert.ok(await evaluate(()=>document.querySelector('[data-lesson="401"]').disabled));
- await filter('.pd-catalog-limit','10');
+ await filter('.pd-catalog-limit','unlimited');
+ assert.equal(await evaluate(()=>localStorage.getItem('pd-new-limit')),'unlimited');
  await click('[data-lesson="401"]');
  assert.equal(await question(),'pater');
  await grade('good');
@@ -96,7 +102,7 @@ export async function checkStudy({send,evaluate,query,url}){
   e.querySelector('input').value='λόγος';e.querySelector('textarea').value='слово';
   e.querySelector('select').value='grc';e.querySelector('.pd-card-primary').click();
  });
- assert.equal(await count(),6);
+ assert.equal(await count(),11);
  await click('.pd-nav [data-pd-action=reader]');
  await query("!document.querySelector('#reader-panel').hidden && document.querySelector('.reader-quick button').offsetWidth>0");
  await evaluate(()=>{const input=document.querySelector('#reader-text');input.value='λόγου ἀνθρώποις. '.repeat(400);input.dispatchEvent(new Event('input'));});

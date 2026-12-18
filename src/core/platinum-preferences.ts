@@ -1,6 +1,7 @@
 // Shared allowlist. Keep Platinum-only choices separate from legacy appearance.
 export const platinumPreferences=['pd-interface','pd-look','pd-lang','pd-pixel','pd-motion','pd-sound','pd-rating','pd-new-limit','pd-window','article-originals-v1','article-density','article-spacing','article-contrast','article-font','sidew','mainw'] as const;
 export type PlatinumPreference=typeof platinumPreferences[number];
+export const dailyNewLimits=['10','20','40','unlimited'] as const;
 export function validPlatinumPreference(key:string,value:unknown):boolean{
  if(typeof value!=='string')return false;
  if(key==='pd-window')return ['auto','day','evening'].includes(value);
@@ -16,7 +17,7 @@ export function validPlatinumPreference(key:string,value:unknown):boolean{
        ids.every(id=>typeof id==='string'&&id.trim()&&id.length<=1024&&!/[\u0000-\u001f\u007f]/.test(id));
    }catch{return false;}
  }
- if(key==='pd-new-limit')return ['5','10','20','40'].includes(value);
+ if(key==='pd-new-limit')return dailyNewLimits.some(limit=>limit===value);
  if(key==='pd-look')return ['platinum','classic','graphite','paper','forest','ocean','sakura','sunset','night','violet'].includes(value);
  if(key==='pd-interface')return value==='platinum'||value==='classic';
  if(key==='pd-lang')return value==='ru'||value==='en';

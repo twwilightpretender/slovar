@@ -6,7 +6,7 @@ import {tr,uiEnglish} from './locale';
 import {forgetCardCover} from './platinum-covers';
 import {sprite} from './platinum-sprites';
 import {createProgressButton} from './platinum-progress';
-import {achievements,book,drillKinds,lessonBook,say,shelf,shelfState} from './study-shelf';
+import {achievements,book,dailyProgress,drillKinds,lessonBook,say,shelf,shelfState} from './study-shelf';
 import {examReady} from '../core/exam';
 import {openExam} from './study-exam';
 import {el,button,dateLabel,meter} from './study-elements';
@@ -163,7 +163,8 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   const hero=el('section','','pd-study-hero');
   const pending=savedRound?.direction===options.direction?savedRound:undefined;
   const next=nextAt(rows,now);
-  const left=Math.max(0,catalog.limit-newToday(cards.values(),now));
+  const introduced=newToday(cards.values(),now);
+  const left=Math.max(0,catalog.limit-introduced);
   const started=new Map<Lesson,number>();
   if(!pending&&!due.length&&left)for(const card of rows){
    const item=authoredLesson(card);
@@ -211,7 +212,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    b.append(lessonBook(l),el('span',l.title.split(' · ')[0]));sets.append(b);
   }
   const info=el('div','','pd-today-info');
-  info.append(el('small',say('Новые из наборов · ','New from sets · ')+(catalog.limit-left)+' / '+catalog.limit),createProgressButton(uiEnglish()));
+  info.append(el('small',say('Новые из наборов · ','New from sets · ')+dailyProgress(introduced,catalog.limit)),createProgressButton(uiEnglish()));
   view.append(header,sets,info,el('p',tr('Введи слово и перевод через «Добавить слово» или выдели значение в словаре и нажми «В карточку».'),'pd-muted'));
  }
  function grade(card:Flashcard,rating:Rating){
