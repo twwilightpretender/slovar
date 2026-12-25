@@ -60,7 +60,7 @@ jobs:
           TARGET: ${{ matrix.target }}
           EDITION: ${{ steps.starter.outputs.edition }}
         run: bash desktop/pack-tools/ci-package.sh
-      - name: Verify the isolated 0.7 room preview
+      - name: Verify the isolated 0.8 tutor preview
         env:
           TARGET: ${{ matrix.target }}
           VITE_PLATINUM_ROOM: '1'
@@ -79,10 +79,10 @@ jobs:
           for file in *.zip; do mv -- "$file" "${file%.zip}-preview.1-unsigned.zip"; done
           sha256sum -- *.zip > SHA256SUMS
           sha256sum --check --strict SHA256SUMS
-      - name: Save the 0.7 preview separately for seven days
+      - name: Save the 0.8 preview separately for seven days
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Platinum-0.7-preview.1-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
+          name: Platinum-0.8-preview.1-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
           path: ${{ runner.temp }}/beta
           if-no-files-found: error
           retention-days: 7

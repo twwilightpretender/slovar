@@ -21,7 +21,7 @@ const svg=(p:string)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const btn=(label:string,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;return b;};
 const el=(id:string)=>document.getElementById(id);
 const click=(id:string)=>el(id)?.click();
-export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void,librarySources:()=>readonly {id:string}[]=()=>[]){
+export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void,librarySources:()=>readonly {id:string}[]=()=>[],visitText?:(docId?:string,offset?:number,quote?:string)=>Promise<boolean>){
  if(!platinumPreview)return;
  document.title='Platinum Dict';
  const override=new URLSearchParams(location.search).get('pixel');
@@ -113,6 +113,17 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  for(const id of ['library-dialog','settings','concept-dialog','pd-card-workspace','coverage-workspace'])el(id)?.addEventListener('close',updateActive);
  // The launcher is a native dialog, so it leaves the actual workspace and its state intact.
  const room=launcherRoom(dialog,()=>!!lang);
+ const tutor=async()=>{
+  if(!dialog.open||!room.studio||!visitText||!flashcardsAvailable())return;
+  try{
+   const {openTutor}=await import('./tutor');
+   await openTutor(dialog,!!lang,visitText,room.refresh);
+  }catch{
+   const trigger=document.getElementById('pd-tutor-open');
+   if(trigger)trigger.textContent=lang?'Retry lesson':'Повторить загрузку';
+  }
+ };
+ window.addEventListener('platinum-open-tutor',tutor);
  function refreshBindings(){
    const covers=launcherCovers(librarySources());
    dialog.querySelectorAll<HTMLImageElement>('.pd-book-float').forEach((img,i)=>{
@@ -155,6 +166,13 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    const extras=document.createElement('div');extras.className='pd-launch-extras';
    extras.append(createProgressButton(!!lang,room.refresh));
    if(room.studio)extras.append(room.studio);
+   if(room.studio&&readerAvailable&&visitText&&flashcardsAvailable()){
+    const learn=btn('','pd-studio-button pd-ui-label');
+    learn.id='pd-tutor-open';learn.setAttribute('aria-haspopup','dialog');
+    learn.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#442835" d="M1 6h9v1h4V6h9v14h-9v1h-4v-1H1z"/><path fill="#ffb043" d="M2 7h8v1h4V7h8v12h-9v1h-2v-1H2z"/><path fill="#ffe6aa" d="M3 6h7v1h1v10h-1v-1H3zm10 1h1V6h7v10h-7v1h-1z"/><path fill="#8f5446" d="M4 9h5v1H4zm0 3h4v1H4zm11-3h5v1h-5zm0 3h4v1h-4z"/><path fill="#bb403c" d="M15 5h3v7h-1v-1h-1v1h-1z"/></svg>';
+    learn.append(document.createTextNode(lang?'Lesson':'Занятие'));
+    learn.onclick=tutor;extras.append(learn);
+   }
    if(import.meta.env.PLATINUM_SUPPORT_JSON){
      extras.append(supportButton(room.view,dialog,!!lang,desktop,import.meta.env.PLATINUM_SUPPORT_JSON));
    }
@@ -243,7 +261,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  };
  function layoutFlights(){
    if(!dialog.open)return;const field=dialog.querySelector<HTMLElement>('.pd-books'),main=dialog.querySelector<HTMLElement>('.pd-launch-main'),top=dialog.querySelector<HTMLElement>('.pd-launch-top'),foot=dialog.querySelector<HTMLElement>('.pd-preview-label');if(!field||!main||!top||!foot)return;
-   const box=field.getBoundingClientRect(),W=box.width,items=[...main.children].map(e=>e.getBoundingClientRect());
+   const box=field.getBoundingClientRect(),W=box.width,items=[...main.children].map(e=>e.getBoundingClientRect()).filter(rect=>rect.width>0&&rect.height>0);
    const l=Math.min(...items.map(r=>r.left))-box.left,r=Math.max(...items.map(r=>r.right))-box.left,t=Math.min(...items.map(r=>r.top))-box.top,b=Math.max(...items.map(r=>r.bottom))-box.top,y0=top.getBoundingClientRect().bottom-box.top+8,y1=foot.getBoundingClientRect().top-box.top-8;
    const books=[...field.querySelectorAll<HTMLImageElement>('.pd-book-float')];
    // Wide screens share a vertical flight area on each side so books can

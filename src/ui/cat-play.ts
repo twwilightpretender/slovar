@@ -10,11 +10,16 @@ export function playtime(view:HTMLElement,menu:HTMLDialogElement,say:Localize,co
   window.dispatchEvent(new Event('platinum-open-studio'));
  });
  studio.id='pd-cat-studio';
+ const tutor=button('',()=>{
+  menu.close();
+  window.dispatchEvent(new Event('platinum-open-tutor'));
+ });
+ tutor.id='pd-cat-tutor';
  const play=button('',()=>start('feather')),groom=button('',()=>start('brush'));
  play.dataset.command='feather';groom.dataset.command='brush';
- for(const b of [play,groom,studio])b.setAttribute('aria-haspopup','dialog');
+ for(const b of [play,groom,studio,tutor])b.setAttribute('aria-haspopup','dialog');
  const tools=el('section','','cp-tools');
- tools.append(studio,play,groom,el('style',styles));
+ tools.append(studio,tutor,play,groom,el('style',styles));
  const panel=el('dialog'),head=el('header'),title=el('h2'),score=el('b');
  panel.id='pd-cat-play';title.id='cp-title';
  panel.setAttribute('aria-labelledby',title.id);
@@ -178,6 +183,7 @@ export function playtime(view:HTMLElement,menu:HTMLDialogElement,say:Localize,co
   update(){
    play.textContent=say('Поймай перо','Catch the feather');
    groom.textContent=say('Причесать кота','Groom the cat');
+   tutor.textContent=say('Позаниматься','Study together');
    studio.textContent=say('Окрас и комната','Coat and room');
   },
   motion(active:boolean){

@@ -1,12 +1,13 @@
 // The enclosing .pdbak authenticates the whole payload. Keep large PDFs as
 // Blob slices. The two length-prefixed UTF-8 fields can be inspected separately.
 import {platinumPreferences,validPlatinumPreference} from './platinum-preferences.ts';
+import {tutorKey,readTutor,encodeTutor} from './tutor-plan.ts';
 import {readFriendship} from '../ui/cat-behavior.ts';
 import {readDesign,designKey,recordKey,readRecord,woodKey,availableFinish} from './room-record.ts';
 import {readLife} from '../ui/cat-life.ts';
 
 const magic='PLPROF01',head=16,MiB=1024*1024;
-const room=[designKey,recordKey,woodKey,'pd-cat-name','pd-cat-friendship-v1','pd-cat-life-v1','pd-room-ambience-v1',
+const room=[tutorKey,designKey,recordKey,woodKey,'pd-cat-name','pd-cat-friendship-v1','pd-cat-life-v1','pd-room-ambience-v1',
  'platinum-start-v1','platinum-discover-v1'];
 const keys=new Set<string>([...platinumPreferences,...room]);
 type Pair=[string,string];
@@ -18,6 +19,10 @@ function check(value:unknown):Pair[]{
   const [key,raw]=row;
   if(!keys.has(key)||seen.has(key)||typeof raw!=='string')throw Error('Unknown preference');
   seen.add(key);
+  if(key===tutorKey){
+   if(raw.length>180000)throw Error('Invalid tutor progress size');
+   return [key,encodeTutor(readTutor(raw))];
+  }
   if(room.includes(key)){
    if(raw.length>2048)throw Error('Invalid preference size');
    if(key===designKey)return [key,JSON.stringify(readDesign(raw))];

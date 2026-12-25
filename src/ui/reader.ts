@@ -643,7 +643,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     expanded=value;
     if(!value&&document.fullscreenElement===document.documentElement)void document.exitFullscreen().catch(()=>{});
     reflow(()=>{
-      if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1')panel.toggleAttribute('data-reader-focus',quiet);
+      if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT!=='0')panel.toggleAttribute('data-reader-focus',quiet);
       workspace.toggleAttribute('data-reader-expanded',value);
       workspace.toggleAttribute('data-reader-compact',compact());
       renderDivider();
@@ -1066,7 +1066,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       importFile(){showReading();get('import').click();}
     });
   }
-  if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1'){
+  if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT!=='0'){
     const {attachChapter}=await import('./reader-chapter');
     attachChapter({
       panel,page,snapshot,language,review,report:showError,

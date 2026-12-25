@@ -104,6 +104,16 @@ if(!process.versions.electron){
       await run('document.querySelector("#pd-studio .std-close").click()');
       await wait('!document.querySelector("#pd-studio")');
       console.log('PASS room preview, saved coat and bookshelf');
+      await run('document.querySelector("#pd-tutor-open").click()');
+      await wait('document.querySelector("#pd-tutor[open] #tutor-start")');
+      await run('document.querySelector("#tutor-start").click()');
+      await wait('document.querySelector("#tutor-choices #tutor-skip")');
+      await run('document.querySelector("#tutor-skip").click()');
+      await wait('document.querySelector("#tutor-next")');
+      assert.equal(await run('JSON.parse(localStorage.getItem("pd-tutor-v1")).misses.length'),1);
+      await run('document.querySelector("#pd-tutor .tt-close").click()');
+      await wait('!document.querySelector("#pd-tutor")');
+      console.log('PASS offline tutor, sample lesson and saved mistake');
     }
     command('Справка',0);
     await wait('document.querySelector("#desktop-welcome[open]")');

@@ -1,6 +1,6 @@
 #pd-cat-dialog .cp-tools{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 14px;
- & #pd-cat-studio{grid-column:1/-1;color:var(--accent);border-color:var(--accent);font-weight:600}
+ & :is(#pd-cat-studio,#pd-cat-tutor){color:var(--accent);border-color:var(--accent);font-weight:600}
 }
 #pd-cat-play{
  width:min(540px,calc(100vw - 24px));max-width:none;box-sizing:border-box;max-height:calc(100dvh - 24px);

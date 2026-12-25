@@ -1,5 +1,5 @@
 // Bundle a separate, portable shell. Never modify desktop/dist or the stable
-// profile. The installer remains on the 0.4.x channel.
+// profile. Only the standard profile gets an installer.
 import {createHash} from 'node:crypto';
 import {rolldown} from 'rolldown';
 import {readFileSync as read,writeFileSync as write,existsSync,mkdirSync,cpSync} from 'node:fs';
@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 const room=process.env.VITE_PLATINUM_ROOM==='1';
 const profile=room?'Platinum Dict Preview':'Platinum Dict Beta';
 const appId=room?'org.platinumdict.desktop.preview':'org.platinumdict.desktop.beta';
-const label=room?'0.7.1 preview.1':'0.5.0 beta.2';
+const label=room?'0.8.0 preview.1':'0.5.0 beta.2';
 const output=resolve(process.argv[2]||'desktop/dist-beta');
 if(existsSync(output))throw Error('Choose a new, empty staging directory');
 const stage=join(output,'desktop');

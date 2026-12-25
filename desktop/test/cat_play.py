@@ -1,4 +1,4 @@
-"""Run like cat_life.py, after a desktop build with VITE_PLATINUM_ROOM=1."""
+"""Run like cat_life.py, after a desktop build with the study room enabled."""
 import os
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +20,32 @@ def exercise(page):
     open_cat = desk.locator('.pd-cat-choice')
     action = game.locator('.cp-turn')
     slider = game.locator('input')
+    # Once the desktop shortcuts hide the subtitle, its zero bounding box
+    # must not suppress the left and right columns of dictionary covers.
+    expect(page.locator('#pd-launcher .pj-shortcuts')).to_be_visible()
+    page.set_viewport_size(dict(width=760, height=560))
+    expect(page.locator('#pd-tutor-open')).to_be_in_viewport(ratio=1)
+    coffee = page.locator('#pd-launcher .ps-link')
+    if coffee.count():
+        expect(coffee).to_be_in_viewport(ratio=1)
+        coffee.click()
+        expect(page.locator('#pd-support-note')).to_have_text('Если словарь тебе нравится, то буду рад твоей поддержке!')
+        page.locator('#pd-support .ps-scan img').evaluate('img=>img.decode()')
+        page.click('#pd-support .ps-close')
+        expect(page.locator('#pd-support')).to_have_count(0)
+    page.set_viewport_size(dict(width=1280, height=720))
+    covers = page.locator('#pd-launcher .pd-book-float:visible')
+    expect(covers).to_have_count(9)
+    assert covers.evaluate_all('async imgs => {await Promise.all(imgs.map(i=>i.decode())); return new Set(imgs.map(i=>i.src)).size}') == 9
+    open_cat.click()
+    menu.get_by_role('button', name='Позаниматься').click()
+    expect(menu).to_be_hidden()
+    expect(page.locator('#pd-tutor[open] h2')).to_have_text('Личный преподаватель')
+    page.click('#tutor-start')
+    expect(page.locator('#tutor-prompt')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('#pd-tutor')).to_have_count(0)
+    expect(page.locator('#pd-tutor-open')).to_be_focused()
     open_cat.click()
     expect(menu.locator('h2')).to_have_text('Мой кот')
     picture(menu, 'Cat')
@@ -95,6 +121,8 @@ def exercise(page):
     page.set_viewport_size(dict(width=320, height=640))
     assert game.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
     picture(game, 'Untimed')
+    page.set_viewport_size(dict(width=768, height=390))
+    assert game.evaluate('d=>d.scrollHeight<=d.clientHeight+1')
     page.keyboard.press('Escape')
     page.set_viewport_size(dict(width=1280, height=980))
     page.clock.set_fixed_time(datetime.fromisoformat('2026-12-25T18:35:00+00:00'))
@@ -121,4 +149,4 @@ if folder := os.getenv('PLATINUM_ROOM_STAGE'):
 with sync_playwright() as pw, TemporaryDirectory() as name:
     with launch(pw, Path(name)) as (page, _, _):
         exercise(page)
-    print('PASS feather, reduced motion, keyboard, replay, brush drag, trust and studio')
+    print('PASS menu covers, tutor via cat, feather, reduced motion, keyboard, replay, brush drag, trust and studio')

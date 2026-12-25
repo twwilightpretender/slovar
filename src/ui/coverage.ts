@@ -46,9 +46,9 @@ export function importedCoverage(book:ImportedBook):CoverageBook{
  return {title:book.title,author:book.author,language:book.language,sections};
 }
 // The desktop preview reuses the same dictionary generation and card actions.
-export let chapterTools:Pick<Actions,'sources'|'generation'|'indexing'|'startDeck'|'cardArticles'>|undefined;
+export let chapterTools:Pick<Actions,'remote'|'sources'|'generation'|'indexing'|'startDeck'|'cardArticles'>|undefined;
 export function attachCoverage(actions:Actions){
- if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1')chapterTools=actions;
+ if(actions.cardsAvailable)chapterTools=actions;
  const dialog=el('dialog');dialog.id='coverage-workspace';dialog.setAttribute('aria-labelledby','coverage-title');
  const head=el('header');head.className='coverage-head';const title=el('h2',t('Анализ книги','Lexical Coverage'));title.id='coverage-title';
  const close=button(t('Закрыть','Close'),()=>dialog.close(),'coverage-close');head.append(title,close);

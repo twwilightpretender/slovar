@@ -55,3 +55,17 @@ test('a failed write restores original choices and never replaces an occupied st
  assert.throws(plan,/Occupied/);
  assert.equal(store.getItem('cards'),'existing');
 });
+test('the profile carries tutor progress without any extra properties or book text',async()=>{
+ const {packProfile,unpackProfile,profileSettings}=await api;
+ const {store}=memory();
+ const state={minutes:30,sessions:4,misses:[['fr:parler',2]],courses:[
+  {book:'sample',language:'fr',last:'c1',read:['c1'],passed:['c1','c2'],text:'private chapter text'}]};
+ store.setItem('pd-tutor-v1',JSON.stringify(state));
+ const copy=await unpackProfile(packProfile(profileSettings(store),'{}',new Blob(['SLVRAR01',Buffer.from([1,0,254,255])])));
+ const tutor=JSON.parse(new Map(copy.settings).get('pd-tutor-v1'));
+ assert.equal(tutor.minutes,30);
+ assert.equal(tutor.sessions,4);
+ assert.deepEqual(tutor.misses,state.misses);
+ assert.deepEqual(tutor.courses[0].passed,['c1']);
+ assert.equal(tutor.courses[0].text,undefined);
+});
