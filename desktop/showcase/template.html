@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; script-src 'sha256-@@SCRIPT_HASH@@'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Откройте текст на английском, французском или немецком и повторите десять выражений по цитатам из него. Попробуйте Platinum Dict без установки.">
+<title>Platinum Dict · Читайте книги в оригинале</title>
+<link rel="icon" href="data:image/png;base64,@@TITLE_ICON@@">
+<style>@@STYLES@@</style>
+</head>
+<body id="top">
+<header>
+  <div class="wrap">
+    <div class="mast">
+      <a class="brand" href="#top"><img width="40" height="40" alt="" src="data:image/png;base64,@@TITLE_ICON@@">Platinum Dict</a>
+      <nav aria-label="По странице">
+        <a href="#demo">Урок</a><a href="#releases">Версии</a><a class="bordered" href="#get">Скачать ↓</a>
+      </nav>
+    </div>
+    <div class="hero">
+      <div class="intro">
+        <small>0.4.3 <span>✦</span> Windows и macOS</small>
+        <h1>Читайте книги<br><em>в оригинале</em></h1>
+        <p>Откройте книгу, найдите перевод слова и повторите его на карточке с той самой цитатой.</p>
+        <a class="btn gold" href="#demo">Попробовать урок <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="room">
+        <div class="art" role="img" aria-label="Рыжий кот на книгах у окна. За окном снег, на столе горит фонарь.">@@DESK@@</div>
+        <button id="cat" title="Погладить кота" aria-label="Погладить кота" hidden></button>
+        <div id="petHint" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M4 1h3v5H4zm5 0h3v5H9zM0 5h3v4H0zm13 0h3v4h-3zM6 7h4v2h2v2h2v3h-2v1H4v-1H2v-3h2V9h2z"/></svg>
+          <span role="status">Кота можно погладить</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<main>
+<section id="demo" class="wrap" aria-labelledby="demoTitle">
+  <div class="toolbar">
+    <div>
+      <small>Platinum Readers</small>
+      <h2 id="demoTitle">Первый урок</h2>
+    </div>
+    <div role="group" id="languages" aria-label="Язык урока" hidden>
+      <button lang="en" aria-pressed="true">English</button>
+      <button lang="fr" aria-pressed="false">Français</button>
+      <button lang="de" aria-pressed="false">Deutsch</button>
+    </div>
+  </div>
+  <div id="lesson" hidden>
+    <p class="how">Нажмите на подчёркнутое слово и попробуйте вспомнить перевод.</p>
+    <div class="spread">
+      <article id="text">
+        <small id="meta"></small>
+        <h3 id="title"></h3>
+        <div id="story"></div>
+        <details id="ru"><summary>Перевод текста</summary><p></p></details>
+        <details id="quiz"><summary>Вопрос по тексту</summary><p></p>
+          <details><summary>Сверить ответ</summary><p></p></details>
+        </details>
+      </article>
+      <div id="desk">
+        <article class="card" id="card" aria-labelledby="front" tabindex="-1">
+          <div class="row"><small>Карточка</small><span id="counter"></span></div>
+          <div id="progress"></div>
+          <div id="prompt" aria-live="polite" aria-atomic="true">
+            <h3 id="front"></h3>
+            <p id="quote"></p>
+            <p id="meaning" hidden></p>
+          </div>
+          <button id="flip" class="btn green">Показать перевод</button>
+          <div id="grade" class="row" hidden>
+            <button id="again" class="btn outline">Ещё раз</button>
+            <button id="known" class="btn green">Знаю</button>
+          </div>
+        </article>
+        <button class="under" id="reset">Начать урок заново</button>
+      </div>
+    </div>
+    <p class="notice">Здесь три учебных текста на выбор. Ответы хранятся до перезагрузки страницы. В программе у каждого слова своё расписание повторений.</p>
+  </div>
+  <noscript><p>Для интерактивных карточек откройте файл в браузере с JavaScript. Можно сразу прочитать три миниатюры и проверить перевод.</p>@@FALLBACK@@</noscript>
+  <div class="readers">
+    <div>
+      <h3>Ещё больше историй</h3>
+      <p>В сборнике 30 классических произведений и 70 учебных миниатюр. К каждому тексту прилагаются перевод на русский и 10 карточек с цитатами. Всего 1 000 карточек. Уровни A1–C2 приблизительные. Новые тексты, переводы и задания подготовлены с помощью ИИ.</p>
+    </div>
+    <div class="stack">
+      <a class="btn green" href="Platinum-Readers-Mobile.html">Читать с телефона →</a>
+      <a class="under" href="Platinum-Readers-100.zip" download>Весь сборник · ZIP ↓</a>
+    </div>
+  </div>
+  <details class="capture">
+    <summary>Как выглядит сборник в программе</summary>
+    <figure>
+      <img src="data:image/png;base64,@@CAPTURE@@" loading="lazy" width="1280" height="832" alt="В каталоге выбран текст Эзопа The Dog and the Shadow. Можно читать его с переводом или начать тренировку по десяти карточкам.">
+      <figcaption>Platinum Dict 0.4.3 · Поиск по названию или автору, фильтры по языку, уровню и теме.</figcaption>
+    </figure>
+  </details>
+</section>
+<section id="releases" aria-labelledby="notesHeading">
+  <div class="wrap">
+    <small>Дневник разработки</small>
+    <h2 id="notesHeading">Что нового</h2>
+    <article>
+      <div><b>0.4.3</b><span>Тестовая версия</span></div>
+      <div><h3>Читайте на своём компьютере</h3>
+      <p>Откройте TXT, EPUB или PDF. Подключите восемь словарей из комплекта или свою папку. Мы уточнили 35 толкований и отредактировали переводы в 69 текстах. Если вы проходили эти уроки раньше, оценки за карточки сохранятся.</p>
+      <a class="under" href="Platinum-Readers-Review.md">Что исправили в уроках →</a></div>
+    </article>
+    <article>
+      <div><b>0.5</b><span>Закрытая бета</span></div>
+      <div><h3>Продолжайте на другом устройстве</h3>
+      <p>В отдельной бете проверяем перенос карточек, заметок, закладок и места чтения. На новом устройстве вводят одноразовый код или открывают PNG с QR-кодом. Подключение подтверждает владелец. Обмен запускается вручную через частный сервер и локальный порт. В версии 0.4.3 данные можно перенести с помощью файлов.</p></div>
+    </article>
+    <article>
+      <div><b>0.6</b><span>В разработке</span></div>
+      <div><h3>Подготовьтесь к следующей главе</h3>
+      <p>В прототипе можно выбрать главу и собрать карточки со словами, которые в ней встретятся. Программа предложит, в каком порядке читать книги с учётом уже знакомых слов. Ещё тестируем режим погружения, график по месяцам и карту авторов.</p>
+      <details>
+        <summary>Посмотреть прототип 0.6</summary>
+        <figure>
+          <img src="data:image/png;base64,@@CHAPTER@@" loading="lazy" width="1280" height="832" alt="Подготовка к главе EPUB. Список слов из главы с частотой и примерами употребления.">
+          <figcaption>Слова из следующей главы. Знакомые можно отметить, остальные — добавить в набор.</figcaption>
+        </figure>
+        <figure>
+          <img src="data:image/png;base64,@@ROUTE@@" loading="lazy" width="1230" height="886" alt="Маршрут по книгам с обложками. Для каждой книги показано, сколько слов предстоит выучить.">
+          <figcaption>Маршрут по книгам. Оценка для каждой следующей книги учитывает слова из предыдущих.</figcaption>
+        </figure>
+      </details></div>
+    </article>
+  </div>
+</section>
+<section id="get" aria-labelledby="downloadHeading">
+  <div class="wrap">
+    <div>
+      <small>Platinum Dict · 0.4.3</small>
+      <h2 id="downloadHeading">Установить на компьютер</h2>
+      <p>Windows 10 и 11 x64 или macOS 13 и новее, с чипом Apple или Intel. Перед обновлением сохраните прогресс и библиотеку в двух отдельных файлах.</p>
+      <p>Тестовые пакеты без подписи издателя и нотариального заверения Apple. Система может заблокировать запуск. Оставьте защиту включённой.</p>
+    </div>
+    <div class="stack">
+      <a href="Platinum-Downloads-0.4.3.html" class="btn gold">Выбрать сборку →</a>
+      <a class="under" href="Checks.md">Отчёт о проверках →</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="wrap">
+  <div><p>Демонстрация работает в этом файле без сети. Ссылки на сборник, отчёты и установщики открывают соседние файлы выпуска.</p>
+    <details><summary>Шрифт Source Serif 4 · SIL OFL 1.1</summary>
+      <pre lang="en">@@FONT_LICENSE@@</pre>
+    </details>
+  </div>
+  <a class="under" href="#top">Наверх ↑</a>
+</footer>
+<script id="data" type="application/json">@@LESSONS@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>

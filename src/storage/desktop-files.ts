@@ -84,5 +84,31 @@ export function folderEntries(folder:Folder):Entry[]{
 }
 export async function readBook(item:Grant){
   const body=await new DiskFile(item).response();
-  return new File([await body.blob()],item.name,{lastModified:item.lastModified});
+  // A single large Response.blob() can fail after HTTP 200 on devices
+  // with little free disk. Assemble immutable pieces from the one-shot
+  // grant. Keep at most one 2 MiB staging buffer in JavaScript.
+  const reader=body.body?.getReader();
+  if(!reader)throw Error('Missing local book stream');
+  const chunks:Blob[]=[],block=2*1024*1024;
+  let data=new Uint8Array(Math.min(item.size,block)),used=0,received=0;
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      if(received+value.length>item.size)throw Error('Invalid local book size');
+      let offset=0;
+      while(offset<value.length){
+        const n=Math.min(data.length-used,value.length-offset);
+        data.set(value.subarray(offset,offset+n),used);
+        offset+=n;used+=n;received+=n;
+        if(used===data.length){
+          chunks.push(new Blob([data]));
+          data=new Uint8Array(Math.min(item.size-received,block));used=0;
+        }
+      }
+    }
+    if(received!==item.size)throw Error('Incomplete local book');
+    return new File(chunks,item.name,{lastModified:item.lastModified});
+  }catch(e){await reader.cancel().catch(()=>{});throw e;}
+  finally{reader.releaseLock();}
 }
