@@ -11,3 +11,6 @@ Slovar covers.json
 /sync/Platinum-Beta-Data/
 /beta-output/
 /runtime-cache/
+
+# Personal recipient links are only loaded explicitly at build time.
+platinum-support.txt

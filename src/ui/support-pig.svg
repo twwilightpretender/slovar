@@ -1,0 +1,18 @@
+<g transform="translate(90,40)">
+<path fill="#48263c" d="M1 17h23v1H1z"/>
+<g class="token" transform="translate(10 -10)">
+<path fill="#542d36" d="M1 0h5v1h1v5H6v1H1V6H0V1h1z"/>
+<path fill="#ffd46a" d="M1 1h5v5H1z"/>
+<path fill="#ffefb4" d="M1 1h4v1H2v2H1z"/>
+<path fill="#c56c36" d="M3 2h1v3H3zM5 4h1v2H4V5h1z"/>
+</g>
+<g class="bank">
+<path fill="#422338" d="M0 7h3V5h2V1h2v1h2v1h8V2h2V1h1v5h1v2h1V6h2v3h-2v1h-1v3h-2v4h-5v-2H9v2H5v-3H3v-2H0z"/>
+<path fill="#ed7789" d="M1 8h3V6h2V3h1v1h2v1h1V4h7v1h1V4h1v3h1v5h-2v4h-3v-2H8v2H6v-3H4v-2H1z"/>
+<path fill="#ffb5a8" d="M4 8h2V6h2V5h9v1h1v2h1v3h-2v1H6v-1H4z"/>
+<path fill="#ffdfb6" d="M6 6h2V5h3v1H8v1H6zm9 0h2v1h-2z"/>
+<path fill="#b84e6e" d="M1 8h5v4H1zM9 10h2v1H9zm9 2h1v1h-1zM6 15h2v1H6zm9 0h3v1h-3z"/>
+<path fill="#ff968b" d="M1 8h4v3H1z"/>
+<path fill="#46213c" d="M2 9h1v1H2zm2 0h1v1H4zm4-2h1v2H8zm3-3h5v1h-5z"/>
+<path fill="#fff1ba" d="M13 8h1v1h1V8h1v2h-1v1h-1v-1h-1z"/>
+</g></g>

@@ -1,0 +1,28 @@
+#pd-launcher .pd-desk .ps-pig{
+ position:absolute;z-index:1;left:55%;width:15%;top:43%;height:39%;min-height:29px;
+ border:0;background:none;box-shadow:none;padding:0;cursor:pointer;touch-action:manipulation
+}
+#pd-launcher .ps-link{font:500 14px/1.35 system-ui}
+#pd-support{
+ width:min(386px,94vw);max-height:92dvh;overflow:auto;padding:26px 23px 16px;
+ background:#1b2230;color:#ffefd4;border:2px solid #a87b50;border-radius:16px;
+ text-align:center;box-shadow:0 12px 54px #08080b80;font:16px/1.44 system-ui,sans-serif
+}
+#pd-support::backdrop{background:#10101ac7}
+#pd-support h2{color:#ffdc94;font:500 clamp(22px,6vw,29px)/1.16 Georgia,serif;padding:0 20px;margin:0}
+#pd-support p{color:#d5dbe6;margin:13px auto 17px;text-wrap:pretty}
+#pd-support .ps-hint{font-size:14px}
+#pd-support img{width:min(222px,100%);height:auto;aspect-ratio:1;display:block;margin:10px auto 6px;border-radius:6px}
+#pd-support small{color:#afdac3}
+#pd-support button,#pd-support a{display:block;cursor:pointer;padding:11px 8px;min-height:43px;box-shadow:none;width:100%;font:600 15px/1.3 system-ui,sans-serif;border:0;border-radius:8px;background:#ffcf79;color:#322433;text-decoration:none}
+#pd-support button:focus-visible,#pd-support a:focus-visible{outline:2px solid #faebce;outline-offset:2px}
+#pd-support .ps-close{position:absolute;top:3px;right:3px;font-size:23px;background:none;color:#fce5b6;width:42px}
+#pd-support a+.ps-copy{margin-top:5px;color:#afdac3;background:none}
+#pd-support textarea{width:100%;min-height:4rem;resize:vertical;font:14px monospace}
+#pd-support .ps-status{font-size:13px;color:#afdac3;padding-top:5px}
+@media (prefers-reduced-motion:no-preference){
+ #pd-launcher[data-motion=on] .ps-thanks .token{animation:ps-drop 1.15s steps(9) both}
+ #pd-launcher[data-motion=on] .ps-thanks .pd-cat-hearts{display:inline;animation:ps-float 1.15s steps(6) both}
+}
+@keyframes ps-drop{0%,100%{transform:translate(10px,-10px)}42%,72%{transform:translate(10px,2px);opacity:0}}
+@keyframes ps-float{0%{opacity:0}22%,65%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}

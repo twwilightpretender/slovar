@@ -1,3 +1,4 @@
+import {supportButton} from './support';
 import {sprite} from './platinum-sprites';
 import {createProgressButton,launcherRoom} from './platinum-progress';
 import {tr} from './locale';
@@ -208,6 +209,9 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      draw();
    };
    foot.append(' · ',motionButton);
+   if(import.meta.env.PLATINUM_SUPPORT_JSON){
+     foot.append(' · ',supportButton(room.view,dialog,!!lang,desktop,import.meta.env.PLATINUM_SUPPORT_JSON));
+   }
    if((lang?'en':'ru')!==workspaceLanguage){
      const apply=pixelButton(lang?'Apply language':'Применить язык','pd-back');
      apply.title=lang?'Reload workspace with the chosen language':'Перезагрузить рабочее пространство с выбранным языком';
