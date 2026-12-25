@@ -1,0 +1,183 @@
+name: Build and attach unsigned desktop previews
+
+on:
+  push:
+    branches: [codex/platinum-release-assets]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-coffee-draft-assets
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: 69b8ef560b5f3cfa241f94cbe9dc24877abb1335
+
+jobs:
+  package:
+    if: github.repository == 'twwilightpretender/slovar' && github.ref == 'refs/heads/codex/platinum-release-assets'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [win32-x64, darwin-arm64, darwin-x64]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash
+        working-directory: client
+    steps:
+      - name: Check out the exact release commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: client
+          persist-credentials: false
+      - name: Get the dictionary pack from the triggering revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          path: inputs
+          persist-credentials: false
+          sparse-checkout: /desktop/packs/Platinum-Start-8.zip
+          sparse-checkout-cone-mode: false
+      - name: Check source SHA and pinned dictionary pack
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C ../inputs rev-parse HEAD)" = "$GITHUB_SHA"
+          pack=desktop/packs/Platinum-Start-8.zip
+          test -f "../inputs/$pack" && test ! -L "../inputs/$pack"
+          test "$(stat -c %s "../inputs/$pack")" = 50719736
+          echo "308b9e6624eaea0a3116dd9db215ddd2aed00969e19883912638b611f62ee865  ../inputs/$pack" | sha256sum --check --strict
+          install -Dm644 "../inputs/$pack" "$pack"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install locked dependencies and run checks
+        run: |
+          set -euo pipefail
+          npm ci
+          npm ci --ignore-scripts --prefix desktop/pack-tools
+          npm ci --ignore-scripts --prefix sync/qr
+          npm run build:desktop
+          npm run test:desktop
+          node tools/desktop-licenses.mjs --check desktop/dist --require-starter
+          node --test sync/lab.test.mjs sync/beta.test.mjs
+      - name: Build and verify 0.4.3 installer or disk image and ZIP
+        env:
+          TARGET: ${{ matrix.target }}
+          EDITION: with-starter
+        run: |
+          set -euo pipefail
+          bash desktop/pack-tools/ci-package.sh
+          mkdir -p "$RUNNER_TEMP/verified"
+          cd "$RUNNER_TEMP/preview"
+          sha256sum --check --strict SHA256SUMS
+          for file in *-unsigned-with-starter.*; do
+            mv -- "$file" "$RUNNER_TEMP/verified/${file/-unsigned-with-starter./.}"
+          done
+      - name: Build and verify the isolated 0.5.0 beta ZIP with 0.6 preview
+        env:
+          TARGET: ${{ matrix.target }}
+          VITE_PLATINUM_NEXT: '1'
+        run: |
+          set -euo pipefail
+          beta="$RUNNER_TEMP/isolated-beta"
+          node desktop/beta/prepare.mjs "$beta"
+          cmp desktop/packs/Platinum-Start-8.zip "$beta/desktop/dist/Platinum-Start-8.zip"
+          ln -s "$PWD/desktop/pack-tools/node_modules" "$beta/desktop/pack-tools/node_modules"
+          cd "$beta"
+          args=(--target "$TARGET" --out "$RUNNER_TEMP/verified" --cache "$RUNNER_TEMP/electron-cache")
+          python3 desktop/pack.py "${args[@]}"
+          python3 desktop/test/packages.py "${args[@]}"
+          cd "$RUNNER_TEMP/verified"
+          test "$(find . -type f | wc -l)" = 3
+          sha256sum -- Platinum-Dict-* > "$TARGET.sha256"
+      - name: Save verified packages
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: verified-${{ matrix.target }}
+          path: ${{ runner.temp }}/verified
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  attach:
+    needs: package
+    if: github.repository == 'twwilightpretender/slovar' && github.ref == 'refs/heads/codex/platinum-release-assets'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Download only the verified packages from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: verified-*
+          merge-multiple: true
+          path: packages
+      - name: Verify the exact set of files and generate both checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd packages
+          for t in win32-x64 darwin-arm64 darwin-x64; do
+            sha256sum --check --strict "$t.sha256"
+          done
+          mkdir stable beta
+          for arch in Windows-x64 macOS-arm64 macOS-x64; do
+            mv "Platinum-Dict-0.4.3-$arch.zip" stable/
+            mv "Platinum-Dict-0.5.0-$arch.zip" beta/
+          done
+          mv Platinum-Dict-0.4.3-Windows-x64-Installer.exe Platinum-Dict-0.4.3-macOS-{arm64,x64}.dmg stable/
+          for d in stable beta; do
+            (cd "$d"; sha256sum -- Platinum-Dict-* > SHA256SUMS.txt; sha256sum --check --strict SHA256SUMS.txt)
+          done
+          diff -u <(cat *.sha256 | LC_ALL=C sort) <(cat stable/SHA256SUMS.txt beta/SHA256SUMS.txt | LC_ALL=C sort)
+      - name: Attach files only to the two matching drafts, never publish or replace
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_draft() {
+            local id=$1 tag=$2
+            gh api "repos/$GITHUB_REPOSITORY/releases/$id" |
+              jq -e --argjson id "$id" --arg tag "$tag" --arg sha "$SOURCE_SHA" '
+                select(.id == $id and .draft == true and .prerelease == true
+                       and .tag_name == $tag and .target_commitish == $sha)'
+          }
+          attach() {
+            local id=$1 tag=$2 dir=$3 file name sha size metadata
+            for file in "$dir"/Platinum-Dict-* "$dir"/SHA256SUMS.txt; do
+              name=${file##*/}
+              sha="sha256:$(sha256sum "$file" | cut -d" " -f1)"
+              size=$(stat -c %s "$file")
+              metadata=$(check_draft "$id" "$tag")
+              if jq -e --arg name "$name" '.assets | any(.name == $name)' <<< "$metadata" >/dev/null; then
+                jq -e --arg name "$name" --arg sha "$sha" --argjson size "$size" '
+                  .assets | any(.name == $name and .state == "uploaded" and .digest == $sha and .size == $size)
+                ' <<< "$metadata" >/dev/null
+                echo "Already verified: $name"
+                continue
+              fi
+              curl --proto '=https' --fail-with-body --silent --show-error --connect-timeout 30 --max-time 600 \
+                --request POST --upload-file "$file" \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+                "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$name" |
+                jq -e --arg name "$name" --arg sha "$sha" --argjson size "$size" '
+                  select(.name == $name and .state == "uploaded" and .digest == $sha and .size == $size)
+                  | [.name, .size, .digest]'
+            done
+            check_draft "$id" "$tag" | jq -e '.assets | map([.name,.digest])'
+          }
+          check_draft 497688754 desktop-0.4.3-coffee >/dev/null
+          check_draft 497688759 desktop-0.5.0-beta.1 >/dev/null
+          attach 497688754 desktop-0.4.3-coffee stable
+          attach 497688759 desktop-0.5.0-beta.1 beta
+
