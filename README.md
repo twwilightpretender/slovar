@@ -28,7 +28,7 @@
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.4.2 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 100 short readings with 1,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.4.3 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 100 short readings with 1,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 

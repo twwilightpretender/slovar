@@ -29,9 +29,46 @@ async function fixture(t){
     assert.ok(url.startsWith('https://twwilightpretender.github.io/slovar/desktop/updates/'+version+'/'));
     return url.endsWith('manifest.json')?channel.meta:channel.bytes;
   };
-  const create=()=>updates(profile,version,base,{key,get});
+  const create=(at=profile)=>updates(at,version,base,{key,get});
   return {create,base,channel,releases};
 }
+test('a profile alias accepts a verified update but not links inside the update tree',async t=>{
+  const {create,base}=await fixture(t);
+  const dir=await work(t),profile=join(dir,'profile'),alias=join(dir,'alias');
+  await fs.mkdir(profile);
+  await fs.symlink(profile,alias,'junction');
+  const first=create(alias);
+  assert.equal(await first.boot(),base);
+  assert.equal((await first.run()).pending,next(1));
+  const folder=join(profile,'Client Updates',version,next(1),'dist');
+  const trial=create(alias);
+  assert.equal(await trial.boot(),await fs.realpath(folder));
+  await trial.acknowledge();
+  assert.equal(await create(profile).boot(),await fs.realpath(folder));
+  for(const entry of [folder,join(profile,'Client Updates')]){
+    const moved=join(dir,'moved');
+    await fs.rename(entry,moved);
+    await fs.symlink(moved,entry,'junction');
+    assert.equal(await create(alias).boot(),base);
+    await fs.unlink(entry);
+    await fs.rename(moved,entry);
+    const restored=create(alias);
+    assert.equal(await restored.boot(),base);
+    assert.equal((await restored.run()).pending,next(1));
+    const retry=create(alias);
+    assert.equal(await retry.boot(),await fs.realpath(folder));
+    await retry.acknowledge();
+  }
+});
+test('first boot works without a profile and creates it only on demand',async t=>{
+  const {create,base}=await fixture(t);
+  const profile=join(await work(t),'not-created-yet');
+  const engine=create(profile);
+  assert.equal(await engine.boot(),base);
+  await assert.rejects(fs.stat(profile),{code:'ENOENT'});
+  assert.equal((await engine.run()).pending,next(1));
+  assert.notEqual(await create(profile).boot(),base);
+});
 test('signed update downloads on demand and is activated only after renderer startup',async t=>{
   const {create,base,channel,releases}=await fixture(t);
   let u=create();

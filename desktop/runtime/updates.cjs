@@ -79,7 +79,10 @@ function updates(profile,engine,bundled,{key=releaseKey,get=download}={}){
   }
   async function validate(v){
     check(typeof v==='string'&&rank(v)>rank(engine));
-    const directory=path.join(root,v),base=path.join(directory,'dist');
+    // macOS /var and Windows short paths can alias the profile. Resolve only
+    // that trusted prefix, after boot has found state. Links below it still fail.
+    const directory=path.join(await fs.realpath(profile),'Client Updates',engine,v);
+    const base=path.join(directory,'dist');
     check(path.relative(directory,await fs.realpath(directory))==='');
     const m=manifest(await fs.readFile(path.join(directory,'manifest.json')),key,engine);
     check(m.version===v);
