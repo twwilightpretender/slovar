@@ -47,6 +47,7 @@ function allowed(event){
   if(!window||window.isDestroyed()||event.sender!==window.webContents||
      !sender||sender!==window.webContents.mainFrame||!isMain(sender.url))throw Error('Unavailable');
 }
+const voice=require('./runtime/speech.cjs').speaker();
 const quick=require('./runtime/quick.cjs').installQuick({getWindow:()=>window,allowed});
 function report(error){
   health.record('files');
@@ -67,6 +68,8 @@ function wireFiles(){
     if(!window||event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame)return;
     if(['book','dictionary','ui'].includes(kind))health.record(kind);
   });
+  ipcMain.handle('platinum:speak',(event,request)=>{allowed(event);return voice.speak(request);});
+  handle('silence',()=>voice.stop());
   handle('update-info',()=>updater.info());
   handle('update-toggle',()=>updater.toggle());
   handle('update-check',async()=>{
@@ -131,6 +134,14 @@ function wireFiles(){
     return true;
   });
   let saving=false;
+  ipcMain.handle('platinum:save-anki',async(event,cards)=>{
+    allowed(event);
+    if(saving)return false;
+    saving=true;
+    try{return await require('./runtime/anki.cjs').saveAnki(dialog,window,app.getPath('documents'),cards);}
+    catch(error){report(error);return false;}
+    finally{saving=false;}
+  });
   ipcMain.handle('platinum:save-pdf',async (event,name,bytes)=>{
     allowed(event);
     if(saving)return false;
@@ -202,6 +213,10 @@ function menu(){
     {label:'Вид',submenu:[
       {label:'Мини-словарь',accelerator:'CmdOrCtrl+Shift+K',click:quick.open},
       {type:'separator'},{role:'zoomIn',label:'Крупнее'},{role:'zoomOut',label:'Мельче'},{role:'resetZoom',label:'Исходный размер'},{role:'togglefullscreen',label:'Во весь экран'}]},
+    {label:'Чтение',submenu:[
+      {label:'Найти во всех книгах…',accelerator:'CmdOrCtrl+Shift+F',click:()=>command('concordance')},
+      {label:'Прочитать вслух…',accelerator:'CmdOrCtrl+Shift+L',click:()=>command('voice')}
+    ]},
     {label:'Данные',submenu:[
       {label:'Создать копию прогресса',click:()=>command('backup')},
       {label:'Показать резервные копии',click:()=>command('backups')},
@@ -228,11 +243,12 @@ function create(){
   window=win;
   win.once('ready-to-show',()=>{if(maximized)win.maximize();show();});
   win.on('close',()=>placement.save(win));
-  win.on('closed',()=>{listening=false;window=null;if(help&&!help.isDestroyed())help.close();});
+  win.on('closed',()=>{voice.stop();listening=false;window=null;if(help&&!help.isDestroyed())help.close();});
   const contents=win.webContents;
   contents.on('render-process-gone',(_event,details)=>{
     if(win.isDestroyed()||window!==win||details.reason==='clean-exit')return;
     listening=false;
+    voice.stop();
     if(health.retry(details.reason)){
       startup.push({action:'recovered'});
       void win.loadURL(home).catch(()=>health.record('startup'));

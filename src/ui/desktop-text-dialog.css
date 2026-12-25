@@ -1,0 +1,9 @@
+#desktop-text-dialog { width:min(440px,90vw); max-height:85dvh; padding:22px; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; box-sizing:border-box }
+#desktop-text-dialog::backdrop { background:#15192688 }
+#desktop-text-dialog form { display:grid; gap:16px }
+#desktop-text-dialog label { font:500 21px/1.3 Georgia,serif }
+#desktop-text-dialog :is(input,textarea) { box-sizing:border-box; width:100%; min-width:0; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px; font:16px/1.45 system-ui,sans-serif; color:var(--text) }
+#desktop-text-dialog textarea { min-height:110px; resize:vertical }
+#desktop-text-dialog footer { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px }
+#desktop-text-dialog button { min-height:40px }
+#desktop-text-dialog [type=submit] { background:var(--accent-soft); border-color:var(--accent) }

@@ -211,7 +211,7 @@ def installer(portable, destination, version, sign=False):
             if rel not in files:
                 install.append(f'Delete "$INSTDIR/{rel}"')
         install.append('legacy_done:')
-        for previous in ['0.3.0']:
+        for previous in ['0.3.0','0.3.1']:
             cleanup = (ROOT / 'pack-tools' / (previous + '-assets.txt')).read_text(encoding='ascii').splitlines()
             label = 'cleanup_' + previous.replace('.', '_')
             install.append(f'StrCmp $Existing "{previous}" 0 {label}')

@@ -12,6 +12,7 @@ import './book-cards.css';
 
 type Word=Pick<CoverageWord,'word'|'contexts'>;
 interface Options {
+ preselectAll?:boolean;
  words:Word[];sections:CoverageSection[];title:string;language:string;remote:boolean;
  sources:()=>CoverageSource[]|undefined;
  lookup:(ids:string[],word:string)=>Promise<Map<string,string[]>>;
@@ -97,7 +98,7 @@ export function openBookCards(options:Options){
  const name=el('input');name.id='book-deck';name.maxLength=80;
  name.value=suggestDeck(!remote&&title.trim()?title:say('Слова из книги','Book vocabulary'),decks);
  const count=el('input');count.id='book-count';count.type='number';count.inputMode='numeric';
- count.min='1';count.max=String(max);count.value=String(Math.min(20,max));count.required=true;
+ count.min='1';count.max=String(max);count.value=String(options.preselectAll?max:Math.min(20,max));count.required=true;
  const sizing=el('div','','book-size');
  const all=button((total>max?say('Максимум','Maximum'):say('Все','All'))+' · '+max,()=>{
   count.value=String(max);update();

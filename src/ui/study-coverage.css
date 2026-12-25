@@ -1,0 +1,16 @@
+#study-coverage { padding:clamp(12px,2vw,20px); border:1px solid var(--line); background:var(--panel); border-radius:var(--rs); margin-bottom:16px; font-variant-numeric:tabular-nums }
+#study-coverage .study-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; line-height:1.3; font-size:13px }
+#study-coverage .study-metrics strong { display:block; font:500 clamp(20px,4vw,32px)/1.25 Georgia,serif }
+#study-coverage .study-metrics span { display:block; overflow-wrap:anywhere }
+#study-coverage .study-meter { display:flex; background:var(--line); border-radius:5px; height:9px; overflow:hidden; margin:14px 0 }
+#study-coverage .study-band-known { background:var(--accent) }
+#study-coverage .study-band-cards { background:#598fb8 }
+#study-coverage p { color:var(--muted); font-size:13px; margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere }
+#study-coverage .study-goals { display:flex; align-items:center; gap:6px; flex-wrap:wrap; border-top:1px solid var(--line); margin-top:14px; padding-top:14px }
+#study-coverage .study-goals [aria-pressed=true] { border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 -3px var(--accent) }
+#study-goal-deck { margin-inline-start:auto }
+#study-coverage .study-plan { margin-top:10px; white-space:pre-wrap }
+@media (max-width:560px) {
+  #study-goal-deck { width:100% }
+  #study-coverage .study-metrics { font-size:12px }
+}

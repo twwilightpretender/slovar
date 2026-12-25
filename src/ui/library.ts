@@ -1,3 +1,4 @@
+import {requestText} from './request-text';
 import {diagnosticPanel,type InspectSource} from './dictionary-diagnostics';
 import {tr} from './locale';
 import {coverById,coverReserve} from './platinum-covers';
@@ -43,11 +44,12 @@ export function attachLibrary(dialog:HTMLDialogElement,rows:()=>LibraryRow[],act
    for(const c of collections())group.add(new Option(c.name,c.id));
    group.value=collection(value)?value:'';
  }
- const save=btn(tr('Сохранить подборку'),()=>{
+ const save=btn(tr('Сохранить подборку'),async()=>{
    if(!selectedRows.length)return;
-   const name=prompt(tr('Название коллекции'),'');
+   const ids=selectedRows.map(r=>r.id);
+   const name=await requestText(tr('Название коллекции'));
    if(!name?.trim())return;
-   const created=createCollection(name,selectedRows.map(r=>r.id));
+   const created=createCollection(name,ids);
    if(!created){status.textContent=tr('Не удалось сохранить коллекцию.');return;}
    refreshCollections();group.value=created.id;actions.collectionsChanged();render();
  });

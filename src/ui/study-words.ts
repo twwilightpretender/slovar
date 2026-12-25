@@ -2,6 +2,7 @@ import {coverageSpelling,type CoverageCorpus,type CoverageSection} from '../core
 import type {Flashcard,ReadingDraft} from '../core/flashcards';
 import {rankReading,studyKey,type ReadingPick} from '../core/reading-picks';
 import {savedForms,marks,selectionKey,excerpt} from './book-words';
+import {attachStudyCoverage} from './study-coverage';
 import {readerStorage} from './reader-storage';
 import './study-words.css';
 import {uiEnglish} from './locale';
@@ -13,7 +14,7 @@ const button=(text:string,action:()=>void,kind:string)=>
  Object.assign(el('button',text),{type:'button',className:'chip study-'+kind,onclick:action});
 
 export function studyWords(corpus:CoverageCorpus,sections:CoverageSection[],title:string,language:string,
- create:(draft:ReadingDraft,added?:()=>void)=>void,createSet:(words:ReadingPick[],added:()=>void)=>void){
+ create:(draft:ReadingDraft,added?:()=>void)=>void,createSet:(words:ReadingPick[],added:()=>void,preselectAll?:boolean)=>void){
  const panel=el('section');panel.id='study-words';panel.tabIndex=-1;
  panel.append(el('h3',say('Слова из книги','Words from your book')),el('p',say(
   'Выше стоят слова, которые повторяются в разных разделах. Близкие формы объединены по проверенному списку. «Знаю» действует для всего языка, «Пропустить здесь» — только для выбранного текста. Обе отметки остаются на этом устройстве и не меняют расписание.',
@@ -29,24 +30,29 @@ export function studyWords(corpus:CoverageCorpus,sections:CoverageSection[],titl
  const makeSet=button(say('Создать набор','Create set'),()=>createSet(candidates,()=>{readCards();render();}),'create-set');
  makeSet.classList.add('coverage-primary');
  panel.append(filter,search,makeSet,status,list);
- let saved=new Map<string,Flashcard[]>();
+ let saved=new Map<string,Flashcard[]>(),cardsValid=true,marksValid=true;
  function readCards(){
-  try{saved=savedForms(language);}catch{
+  try{saved=savedForms(language);cardsValid=true;}catch{
+   cardsValid=false;
    panel.append(el('p',say('Не удалось проверить сохранённые карточки. Возможны повторы.','Saved cards could not be read. You may see duplicates.')));
   }
  }
  readCards();
  let known=new Set<string>(),skipped=new Set<string>();
  const failure=say('Не удалось открыть или изменить отметки на этом устройстве.','Could not read or save choices on this device.');
- try{known=marks(knownKey);skipped=marks(skipKey);}catch{status.textContent=failure;}
+ try{known=marks(knownKey);skipped=marks(skipKey);}catch{marksValid=false;status.textContent=failure;}
  let limit=20;
  const group=(word:string)=>known.has(word)?'known':skipped.has(word)?'skip':saved.has(word)?'saved':'new';
+ const coverage=attachStudyCoverage(ranked,corpus.tokens,group,words=>createSet(words,()=>{
+  readCards();render();
+ },true));
+ panel.firstElementChild!.after(coverage.root);
  function mark(word:string,key:string,undo=false){
   try{
    const next=marks(key);
    if(undo)next.delete(word);else next.add(word);
    if(next.size)readerStorage.setItem(key,JSON.stringify([...next]));else readerStorage.removeItem(key);
-   if(key===knownKey)known=next;else skipped=next;
+   if(key===knownKey){known=next;window.dispatchEvent(new Event('reader-known-changed'));}else skipped=next;
   }catch{status.textContent=failure;return;}
   status.textContent=word+' · '+(undo?say('Возвращено','Restored'):key===knownKey?say('Знаю','Known'):say('Пропущено здесь','Skipped here'));
   render();filter.focus({preventScroll:true});
@@ -100,7 +106,8 @@ export function studyWords(corpus:CoverageCorpus,sections:CoverageSection[],titl
   };
   return row;
  }
- function render(){
+ function render(recalculate=true){
+  if(recalculate)coverage.update(cardsValid&&marksValid);
   const view=filter.value||'new',needle=coverageSpelling(search.value);
   const labels={new:say('Подборка','Suggestions'),saved:say('В карточках','Saved cards'),known:say('Знаю','Known'),skip:say('Пропущены здесь','Skipped here')};
   const counts={new:0,saved:0,known:0,skip:0};
@@ -117,10 +124,10 @@ export function studyWords(corpus:CoverageCorpus,sections:CoverageSection[],titl
   list.replaceChildren(...visible.map(entry));
   if(!visible.length)list.append(el('p',say('В этой группе нет слов.','No words in this group.')));
   if(visible.length<counts[view as keyof typeof counts])list.append(button(say('Показать ещё','Show more'),()=>{
-   const offset=limit;limit+=20;render();list.children[offset]?.querySelector('summary')?.focus();
+   const offset=limit;limit+=20;render(false);list.children[offset]?.querySelector('summary')?.focus();
   },'more'));
  }
- filter.onchange=search.oninput=()=>{limit=20;render();};
+ filter.onchange=search.oninput=()=>{limit=20;render(false);};
  render();
  return panel;
 }

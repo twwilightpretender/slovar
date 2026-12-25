@@ -48,6 +48,11 @@ if(!process.versions.electron){
     assert.equal(await run('__dbg.state.status.filter(s=>s.s==="error").length'),2);
     assert.equal(await run('__dbg.state.status.filter(s=>s.s==="ready").length'),1);
     console.log('PASS isolated two broken dictionaries');
+    if(process.env.PLATINUM_NATIVE_VOICE_TEST==='1'){
+      const spoken=await run('window.platinumDesktop.speak({text:"Book.",language:"en",rate:0})');
+      assert.equal(spoken,'ok');
+      console.log('PASS local English speech engine');
+    }
     command('Файл',0);
     await wait('localStorage.getItem("reader-library-v1")?.includes("Глава")');
     const before=await run('localStorage.getItem("reader-library-v1")');

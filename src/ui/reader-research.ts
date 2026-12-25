@@ -1,3 +1,4 @@
+import {requestText} from './request-text';
 import {tr} from './locale';
 import {attachGrammar} from './reader-grammar';
 import {NoteConflict,anchorMatches,allNotes,readNotes,putNote,deleteNote,notesMarkdown,type ReaderNote} from './reader-research-store';
@@ -172,7 +173,7 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
         if(page.closest('[data-reader-mobile]'))setNotes(false);
         showPassage(r);
       };
-      edit.onclick=async()=>{const value=prompt(tr('Комментарий'),drafts.get(n.id)??n.comment);if(value===null)return;
+      edit.onclick=async()=>{const value=await requestText(tr('Комментарий'),drafts.get(n.id)??n.comment,true);if(value===null)return;
         try{await putNote({...n,comment:value,updated:new Date().toISOString()},n.revision??0);drafts.delete(n.id);await refresh();}catch(e){drafts.set(n.id,value);await refresh();renderDrafts();setNotes(true);if(e instanceof NoteConflict){error(tr('Заметка изменена или удалена в другой вкладке. Список обновлён; несохранённый комментарий оставлен ниже.'));return;}error(tr('Не удалось сохранить комментарий.'));}};
       remove.onclick=async()=>{if(!confirm(tr('Удалить эту цитату?')))return;
         try{await deleteNote(n);await refresh();}catch(e){if(e instanceof NoteConflict){await refresh();error(tr('Заметка изменена или удалена в другой вкладке. Проверьте обновлённую заметку перед удалением.'));return;}error(tr('Не удалось удалить цитату.'));}};
@@ -208,7 +209,8 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   find.onclick=()=>{const s=selection()??selected;if(s&&s.documentId===doc().id&&text().slice(s.start,s.end)===s.quote)search(s.quote.trim());};
   save.onclick=async()=>{
     const s=selection()??selected;if(!s||s.documentId!==doc().id||text().slice(s.start,s.end)!==s.quote)return;
-    const value=prompt(tr('Комментарий к цитате (можно оставить пустым)'),'');if(value===null)return;
+    const value=await requestText(tr('Комментарий к цитате (можно оставить пустым)'),'',true);
+    if(value===null||s.documentId!==doc().id||text().slice(s.start,s.end)!==s.quote)return;
     const source=text(),now=new Date().toISOString(),book=doc().book;
     const n:ReaderNote={...s,id:crypto.randomUUID(),title:doc().title,author:doc().author,source:doc().source,language:page.lang,start:s.start,end:s.end,
       ...(book?{bookId:book.id,chapter:book.chapter,path:book.path,page:book.page,pageLabel:book.pageLabel,part:book.totalParts>1?book.part:undefined}:{}),

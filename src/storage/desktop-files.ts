@@ -3,9 +3,11 @@ import type {Entry} from './folder';
 
 interface Grant {token:string;path:string;name:string;lastModified:number;size:number}
 interface Folder {name:string;starter?:boolean;files:Grant[];skipped:number}
-type Action='safe'|'recovered'|'folder'|'forget'|'welcome'|'book'|'import'|'starter'|'changed'|'refresh'|'backup'|'backups'|'updated';
+type Action='concordance'|'voice'|'safe'|'recovered'|'folder'|'forget'|'welcome'|'book'|'import'|'starter'|'changed'|'refresh'|'backup'|'backups'|'updated';
 export interface UpdateInfo {version:string;pending:string|null;auto:boolean;busy:boolean}
 interface Desktop {
+  speak(request:{text:string;language:string;rate:number}):Promise<'ok'|'voice'|'invalid'|'stopped'|'unavailable'>;
+  silence():Promise<void>;
   fault(kind:'ui'|'book'|'dictionary'):void;
   starter():Promise<Folder|null>;
   showStarter():Promise<void>;
@@ -18,6 +20,7 @@ interface Desktop {
   openFolder():Promise<Folder|null>;
   resumeFolder():Promise<Folder|null>;
   forgetFolder():Promise<boolean>;
+  saveAnki(cards:unknown[]):Promise<boolean>;
   savePdf(name:string,bytes:Uint8Array):Promise<boolean>;
   openBook():Promise<Grant|null>;
   nextBook():Promise<Grant|null>;

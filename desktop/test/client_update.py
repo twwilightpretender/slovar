@@ -16,11 +16,11 @@ const fs=require('node:fs');
 const {generateKeyPairSync}=require('node:crypto');
 const {publicKey,privateKey}=generateKeyPairSync('ed25519');
 const {bundle}=require('./sign-client.cjs');
-const {meta,bytes}=bundle('dist','0.3.1',privateKey);
+const {meta,bytes}=bundle('dist','TEST_VERSION',privateKey);
 fs.writeFileSync('runtime/release-key.cjs','module.exports='+
   JSON.stringify(publicKey.export({format:'pem',type:'spki'})));
 fs.writeFileSync('manifest.json',meta);
-fs.writeFileSync('0.3.1.pdu',bytes);
+fs.writeFileSync('TEST_VERSION.pdu',bytes);
 """
 
 transport = """
@@ -29,7 +29,7 @@ const fs=require('node:fs');
 global.fetch=async (url,options)=>{
   if(options.redirect!=='error'||options.credentials!=='omit')throw Error('Network options');
   const name=path.basename(url);
-  if(!['manifest.json','0.3.1.pdu'].includes(name))throw Error('Unexpected request');
+  if(!['manifest.json','TEST_VERSION.pdu'].includes(name))throw Error('Unexpected request');
   return new Response(fs.readFileSync(path.join(__dirname,'..',name)));
 };
 require('./boot.cjs');
@@ -45,9 +45,9 @@ def run(pw, work):
     for name in ['main.cjs','preload.cjs','package.json','sign-client.cjs']:
         shutil.copy(desktop/name,app)
     (app/'dist').symlink_to(desktop/'dist',target_is_directory=True)
-    subprocess.run(['node','-e',fixture.replace('0.3.1',target)],check=True,cwd=app)
+    subprocess.run(['node','-e',fixture.replace('TEST_VERSION',target)],check=True,cwd=app)
     boot=app/'test/feed.cjs'
-    boot.write_text(transport.replace('0.3.1',target))
+    boot.write_text(transport.replace('TEST_VERSION',target))
     cmd[1]=str(boot)
     with launch(pw,profile) as (page,_,_process):
         saved=first_lesson(page)

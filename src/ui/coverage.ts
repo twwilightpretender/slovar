@@ -69,7 +69,7 @@ export function attachCoverage(actions:Actions){
  const morphLabel=label(t('Возможные английские леммы (локальный пакет, если установлен)','Candidate English lemmas (installed local package)'),morph);morphLabel.className='coverage-morph';
  const run=button(actions.remote?t('Проверить на сервере…','Check on server…'):t('Анализировать','Analyze'),()=>void analyze(),'coverage-run');run.classList.add('coverage-primary');
  const picks=button(t('Слова для карточек','Words to study'),()=>void analyze(true),'coverage-picks');
- const hint=el('p',t('Для подбора слов выберите французский, немецкий или английский. Подключать словари для этого не нужно.','Choose French, German or English for word suggestions. No dictionaries required.'));
+ const hint=el('p',t('«Слова для карточек» покажут долю знакомой лексики и подберут слова для вашей цели. Для английского, французского и немецкого. Словари не требуются.','Words to study shows familiar vocabulary and suggests words for your goal. Available in English, French and German. No dictionaries required.'));
  hint.className='coverage-note';
  const cancel=button(t('Отменить','Cancel'),()=>stop(),'coverage-cancel');cancel.hidden=true;
  const progress=el('progress');progress.hidden=true;progress.max=1;progress.value=0;progress.setAttribute('aria-label',t('Ход анализа','Analysis progress'));
@@ -165,7 +165,7 @@ export function attachCoverage(actions:Actions){
   finally{if(mine===revision){busy=false;syncControls();}}
  };
  scope.onchange=()=>invalidate();morph.onchange=()=>invalidate();lang.onchange=()=>{selectDefaults();renderSources();invalidate();};
- async function makeSet(words:Pick<CoverageWord,'word'|'contexts'>[],sections:CoverageSection[],added?:()=>void){
+ async function makeSet(words:Pick<CoverageWord,'word'|'contexts'>[],sections:CoverageSection[],added?:()=>void,preselectAll=false){
   if(!book||!actions.startDeck)return;
   const {startDeck}=actions,view=output.firstElementChild;
   const current=()=>dialog.open&&output.firstElementChild===view;
@@ -173,7 +173,7 @@ export function attachCoverage(actions:Actions){
    const {openBookCards}=await import('./book-cards');
    if(!current())return;
    openBookCards({
-    words,sections,title:book.title,language:lang.value||'other',remote:!!actions.remote,current,
+    words,sections,preselectAll,title:book.title,language:lang.value||'other',remote:!!actions.remote,current,
     sources:()=>sourceGeneration===undefined&&actions.indexing()?undefined:available.filter(s=>selected.has(s.id)),
     lookup:(ids,word)=>actions.cardArticles(sourceGeneration!,ids,word),
     start:name=>{added?.();dialog.close();startDeck(name);},
@@ -207,7 +207,7 @@ export function attachCoverage(actions:Actions){
    if(forStudy&&actions.createCard){
     const {studyWords}=await import('./study-words');
     current();
-    const panel=studyWords(corpus,sections,b.title,lang.value,actions.createCard,(words,added)=>void makeSet(words,sections,added));
+    const panel=studyWords(corpus,sections,b.title,lang.value,actions.createCard,(words,added,all)=>void makeSet(words,sections,added,all));
     output.append(panel);
     status.textContent=t('Слов в тексте · ','Word tokens · ')+num(corpus.tokens);
     panel.focus({preventScroll:true});

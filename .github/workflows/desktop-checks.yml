@@ -1,6 +1,11 @@
 name: Desktop checks
 on:
   workflow_dispatch:
+    inputs:
+      check_voice:
+        description: Check installed English speech engine
+        type: boolean
+        default: false
   pull_request:
     paths: ['src/**','desktop/**','tools/**','index.html','package*.json','vite.config.ts','.github/workflows/desktop-checks.yml']
   push:
@@ -35,3 +40,5 @@ jobs:
       - run: npm run build:desktop
       - run: npm run test:desktop
       - run: node desktop/test/native.cjs
+        env:
+          PLATINUM_NATIVE_VOICE_TEST: ${{ inputs.check_voice && '1' || '0' }}

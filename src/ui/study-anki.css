@@ -1,0 +1,10 @@
+#pd-card-workspace .pd-anki{
+ margin-top:12px;padding:14px 16px;border:1px solid var(--pd-edge);border-radius:4px;
+ background:var(--panel);color:var(--text);text-align:left;
+}
+#pd-card-workspace .pd-anki p{
+ font:14px/1.5 system-ui,sans-serif;color:var(--muted);margin:5px 0 0;
+}
+#pd-card-workspace .pd-anki .pd-anki-status:empty{margin:0}
+#pd-card-workspace .pd-anki-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+#pd-card-workspace .pd-anki-toggle[aria-expanded=true]{border-color:var(--accent);background:var(--accent-soft)}

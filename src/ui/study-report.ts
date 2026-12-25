@@ -4,6 +4,7 @@ import {languages} from './library-meta';
 import {say,normalized} from './study-shelf';
 import {button,el,dateLabel} from './study-elements';
 import {createProgressButton} from './platinum-progress';
+import {ankiExport} from './study-anki';
 
 export type Filter='due'|'all'|'hard'|'forgotten'|'new';
 export function deckPicker(cards:Flashcard[],deck:string,pick:(name:string)=>void){
@@ -37,18 +38,20 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
  }
  const query=el('input');query.type='search';query.maxLength=80;
  query.placeholder=say('Слово или значение','Word or definition');query.setAttribute('aria-label',query.placeholder);
- const actions=el('div','','pd-card-actions'),list=el('div','','pd-card-list');
+ const actions=el('div','','pd-card-actions'),exportArea=el('div'),list=el('div','','pd-card-list');
  const sorted=rows[filter].slice().sort((a,b)=>a.front.localeCompare(b.front));
  function draw(){
   const q=normalized(query.value.trim());
   const matches=q?sorted.filter(c=>normalized(c.front+' '+c.back).includes(q)):sorted;
-  actions.replaceChildren();list.replaceChildren();
+  actions.replaceChildren();exportArea.replaceChildren();list.replaceChildren();
   if(!matches.length){
    list.append(el('p',tr('В этом режиме нет карточек.'),'pd-muted'));return;
   }
   if(!q&&(filter==='due'||filter==='all'||filter==='new')&&(rows.due.length||rows.new.length))
    actions.append(button(say('Учить набор','Study deck'),()=>study(rows[filter]),'pd-card-primary'));
   actions.append(button(say('Без оценки · ','Practice · ')+matches.length,()=>start(matches,0)));
+  const anki=ankiExport(matches);
+  actions.append(anki.trigger);exportArea.append(anki.panel);
   let shown=0;
   function more(){
    const end=Math.min(matches.length,shown+30);
@@ -67,7 +70,7 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
   more();
  }
  query.oninput=draw;draw();
- panel.append(tabs,query,actions,list);
+ panel.append(tabs,query,actions,exportArea,list);
  return panel;
 }
 

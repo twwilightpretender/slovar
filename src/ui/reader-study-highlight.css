@@ -1,0 +1,5 @@
+.reader-review-words { display:flex; flex-wrap:wrap; gap:7px; cursor:pointer; padding:6px 0; }
+.reader-review-words small { color:var(--muted); font:inherit; font-size:.92em; }
+.reader-review-words small:empty { display:none; }
+::highlight(reader-review-words) { background-color:rgba(83,166,221,.34); text-decoration:underline #418aba; }
+.reader-pdf-sheet .textLayer ::highlight(reader-review-words) { color:transparent; }

@@ -9,6 +9,7 @@ interface Actions {
   noFolder:()=>void;
   restore:()=>void;
   openFile:(file:File)=>Promise<void>;
+  visit:(id:string,offset:number,quote:string)=>Promise<boolean>;
   startDeck?: (deck:string)=>void;
 }
 export function desktopClient(actions:Actions){
@@ -21,7 +22,7 @@ export function desktopClient(actions:Actions){
     if(!bookError.hidden&&bookError.textContent)api.fault?.('book');
   }).observe(bookError,{attributes:true,attributeFilter:['hidden'],childList:true});
   function recovery(safe:boolean){
-    const box=document.createElement('aside');
+    const box=document.createElement('div');
     box.id='desktop-recovery';
     box.setAttribute('role','status');
     box.style.cssText='position:fixed;inset:auto 12px 12px auto;max-width:min(440px,90vw);border:1px solid #ca9756;border-radius:12px;padding:14px;background:#282331;color:#fff4db;z-index:99999;box-shadow:0 6px 25px #0005;font:15px/1.5 system-ui';
@@ -44,6 +45,10 @@ export function desktopClient(actions:Actions){
     }
     launcher?.close();
   };
+  const tools=import('./reading-desk').then(({readingDesk})=>readingDesk(async(id,offset,quote)=>{
+    leave();
+    return actions.visit(id,offset,quote);
+  }));
   // Do not discard an unfinished note, card edit or archive operation when
   // Finder or Explorer sends an open-file event. Finish it before importing.
   async function finishEdits(){
@@ -75,6 +80,7 @@ export function desktopClient(actions:Actions){
   async function init(){
     await pick('resume').catch(error=>{actions.noFolder();failed(error);});
     const count=await api.listen(action=>enqueue(async()=>{
+      if(action==='concordance'||action==='voice')return (await tools)[action]();
       if(action==='safe'||action==='recovered')return recovery(action==='safe');
       if(action==='updated')return data.status();
       if(action==='changed')return data.changed(true);

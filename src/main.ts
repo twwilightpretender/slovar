@@ -1,3 +1,4 @@
+import {requestText} from './ui/request-text';
 import {attachCoverage} from './ui/coverage';
 import {coverageLemmas} from './linguistics/client';
 import {isGdosName,gdosId,gdosAux} from './core/gdos';
@@ -898,7 +899,10 @@ async function start() {
   q.placeholder = platinumPreview?tr('Сначала выберите папку со словарями'):uiEnglish()?'Choose a folder…':'Выберите папку…';
   if(desktopMode){
     const {desktopClient}=await import('./ui/desktop-client');
-    desktop=desktopClient({ingest,noFolder:dropScreen,restore:()=>{
+    desktop=desktopClient({ingest,visit:async(id,offset,quote)=>{
+      const reader=await readerStarting;
+      return reader?reader.openDocument(id,offset,quote):false;
+    },noFolder:dropScreen,restore:()=>{
       if(ready&&recent.length&&workspace.dataset.reader!=='reading')void show(recent[0]);
     },startDeck:flashcards?.startDeck,openFile:async file=>{
       const reader=await readerStarting;
@@ -1824,7 +1828,7 @@ function jumpToDict(i: number) {
   card.classList.add('flash');
 }
 
-dl.addEventListener('click', (e) => {
+dl.addEventListener('click', async (e) => {
   const t = e.target as HTMLElement;
   if (t.closest('.rename')) return;
   const pen = t.closest<HTMLElement>('.pen');
@@ -1853,20 +1857,20 @@ dl.addEventListener('click', (e) => {
   const del = t.closest<HTMLElement>('[data-del]');
   if (del) { lay.groups = lay.groups.filter((g) => g.id !== del.dataset.del); if (lay.scope === del.dataset.del) lay.scope = ''; saveRender(); return; }
   if (t.closest('#addgrp')) {
-    const name = prompt(tr('Название новой группы'))?.trim();
+    const name = (await requestText(tr('Название новой группы')))?.trim();
     if (name) { lay.groups.push({ id: newGroupId(), name }); saveRender(); }
     return;
   }
   const gh = t.closest<HTMLElement>('.ghead');
   if (gh) { const g = lay.groups.find((x) => x.id === gh.dataset.g); if (g) { g.collapsed = !g.collapsed; saveRender(); } }
 });
-dl.addEventListener('dblclick', (e) => {
+dl.addEventListener('dblclick', async (e) => {
   const nmEl = (e.target as HTMLElement).closest<HTMLElement>('.dict .nm');
   if (nmEl && !(e.target as HTMLElement).closest('.rename')) { const id = nmEl.closest<HTMLElement>('.dict')!.dataset.id!; startRename(id); return; } // двойной щелчок по названию словаря
   const gh = (e.target as HTMLElement).closest<HTMLElement>('.ghead');
   const g = gh && lay.groups.find((x) => x.id === gh.dataset.g);
   if (!g) return;
-  const name = prompt(tr('Название группы'), g.name)?.trim();
+  const name = (await requestText(tr('Название группы'), g.name))?.trim();
   if (name) g.name = name;
   saveRender();
 });

@@ -1,3 +1,4 @@
+import {requestText} from './request-text';
 import {tr,uiEnglish} from './locale';
 import {readerStorage} from './reader-storage';
 import type {ReaderDocument} from './reader-files';
@@ -133,9 +134,11 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
       message.textContent=tr('Не удалось прочитать закладки.');body.append(message);return;
     }
     const add=button(tr('Добавить закладку в текущем месте'));body.append(add);
-    add.onclick=()=>{
-      const name=prompt(tr('Название закладки'),sectionName(current()));if(name===null)return;
-      changeMarks(b.id,latest=>[...latest,{id:crypto.randomUUID(),documentId:current().id,offset:visibleOffset(),title:name.trim().slice(0,160)||sectionName(current()),created:new Date().toISOString()}]);
+    add.onclick=async()=>{
+      const documentId=current().id,offset=visibleOffset(),title=sectionName(current());
+      const name=await requestText(tr('Название закладки'),title);
+      if(name===null||documentId!==current().id)return;
+      changeMarks(b.id,latest=>[...latest,{id:crypto.randomUUID(),documentId,offset,title:name.trim().slice(0,160)||title,created:new Date().toISOString()}]);
     };
     if(!list.length){const p=document.createElement('p');p.textContent=tr('Нет закладок в этой книге.');body.append(p);}
     for(const m of list){

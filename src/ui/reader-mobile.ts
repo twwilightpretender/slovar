@@ -34,7 +34,7 @@ export function attachMobileReader(panel:HTMLElement,bar:HTMLElement){
   if(compact)button('document').addEventListener('change',()=>{setOpen(false);toggle.focus({preventScroll:true});});
   settings.addEventListener('click',event=>{
     const target=(event.target as Element).closest('button');
-    if(target&&target.matches('#reader-all-books,#reader-import,#reader-add,#reader-rename,#reader-biblio,#reader-clear,#reader-delete,#reader-export,[data-workspace-action]'))setOpen(false);
+    if(target&&target.matches('#reader-all-books,#reader-speech,#reader-concordance,#reader-import,#reader-add,#reader-rename,#reader-biblio,#reader-clear,#reader-delete,#reader-export,[data-workspace-action]'))setOpen(false);
   });
   document.addEventListener('pointerdown',event=>{
     if(panel.hasAttribute('data-reader-settings-open')&&!settings.contains(event.target as Node)&&!toggle.contains(event.target as Node))setOpen(false);
