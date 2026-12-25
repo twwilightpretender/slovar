@@ -32,10 +32,15 @@ const keyFor=(key:string)=>(key.startsWith('reader-')?readerPrefix():scope())+ke
 // pagehide callbacks of the outgoing document from overwriting them.
 let leaving=false;
 export function finishSyncedReader(){leaving=true;}
+function notifySync(key:string){
+ if(import.meta.env?.MODE==='desktop'&&import.meta.env?.VITE_PLATINUM_BETA==='1'&&
+    /^(pd-(cat-|tutor-|room-design-|word-peak-|study-room)|reader-(known-|bookmarks-))/.test(key))
+   window.dispatchEvent(new Event('platinum-sync-dirty'));
+}
 export const readerStorage={
  getItem:(key:string)=>localStorage.getItem(keyFor(key)),
- setItem:(key:string,value:string)=>{if(!leaving)localStorage.setItem(keyFor(key),value);},
- removeItem:(key:string)=>{if(!leaving)localStorage.removeItem(keyFor(key));},
+ setItem:(key:string,value:string)=>{if(!leaving){localStorage.setItem(keyFor(key),value);notifySync(key);}},
+ removeItem:(key:string)=>{if(!leaving){localStorage.removeItem(keyFor(key));notifySync(key);}},
  keys:()=>{
   const p=readerPrefix(),staged=scope()+generationPrefix;
   return Object.keys(localStorage).filter(k=>k.startsWith(p)&&(p!==scope()||!k.startsWith(staged))).map(k=>k.slice(p.length));

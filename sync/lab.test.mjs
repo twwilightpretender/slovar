@@ -146,3 +146,25 @@ test('both server and sending device restart after the first page was committed 
     assert.deepEqual(a.state(),b.state());
   }finally{a.close();b.close();await server.close();await rm(dir,{recursive:true,force:true});}
 });
+test('a different local book name and a lost application acknowledgement never re-upload the note or grade',()=>lab(async({api,restart},a,b)=>{
+  const left=await archive(),{manifest,pdfs}=await decodeArchive(await archive(false));
+  manifest.library.documents.at(-1).title='Local display title';
+  const right=await encodeArchive(manifest,pdfs);
+  const selected={notes:true,cards:true},graded=reviewCard(card(),'good',Date.now());
+  const rows=await collect({...study,cards:[graded]},left,selected);
+  const name=[...rows.keys()].find(k=>k.startsWith('note/'));
+  assert.ok(!Object.hasOwn(rows.get(name).data,'title'));
+  // Simulate a note written by 0.8 Preview before local titles were excluded.
+  rows.get(name).data.title=docTitle;
+  a.queueAll(rows);await a.exchange(api.url);await b.exchange(api.url);
+  const next=await preview(study,right,b.state(),selected);
+  assert.equal((await decodeArchive(next.reader)).manifest.notes[0].title,'Local display title');
+  const current=await collect(next.study,next.reader,selected);
+  assert.deepEqual(current.get(name),b.state().records.get(name));
+  const resumed=restart(1);
+  // Local profile committed, renderer crashed before sending "applied".
+  resumed.capture(current);
+  assert.equal(resumed.queued(),0);
+  await resumed.exchange(api.url);await a.exchange(api.url);
+  assert.equal(api.count(),2);assert.equal(a.state().conflicts.length,0);
+}));

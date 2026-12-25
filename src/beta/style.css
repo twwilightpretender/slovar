@@ -22,3 +22,11 @@
 #pt-beta img{width:min(245px,100%);height:auto;align-self:center;image-rendering:pixelated}
 #pt-beta a{color:inherit;align-self:center}
 #pbs-open.pbs-notice::after{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-inline-start:.5em;background:currentColor;vertical-align:middle}
+#pt-beta .pbs-mode{padding:4px 10px;background:color-mix(in srgb,currentColor 7%,transparent);font-size:13px;font-weight:600;border-radius:20px}
+#pt-beta .pbs-mode.active{background:#d6ebde;color:#174e3c}
+#pt-beta #pbs-save-code{font-family:monospace;font-size:14px}
+#pt-beta .pbs-body>*{flex-shrink:0}
+#pt-beta label:has([type=checkbox]){min-height:28px;cursor:pointer}
+#pt-beta button:focus-visible,#pt-beta input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#pbs-open.pbs-auto::before{content:'↻ ';color:inherit}
+@media(max-width:480px){#pt-beta .pbs-body{padding:12px;gap:10px}#pt-beta .pbs-row>button{flex:auto}}

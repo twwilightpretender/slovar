@@ -1,6 +1,7 @@
 // Adapt desktop exports to an opt-in set of records. The library bytes and
 // device-specific paths stay here. No operation replaces a live profile.
 
+import {group} from './groups.mjs';
 import {validCard} from '../src/core/flashcards.ts';
 import {decodeArchive,encodeArchive,validateManifest} from '../src/ui/reader-archive-format.ts';
 function check(ok){if(!ok)throw Error('Invalid sync content');}
@@ -43,16 +44,22 @@ async function index(manifest,pdfs){
   }
   return {storage,books,references};
 }
-export async function collect(study,archive,{cards=false,reading=false,notes=false}={},localTitles){
+export async function collect(study,archive,{cards=false,reading=false,notes=false,tutor=false}={},localTitles,bookRefs){
   const records=new Map();
   if(cards)for(const [id,card] of cardsOf(study))records.set('card/'+id,card);
-  if(!reading&&!notes)return records;
+  if(!reading&&!notes&&!(tutor&&archive&&bookRefs))return records;
   const {manifest,pdfs}=await decodeArchive(archive);
   const {storage,books,references}=await index(manifest,pdfs);
+  if(tutor&&bookRefs)for(const [fingerprint,entry] of books){
+    if(entry)bookRefs.set(entry.id,fingerprint);
+  }
   function put(prefix,row){
     const ref=references.get(row.documentId);
     if(!ref||!books.get(ref.fingerprint))return;
     const {documentId,bookId,source,revision,...data}=row;
+    // A note gets its document title from the local edition. A bookmark
+    // has a user-supplied title which is part of the bookmark itself.
+    if(prefix==='note')delete data.title;
     records.set(prefix+'/'+row.id,{...ref,data});
   }
   if(notes)for(const n of manifest.notes)put('note',n);
@@ -93,7 +100,7 @@ export async function preview(study,archive,snapshot,{cards=false,reading=false,
   const annotations=new Map(manifest.notes.map(n=>[n.id,n]));
   for(const [name,value] of snapshot.records){
     const [type,id]=name.split('/');
-    if(type==='resolved')continue;
+    if(!['cards','reading','notes'].includes(group(name)))continue;
     if(type==='card'&&!cards||type==='note'&&!notes||!['card','note'].includes(type)&&!reading)continue;
     if(value===null){deletions.push(name);continue;}
     if(type==='card'){

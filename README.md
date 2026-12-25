@@ -8,11 +8,11 @@
 | --- | --- |
 | [В браузере](https://twwilightpretender.github.io/slovar/) | Откройте TXT, EPUB или PDF. Выделите фразу и выберите «В карточку». Публичная версия хранит данные в профиле браузера. |
 | [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
-| [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 70 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
+| [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 170 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
 
-### Настольная версия 0.8.0
+### Настольная версия 0.8.1
 
-[Скачать для Windows и macOS](https://twwilightpretender.github.io/slovar/desktop/). Системные установщики предварительного выпуска пока без подписи издателя. Сохраните [резервную копию данных](desktop/GUIDE.en.md#back-up-and-restore) до обновления.
+[Скачать опубликованную версию 0.8.0 для Windows и macOS](https://twwilightpretender.github.io/slovar/desktop/). Системные установщики предварительного выпуска пока без подписи издателя. Сохраните [резервную копию данных](desktop/GUIDE.en.md#back-up-and-restore) до обновления.
 
 - **Личный преподаватель.** Откройте занятие из главного меню или нажмите на кота. Выберите книгу, язык и 5, 15, 30 или 60 минут. Потренируйте слова, прочитайте главу и пройдите контрольную. Без своей книги можно попробовать один из трёх коротких рассказов.
 - **Чтение.** В меню «Чтение» можно продолжить книгу с сохранённого места, настроить стартовый экран и подобрать рассказ под запас знакомых слов. Для одновременного поиска в подключённых словарях, книгах, карточках и заметках нажмите **Ctrl+Shift+P** в Windows или **⌘⇧P** на Mac.
@@ -21,15 +21,15 @@
 
 [Запуск и тесты](desktop/README.md) · [Упаковка для Windows и Mac](desktop/PACKAGING.md) · [Компоненты и лицензии](desktop/THIRD-PARTY.md) · [Книги и словари](#главное) · [Браузеры](#браузеры)
 
-### Закрытая бета 0.5
+### Автообмен 0.9 Preview
 
-Синхронизация подключается только при отдельной сборке. [Порядок запуска и границы беты](desktop/beta/README.md). Используйте отдельную тестовую библиотеку. [Целевой план обмена](docs/sync-0.5.ru.md) описывает также последующие шаги.
+В отдельной сборке доступен автоматический обмен карточками, прогрессом чтения и занятий, заметками и комнатой. Обмен включается по желанию. Для расхождений в оценках программа предложит выбрать версию. [Порядок запуска и границы беты](desktop/beta/README.md). Используйте отдельную тестовую библиотеку. [Целевой план обмена](docs/sync-0.5.ru.md) описывает также последующие шаги.
 
-В бете можно включить [предварительные возможности 0.6](docs/release-0.5.ru.md). В читалке появилась подготовка к главе, а в главном меню кот запоминает любимые игры.
+Для включения автоматического обмена откройте «Обмен · β» на каждом устройстве. После перезапуска потребуется местный пароль. Код восстановления действует только на том устройстве, где он создан.
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.8.0 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 100 short readings with 1,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.8.1 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 

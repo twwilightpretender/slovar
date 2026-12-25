@@ -44,7 +44,7 @@ jobs:
       - run: npm run test:desktop
       - run: node tools/desktop-licenses.mjs --check desktop/dist
       - run: node tools/editions/check.mjs
-      - run: node --test sync/lab.test.mjs sync/beta.test.mjs
+      - run: node --test sync/lab.test.mjs sync/beta.test.mjs sync/automatic.test.mjs
       - run: node desktop/test/native.cjs
         env:
           PLATINUM_NATIVE_ROOM_TEST: '1'

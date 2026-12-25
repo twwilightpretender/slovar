@@ -1,10 +1,11 @@
 // Device-side only. The relay never receives passwords, account keys, or the
-// second half of a QR invitation. The beta endpoint is always a loopback port.
+// second half of a QR invitation. A non-local origin must be explicitly configured and is bound to the identity.
 import {randomBytes,createCipheriv,createDecipheriv,scrypt} from 'node:crypto';
 import {promisify} from 'node:util';
 import {mkdirSync,existsSync,writeFileSync,readFileSync,renameSync} from 'node:fs';
 import {join} from 'node:path';
-import {device} from './device.mjs';
+import {device,validOrigin} from './device.mjs';
+import {groups,group} from './groups.mjs';
 import {check} from './relay.mjs';
 import {digest,randomToken} from './members.mjs';
 
@@ -24,32 +25,47 @@ async function derive(password,salt){
   check(typeof password==='string'&&password.length>=12&&password.length<=512);
   return promisify(scrypt)(password,salt,32,{N:65536,r:8,p:2,maxmem:96*1024*1024});
 }
-const allowed=/^(?:(?:note|bookmark|card|position|known)\/[a-z0-9:-]{1,128}|resume)$/i;
+const allowed={test:name=>!!group(name)};
+function preferences(input){
+  if(input===null)return null;
+  check(input&&typeof input==='object'&&Object.keys(input).every(k=>groups.includes(k)&&typeof input[k]==='boolean'));
+  const result=Object.fromEntries(groups.map(k=>[k,input[k]===true]));
+  check(Object.values(result).some(Boolean));
+  return result;
+}
+const recoveryLabel='Platinum local unlock key v1';
+const vaultLabel='Platinum local identity v1';
 function failure(error){
   // Never retry invalid data, stale cursors or an authorization failure.
   const retryable=error.name==='TimeoutError'||/^Sync HTTP (?:408|502|503|504)$/.test(error.message)||
-    ['ECONNREFUSED','ECONNRESET','EPIPE','ETIMEDOUT','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code);
+    ['ECONNREFUSED','ECONNRESET','EPIPE','ETIMEDOUT','ENETUNREACH','EHOSTUNREACH',
+      'EAI_AGAIN','ENOTFOUND','ENETDOWN','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code);
   return {offline:true,retryable,revoked:error.message==='Sync HTTP 403'};
 }
-export function session(dir,port=50431){
+export function session(dir,port=50431,origin=''){
   check(Number.isInteger(port)&&port>=1024&&port<=65535);
   mkdirSync(dir,{mode:0o700,recursive:true});
-  const base='http://127.0.0.1:'+port;
+  const base=origin||'http://127.0.0.1:'+port;
+  check(validOrigin(base)&&(!origin||base.startsWith('https://')));
+  function checkBinding(next){
+    // Older accounts predate configurable endpoints and are loopback-only.
+    check(next.origin?next.origin===base:!origin);
+  }
   const file=join(dir,'account.dat');
-  let vaultKey,salt,user,store,retryController,busy=false;
+  let vaultKey,salt,user,store,retryController,recovery,busy=false;
   const invitations=new Map();
-  function save(next){
+  function save(next,backup=recovery){
     const tmp=file+'.'+randomToken();
-    writeFileSync(tmp,JSON.stringify({salt,body:seal(vaultKey,next,'Platinum local identity v1')}),{mode:0o600,flag:'wx',flush:true});
+    writeFileSync(tmp,JSON.stringify({salt,body:seal(vaultKey,next,vaultLabel),backup}),{mode:0o600,flag:'wx',flush:true});
     renameSync(tmp,file);
-    user=next;
+    user=next;recovery=backup;
   }
   function close(){
     retryController?.abort();
-    store?.close();store=null;user=null;vaultKey?.fill(0);vaultKey=null;invitations.clear();
+    store?.close();store=null;user=null;recovery=null;vaultKey?.fill(0);vaultKey=null;invitations.clear();
   }
   function connect(){
-    if(user?.key&&!store)store=device(join(dir,'queue.sqlite'),{...user,device:user.id,key:Buffer.from(user.key,'hex')});
+    if(user?.key&&!store)store=device(join(dir,'queue.sqlite'),{...user,origin:base,device:user.id,key:Buffer.from(user.key,'hex')});
   }
   async function send(route,body={},token=user.token){
     const res=await fetch(base+'/v1/'+route,{method:'POST',redirect:'error',credentials:'omit',
@@ -60,7 +76,8 @@ export function session(dir,port=50431){
   }
   function status(){
     return {linked:existsSync(file),unlocked:!!user,ready:!!store,role:user?.role,name:user?.name,
-      id:user?.id,code:user?.id.slice(-8),last:user?.last,port};
+      id:user?.id,code:user?.id.slice(-8),last:user?.last,port,origin,automatic:user?.automatic??null,
+      recovery:!!(user?recovery:existsSync(file)&&JSON.parse(readFileSync(file,'utf8')).backup)};
   }
   async function enroll({code,password,name}){
     check(!user&&!existsSync(file));
@@ -71,7 +88,7 @@ export function session(dir,port=50431){
     const id=randomToken(),token=randomToken();
     // Generate the owner key before submitting the ticket. A lost HTTP reply
     // can be recovered using the token saved in the protected local vault.
-    const next={id,name:name.trim(),token,wrap,role:'waiting',initial:wrap?undefined:randomToken()};
+    const next={id,origin:base,name:name.trim(),token,wrap,role:'waiting',initial:wrap?undefined:randomToken()};
     save(next);
     let response;
     try{response=await send('link',{id,tokenHash:digest(token),name:next.name},secret);}
@@ -123,9 +140,28 @@ export function session(dir,port=50431){
     if(action==='unlock'){
       check(!user);
       const encrypted=JSON.parse(readFileSync(file,'utf8'));
-      salt=encrypted.salt;vaultKey=await derive(data.password,salt);
-      user=open(vaultKey,encrypted.body,'Platinum local identity v1');connect();
-      return status();
+      const key=await derive(data.password,encrypted.salt);
+      try{
+        const next=open(key,encrypted.body,vaultLabel);
+        checkBinding(next);
+        salt=encrypted.salt;vaultKey=key;recovery=encrypted.backup;
+        user=next;connect();return status();
+      }catch(error){key.fill(0);close();throw error;}
+    }
+    if(action==='recover'){
+      check(!user&&typeof data.code==='string'&&/^PL9-[a-f0-9]{64}$/.test(data.code));
+      const encrypted=JSON.parse(readFileSync(file,'utf8'));
+      const key=Buffer.from(open(Buffer.from(data.code.slice(4),'hex'),encrypted.backup,recoveryLabel),'hex');
+      try{
+        const next=open(key,encrypted.body,vaultLabel);
+        checkBinding(next);
+        salt=randomToken();vaultKey=await derive(data.password,salt);
+        // Replace the password and invalidate the code in one atomic rename.
+        // Never start sending a recovered profile without renewed consent.
+        save({...next,automatic:null},null);
+        connect();return status();
+      }catch(error){close();throw error;}
+      finally{key.fill(0);}
     }
     check(user);
     if(action==='check'&&!store){await finish(await send('identity'));return status();}
@@ -133,6 +169,20 @@ export function session(dir,port=50431){
       renameSync(file,file+'.pending-'+randomToken());close();return status();
     }
     check(store);
+    if(action==='recoveryCode'){
+      const confirmation=await derive(data.password,salt);
+      try{open(confirmation,JSON.parse(readFileSync(file,'utf8')).body,vaultLabel);}
+      finally{confirmation.fill(0);}
+      const secret=randomToken();
+      save(user,seal(Buffer.from(secret,'hex'),vaultKey.toString('hex'),recoveryLabel));
+      return 'PL9-'+secret;
+    }
+    if(action==='setAutomatic'){
+      const automatic=preferences(data.selected);
+      if(automatic)check(store.canSend(automatic));
+      save({...user,automatic});
+      return status();
+    }
     if(action==='invite'){
       for(const [id,item] of invitations)if(item.expires<Date.now())invitations.delete(id);
       const {secret,expires}=await send('invite'),wrap=randomToken();
@@ -176,22 +226,48 @@ export function session(dir,port=50431){
       save({...user,last:Date.now()});
       return summary();
     }
-    if(action==='exchange'){
+    const automatic=action==='automatic';
+    const selected=automatic?user.automatic:data.selected?preferences(data.selected):null;
+    if(action==='exchange'||automatic){
       validate(data.entries);
+      if(automatic){
+        check(selected&&JSON.stringify(selected)===JSON.stringify(preferences(data.selected))&&
+          data.entries.every(([name])=>selected[group(name)]));
+        if(!store.canSend(selected))return {blocked:true};
+      }
       store.capture(data.entries);
     }else if(action==='resolve'){
       const state=store.state();
       const chosen=state.conflicts.find(c=>c.op===data.op);
-      check(chosen&&data.cursor===state.cursor&&typeof data.alternate==='boolean');
+      check(chosen&&(!selected||selected[group(chosen.name)])&&data.cursor===state.cursor&&typeof data.alternate==='boolean');
       store.resolve(data.op,data.alternate);
     }else throw Error('Unsupported request');
+    const controller=retryController=new AbortController();
     try{
-      await store.exchange(base);
-      if(store.reconcile())await store.exchange(base);
-    }
-    catch(e){return {...result(),...failure(e)};}
+      await store.exchange(base,{signal:controller.signal});
+      if(store.reconcile(selected))await store.exchange(base,{signal:controller.signal});
+    }catch(e){
+      if(controller.signal.aborted)return {stopped:true};
+      const issue=failure(e);
+      if(issue.revoked&&user.automatic)save({...user,automatic:null});
+      return {...result(),...issue};
+    }finally{retryController=null;}
     save({...user,last:Date.now()});
-    return result();
+    const snapshot=result();
+    if(selected){
+      snapshot.records=snapshot.records.filter(([name])=>selected[group(name)]);
+      snapshot.conflicts=snapshot.conflicts.filter(c=>selected[group(c.name)]);
+    }
+    if(automatic){
+      // A locally removed card or note is never silently resurrected.
+      const current=new Set(data.entries.map(([k])=>k));
+      snapshot.suppressed=[];
+      snapshot.records=snapshot.records.filter(([name])=>{
+        if(current.has(name)||!store.previouslySeen(name))return true;
+        snapshot.suppressed.push(name);return false;
+      });
+    }
+    return snapshot;
   }
   return {close,async call(action,data={}){
     if(action==='stopRetry'){retryController?.abort();return;}

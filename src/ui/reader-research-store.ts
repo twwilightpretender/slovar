@@ -82,6 +82,30 @@ async function mutateNote(note:ReaderNote, remove:boolean, expected?:number):Pro
     tx.onerror=()=>reject(tx.error??new Error('Note storage error'));
   });
 }
+// A sync batch either commits every note or none. Check revisions within
+// the write transaction, including during rollback after an IPC failure.
+export async function exchangeNotes(changes:[ReaderNote|undefined,ReaderNote][],rollback=false){
+  if(!changes.length)return;
+  const database=await db();
+  return new Promise<void>((resolve,reject)=>{
+    const tx=database.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);
+    let conflict=false;
+    for(const [prev,next] of changes){
+      const lookup=store.get(next.id);
+      lookup.onsuccess=()=>{
+        const incoming={...next,revision:(prev?.revision??0)+1};
+        if(JSON.stringify(lookup.result)!==JSON.stringify(rollback?incoming:prev)){
+          conflict=true;tx.abort();return;
+        }
+        if(!rollback)store.put(incoming);
+        else if(prev)store.put(prev);
+        else store.delete(next.id);
+      };
+    }
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(conflict?new NoteConflict():tx.error??new Error('Note transaction aborted'));
+  });
+}
 export const putNote=(note:ReaderNote,expected?:number)=>mutateNote(note,false,expected);
 export const deleteNote=(note:ReaderNote)=>mutateNote(note,true,note.revision??0);
 export function anchorMatches(text:string,n:ReaderNote){

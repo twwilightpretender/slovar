@@ -1,11 +1,20 @@
-// Separate from Electron. Restricted to the local test relay. Record identity
+// Separate from Electron. Loopback or an explicitly configured HTTPS origin. Record identity
 // and content are encrypted locally, including offline operations.
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,createHmac,createCipheriv,createDecipheriv,hkdfSync} from 'node:crypto';
+import {group,mergeShared} from './groups.mjs';
 import {frame,check,atomic} from './relay.mjs';
 
+export function validOrigin(url){
+  if(typeof url!=='string')return false;
+  try{
+    const origin=new URL(url);
+    return origin.origin===url&&(origin.protocol==='https:'||
+      (origin.protocol==='http:'&&origin.hostname==='127.0.0.1'&&Number(origin.port)>=1024));
+  }catch{return false;}
+}
 export const random=()=>randomBytes(32).toString('hex');
-export function device(file,{account,device,token,key}){
+export function device(file,{account,device,token,key,origin}){
   check(Buffer.isBuffer(key)&&key.length===32);
   const enc=hkdfSync('sha256',key,account,'Platinum record v1',32);
   const tag=hkdfSync('sha256',key,account,'Platinum object v1',32);
@@ -24,7 +33,10 @@ export function device(file,{account,device,token,key}){
   else if(old.identity!==identity){db.close();throw Error('Wrong device or key');}
   const head=db.prepare(`SELECT * FROM events WHERE object=? AND (conflict=0 OR seq IS NULL)
     ORDER BY (seq IS NULL) DESC,seq DESC,ord DESC LIMIT 1`);
-  const all=db.prepare('SELECT * FROM events WHERE seq IS NOT NULL ORDER BY seq');
+  // Read the latest nonconflicting version and outstanding alternatives only.
+  // Obsolete book positions can number in the thousands on an active device.
+  const all=db.prepare(`SELECT * FROM events WHERE conflict=1 OR
+    seq IN (SELECT MAX(seq) FROM events WHERE conflict=0 GROUP BY object) ORDER BY seq`);
   const pending=db.prepare('SELECT op,object,parent,payload FROM events WHERE seq IS NULL ORDER BY ord LIMIT 8');
   const seen=db.prepare('SELECT * FROM events WHERE op=?');
   const insert=db.prepare('INSERT INTO events(op,object,parent,payload,seq,conflict) VALUES(?,?,?,?,?,?)');
@@ -35,6 +47,9 @@ export function device(file,{account,device,token,key}){
     decipher.setAAD(aad(row));decipher.setAuthTag(bytes.subarray(-16));
     const data=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(12,-16)),decipher.final()]).toString());
     check(typeof data.name==='string'&&data.name.length<1024&&objectId(data.name)===row.object&&Object.hasOwn(data,'value'));
+    // Prior clients included a local book name with each note. Strip that
+    // field before comparing either a downloaded or a persisted revision.
+    if(data.name.startsWith('note/')&&data.value?.data)delete data.value.data.title;
     return {...data,op:row.op,conflict:!!item.conflict};
   }
   function queue(name,value,{restore=false,expected}={}){
@@ -70,12 +85,24 @@ export function device(file,{account,device,token,key}){
         let expected=old?.op??null;
         if(old&&latest&&expected!==latest.op&&
            objectId('value/'+JSON.stringify(unpack(latest).value))===old.stamp)expected=latest.op;
+        if(!applied&&old&&old.stamp!==stamp&&name.startsWith('note/')){
+          // An upgrade must not turn a title-only migration into an edit.
+          const previous=seen.get(old.op);
+          if(previous&&JSON.stringify(unpack(previous).value)===JSON.stringify(value)){
+            saveBase.run(object,stamp,expected);
+            continue;
+          }
+        }
         if(!applied&&old?.stamp===stamp){
           if(expected!==old.op)saveBase.run(object,stamp,expected);
           continue;
         }
         // Known words are additive. Preserve the union in the outbox even
         // if the application is closed directly after applying a preview.
+        // Projection must not acknowledge an unrelated value. An old UI can
+        // change positions during capture, before the next apply.
+        if(applied&&latest&&!name.startsWith('known/')&&
+           JSON.stringify(unpack(latest).value)!==JSON.stringify(value))continue;
         const op=applied?(latest&&name.startsWith('known/')?queue(name,value):latest?.op)
                         :queue(name,value,{expected});
         if(op)saveBase.run(object,stamp,op);
@@ -98,10 +125,21 @@ export function device(file,{account,device,token,key}){
       db.prepare('UPDATE state SET cursor=?').run(cursor);
     });
   }
+  const pendingRows=db.prepare('SELECT * FROM events WHERE seq IS NULL');
+  function canSend(selected){
+    for(const row of pendingRows.iterate()){
+      const {name}=unpack(row);
+      if(name.startsWith('resolved/')){
+        const conflict=seen.get(name.slice(9));
+        if(!conflict||!selected[group(unpack(conflict).name)])return false;
+      }else if(!selected[group(name)])return false;
+    }
+    return true;
+  }
   let busy=false;
   async function exchange(url,{transport=fetch,signal}={}){
-    // No production endpoint, DNS resolution, cookies, or redirects.
-    check(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(url));
+    // Never follow a redirect with credentials, nor accept cleartext remote origins.
+    check(validOrigin(url)&&(origin?url===origin:url.startsWith('http://127.0.0.1:')));
     if(busy)throw Error('Sync already running');
     busy=true;
     async function send(route,body){
@@ -148,7 +186,8 @@ export function device(file,{account,device,token,key}){
     return {records,conflicts:[...alternate.values()],pending:queued(),cursor:position.get().cursor};
   }
   return {
-    exchange,state,queue,capture,queued,
+    exchange,state,queue,capture,queued,canSend,
+    previouslySeen(name){return !!baseline.get(objectId(name));},
     queueAll(entries){return atomic(db,()=>Array.from(entries,([k,v])=>queue(k,v)));},
     resolve(op,alternate){
       const choice=state().conflicts.find(c=>c.op===op);
@@ -158,13 +197,17 @@ export function device(file,{account,device,token,key}){
         queue('resolved/'+op,true);
       });
     },
-    reconcile(){
+    reconcile(selected){
       const {records,conflicts}=state();
       return atomic(db,()=>{
         let changed=false;
         for(const {name,value,op} of conflicts){
+          if(selected&&!selected[group(name)])continue;
           const primary=records.get(name);
-          if(name.startsWith('known/')&&Array.isArray(value)&&Array.isArray(primary)){
+          const merged=mergeShared(name,primary,value);
+          if(merged!==undefined){
+            queue(name,merged);records.set(name,merged);
+          }else if(name.startsWith('known/')&&Array.isArray(value)&&Array.isArray(primary)){
             const union=[...new Set([...primary,...value])].sort();
             queue(name,union);records.set(name,union);
           }else if(name.startsWith('position/')){

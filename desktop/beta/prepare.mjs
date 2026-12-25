@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 const room=process.env.VITE_PLATINUM_ROOM==='1';
 const profile=room?'Platinum Dict Preview':'Platinum Dict Beta';
 const appId=room?'org.platinumdict.desktop.preview':'org.platinumdict.desktop.beta';
-const label=room?'0.8.0 preview.1':'0.5.0 beta.2';
+const label=room?'0.9.0 preview.1':'0.5.0 beta.2';
 const output=resolve(process.argv[2]||'desktop/dist-beta');
 if(existsSync(output))throw Error('Choose a new, empty staging directory');
 const stage=join(output,'desktop');
@@ -40,7 +40,7 @@ if(app.isPackaged||(!process.env.PLATINUM_TEST_PROFILE&&!process.env.PLATINUM_NA
 .replace("if(!/\\.(txt|json", "if(name!=='Platinum-Invite.png'&&!/\\.(txt|json")
 .replace("title:'Platinum Dict',...bounds",`title:'Platinum Dict · ${label}',...bounds`)
 .replace('function wireFiles(){',`function wireFiles(){
-  const link=require('./runtime/private-beta.cjs').session(path.join(app.getPath('userData'),'Sync'),Number(process.env.PLATINUM_BETA_PORT||50431));
+  const link=require('./runtime/private-beta.cjs').session(path.join(app.getPath('userData'),'Sync'),Number(process.env.PLATINUM_BETA_PORT||50431),process.env.PLATINUM_SYNC_ORIGIN||'');
   ipcMain.handle('platinum:private-beta',async(event,action,data)=>{
     allowed(event);
     try{return {value:await link.call(action,data)};}

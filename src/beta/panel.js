@@ -1,3 +1,5 @@
+import {automaticSync} from './automatic.js';
+import {total} from '../../sync/groups.mjs';
 import {call,capture,plan} from './bridge.js';
 import {retryOutbox} from './retry.js';
 import {encode,decode} from '../../sync/qr/codec.mjs';
@@ -13,6 +15,16 @@ function description(name,value,titles){
   if(name.startsWith('note/'))return [value.data?.quote?.slice(0,100),value.data?.comment?.slice(0,180),value.data?.updated].filter(Boolean).join(' · ');
   if(name.startsWith('bookmark/'))return t('Закладка','Bookmark')+' · '+value.data?.title;
   if(name.startsWith('known/'))return t('Знакомые слова','Known words')+' · '+name.slice(6).toUpperCase()+' · '+value.length+' · '+value.slice(0,6).join(', ');
+  if(name==='room/name')return t('Имя кота','Cat name')+' · '+value;
+  if(name==='room/peak')return t('Рекорд слов','Word record')+' · '+value;
+  if(name==='room/wood')return t('Отделка','Finish')+' · '+value;
+  if(name==='room/life')return t('Любимая игра','Favourite game')+' · '+(value.pinned||value.toys?.[0]||'—')+' · '+(value.habits||[]).join(', ');
+  if(name==='room/bond')return t('Дружба с котом','Cat friendship')+' · '+value.points+'/10';
+  if(name==='room/design')return t('Комната','Room')+' · '+[value.coat,value.fabric,value.interior,value.hidden?.join(', '),value.shelf?'▥':'–'].filter(Boolean).join(' · ');
+  if(name==='tutor/awards')return t('Занятий','Lessons')+' · '+total(value)[0];
+  if(name==='tutor/settings')return t('Преподаватель','Tutor')+' · '+value.language+' · '+value.minutes+t(' мин',' min')+' · '+value.goal+'%';
+  if(name==='tutor/misses')return t('Трудных слов','Tricky words')+' · '+value.length+' · '+value.slice(-4).map(([v,n])=>v+' × '+n).join(', ');
+  if(name.startsWith('tutor/'))return t('Глав сдано','Chapters passed')+' · '+value.passed?.length+' · '+name.slice(6,8);
   const id=name==='resume'?value.fingerprint:name.slice(9);
   const title=titles.get(id)?.[value.i]||id.slice(0,8);
   const place=title+' · '+t('раздел','section')+' '+(value.i+1);
@@ -30,7 +42,7 @@ export function installBeta(flush){
   const close=el('button','×');close.type='button';close.onclick=()=>{if(!busy)dialog.close();};
   header.append(title,close);dialog.append(header,body,status);document.body.append(dialog);
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-  dialog.onclose=()=>{clearTimeout(hideCode);body.replaceChildren();status.textContent='';};
+  dialog.onclose=()=>{clearTimeout(hideCode);body.replaceChildren();status.textContent='';void resume();};
   function show(...items){
     clearTimeout(hideCode);
     body.replaceChildren(...items);body.scrollTop=0;status.textContent='';
@@ -59,8 +71,49 @@ export function installBeta(flush){
   const home=()=>button('home',t('Назад','Back'),dashboard);
   const local=t('Отдельный тестовый профиль. Используйте учебные данные.',
     'Isolated test profile. Use sample data.');
-  let stopRetry,outcome;
-  const mark=()=>document.getElementById('pbs-open')?.classList.toggle('pbs-notice',!!(stopRetry||outcome));
+  let stopRetry,outcome,stopAuto,feedback,lastInput=performance.now(),epoch=0;
+  const autoLabels={
+    waiting:t('Есть изменения. Они применятся в главном меню после паузы.','Changes will apply after a pause on the main menu.'),
+    conflict:t('Нужно выбрать версию','Choose between edits'),
+    offline:t('Нет связи. Изменения в очереди','Offline. Changes queued'),
+    blocked:t('Обмен приостановлен. Проверьте очередь и категории.','Sync paused. Check the queue and categories.'),
+    revoked:t('Владелец отключил устройство.','Device revoked by owner.'),
+    error:t('Не удалось применить изменения. Профиль требует проверки.','Could not apply changes. Check the profile.'),
+    skipped:t('Пропущены удалённые записи или отсутствующие книги','Skipped removed records or missing books'),
+    synced:t('Данные синхронизированы','Up to date')
+  };
+  const autoText=()=>feedback?autoLabels[feedback.status]+(feedback.count?' · '+feedback.count:''):'';
+  function mark(){
+    const b=document.getElementById('pbs-open');
+    if(!b)return;
+    b.classList.toggle('pbs-notice',!!(stopRetry||outcome||feedback&&feedback.status!=='synced'));
+    b.classList.toggle('pbs-auto',!!stopAuto);
+    b.title=autoText();
+  }
+  for(const name of ['keydown','pointerdown','wheel','input'])window.addEventListener(name,()=>{
+    lastInput=performance.now();
+    if(feedback?.status==='waiting'&&stopAuto)window.dispatchEvent(new Event('platinum-sync-dirty'));
+  },{passive:true,capture:true});
+  const idle=()=>!!document.querySelector('#pd-launcher[open][data-screen=menu]')&&
+    !document.querySelector('dialog[open]:not(#pd-launcher), [contenteditable=true]:focus, input:focus, textarea:focus')&&
+    performance.now()-lastInput>1600;
+  async function resume(){
+    if(stopAuto||stopRetry||outcome||dialog.open)return;
+    const token=++epoch;
+    const u=await call('status').catch(()=>null);
+    if(token!==epoch||!u?.ready||!u.automatic||dialog.open)return;
+    stopAuto=automaticSync({
+      selected:u.automatic,capture:selected=>capture(flush,selected),
+      exchange:(entries,selected)=>call('automatic',{entries,selected}),plan,
+      canApply:idle,cancel:()=>call('stopRetry'),
+      notify(msg){
+        feedback=msg;
+        if(['revoked','blocked'].includes(msg.status))stopAuto=null;
+        mark();
+      }
+    });
+    mark();
+  }
   async function endRetry(lock=false){
     if(stopRetry)await stopRetry();
     stopRetry=null;outcome=null;mark();
@@ -113,6 +166,35 @@ export function installBeta(flush){
         retryView();
       })));
   }
+  function recover(){
+    const secret=field('recovery',t('Код восстановления','Recovery code'),'password');
+    const pass=field('new-pass',t('Новый пароль · от 12 символов','New password · at least 12 characters'),'password');
+    const repeat=field('repeat',t('Повторите пароль','Repeat password'),'password');
+    const reset=button('reset',t('Сменить пароль','Reset password'),async()=>{
+      if(pass.input.value!==repeat.input.value||pass.input.value.length<12){
+        status.textContent=t('Проверьте длину и совпадение паролей.','Check password length and confirmation.');return;
+      }
+      await call('recover',{password:pass.input.value,code:secret.input.value.trim()});
+      await dashboard();
+      status.textContent=t('Доступ восстановлен. Создайте новый код. Автообмен выключен.','Access restored. Generate a new code. Automatic sync is off.');
+    },true);
+    show(help(t('Код действует на этом устройстве. После смены пароля он станет недействительным.',
+      'This code works on this device. Resetting the password invalidates it.')),secret.box,pass.box,repeat.box,row(reset,home()));
+  }
+  function issueCode(){
+    const password=field('confirm-password',t('Пароль этого устройства','Device password'),'password');
+    const generate=button('generate',t('Создать новый код','Generate new code'),async()=>{
+      const secret=await call('recoveryCode',{password:password.input.value});
+      const code=field('save-code',t('Код восстановления · виден 60 секунд','Recovery code · visible for 60 seconds'));
+      code.input.readOnly=true;code.input.spellcheck=false;code.input.value=secret;code.input.onclick=()=>code.input.select();
+      show(code.box,help(t('Сохраните код отдельно от компьютера. С ним можно сменить пароль на этом устройстве. Предыдущий код больше не действует.',
+        'Store this code separately. It can reset the password on this device. Any previous code has expired.')),home());
+      hideCode=setTimeout(()=>{code.input.value='';if(dialog.open&&!busy)run(dashboard);},60000);
+    },true);
+    show(help(t('Восстановление пароля работает с локальным файлом доступа. Код не заменяет резервную копию профиля. Создание нового кода отменит старый.',
+      'Password recovery needs the local access file. Back up your profile separately. A new code invalidates the old one.')),
+      password.box,row(generate,home()));
+  }
   async function dashboard(){
     if(stopRetry||outcome)return retryView();
     const user=await call('status');
@@ -123,7 +205,7 @@ export function installBeta(flush){
         const unlock=button('unlock',t('Разблокировать','Unlock'),async()=>{
           await call('unlock',{password:pass.input.value});await dashboard();
         },true);
-        show(help(local),pass.box,unlock);return;
+        show(help(local),pass.box,row(unlock,...(user.recovery?[button('forgot',t('У меня есть код восстановления','Use recovery code'),recover)]:[])));return;
       }
       const code=field('code',t('Код владельца или приглашение','Owner code or invitation'));
       code.input.spellcheck=false;code.input.maxLength=150;
@@ -142,8 +224,8 @@ export function installBeta(flush){
         await call('enroll',{name:name.input.value.trim(),password:pass.input.value,code:code.input.value.trim()});
         await dashboard();
       },true);
-      show(help(local),help(t('Сначала запустите сервер. Локальный порт ','Start the server first. Local port ')+user.port+'.'),
-        code.box,image.box,name.box,pass.box,repeat.box,help(t('Пароль защищает ключ на этом устройстве. Восстановить его нельзя.','This password protects the key on this device. It cannot be recovered.')),enroll);
+      show(help(local),help(user.origin||t('Сначала запустите сервер. Локальный порт ','Start the server first. Local port ')+user.port+'.'),
+        code.box,image.box,name.box,pass.box,repeat.box,help(t('Пароль защищает ключ на этом устройстве. После подключения сохраните код восстановления.','This password protects the key on this device. Save a recovery code after pairing.')),enroll);
       return;
     }
     const identity=el('h3',user.name+' · '+user.code);
@@ -154,25 +236,50 @@ export function installBeta(flush){
         button('cancel',t('Отменить запрос','Cancel request'),async()=>{await call('cancel');await dashboard();})));
       return;
     }
-    const choices=[['cards',t('Карточки и оценки','Flashcards and reviews')],['reading',t('Позиции, закладки и объединение «Знаю»','Positions, bookmarks and merging known words')],['notes',t('Заметки с цитатами','Notes with quotations')]];
-    const prefs=JSON.parse(localStorage.getItem('beta-options')||'{}');
+    const choices=[['cards',t('Карточки и оценки','Flashcards and reviews')],['reading',t('Позиции, закладки и объединение «Знаю»','Positions, bookmarks and merging known words')],['notes',t('Заметки с цитатами','Notes with quotations')],
+      ['room',t('Комната, кот и рекорд','Room, cat and best score')],
+      ['tutor',t('Занятия, трудные слова и награды','Lessons, tricky words and rewards')]];
+    const prefs=user.automatic||JSON.parse(localStorage.getItem('beta-options')||'{}');
     const boxes=choices.map(([key,label])=>{
-      const choice=field(key,label,'checkbox');choice.input.checked=prefs[key]===true;return choice;
+      const choice=field(key,label,'checkbox');choice.input.checked=prefs[key]===true;choice.input.disabled=!!user.automatic;return choice;
+    });
+    const selection=()=>Object.fromEntries(choices.map(([key],i)=>[key,boxes[i].input.checked]));
+    const needed=()=>{status.textContent=t('Выберите данные для обмена.','Select the data to exchange.');};
+    const auto=button('auto',user.automatic?t('Выключить автообмен','Turn off automatic sync'):t('Настроить автообмен','Set up automatic sync'),async()=>{
+      if(user.automatic){
+        await call('setAutomatic',{selected:null});feedback=null;mark();await dashboard();return;
+      }
+      const selected=selection();
+      if(!Object.values(selected).some(Boolean))return needed();
+      const enable=button('enable',t('Включить автообмен','Enable automatic sync'),async()=>{
+        localStorage.setItem('beta-options',JSON.stringify(selected));
+        await call('setAutomatic',{selected});feedback=null;await dashboard();
+      },true);
+      show(el('h3',t('Автообмен','Automatic sync')),
+        help(choices.filter(([key])=>selected[key]).map(([,label])=>label).join(' · ')),
+        help(t('Пока приложение открыто и обмен разблокирован, выбранные изменения будут отправляться в фоне. После перезапуска потребуется пароль. Закройте это окно для начала.',
+          'Selected changes will be sent in the background while unlocked. A restart requires your password. Close this panel to start.')),
+        help(t('Входящие применяются автоматически в главном меню после паузы с перезагрузкой окна. При конфликте вы сами выберете версию. Удаления не переносятся.',
+          'Incoming edits apply automatically when idle on the main menu, reloading the window. You decide conflicts. Deletions stay local.')),
+        help(t('Если остались изменения из других категорий, сначала отправьте очередь вручную.','Send any previous queue from other categories manually first.')),row(enable,home()));
     });
     const sync=button('sync',t('Отправить и проверить входящие','Send and review incoming'),async()=>{
-      const agreed=Object.fromEntries(choices.map(([key],i)=>[key,boxes[i].input.checked]));
+      const agreed=selection();
       if(!Object.values(agreed).some(Boolean)){status.textContent=t('Выберите данные для обмена.','Select the data to exchange.');return;}
       localStorage.setItem('beta-options',JSON.stringify(agreed));
       const original=await capture(flush,agreed);
-      const data=await call('exchange',{entries:original.entries});
+      const data=await call('exchange',{entries:original.entries,selected:agreed});
       await review(original,data);
     },true);
     const devices=button('devices',t('Устройства','Devices'),()=>manage(user));
-    const lock=button('lock',t('Заблокировать','Lock'),async()=>{await call('lock');await dashboard();});
-    show(identity,help(local),help(user.last?t('Последний обмен · ','Last exchange · ')+format(user.last):t('Обмена ещё не было.','No exchange yet.')),
+    const lock=button('lock',t('Заблокировать','Lock'),async()=>{feedback=null;mark();await call('lock');await dashboard();});
+    const mode=el('div',user.automatic?t('Автообмен включён','Automatic sync enabled'):t('Обмен вручную','Manual sync'),'pbs-mode');
+    mode.classList.toggle('active',!!user.automatic);
+    show(row(identity,mode),help(local),help(user.last?t('Последний обмен · ','Last exchange · ')+format(user.last):t('Обмена ещё не было.','No exchange yet.')),
       ...boxes.map(b=>b.box),help(t('Книги и словари остаются здесь. Для заметок откройте то же издание на втором устройстве. Карточки могут содержать цитаты. Ранее поставленные в очередь изменения отправятся при следующем обмене.',
       'Books and dictionaries stay here. Open the same edition on both devices for notes. Cards may include quotations. Previously queued changes will be sent on the next exchange.')),
-      row(sync),row(devices,lock));
+      row(sync,auto),row(devices,button('backup-code',t('Код восстановления','Recovery code'),issueCode),lock));
+    if(feedback)body.prepend(help(autoText()));
     const snap=await call('summary');
     if(snap.pending)offerRetry();
     offerPreview(snap.conflicts);
@@ -235,7 +342,7 @@ export function installBeta(flush){
     if(data.conflicts.length){
       const {name,op,value}=data.conflicts[0],primary=new Map(data.records).get(name);
       const variant=(id,text,item,alternate)=>button(id,text,async()=>{
-        const result=await call('resolve',{cursor:data.cursor,op,alternate});
+        const result=await call('resolve',{cursor:data.cursor,op,alternate,selected:original.consent});
         await review(original,result);
       });
       show(el('h3',t('Выберите версию · ','Choose a version · ')+data.conflicts.length),
@@ -264,8 +371,13 @@ export function installBeta(flush){
   }
   const launch=()=>{
     if(!dialog.open){
-      title.textContent=t('Синхронизация · 0.5 β','Sync · 0.5 β');close.setAttribute('aria-label',t('Закрыть','Close'));
-      dialog.showModal();run(dashboard);
+      title.textContent=t('Синхронизация · 0.9','Sync · 0.9');close.setAttribute('aria-label',t('Закрыть','Close'));
+      ++epoch;
+      dialog.showModal();
+      run(async()=>{
+        const stop=stopAuto;stopAuto=null;if(stop)await stop();
+        mark();await dashboard();
+      });
     }
   };
   function add(){
@@ -278,5 +390,5 @@ export function installBeta(flush){
   window.addEventListener('platinum-draw-shortcuts',refresh);
   const main=document.querySelector('#pd-launcher .pd-launch-main');
   if(main)new MutationObserver(refresh).observe(main,{childList:true,subtree:true});
-  add();
+  add();void resume();
 }
