@@ -25,37 +25,42 @@ async function parse(main: File, aux: Record<string, File>): Promise<SdCache> {
   const idx = await readAll(await openBytes(idxFile));
   const dv = new DataView(idx.buffer, idx.byteOffset, idx.byteLength);
   const td = new TextDecoder('utf-8');
-  const headwords: string[] = [];
-  const offs: number[] = [];
-  const sizes: number[] = [];
-  const canon: number[] = [];
-  for (let p = 0; p < idx.length; ) {
-    let e = p;
-    while (e < idx.length && idx[e] !== 0) e++;
-    headwords.push(td.decode(idx.subarray(p, e)));
-    p = e + 1;
-    if (wide) { offs.push(dv.getUint32(p) * 4294967296 + dv.getUint32(p + 4)); p += 8; }
-    else { offs.push(dv.getUint32(p)); p += 4; }
-    sizes.push(dv.getUint32(p));
-    canon.push(headwords.length - 1);
-    p += 4;
-  }
-  const n = headwords.length;
-  const synFile = aux['syn'] ?? aux['syn.dz'] ?? aux['syn.gz'];
-  if (synFile) { // синонимы: слово → номер статьи в .idx
-    const syn = await readAll(await openBytes(synFile));
-    const sv = new DataView(syn.buffer, syn.byteOffset, syn.byteLength);
-    for (let p = 0; p < syn.length; ) {
-      let e = p;
-      while (e < syn.length && syn[e] !== 0) e++;
-      const w = td.decode(syn.subarray(p, e));
-      p = e + 1;
-      const k = sv.getUint32(p);
-      p += 4;
-      if (k < n) { headwords.push(w); offs.push(offs[k]); sizes.push(sizes[k]); canon.push(k); }
+  // Count actual records before allocating. Never trust a size from .ifo,
+  // and do not keep three full JS number arrays next to their typed copies.
+  function records(bytes:Uint8Array, width:number){
+    let n=0;
+    for(let p=0;p<bytes.length;n++){
+      const end=bytes.indexOf(0,p);
+      if(end<0||end+1+width>bytes.length)throw new Unsupported('Оборвана запись индекса StarDict.');
+      p=end+1+width;
     }
+    return n;
   }
-  return { title: get('bookname'), type: get('sametypesequence'), headwords, offs: Float64Array.from(offs), sizes: Uint32Array.from(sizes), canon: Uint32Array.from(canon) };
+  const n=records(idx,wide?12:8);
+  if(!n)throw new Unsupported('Пустой индекс StarDict.');
+  const synFile=aux['syn']??aux['syn.dz']??aux['syn.gz'];
+  const syn=synFile?await readAll(await openBytes(synFile)):new Uint8Array();
+  const total=n+records(syn,4);
+  const headwords=new Array<string>(total),offs=new Float64Array(total),sizes=new Uint32Array(total),canon=new Uint32Array(total);
+  for(let i=0,p=0;i<n;i++){
+    const end=idx.indexOf(0,p);
+    headwords[i]=td.decode(idx.subarray(p,end));
+    p=end+1;
+    offs[i]=wide?dv.getUint32(p)*4294967296+dv.getUint32(p+4):dv.getUint32(p);
+    p+=wide?8:4;
+    sizes[i]=dv.getUint32(p);
+    canon[i]=i;
+    p+=4;
+  }
+  const sv=new DataView(syn.buffer,syn.byteOffset,syn.byteLength);
+  for(let i=n,p=0;i<total;i++){
+    const end=syn.indexOf(0,p),k=sv.getUint32(end+1);
+    if(k>=n)throw new Unsupported('Синоним ссылается на отсутствующую статью StarDict.');
+    headwords[i]=td.decode(syn.subarray(p,end));
+    offs[i]=offs[k];sizes[i]=sizes[k];canon[i]=k;
+    p=end+5;
+  }
+  return {title:get('bookname'),type:get('sametypesequence'),headwords,offs,sizes,canon};
 }
 
 /** Грубое превращение XDXF в HTML: смысл сохраняем, редкие теги просто убираем. */
@@ -115,6 +120,7 @@ class SdReader implements Reader {
         if (last) end = data.length; else { const l = dv.getUint32(p); p += 4; end = p + l; }
       } else if (last) end = data.length;
       else { end = p; while (end < data.length && data[end] !== 0) end++; }
+      if(end>data.length)throw new Unsupported('Оборвана статья StarDict.');
       out.push(part(t.toLowerCase() === t ? t : t.toLowerCase(), data.subarray(p, end), this.td));
       p = end + (t >= 'A' && t <= 'Z' ? 0 : 1);
     }
@@ -128,6 +134,13 @@ export const stardict: Format = {
     const dictFile = src.aux['dict'] ?? src.aux['dict.dz'];
     if (!dictFile) throw new Unsupported('нет файла .dict рядом с .ifo');
     const c = (cached as SdCache | undefined) ?? (await parse(src.main, src.aux));
-    return { reader: new SdReader(await openBytes(dictFile), c, ''), cache: c };
+    const dict=await openBytes(dictFile);
+    if([c.offs,c.sizes,c.canon].some(a=>a.length!==c.headwords.length))throw new Unsupported('Неполный индекс StarDict.');
+    for(let i=0;i<c.offs.length;i++){
+      const offset=c.offs[i];
+      if(!Number.isSafeInteger(offset)||offset<0||offset+c.sizes[i]>dict.size||c.canon[i]>=c.headwords.length)
+        throw new Unsupported('Индекс StarDict выходит за пределы словаря. Проверьте комплект .idx и .dict.');
+    }
+    return { reader: new SdReader(dict, c, ''), cache: c };
   },
 };

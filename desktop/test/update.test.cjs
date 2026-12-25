@@ -7,6 +7,7 @@ const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const {updates}=require('../runtime/updates.cjs');
 const {version}=require('../package.json');
+const next=delta=>version.replace(/\d+$/,n=>String(Number(n)+delta));
 const {bundle}=require('../sign-client.cjs');
 const {backups}=require('../runtime/backups.cjs');
 const {windowState}=require('../runtime/session.cjs');
@@ -23,7 +24,7 @@ async function fixture(t){
   await fs.writeFile(join(base,'index.html'),'<script>local()</script>');
   await fs.writeFile(join(base,'main.js'),'document.body.dataset.ready="1";');
   const releases=v=>bundle(base,v,privateKey);
-  const channel=releases('0.3.1');
+  const channel=releases(next(1));
   const get=async url=>{
     assert.ok(url.startsWith('https://twwilightpretender.github.io/slovar/desktop/updates/'+version+'/'));
     return url.endsWith('manifest.json')?channel.meta:channel.bytes;
@@ -37,22 +38,22 @@ test('signed update downloads on demand and is activated only after renderer sta
   assert.equal(await u.boot(),base);
   assert.equal(u.info().auto,false);
   await u.toggle();
-  assert.equal((await u.run()).pending,'0.3.1');
+  assert.equal((await u.run()).pending,next(1));
   assert.equal(u.info().version,version);
   u=create();
   const client=await u.boot();
   assert.notEqual(client,base);
   assert.equal(u.info().auto,true);
   await u.acknowledge();
-  Object.assign(channel,releases('0.3.2'));
-  assert.equal((await u.run()).pending,'0.3.2');
+  Object.assign(channel,releases(next(2)));
+  assert.equal((await u.run()).pending,next(2));
   const trial=create();
   assert.notEqual(await trial.boot(),client);
   // Simulate an interrupted launch before acknowledgment.
   const recovered=create();
   assert.equal(await recovered.boot(),client);
-  assert.equal(recovered.info().version,'0.3.1');
-  Object.assign(channel,releases('0.3.0'));
+  assert.equal(recovered.info().version,next(1));
+  Object.assign(channel,releases(version));
   assert.equal((await recovered.run()).pending,null);
   await fs.writeFile(join(client,'main.js'),'unexpected change');
   assert.equal(await create().boot(),base);
@@ -63,7 +64,7 @@ test('unsigned, truncated or modified release data never replaces the bundled cl
   await u.boot();
   channel.meta=Buffer.from(JSON.stringify({...JSON.parse(channel.meta),signature:'wrong'}));
   await assert.rejects(u.run());
-  Object.assign(channel,releases('0.3.1'));
+  Object.assign(channel,releases(next(1)));
   channel.bytes[0]^=1;
   await assert.rejects(u.run());
   channel.bytes=channel.bytes.subarray(1);

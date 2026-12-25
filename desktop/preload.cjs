@@ -2,6 +2,7 @@
 const {contextBridge,ipcRenderer}=require('electron');
 const invoke=name=>()=>ipcRenderer.invoke('platinum:'+name);
 contextBridge.exposeInMainWorld('platinumDesktop',{
+  fault:kind=>ipcRenderer.send('platinum:fault',kind),
   openFolder:invoke('folder'),resumeFolder:invoke('resume'),forgetFolder:invoke('forget'),
   starter:invoke('starter'),showStarter:invoke('show-starter'),
   backup:json=>ipcRenderer.invoke('platinum:backup',json),

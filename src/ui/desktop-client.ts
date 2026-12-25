@@ -14,6 +14,27 @@ interface Actions {
 export function desktopClient(actions:Actions){
   const api=window.platinumDesktop!;
   const say=(ru:string,en:string)=>uiEnglish()?en:ru;
+  window.addEventListener('error',()=>api.fault?.('ui'));
+  window.addEventListener('unhandledrejection',()=>api.fault?.('ui'));
+  const bookError=document.getElementById('reader-error');
+  if(bookError)new MutationObserver(()=>{
+    if(!bookError.hidden&&bookError.textContent)api.fault?.('book');
+  }).observe(bookError,{attributes:true,attributeFilter:['hidden'],childList:true});
+  function recovery(safe:boolean){
+    const box=document.createElement('aside');
+    box.id='desktop-recovery';
+    box.setAttribute('role','status');
+    box.style.cssText='position:fixed;inset:auto 12px 12px auto;max-width:min(440px,90vw);border:1px solid #ca9756;border-radius:12px;padding:14px;background:#282331;color:#fff4db;z-index:99999;box-shadow:0 6px 25px #0005;font:15px/1.5 system-ui';
+    box.textContent=safe?say('Прошлый запуск прервался. Словари можно подключить снова через «Файл → Обновить список словарей».',
+      'Startup was interrupted. Use File → Refresh dictionaries to retry.'):
+      say('Предыдущий сеанс прервался. В читалке доступны сохранённые вкладки.','The session was interrupted. Saved tabs are available in the reader.');
+    const close=document.createElement('button');
+    close.textContent=say('Понятно','Dismiss');close.className='chip';close.style.marginInlineStart='12px';
+    close.onclick=()=>box.remove();box.append(close);
+    document.getElementById('desktop-recovery')?.remove();
+    document.body.append(box);
+    if(!safe)setTimeout(()=>box.remove(),8500);
+  }
   const launcher=document.querySelector<HTMLDialogElement>('#pd-launcher');
   const welcome=actions.startDeck?installDesktopWelcome({openFolder:()=>pick(),starter:()=>pick('starter'),startDeck:actions.startDeck}):undefined;
   const leave=()=>{
@@ -54,6 +75,7 @@ export function desktopClient(actions:Actions){
   async function init(){
     await pick('resume').catch(error=>{actions.noFolder();failed(error);});
     const count=await api.listen(action=>enqueue(async()=>{
+      if(action==='safe'||action==='recovered')return recovery(action==='safe');
       if(action==='updated')return data.status();
       if(action==='changed')return data.changed(true);
       if(action==='backup')return data.save();

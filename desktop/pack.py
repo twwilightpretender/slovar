@@ -211,6 +211,17 @@ def installer(portable, destination, version, sign=False):
             if rel not in files:
                 install.append(f'Delete "$INSTDIR/{rel}"')
         install.append('legacy_done:')
+        for previous in ['0.3.0']:
+            cleanup = (ROOT / 'pack-tools' / (previous + '-assets.txt')).read_text(encoding='ascii').splitlines()
+            label = 'cleanup_' + previous.replace('.', '_')
+            install.append(f'StrCmp $Existing "{previous}" 0 {label}')
+            for asset in cleanup:
+                if not re.fullmatch(r'[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+', asset):
+                    raise ValueError(f'Unexpected asset: {asset}')
+                rel = Path('resources/app/dist/assets') / asset
+                if rel not in files:
+                    install.append(f'Delete "$INSTDIR/{rel}"')
+            install.append(label + ':')
         rollback = ['ClearErrors']
         for rel in managed:
             rollback += [f'IfFileExists "$Stage/{rel}" +2 0', f'Delete "$INSTDIR/{rel}"']

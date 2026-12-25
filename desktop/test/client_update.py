@@ -9,6 +9,8 @@ from playwright.sync_api import sync_playwright
 from smoke import cmd, desktop, launch, wait
 from lesson import first_lesson, reviewed_card
 
+current=json.loads((desktop/'package.json').read_text())['version']
+target=current.rsplit('.',1)[0]+'.'+str(int(current.split('.')[-1])+1)
 fixture = """
 const fs=require('node:fs');
 const {generateKeyPairSync}=require('node:crypto');
@@ -43,28 +45,28 @@ def run(pw, work):
     for name in ['main.cjs','preload.cjs','package.json','sign-client.cjs']:
         shutil.copy(desktop/name,app)
     (app/'dist').symlink_to(desktop/'dist',target_is_directory=True)
-    subprocess.run(['node','-e',fixture],check=True,cwd=app)
+    subprocess.run(['node','-e',fixture.replace('0.3.1',target)],check=True,cwd=app)
     boot=app/'test/feed.cjs'
-    boot.write_text(transport)
+    boot.write_text(transport.replace('0.3.1',target))
     cmd[1]=str(boot)
     with launch(pw,profile) as (page,_,_process):
         saved=first_lesson(page)
         state=page.evaluate('platinumDesktop.updateCheck()')
-        assert state['version']=='0.3.0' and state['pending']=='0.3.1'
+        assert state['version']==current and state['pending']==target
         print('Complete signed client staged while old UI remained active')
     with launch(pw,profile) as (page,_,_process):
         page.wait_for_selector('#pd-launcher[open]')
         wait(page, '!!window.platinumDesktop')
         state=page.evaluate('platinumDesktop.updateInfo()')
-        assert state['version']=='0.3.1' and state['pending'] is None
+        assert state['version']==target and state['pending'] is None
         assert reviewed_card(page)==saved
         print('Updated renderer activated and FSRS unchanged')
-    update=profile/'Client Updates/0.3.0'
-    assert json.loads((update/'state.json').read_text())['active']=='0.3.1'
-    (update/'0.3.1/dist/index.html').write_text('invalid')
+    update=profile/'Client Updates'/current
+    assert json.loads((update/'state.json').read_text())['active']==target
+    (update/target/'dist/index.html').write_text('invalid')
     with launch(pw,profile) as (page,_,_process):
         page.wait_for_selector('#pd-launcher[open]')
-        assert page.evaluate('platinumDesktop.updateInfo()')['version']=='0.3.0'
+        assert page.evaluate('platinumDesktop.updateInfo()')['version']==current
         assert reviewed_card(page)==saved
         print('Damaged client rejected at restart. Original app and progress recovered')
 

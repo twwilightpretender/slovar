@@ -267,6 +267,7 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
   const snapshot = sources;
   onDict = (i, s) => {
     if(generation!==ingestGeneration)return;
+    if(desktopMode&&s.s==='error')window.platinumDesktop?.fault?.('dictionary');
     status[i] = s; renderDicts();
     const progress=document.getElementById('dict-load-progress');
     if(progress){

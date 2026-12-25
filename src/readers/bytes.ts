@@ -61,7 +61,27 @@ class Plain implements Bytes {
 class WholeGzip implements Bytes {
   private data?: Promise<Uint8Array>;
   constructor(private f: File, public size: number) {}
-  private all() { return (this.data ??= slice(this.f, 0, this.f.size).then((d) => inflate(d, 'gzip'))); }
+  private async decode(){
+    // Decompress directly into the final buffer. Never allocate a full
+    // extra compressed copy or trust a corrupt footer to grow that buffer.
+    const reader=this.stream().getReader();
+    let at=0;
+    try{
+      const data=new Uint8Array(this.size);
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        if(value.length>this.size-at)throw new Unsupported('Invalid gzip length');
+        data.set(value,at);at+=value.length;
+      }
+      if(at!==this.size)throw new Unsupported('Truncated gzip data');
+      return data;
+    }finally{
+      try{await reader.cancel();}catch{/* decoder already failed */}
+      reader.releaseLock();
+    }
+  }
+  private all() { return this.data??=this.decode(); }
   async read(a: number, b: number) { return (await this.all()).subarray(a, b); }
   stream() {
     return this.f.stream().pipeThrough(new DecompressionStream('gzip')) as ReadableStream<Uint8Array>;

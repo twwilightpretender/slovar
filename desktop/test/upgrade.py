@@ -9,7 +9,7 @@ from pathlib import Path
 import tempfile
 
 from playwright.sync_api import sync_playwright
-from smoke import launch, cmd, ready, wait
+from smoke import desktop, launch, cmd, ready, wait
 from lesson import reviewed_card, first_lesson, open_from_native_menu
 
 
@@ -29,7 +29,7 @@ def run(pw, profile):
         wait(page, 'localStorage.getItem("reader-library-v1")?.includes("отрывок")')
         page.click('#pd-launcher [data-pd-action=settings]')
         assert page.locator('#desktop-update-auto').get_attribute('aria-pressed') == 'false'
-        assert page.evaluate("window.platinumDesktop.updateInfo()")["version"]=="0.3.0"
+        assert page.evaluate("window.platinumDesktop.updateInfo()")["version"]==json.loads((desktop/'package.json').read_text())['version']
         for _ in range(60):
             copies = list((profile/'Study Backups').glob('*.json'))
             if copies: break

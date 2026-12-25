@@ -16,7 +16,7 @@ app.setName('Platinum Dict');
 app.setAppUserModelId('org.platinumdict.desktop');
 let assets=path.join(__dirname,'dist');
 let updater,started=false,autoChecked=false;
-let window, help, sessionFiles;
+let window, help, sessionFiles, health;
 let listening=false;
 const startup=[];
 function show(){
@@ -49,6 +49,7 @@ function allowed(event){
 }
 const quick=require('./runtime/quick.cjs').installQuick({getWindow:()=>window,allowed});
 function report(error){
+  health.record('files');
   const text=error.code ? 'Проверьте доступ к файлу или папке и подключите её заново.' : error.message;
   dialog.showMessageBox(window,{type:'warning',message:'Platinum Dict',detail:text}).catch(()=>{});
 }
@@ -62,18 +63,22 @@ function handle(name,callback){
 function wireFiles(){
   const profile=app.getPath('userData');
   const copies=backups(profile);
+  ipcMain.on('platinum:fault',(event,kind)=>{
+    if(!window||event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame)return;
+    if(['book','dictionary','ui'].includes(kind))health.record(kind);
+  });
   handle('update-info',()=>updater.info());
   handle('update-toggle',()=>updater.toggle());
   handle('update-check',async()=>{
     try{return await updater.run();}
-    catch{return null;}
+    catch{health.record('update');return null;}
   });
   handle('backup-info',()=>copies.latest());
   handle('backups',async()=>{await copies.latest();return shell.openPath(copies.dir);});
   ipcMain.handle('platinum:backup',async(event,json)=>{
     allowed(event);
     try{await copies.save(json);return await copies.latest();}
-    catch{return false;}
+    catch{health.record('backup');return false;}
   });
   const starterPath=path.join(profile,'Dictionaries','Platinum-Start');
   const labelOrigin=info=>info?{...info,starter:sessionFiles.current()===starterPath}:null;
@@ -112,7 +117,11 @@ function wireFiles(){
     return null;
   }
   handle('folder',()=>folder(false));
-  handle('resume',()=>folder(true));
+  let safe=health.safe;
+  handle('resume',()=>{
+    if(safe){safe=false;return null;}
+    return folder(true);
+  });
   handle('forget',async()=>{
     if(scanning)return false;
     const answer=await dialog.showMessageBox(window,{type:'question',message:'Отключить папку словарей?',
@@ -144,6 +153,7 @@ function wireFiles(){
         if(info.pending)dispatch({action:'updated'});
       }).catch(()=>{/* Remain fully functional when offline. */});
     }
+    health.ready();
     listening=true;
     const commands=startup.splice(0);
     for(const item of commands)dispatch(item);
@@ -166,6 +176,16 @@ function helpWindow(){
   help.webContents.on('will-navigate',e=>e.preventDefault());
   help.on('closed',()=>{help=null;});
   void help.loadURL(home+'help.html');
+}
+async function exportReport(){
+  const choice=await dialog.showSaveDialog(window,{
+    title:'Диагностика без путей, запросов и текстов книг',
+    defaultPath:path.join(app.getPath('documents'),'Platinum-Diagnostic-'+Date.now()+'.json'),
+    filters:[{name:'Диагностика Platinum',extensions:['json']}]
+  });
+  if(choice.canceled||!choice.filePath)return;
+  const report=health.report(version,updater.info().version,app.getAppMetrics());
+  await require('node:fs/promises').writeFile(choice.filePath,JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
 }
 function menu(){
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -190,6 +210,7 @@ function menu(){
     {label:'Справка',submenu:[
       {label:'Знакомство и перенос данных',click:()=>command('welcome')},
       {label:'Руководство',accelerator:'F1',click:helpWindow},
+      {label:'Сохранить отчёт диагностики…',click:()=>exportReport().catch(()=>report(Error('Выберите новое имя файла отчёта.')))},
       {label:'О программе',click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:'Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.'})}
     ]}
   ]));
@@ -209,6 +230,17 @@ function create(){
   win.on('close',()=>placement.save(win));
   win.on('closed',()=>{listening=false;window=null;if(help&&!help.isDestroyed())help.close();});
   const contents=win.webContents;
+  contents.on('render-process-gone',(_event,details)=>{
+    if(win.isDestroyed()||window!==win||details.reason==='clean-exit')return;
+    listening=false;
+    if(health.retry(details.reason)){
+      startup.push({action:'recovered'});
+      void win.loadURL(home).catch(()=>health.record('startup'));
+    }else{
+      void dialog.showMessageBox(win,{type:'warning',message:'Окно снова остановилось',
+        detail:'Закройте приложение и запустите его заново. Копии прогресса хранятся в вашем профиле.'});
+    }
+  });
   contents.on('will-navigate',e=>{if(!isMain(e.url))e.preventDefault();});
   contents.on('did-start-navigation',details=>{
     if(details.isMainFrame&&!details.isSameDocument)listening=false;
@@ -228,6 +260,9 @@ else{
   app.on('window-all-closed',()=>{if(!mac)app.quit();});
   fromArgs(process.argv,process.cwd());
   app.whenReady().then(async()=>{
+    health=require('./runtime/health.cjs').health(app.getPath('userData'));
+    if(health.interrupted)startup.push({action:health.safe?'safe':'recovered'});
+    app.once('will-quit',()=>health.finish());
     updater=updates(app.getPath('userData'),version,assets);
     assets=await updater.boot();
     const ses=session.defaultSession;

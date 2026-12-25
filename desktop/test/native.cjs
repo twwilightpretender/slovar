@@ -1,0 +1,88 @@
+'use strict';
+// Self-contained smoke test on Windows, macOS and Linux/Xvfb. No personal
+// profile, external dictionaries, CDP endpoint or developer signing keys.
+const fs=require('node:fs');
+const {join}=require('node:path');
+const assert=require('node:assert/strict');
+const env='PLATINUM_NATIVE_TEST';
+if(!process.versions.electron){
+  const dir=fs.mkdtempSync(join(require('node:os').tmpdir(),'platinum-native-'));
+  try{
+    const child=require('node:child_process').spawnSync(require('electron'),[__filename],{
+      env:{...process.env,[env]:dir},stdio:'inherit',timeout:110000
+    });
+    if(child.error)throw child.error;
+    assert.equal(child.status,0);
+  }finally{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
+}else{
+  const {app,dialog,Menu}=require('electron');
+  const dir=process.env[env];
+  if(!dir||app.isPackaged)throw Error('Use node desktop/test/native.cjs');
+  const folder=join(dir,'Été');
+  fs.mkdirSync(folder);
+  fs.writeFileSync(join(folder,'ok.gls'),'### Glossary title: Local\n### Glossary section:\n\nplatinaaa\nLocal entry\n\n');
+  for(const name of ['bad-idx','bad-body']){
+    fs.writeFileSync(join(folder,name+'.ifo'),"StarDict's dict ifo file\nversion=2.4.2\nwordcount=1\nbookname="+name+'\n');
+    fs.writeFileSync(join(folder,name+'.idx'),name==='bad-idx'?Buffer.from('bad'):Buffer.from([97,0,0,0,0,1,0,0,0,9]));
+    fs.writeFileSync(join(folder,name+'.dict'),'X');
+  }
+  const book=join(dir,'Глава.txt'),report=join(dir,'report.json');
+  fs.writeFileSync(book,'A book with a secret word.');
+  let selected=book;
+  app.setPath('userData',dir);
+  app.commandLine.appendSwitch('disable-gpu');
+  dialog.showOpenDialog=async(_win,o)=>({canceled:false,filePaths:[o.properties.includes('openDirectory')?folder:selected]});
+  dialog.showSaveDialog=async()=>({canceled:false,filePath:report});
+  dialog.showMessageBox=async(_win,o)=>{console.log('Dialog',o.message);return {response:0};};
+  const delay=ms=>new Promise(r=>setTimeout(r,ms));
+  async function check(win){
+    const run=js=>win.webContents.executeJavaScript(js,true);
+    const wait=async js=>{
+      for(let i=0;i<240;i++){if(await run('!!('+js+')'))return;await delay(80);}
+      throw Error('Timed out waiting for '+js);
+    };
+    const command=(group,index)=>Menu.getApplicationMenu().items.find(i=>i.label===group).submenu.items[index].click();
+    await wait('document.querySelector("#desktop-welcome[open]")');
+    await run('document.querySelector("#desktop-folder").click()');
+    await wait('window.__dbg?.state.ready && __dbg.state.status.length===3');
+    assert.equal(await run('__dbg.state.status.filter(s=>s.s==="error").length'),2);
+    assert.equal(await run('__dbg.state.status.filter(s=>s.s==="ready").length'),1);
+    console.log('PASS isolated two broken dictionaries');
+    command('Файл',0);
+    await wait('localStorage.getItem("reader-library-v1")?.includes("Глава")');
+    const before=await run('localStorage.getItem("reader-library-v1")');
+    for(const extension of ['pdf','epub','txt']){
+      selected=join(dir,'invalid.'+extension);
+      fs.writeFileSync(selected,Buffer.from([255,0,1,2,255]));
+      await run('document.querySelector("#reader-error").hidden=true');
+      command('Файл',0);
+      await wait('!document.querySelector("#reader-error").hidden');
+      assert.equal(await run('localStorage.getItem("reader-library-v1")'),before);
+    }
+    console.log('PASS broken PDF, EPUB and TXT preserved the library');
+    // No OS crash-report dialogue on hosted runners. The renderer kill is
+    // exercised locally with PLATINUM_CRASH_TEST=1 under Xvfb.
+    if(process.env.PLATINUM_CRASH_TEST==='1'){
+      const loaded=new Promise(r=>win.webContents.once('did-finish-load',r));
+      win.webContents.forcefullyCrashRenderer();
+      await loaded;
+      await wait('document.getElementById("desktop-recovery")');
+      assert.equal(await run('localStorage.getItem("reader-library-v1")'),before);
+      await wait('window.__dbg?.state.ready');
+      console.log('PASS restarted renderer and reopened saved library');
+    }
+    command('Справка',2);
+    for(let i=0;i<50&&!fs.existsSync(report);i++)await delay(100);
+    await delay(120);
+    const data=JSON.parse(fs.readFileSync(report,'utf8'));
+    assert.ok(data.events.book>=3 && data.events.dictionary>=2);
+    assert.doesNotMatch(JSON.stringify(data),/Глава|secret|bad-idx|invalid\.pdf|platinaaa/);
+    if(process.env.PLATINUM_CRASH_TEST==='1')assert.equal(data.events.renderer,1);
+    console.log('PASS private diagnostic report',process.platform,process.arch);
+  }
+  app.once('browser-window-created',(_,win)=>{
+    win.webContents.once('did-finish-load',()=>check(win).then(()=>app.quit()).catch(e=>{console.error(e);app.exit(1);}));
+  });
+  setTimeout(()=>app.exit(2),90000).unref();
+  require('../main.cjs');
+}

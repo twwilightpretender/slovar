@@ -3,9 +3,10 @@ import type {Entry} from './folder';
 
 interface Grant {token:string;path:string;name:string;lastModified:number;size:number}
 interface Folder {name:string;starter?:boolean;files:Grant[];skipped:number}
-type Action='folder'|'forget'|'welcome'|'book'|'import'|'starter'|'changed'|'refresh'|'backup'|'backups'|'updated';
+type Action='safe'|'recovered'|'folder'|'forget'|'welcome'|'book'|'import'|'starter'|'changed'|'refresh'|'backup'|'backups'|'updated';
 export interface UpdateInfo {version:string;pending:string|null;auto:boolean;busy:boolean}
 interface Desktop {
+  fault(kind:'ui'|'book'|'dictionary'):void;
   starter():Promise<Folder|null>;
   showStarter():Promise<void>;
   updateInfo():Promise<UpdateInfo>;
