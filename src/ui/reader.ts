@@ -639,10 +639,11 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     } else if(originalMode)pdfHost.scrollTop=pdfScroll;
     else page.scrollTop = readingScroll;
   }
-  function setExpanded(value:boolean){
+  function setExpanded(value:boolean,quiet=false){
     expanded=value;
     if(!value&&document.fullscreenElement===document.documentElement)void document.exitFullscreen().catch(()=>{});
     reflow(()=>{
+      if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1')panel.toggleAttribute('data-reader-focus',quiet);
       workspace.toggleAttribute('data-reader-expanded',value);
       workspace.toggleAttribute('data-reader-compact',compact());
       renderDivider();
@@ -1063,6 +1064,32 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         return true;
       },
       importFile(){showReading();get('import').click();}
+    });
+  }
+  if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1'){
+    const {attachChapter}=await import('./reader-chapter');
+    attachChapter({
+      panel,page,snapshot,language,review,report:showError,
+      valid:id=>!busy&&opened&&library.active===id&&readerStorage.getItem(libraryKey)===libraryRaw,
+      source:()=>editor.value,
+      offset(){
+        if(editing)return editor.selectionStart;
+        const top=page.getBoundingClientRect().top;
+        let lo=0,hi=wordsOnPage.length;
+        while(lo<hi){
+          const mid=(lo+hi)>>>1;
+          if(wordsOnPage[mid].getBoundingClientRect().bottom<=top)lo=mid+1;else hi=mid;
+        }
+        return Number(wordsOnPage[lo]?.dataset.offset??0);
+      },
+      async visit(id,offset,length){
+        if(!await switchDocument(id))return false;
+        if(editing&&editor.value){editing=false;renderMode();restorePosition();}
+        return offset===undefined||await jumpToOffset(offset,length);
+      },
+      focusMode(on){
+        setExpanded(on,on);
+      }
     });
   }
   if(openOnReady&&!opened)showReading();

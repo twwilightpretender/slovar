@@ -1,0 +1,81 @@
+<!-- Three charms on the apron of the 168 × 72 desk. The same paths are
+     cropped for the progress list, even before an award is unlocked. -->
+<g class="pd-cat-life-art" aria-hidden="true">
+ <g data-gift="fish">
+  <path fill="#412338" d="M10 60h3v1h2v1h1v-2h3v-1h6v1h2v2h2v5h-3v1h-7v-1h-3v-2h-1v1h-2v1h-3z"/>
+  <path fill="#d9782f" d="M11 61h1v1h2v1h3v-2h3v-1h5v1h1v2h2v3h-3v1h-6v-1h-2v-2h-3v1h-3z"/>
+  <path fill="#ffd25a" d="M17 62h2v-1h6v1h1v2h1v1h-6v-1h-4zm-5 0h1v2h-1z"/>
+  <path fill="#fff3a7" d="M19 61h4v1h-4zm0 2h2v1h-2z"/>
+  <path fill="#462036" d="M24 62h1v2h-1z"/>
+ </g>
+ <g data-gift="compass">
+  <path fill="#432439" d="M144 58h7v1h2v2h1v6h-2v2h-2v1h-5v-1h-2v-2h-2v-6h1v-2h2z"/>
+  <path fill="#cd7233" d="M144 59h7v1h1v1h1v6h-2v1h-2v1h-3v-1h-2v-1h-2v-6h1v-1h1z"/>
+  <path fill="#ffdb6c" d="M144 60h7v1h1v5h-1v1h-7v-1h-1v-5h1z"/>
+  <path fill="#225464" d="M145 60h5v1h1v5h-1v1h-5v-1h-1v-5h1z"/>
+  <path fill="#fff5c3" d="M147 63h2v2h-2v1h-2v-2h2z"/>
+  <path fill="#ff7952" d="M148 61h2v2h-1v1h-2v-2h1z"/>
+ </g>
+ <g data-gift="heart">
+  <path fill="#49203b" d="M93 60h4v1h1v-1h4v1h1v4h-1v1h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-1h-1v-4h1z"/>
+  <path fill="#e4843d" d="M94 61h2v1h3v-1h2v1h1v3h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1v-3h1z"/>
+  <path fill="#d2335b" d="M94 62h2v1h3v-1h2v3h-2v1h-1v1h-1v-1h-1v-1h-2z"/>
+  <path fill="#ffceb1" d="M94 62h2v1h-2z"/>
+ </g>
+ <!-- The flags stop short of the language-independent controls in each corner. -->
+ <g class="pd-cat-bunting">
+  <defs>
+   <g id="pd-life-flags">
+    <path fill="#50283b" d="M43 0h3v1h4v1h5v1h5v1h5v-1h6V2h4v1h-3v1h-6v1H59V4h-5V3h-5V2h-4V1h-2z"/>
+    <path fill="#793043" d="M48 2h6v5h-1v1h-1v1h-2V8h-1V7h-1zm15 2h6v4h-1v1h-1v1h-2V9h-1V8h-1z"/>
+    <path fill="var(--pd-flag)" d="M49 3h4v3h-1v1h-2V6h-1zm15 2h4v2h-1v1h-2V7h-1z"/>
+    <path fill="#854830" d="M55 3h6v4h-1v1h-1v1h-2V8h-1V7h-1z"/>
+    <path fill="#ffce58" d="M56 4h4v2h-1v1h-2V6h-1z"/>
+    <path fill="#fff6ae" d="M49 3h2v1h-2zm7 1h2v1h-2zm8 1h2v1h-2z"/>
+   </g>
+  </defs>
+  <use href="#pd-life-flags"/><use href="#pd-life-flags" transform="translate(166 0) scale(-1 1)"/>
+  <path class="pd-cat-cord" fill="#723742" d="M92 6h1v8h-1z"/>
+  <g data-holiday="winter">
+   <path fill="#642a39" d="M91 10h3v2h2v1h1v6h-2v1h-5v-1h-2v-6h1v-1h2z"/>
+   <path fill="#d63845" d="M90 13h5v1h1v4h-1v1h-5v-1h-1v-4h1z"/>
+   <path fill="#ffd466" d="M91 11h3v1h-3zm-2 5h7v1h-7z"/>
+   <path fill="#fff6db" d="M90 14h2v1h-2z"/>
+  </g>
+  <g data-holiday="heart">
+   <path fill="#803452" d="M88 11h4v1h1v-1h4v1h1v5h-2v2h-2v1h-3v-1h-2v-2h-2v-5h1z"/>
+   <path fill="#f45379" d="M89 12h2v1h3v-1h2v1h1v3h-2v2h-2v1h-1v-1h-2v-2h-2v-3h1z"/>
+   <path fill="#ffd5cb" d="M89 13h2v1h-2z"/>
+  </g>
+  <g data-holiday="book">
+   <path fill="#412839" d="M86 11h5v1h3v-1h5v8h-5v1h-3v-1h-5z"/>
+   <path fill="#c33b53" d="M87 13h11v5H87z"/>
+   <path fill="#ffedb9" d="M87 12h4v1h1v5h-1v-1h-4zm6 1h1v-1h4v5h-4v1h-1z"/>
+   <path fill="#a4573f" d="M88 14h3v1h-3zm6 0h3v1h-3z"/>
+  </g>
+  <g data-holiday="cat">
+   <path fill="#52253a" d="M87 10h2v1h2v1h3v-1h2v-1h2v8h-2v2h-7v-2h-2z"/>
+   <path fill="#f88d35" d="M88 12h2v1h5v-1h2v5h-2v2h-5v-2h-2z"/>
+   <path fill="#431f3a" d="M90 15h1v2h-1zm4 0h1v2h-1z"/>
+   <path fill="#fff1b7" d="M91 17h3v2h-3z"/>
+  </g>
+  <g data-holiday="pumpkin">
+   <path fill="#4a2336" d="M89 12h3v-2h2v2h2v1h2v6h-2v1h-7v-1h-2v-6h2z"/>
+   <path fill="#ff8529" d="M89 13h7v1h1v4h-2v1h-5v-1h-2v-4h1z"/>
+   <path fill="#632232" d="M89 14h2v2h-2zm5 0h2v2h-2zm-4 3h5v1h-5z"/>
+  </g>
+ </g>
+ <g class="pd-life-stars">
+  <path fill="#523756" d="M81 11h2v2h2v2h7v-2h2v-2h2v10h-2v2h-3v1h-5v-1h-3v-2h-2z"/>
+  <path fill="#41457d" d="M82 13h1v1h1v2h9v-2h1v-1h1v7h-2v2h-3v1h-3v-1h-3v-2h-2z"/>
+  <path fill="#ffe59e" d="M82 11h1v3h-2v-2h1zm12 0h2v3h-2zm-9 7h2v2h-2zm5 0h2v2h-2zm-3 3h3v1h-3z"/>
+  <use href="#pd-spark" x="76" y="19"/><use href="#pd-spark" x="101" y="16"/>
+ </g>
+ <g class="pd-life-fish">
+  <path fill="#143c55" d="M84 18h3v-2h4v-3h4v2h3v3h2v1h2v-2h3v9h-3v-2h-3v2h-4v2h-4v-2h-5v-1h-2z"/>
+  <path fill="#2ab6ab" d="M85 19h2v-2h5v-2h2v2h3v2h2v1h4v-2h1v7h-1v-2h-5v2h-4v2h-2v-2h-5v-1h-2z"/>
+  <path fill="#b9ffd4" d="M85 22h5v1h6v1h-9v-1h-2zm7-4h2v3h-2zm9 3h3v1h-3z"/>
+  <path fill="#143c55" d="M87 19h2v2h-2z"/>
+  <path fill="#e7fffc" d="M79 16h3v3h-3zm-5-3h2v2h-2zm4 9h2v1h-2z"/>
+ </g>
+</g>

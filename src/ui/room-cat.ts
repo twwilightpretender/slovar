@@ -1,4 +1,5 @@
 import {actionSeconds,befriend,readFriendship,trustLevel,surprise,nextHabit,nextMood,restSeconds,type Mood,type CatAction} from './cat-behavior';
+import {catLife} from './room-cat-life';
 import {walkCat} from './room-walk';
 import {readerStorage} from './reader-storage';
 import {localDate} from './platinum-progress-model';
@@ -8,11 +9,22 @@ import scenes from './cat-scenes.svg?raw';
 import './room-cat.css';
 import './cat-scenes.css';
 
+const preview=import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1';
 const nameKey='pd-cat-name',bondKey='pd-cat-friendship-v1';
 function bond(){
  try{return readFriendship(readerStorage.getItem(bondKey));}catch{return readFriendship(null);}
 }
-const cleanName=(text:string)=>text.trim().replace(/\s+/gu,' ').slice(0,24);
+const cleanName=(text:string)=>{
+ const plain=text.trim().replace(/\s+/gu,' ');
+ if(!preview)return plain.slice(0,24);
+ // Preserve emoji and combining accents at the visible character limit.
+ const safe=plain.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/gu,'').trim();
+ let count=0;
+ for(const {index} of new Intl.Segmenter().segment(safe)){
+  if(++count>24)return safe.slice(0,index);
+ }
+ return safe;
+};
 const button=(className:string)=>{
  const b=document.createElement('button');
  b.type='button';b.className=className;return b;
@@ -42,14 +54,16 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
  close.textContent='×';close.onclick=()=>panel.close();close.autofocus=true;
  head.append(title,close);
  const form=document.createElement('form'),input=document.createElement('input'),save=button('pd-cat-save');
- input.maxLength=24;input.autocomplete='off';save.type='submit';form.append(input,save);
+ input.maxLength=preview?128:24;input.autocomplete='off';save.type='submit';form.append(input,save);
  const controls=document.createElement('div'),hint=document.createElement('small');
+ const life=preview?catLife(view,input,say):undefined;
  let friendship=bond();
  const trust=document.createElement('section'),status=document.createElement('strong');
  trust.className='pd-cat-trust';
  const hearts=document.createElement('span'),friendHint=document.createElement('p');
  trust.append(status,hearts,friendHint);
- function showTrust(){
+ function showTrust(counts?:number[]){
+  life?.update(friendship.points,counts);
   const level=trustLevel(friendship.points);
   view.dataset.trust=String(level);
   const label=[
@@ -97,7 +111,9 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   }
  }
  sounds.append(summary,layers,info);
- panel.append(head,form,trust,sounds,controls,hint);
+ panel.append(head,form,trust);
+ if(life)panel.append(life.panel);
+ panel.append(sounds,controls,hint);
  document.body.append(panel);
  const actions=[
   ['scratch','Почесать за ушком','Scratch an ear'],['feed','Покормить','Feed'],
@@ -115,8 +131,8 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   controls.append(b);
   return b;
  });
- function update(en:boolean){
-  english=en;showTrust();mixer();
+ function update(en:boolean,counts?:number[]){
+  english=en;showTrust(counts);mixer();
   const label=name||say('Кот','Cat');
   open.querySelector('.pd-window-plaque span')!.textContent=label;
   open.title=(name?label+' · ':'')+say('Поиграть с котом и настроить звуки','Play with the cat and adjust sounds');
@@ -125,6 +141,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   toy.title=say('Потянуть за закладку','Tug the bookmark');
   toy.setAttribute('aria-label',toy.title);
   pet.title=name?name+' · '+say('Погладить','Pet'):say('Погладить кота','Pet the cat');
+  if(life)pet.setAttribute('aria-label',pet.title);
   panel.lang=en?'en':'ru';
   title.textContent=name||say('Рыжий кот','Ginger cat');
   close.setAttribute('aria-label',say('Закрыть','Close'));
@@ -135,6 +152,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   actions.forEach(([,ru,en],i)=>{commands[i].textContent=say(ru,en);});
  }
  open.onclick=()=>{
+  if(life)lampAt=-Infinity;
   input.value=name;
   const saved=bond();
   if(saved.points>friendship.points)friendship=saved;
@@ -157,7 +175,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
    b.title=active?'':say('Для прогулок нужна анимация','Enable motion for walks');
   }
  }
- return {update,motion,panel,toy,remember,level:()=>trustLevel(friendship.points)};
+ return {update,motion,panel,toy,remember,life,level:()=>trustLevel(friendship.points)};
 }
 
 // Only the launcher has a wandering cat. The shelf keeps its original pet target.
@@ -183,6 +201,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   stopWalk?.();stopWalk=undefined;
   lookAway();
   delete view.dataset.act;
+  if(controls.life)delete view.dataset.secret;
   delete view.dataset.dream;
   delete view.dataset.dragging;
   dragging=undefined;
@@ -196,16 +215,17 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   }
   timer=window.setTimeout(()=>{
    if(!available())return;
-   run(surprise(night(),controls.level(),recent)??nextHabit(mood,view.dataset.weather==='snow',view.hasAttribute('data-storm'),recent),false);
+   run(surprise(night(),controls.level(),recent)??controls.life?.choose(mood,recent)??nextHabit(mood,view.dataset.weather==='snow',view.hasAttribute('data-storm'),recent),false);
   },restSeconds(mood,first)*1000);
  }
- function run(act:CatAction,called=true){
+ function run(act:CatAction,called=true,released=false){
   if(!available())return;
   const previous=view.dataset.act;
   if(called&&(act==='feed'||act==='scratch'||act==='play'||act==='catch'||act==='yarn'))controls.remember(act);
   if(called&&act==='play'&&previous!==act)window.dispatchEvent(new Event('pd-room-paper'));
   if(called&&act==='play'&&previous==='magic')act='letter';
   reset();clearPet();taps=0;
+  if(!released)controls.life?.action(act,called);
   if(act==='dream')view.dataset.dream=['mouse','tome','fish'][Math.floor(Math.random()*3)];
   recent.unshift(act);recent.length=Math.min(2,recent.length);
   const duration=actionSeconds[act]*(.85+.36*Math.random());
@@ -232,6 +252,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   active=visible;taps=0;
   enabled=motion;
   controls.motion(enabled);
+  if(!active)controls.life?.leave();
   if(!active&&controls.panel.open)controls.panel.close();
   if(welcome&&available()){
    welcome=false;
@@ -287,7 +308,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   view.style.setProperty('--toy-y',Math.round(Math.max(-8,Math.min(7,y)))+'px');
  };
  function release(e:PointerEvent){
-  if(dragging===e.pointerId)run('play');
+  if(dragging===e.pointerId)run('play',true,true);
  }
  toy.onpointerup=toy.onlostpointercapture=release;
  toy.onpointercancel=()=>rest();
@@ -298,5 +319,5 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
  window.addEventListener('resize',resetWalk,{signal});
  dialog.addEventListener('scroll',resetWalk,{signal});
  signal.addEventListener('abort',()=>{reset();panel.remove();});
- return {update:controls.update,touch,sync};
+ return {update:controls.update,date:controls.life?.date,touch,sync};
 }

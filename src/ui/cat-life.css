@@ -1,0 +1,53 @@
+#pd-cat-dialog .pd-cat-life{
+ margin-top:5px;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere;
+ summary{font-size:15px;font-weight:600;cursor:pointer;color:var(--accent);padding:10px 0}
+ label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+ select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);padding:5px 2px;max-width:60%;min-height:40px}
+ p{margin:6px 0 10px;color:var(--muted);font-size:13px}
+ .pd-cat-favourites{color:var(--accent);font-weight:600;font-size:15px}
+ section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 13px}
+ ul{list-style:none;padding:0;margin:6px 0 12px}
+ li{display:flex;gap:8px;align-items:center;padding:4px 0}
+ li:not([data-earned]) svg{filter:grayscale(.95);opacity:.63}
+ li[data-earned] b{color:var(--accent)}
+ li small{margin:0;font:12px/1.3 system-ui,sans-serif}
+ li b{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+ li svg{width:39px;height:29px;flex:none}
+ .pd-sound-layer{width:100%}
+}
+.pd-cat-bunting,.pd-cat-bunting [data-holiday],.pd-life-stars,.pd-life-fish{display:none}
+#pd-launcher .pd-desk{
+ &[data-festival] .pd-cat-bunting{display:inline;--pd-flag:#da4143}
+ &[data-festival=book] .pd-cat-bunting{--pd-flag:#529ccc}
+ &[data-festival=heart] .pd-cat-bunting{--pd-flag:#f56d99}
+ &[data-festival=cat] .pd-cat-bunting{--pd-flag:#2cb7a5}
+ &[data-festival=pumpkin] .pd-cat-bunting{--pd-flag:#9951b9}
+ &[data-festival=winter] [data-holiday=winter],
+ &[data-festival=book] [data-holiday=book],
+ &[data-festival=heart] [data-holiday=heart],
+ &[data-festival=cat] [data-holiday=cat],
+ &[data-festival=pumpkin] [data-holiday=pumpkin],
+ &[data-secret=fish] .pd-life-fish,
+ &[data-secret=stars] .pd-life-stars{display:inline}
+ &[data-secret] .pd-cat-bunting :is([data-holiday],.pd-cat-cord),
+ &[data-secret=stars] .pd-cat-hearts{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ #pd-launcher[open][data-motion=on] .pd-desk[data-room-active]{
+  &[data-secret=fish] .pd-life-fish{animation:pd-swim-across var(--cat-duration) steps(10)}
+  &[data-secret=stars] .pd-life-stars{animation:pd-star-cat var(--cat-duration) steps(5)}
+ }
+}
+@keyframes pd-swim-across{
+ 0%,100%{opacity:0}
+ 0%{transform:translate(24px,8px)}
+ 20%{transform:translate(12px,-3px);opacity:1}
+ 45%{transform:translate(3px,1px)}
+ 70%{transform:translate(-8px,-4px);opacity:1}
+ 100%{transform:translate(-20px,0)}
+}
+@keyframes pd-star-cat{
+ 0%,100%{transform:translateY(6px);opacity:0}
+ 20%,70%{transform:translateY(0);opacity:1}
+ 50%{transform:translateY(-3px)}
+}

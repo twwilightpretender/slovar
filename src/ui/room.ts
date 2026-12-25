@@ -85,7 +85,8 @@ export function createRoom(dialog:HTMLDialogElement){
 
  function updateWindow(){
   const mode=windowMode();
-  const {phase,season,weather,colors,lamps,stars,clouds,frost,snow,storm}=moscowWindow(new Date(),mode);
+  const {month,day,phase,season,weather,colors,lamps,stars,clouds,frost,snow,storm}=moscowWindow(new Date(),mode);
+  companion?.date?.(month,day);
   Object.assign(view.dataset,{phase,season,weather,snow});
   view.toggleAttribute('data-storm',storm);
   for(const [name,value] of colors)view.style.setProperty(name,value);
@@ -144,7 +145,7 @@ export function createRoom(dialog:HTMLDialogElement){
   const catLabel=english?'Pet the cat':'Погладить кота';
   cat.setAttribute('aria-label',catLabel);
   cat.title=catLabel;
-  companion?.update(english);
+  companion?.update(english,counts);
   choice.querySelector('.pd-window-plaque span')!.textContent=english?'Moscow':'Москва';
   select.setAttribute('aria-label',english?'Moscow window':'Московское окно');
   for(const [index,[,ru,en]] of modes.entries())select.options[index].text=english?en:ru;

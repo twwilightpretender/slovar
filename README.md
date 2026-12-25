@@ -24,6 +24,8 @@
 
 Синхронизация подключается только при отдельной сборке. [Порядок запуска и границы беты](desktop/beta/README.md). Используйте отдельную тестовую библиотеку. [Целевой план обмена](docs/sync-0.5.ru.md) описывает также последующие шаги.
 
+В бете можно включить [предварительные возможности 0.6](docs/release-0.5.ru.md). В читалке появилась подготовка к главе, а в главном меню кот запоминает любимые игры.
+
 ### English
 
 Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.4.2 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 100 short readings with 1,000 contextual cards. The translations and comprehension activities in this collection are in Russian.

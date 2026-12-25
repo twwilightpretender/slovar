@@ -83,7 +83,7 @@ export function moscowWindow(date:Date,mode:WindowMode){
   '--pd-window-'+name,darkness<1?mix(daylight,twilight,darkness):mix(twilight,night,darkness-1),
  ] as const);
  return {
-  phase,season,weather,colors,snow,storm,frost,
+  month,day,phase,season,weather,colors,snow,storm,frost,
   lamps:clamp((darkness-.16)/.68),
   stars:clamp((darkness-.65)/.95),
   clouds:1-.73*clamp((darkness-.45)/1.55),
