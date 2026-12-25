@@ -35,6 +35,10 @@ Open a book, look up a word across your dictionaries and study the sentence wher
 
 The sections below cover the web app, local dictionary support and development history. Desktop and web releases have independent version numbers.
 
+## Настольное приложение
+
+[Тестовые сборки для Windows и macOS](https://github.com/twwilightpretender/slovar/releases) · [Исходники и документация](https://github.com/twwilightpretender/slovar/tree/codex/platinum-desktop-preview/desktop)
+
 ## Platinum Dict 1.0
 
 Веб-приложение выполняет поиск на устройстве. Ищите без диакритики, исправляйте опечатки, переходите от формы слова к статье («etes» → «être»), ищите по тексту статей и собирайте словари в группы. В поддерживаемых браузерах приложение можно установить на устройство.
