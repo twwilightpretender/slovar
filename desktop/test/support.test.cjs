@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
+const c2c='https://c2c.cbrpay.ru/'+'TESTONLY'.repeat(4);
 
 function fixture(t){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'platinum-support-'));
@@ -23,6 +24,9 @@ test('support stays disabled by default and rejects unrelated or ambiguous addre
     'https://qr.nspk.ru/../example', 'https://qr.nspk.ru//example',
     'https://qr.nspk.ru/test%0D%0Aexample', 'https://qr.nspk.ru/test\nexample',
     'https://evil.invalid/#https://qr.nspk.ru/example',
+    c2c.slice(0,-1), c2c+'A', c2c+'/', c2c+'?sum=2000', c2c+'#', c2c+'?',
+    c2c.toLowerCase(), c2c.replace('https:', 'http:'), c2c.replace('.ru/', '.ru.example.invalid/'),
+    c2c.replace('c2c.', 'www.'), c2c.replace('.ru/', '.ru:443/'), c2c.replace('TEST','TE/T'),
     'https://qr.nspk.ru/'+'x'.repeat(1024)
   ]){
     fs.writeFileSync(file,value);
@@ -32,6 +36,15 @@ test('support stays disabled by default and rejects unrelated or ambiguous addre
 
 const qrModules=path.resolve(__dirname,'../../sync/qr/node_modules');
 const available=['jsqr','qrcode-generator'].every(pkg=>fs.existsSync(path.join(qrModules,pkg)));
+test('a C2C transfer code round-trips with its exact recipient identifier',{
+  skip:available?false:'Requires npm ci --prefix sync/qr --ignore-scripts'
+},async t=>{
+  const {authorSupport}=await import('../../tools/author-support.ts');
+  const file=fixture(t);
+  const url=c2c.replace('ONLY','0123');
+  fs.writeFileSync(file,url+'\n');
+  assert.equal(JSON.parse(authorSupport(file)).url,url);
+});
 test('configured builds round-trip a test link with its original query intact',{
   skip:available?false:'Requires npm ci --prefix sync/qr --ignore-scripts'
 },async t=>{

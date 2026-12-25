@@ -8,12 +8,13 @@ export function authorSupport(file:string|undefined){
  if(!file)return '';
  if(statSync(file).size>1024)throw Error('Use a plain text recipient link.');
  const raw=readFileSync(file,'utf8').trim();
- const invalid=()=>new Error('Expected one HTTPS payment link from an approved NSPK host.');
+ const invalid=()=>new Error('Expected one HTTPS payment link in a supported SBP format.');
  if(!/^https:\/\/[!-~]{1,950}$/.test(raw)||raw.includes('\\'))throw invalid();
  let url:URL;
  try{url=new URL(raw);}catch{throw invalid();}
- if(!['qr.nspk.ru','c2c.nspk.ru','sbp.nspk.ru'].includes(url.hostname)||
-    url.href!==raw||url.username||url.password||url.port||
+ const supported=['qr.nspk.ru','c2c.nspk.ru','sbp.nspk.ru'].includes(url.hostname)||
+   /^https:\/\/c2c\.cbrpay\.ru\/[A-Z0-9]{32}$/.test(raw);
+ if(!supported||url.href!==raw||url.username||url.password||url.port||
     !/^\/[^/]/.test(url.pathname)||/%(?:00|09|0a|0d)/i.test(raw))throw invalid();
 
  // Use the two existing build tools only when explicitly configured.
