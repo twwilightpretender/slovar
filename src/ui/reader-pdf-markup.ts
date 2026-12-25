@@ -27,7 +27,8 @@ function button(title:string,icon?:keyof typeof icons){
     svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
     path.setAttribute('d',icons[icon]);svg.append(path);el.append(svg);el.id='reader-pdf-'+icon;
   }
-  el.onpointerdown=e=>e.preventDefault();
+  // Keep the text selection. Cancelling pointerdown also suppresses taps in WebKit.
+  el.onmousedown=e=>e.preventDefault();
   return el;
 }
 const conflict=()=>label('Заметка изменилась в другой вкладке. Проверьте её перед повторной правкой.','Note changed in another tab. Review it before editing again.');

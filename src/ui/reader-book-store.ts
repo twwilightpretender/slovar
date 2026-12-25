@@ -1,4 +1,4 @@
-import {tr} from './locale';
+import {tr,uiEnglish} from './locale';
 import {readerResourceName} from './reader-storage';
 // Separate immutable book sections from legacy editable TXT and annotation storage.
 const DB='slovar-reader-books-v1', STORE='sections';
@@ -24,9 +24,31 @@ async function transaction<T>(mode:IDBTransactionMode,run:(s:IDBObjectStore)=>()
     tx.oncomplete=()=>{try{resolve(result());}catch(e){reject(e);}};
   });
 }
+// WebKit can reject Blob/File writes in an ephemeral profile while accepting bytes.
+// Queue the PDF first: a failed Blob after other requests can stall the transaction.
+async function writeBook(bookId:string,original?:Blob,sections?:StoredBookSection[]){
+  let blobRejected=false;
+  const commit=(blob?:Blob|ArrayBuffer)=>transaction('readwrite',s=>{
+    if(blob){
+      const record={id:'pdf:'+bookId,bookId,blob};
+      const request=sections?s.add(record):s.put(record);
+      if(blob instanceof Blob)request.onerror=()=>{blobRejected=request.error?.name==='UnknownError';};
+    }
+    if(sections)for(const section of sections)s.add(section);
+    return ()=>undefined;
+  }).catch(error=>{
+    if(blob&&error instanceof DOMException&&error.name==='QuotaExceededError')
+      throw new Error(uiEnglish()?'Not enough browser storage for this PDF.':'В хранилище браузера недостаточно места для этого PDF.');
+    throw error;
+  });
+  try{await commit(original);}catch(error){
+    if(!original||!blobRejected)throw error;
+    await commit(await original.arrayBuffer());
+  }
+}
 export async function putBookSections(sections:StoredBookSection[],original?:Blob){
   if(!sections.length||new Set(sections.map(s=>s.id)).size!==sections.length)throw new Error(tr('Некорректные разделы книги.'));
-  await transaction('readwrite',s=>{for(const section of sections)s.add(section);if(original)s.add({id:'pdf:'+sections[0].bookId,bookId:sections[0].bookId,blob:original});return ()=>undefined;});
+  await writeBook(sections[0].bookId,original,sections);
 }
 export async function readBookSection(id:string,bookId:string):Promise<string>{
   return transaction('readonly',s=>{
@@ -42,16 +64,23 @@ export async function removeBookSections(ids:string[],bookId?:string){
   await transaction('readwrite',s=>{for(const id of ids)s.delete(id);if(bookId)s.delete('pdf:'+bookId);return ()=>undefined;});
 }
 
+export interface BookRecord { id:string; bookId:string; text?:string; blob?:Blob }
+function decodeBookRecord({blob,...record}:Omit<BookRecord,'blob'>&{blob?:Blob|ArrayBuffer}):BookRecord{
+  return {...record,blob:blob instanceof ArrayBuffer?new Blob([blob],{type:'application/pdf'}):blob};
+}
 export async function readPdfOriginal(bookId:string):Promise<Blob|undefined>{
-  return transaction('readonly',s=>{const req=s.get('pdf:'+bookId);return ()=>{const v=req.result;return v?.bookId===bookId&&v.blob instanceof Blob?v.blob:undefined;};});
+  return transaction('readonly',s=>{const req=s.get('pdf:'+bookId);return ()=>{
+    if(req.result?.bookId!==bookId)return;
+    const {blob}=decodeBookRecord(req.result);
+    return blob instanceof Blob?blob:undefined;
+  };});
 }
 export async function putPdfOriginal(bookId:string,blob:Blob){
-  await transaction('readwrite',s=>{s.put({id:'pdf:'+bookId,bookId,blob});return ()=>undefined;});
+  await writeBook(bookId,blob);
 }
 
-export interface BookRecord { id:string; bookId:string; text?:string; blob?:Blob }
 export async function allBookRecords():Promise<BookRecord[]>{
-  return transaction('readonly',s=>{const req=s.getAll();return ()=>req.result;});
+  return transaction('readonly',s=>{const req=s.getAll();return ()=>req.result.map(decodeBookRecord);});
 }
 
 // Used only with an exact operation journal, never as an orphan sweep.
