@@ -16,8 +16,11 @@ import { attachBookTools } from './reader-book-tools';
 import { putBookSections, readBookSection, readPdfOriginal, putPdfOriginal } from './reader-book-store';
 import {beginBookOperation,reconcileBookOperations,startReaderSession,withBookOperationLock} from './reader-book-journal';
 import {attachResearchArchive} from './reader-archive';
+import {shelfKey} from './reader-shelf-model';
 import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textKey, viewKey,
   type ReaderDocument, type ReaderLibrary } from './reader-files';
+
+interface Edition {id:string;title:string;author:string;source:string;text:string;language:'en'|'fr'|'de'}
 
 const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
@@ -130,7 +133,8 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     const back=Object.assign(document.createElement('button'),{type:'button',className:'chip pd-reader-return',textContent:tr('К тексту')});
     back.onclick=()=>showReading();document.querySelector('.search')?.before(back);
   }
-  attachResearchArchive(get('settings'),()=>!busy&&flushDocument(),showError);
+  let shelf:ReturnType<typeof import('./reader-shelf').attachShelf>|undefined;
+  attachResearchArchive(get('settings'),()=>{shelf?.flush();return !busy&&flushDocument();},showError);
   try{await startReaderSession();if(readerStorage.keys().some(k=>k.startsWith('reader-book-operation-v1:')))await withBookOperationLock(reconcileBookOperations);}catch(e){showError(String(e));}
   const currentDocument = () => library.documents.find(doc => doc.id === library.active)!;
   function updateHome(remember=false){
@@ -410,6 +414,13 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         return false;
       }
       readerStorage.setItem(key, editor.value);
+      if(editor.value!==savedText){
+        if(shelf)shelf.changed(library.active);
+        else if(readerStorage.getItem(shelfKey+library.active)!==null){
+          // An edited desktop edition restored on the web no longer matches its lesson.
+          readerStorage.removeItem(shelfKey+library.active);
+        }
+      }
       if(library.active==='legacy'&&!savedText&&editor.value)tabs?.refresh();
       savedText = editor.value;
       dirty = false;
@@ -433,7 +444,10 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       const scrollHost=originalMode?pdfHost:page;
       const available=scrollHost.scrollHeight-scrollHost.clientHeight;
       const fraction=available>0?(originalMode?pdfScroll:readingScroll)/available:0;
-      bookTools.remember(currentDocument(),fraction);
+      if(!shelf||opened&&workspace.dataset.reader==='reading'&&!editing&&scrollHost.clientHeight>0){
+        bookTools.remember(currentDocument(),fraction);
+        if(editor.value||currentDocument().book)shelf?.remember(currentDocument(),fraction);
+      }
     } catch {
       viewError = tr('Не удалось сохранить позицию чтения.');
     }
@@ -639,6 +653,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   },true);
   function setView(view: 'off' | 'reading' | 'dictionary') {
     trackPosition();
+    if(shelf&&opened&&workspace.dataset.reader==='reading'&&view!=='reading'){
+      saveView();shelf.pause();
+    }
     mobile.closeSettings();
     bookTools.close();
     opened = view !== 'off';
@@ -653,6 +670,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     if (view === 'reading') {restorePosition();void syncPdf();}
     else {research.closeNotes();if(view==='off'){pdfSerial++;pdfKey='';if(pdfViewer){void pdfViewer.close();pdfViewer=undefined;}pdfBlob=undefined;pdfBlobId='';}}
     saveView();
+    if(view==='reading')shelf?.tick(true);
   }
   function close() {
     clearTimeout(lookupTimer);
@@ -788,6 +806,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     updateCount();
     restorePosition();
     saveView();
+    if(opened&&(editor.value||currentDocument().book))shelf?.visited(currentDocument());
     updateHome(opened);
   }
   function removeDocumentFiles(id: string) {
@@ -799,9 +818,10 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function newDocument(title: string): ReaderDocument {
     return { id: crypto.randomUUID(), title };
   }
-  function addDocument(title: string, text = '',lang=language()) {
+  function addDocument(title: string, text = '',lang=language(),edition?:Edition) {
     if (busy||!flushDocument()) return false;
     const doc = newDocument(title);
+    if(edition){doc.author=edition.author;doc.source=edition.source;}
     try {
       if (text) readerStorage.setItem(textKey(doc.id), text);
     } catch {
@@ -882,6 +902,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       showDocument(data);
       for(const id of ids)removeDocumentFiles(id);
       appearance.forget(doc);parallel?.forget(doc);
+      readerStorage.removeItem(shelfKey+(book?.id??doc.id));
       if(book){bookTools.forget(book.id);try{readerStorage.removeItem('reader-book-language-v1:'+book.id);readerStorage.removeItem('reader-pdf-mode:'+book.id);}catch{/* ignore */}
         await reconcileBookOperations();}
       documents.focus({preventScroll:true});
@@ -1020,9 +1041,41 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if (opened && !editing && workspace.dataset.reader === 'reading') restorePosition();
     });
   }
+  function snapshot(){
+    if(busy||!libraryReadable||readerStorage.getItem(libraryKey)!==libraryRaw||!flushDocument())return;
+    return structuredClone(library);
+  }
+  if(import.meta.env.MODE==='desktop'){
+    shelf=(await import('./reader-shelf')).attachShelf({
+      panel,snapshot,report:showError,
+      inView:()=>opened&&!busy&&!editing&&workspace.dataset.reader==='reading'&&
+        (originalMode?pdfHost.querySelector('canvas'):editor.value)?currentDocument():undefined,
+      async visit(id){
+        if(busy||!libraryReadable||readerStorage.getItem(libraryKey)!==libraryRaw)return false;
+        showReading();
+        if(!await switchDocument(id))return false;
+        if(editing&&editor.value){editing=false;renderMode();restorePosition();saveView();}
+        return true;
+      },
+      importFile(){showReading();get('import').click();}
+    });
+  }
   if(openOnReady&&!opened)showReading();
   else updateHome(opened);
   return {
+    snapshot,
+    async openShelf(view:'books'|'stats'='books'){shelf?.open(view);},
+    async openEdition(edition:Edition):Promise<boolean>{
+      if(!shelf||!snapshot()||!edition.text.trim())return false;
+      const text=edition.text.replace(/\r\n?/g,'\n');
+      const match=library.documents.find(d=>!d.book&&d.source===edition.source&&readerStorage.getItem(textKey(d.id))===text);
+      showReading();
+      const ok=match?await switchDocument(match.id):addDocument(edition.title,text,edition.language,edition);
+      if(!ok)return false;
+      if(editing&&editor.value){editing=false;renderMode();restorePosition();saveView();}
+      shelf.assign(library.active,edition.id);
+      return true;
+    },
     async openFile(selected:File){
       if(busy)throw Error(tr('Дождитесь завершения импорта.'));
       showReading();

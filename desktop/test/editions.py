@@ -1,0 +1,67 @@
+"""Embedded reader, repeat lesson transfer and storage across restarts."""
+from pathlib import Path
+import tempfile, os
+from playwright.sync_api import sync_playwright,expect
+from smoke import launch,wait
+
+
+def run(pw,profile):
+    def photo(name):
+        folder=os.getenv('PLATINUM_SHOTS')
+        if folder:
+            page.evaluate("document.fonts.ready")
+            page.screenshot(path=str(Path(folder)/(name+'.png')))
+    with launch(pw, profile) as (page,_,_process):
+        page.wait_for_selector('#desktop-editions')
+        photo('welcome')
+        page.click('#desktop-editions')
+        page.wait_for_selector('#pd-editions[open] .pt-edition')
+        expect(page.locator('.pt-edition')).to_have_count(30)
+        photo('editions')
+        for lang in ['de','fr','en']:
+            page.click(f'#pd-editions [data-code={lang}]')
+            expect(page.locator('.pt-edition')).to_have_count(10)
+        page.locator('#pd-editions input').fill('shadow')
+        expect(page.locator('.pt-edition')).to_have_count(1)
+        page.click('.pt-quiz summary')
+        page.click('.pt-quiz button')
+        assert page.locator('.pt-quiz p:last-child').is_visible()
+        page.click('.pt-lesson summary')
+        expect(page.locator('.pt-lesson dt')).to_have_count(10)
+        page.set_viewport_size({'width':760,'height':560})
+        photo('compact')
+        page.click('#edition-read')
+        page.wait_for_selector('#reader-page .reader-word')
+        expect(page.locator('#reader-english')).to_be_checked()
+        assert 'meat' in page.inner_text('#reader-page')
+        page.set_viewport_size({'width':1280,'height':848})
+        photo('opened')
+        storage="JSON.parse(localStorage.getItem('reader-library-v1'))"
+        before=page.evaluate(storage)
+        page.evaluate("window.dispatchEvent(new Event('platinum-editions'))")
+        page.click('#edition-read')
+        page.wait_for_selector('#pd-editions',state='hidden')
+        assert page.evaluate(storage)==before
+        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")
+        page.click('#edition-start')
+        page.wait_for_selector('.pd-flash-word:visible')
+        photo('round')
+        page.click('.pd-flash-face')
+        page.click('[data-rating=good]')
+        cards="JSON.parse(localStorage.getItem('flashcards-v1'))"
+        rows=page.evaluate(cards)
+        assert len(rows)==10 and sum(card['reviews'] for card in rows)==1
+        print('PASS 30 books, 3 languages, quiz, read, open again without duplication and review')
+    with launch(pw,profile) as (page,_,_):
+        page.wait_for_selector('#pd-launcher[open]')
+        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")
+        page.click('#edition-start')
+        page.wait_for_selector('.pd-flash-word:visible')
+        assert page.evaluate(cards)==rows
+        assert page.evaluate(storage)==before
+        print('PASS repeat lesson keeps the first review and the same book after restart')
+
+
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
+        run(pw,Path(work))

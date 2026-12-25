@@ -1,3 +1,4 @@
+import {clockKey,shelfKey,validReadingTime,validPosition,validShelfId} from './reader-shelf-model.ts';
 // Uncompressed Blob container: 8-byte magic, uint32 LE manifest length, UTF-8
 // JSON manifest, then consecutive original PDF blobs. Never base64 encode PDFs.
 export const ARCHIVE_LIMITS={manifest:64*1024*1024,total:1024*1024*1024,records:20000,text:16*1024*1024};
@@ -42,6 +43,8 @@ export interface ArchiveManifest {
 const localKey=/^(?:reader-(?:text|view)-v1(?::(?:legacy|[0-9a-f-]{36}))?|reader-preferences-v1|reader-(?:book-language-v1|pdf-mode|book-position-v1|bookmarks-v1):[0-9a-f-]{36})$/;
 const choiceKey=/^reader-(?:known-v1:(?:fr|de|en)|skip-v1:(?:fr|de|en):[a-z0-9]{1,7})$/;
 export function isArchiveStorageKey(key:string){
+  if(key===clockKey)return true;
+  if(key.startsWith(shelfKey))return validShelfId(key.slice(shelfKey.length));
   if(choiceKey.test(key))return true;
   if(!localKey.test(key))return false;
   const suffix=key.split(':')[1];
@@ -97,7 +100,12 @@ export function validateManifest(value:unknown):ArchiveManifest{
     if(key.startsWith('reader-book-language-v1:')){if(!['fr','de','en','la','grc','none'].includes(raw))return fail();return v;}
     if(key.startsWith('reader-pdf-mode:')){if(!['text','original'].includes(raw))return fail();return v;}
     let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return fail();}safeTree(parsed);
-    if(choiceKey.test(key)){
+    if(key===clockKey){
+      if(!validReadingTime(parsed))return fail();
+    }else if(key.startsWith(shelfKey)){
+      const id=key.slice(shelfKey.length);
+      if(!validPosition(parsed)||(!groups.has(id)&&(!docMap.has(id)||docMap.get(id)?.book)))return fail();
+    }else if(choiceKey.test(key)){
       const words=list(parsed);
       for(const word of words){
         string(word,256);

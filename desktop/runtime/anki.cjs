@@ -5,7 +5,7 @@ const fs=require('node:fs/promises');
 const os=require('node:os');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const {crc32,deflateRawSync}=require('node:zlib');
+const {archive}=require('./zip.cjs');
 
 const modelId=1751931692724;
 const root='Platinum';
@@ -75,30 +75,6 @@ function collection(db,rows){
   db.exec('COMMIT');
 }
 
-// Only two fixed ASCII entry names and small bounded files are ever written.
-function zip(bytes){
-  const body=[],directory=[];
-  let offset=0;
-  for(const [name,source] of [['collection.anki2',bytes],['media',Buffer.from('{}')]]){
-    const data=deflateRawSync(source);
-    const header=Buffer.alloc(30+name.length);
-    header.writeUInt32LE(0x04034b50);header.writeUInt16LE(20,4);
-    header.writeUInt16LE(8,8);header.writeUInt16LE(33,12);
-    header.writeUInt32LE(crc32(source),14);
-    header.writeUInt32LE(data.length,18);header.writeUInt32LE(source.length,22);
-    header.writeUInt16LE(name.length,26);header.write(name,30);
-    const record=Buffer.alloc(46+name.length);
-    record.writeUInt32LE(0x02014b50);record.writeUInt16LE(20,4);
-    header.copy(record,6,4,30);record.writeUInt32LE(offset,42);record.write(name,46);
-    body.push(header,data);directory.push(record);
-    offset+=header.length+data.length;
-  }
-  const end=Buffer.alloc(22),central=Buffer.concat(directory);
-  end.writeUInt32LE(0x06054b50);end.writeUInt16LE(directory.length,8);end.writeUInt16LE(directory.length,10);
-  end.writeUInt32LE(central.length,12);end.writeUInt32LE(offset,16);
-  return Buffer.concat([...body,central,end]);
-}
-
 async function saveAnki(dialog,win,documents,rows){
   validate(rows);
   const choice=await dialog.showSaveDialog(win,{title:'Сохранить набор Anki',
@@ -113,7 +89,7 @@ async function saveAnki(dialog,win,documents,rows){
   try{
     const db=new DatabaseSync(filename);
     try{collection(db,rows);}finally{db.close();}
-    const data=zip(await fs.readFile(filename));
+    const data=archive([['collection.anki2',await fs.readFile(filename)],['media',Buffer.from('{}')]]);
     await fs.writeFile(file,data,{flag:'wx',mode:0o600,flush:true});
     return true;
   }catch(error){

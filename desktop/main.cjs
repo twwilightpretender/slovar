@@ -76,6 +76,7 @@ function wireFiles(){
     try{return await updater.run();}
     catch{health.record('update');return null;}
   });
+  handle('backup-scan',()=>copies.inspect());
   handle('backup-info',()=>copies.latest());
   handle('backups',async()=>{await copies.latest();return shell.openPath(copies.dir);});
   ipcMain.handle('platinum:backup',async(event,json)=>{
@@ -134,6 +135,14 @@ function wireFiles(){
     return true;
   });
   let saving=false;
+  ipcMain.handle('platinum:obsidian',async(event,request)=>{
+    allowed(event);
+    if(saving)return null;
+    saving=true;
+    try{return await require('./runtime/obsidian.cjs').saveObsidian(dialog,window,app.getPath('documents'),request);}
+    catch(error){report(error);return null;}
+    finally{saving=false;}
+  });
   ipcMain.handle('platinum:save-anki',async(event,cards)=>{
     allowed(event);
     if(saving)return false;
@@ -214,13 +223,20 @@ function menu(){
       {label:'Мини-словарь',accelerator:'CmdOrCtrl+Shift+K',click:quick.open},
       {type:'separator'},{role:'zoomIn',label:'Крупнее'},{role:'zoomOut',label:'Мельче'},{role:'resetZoom',label:'Исходный размер'},{role:'togglefullscreen',label:'Во весь экран'}]},
     {label:'Чтение',submenu:[
+      {label:'Мои книги',accelerator:'CmdOrCtrl+Shift+B',click:()=>command('shelves')},
+      {label:'30 книг с уроками',click:()=>command('editions')},
+      {label:'Статистика чтения',click:()=>command('readingStats')},
+      {type:'separator'},
       {label:'Найти во всех книгах…',accelerator:'CmdOrCtrl+Shift+F',click:()=>command('concordance')},
       {label:'Прочитать вслух…',accelerator:'CmdOrCtrl+Shift+L',click:()=>command('voice')}
     ]},
     {label:'Данные',submenu:[
       {label:'Создать копию прогресса',click:()=>command('backup')},
       {label:'Показать резервные копии',click:()=>command('backups')},
-      {label:'Перенести данные',click:()=>command('welcome')}
+      {label:'Перенести данные',click:()=>command('welcome')},
+      {type:'separator'},
+      {label:'Повторы и целостность данных',click:()=>command('inspect')},
+      {label:'Заметки для Obsidian…',click:()=>command('obsidian')}
     ]},
     {label:'Справка',submenu:[
       {label:'Знакомство и перенос данных',click:()=>command('welcome')},

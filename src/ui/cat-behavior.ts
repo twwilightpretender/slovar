@@ -1,8 +1,9 @@
 export type Mood='sleepy'|'curious'|'playful'|'content';
-export type Habit='stretch'|'yawn'|'wash'|'roll'|'watch'|'arch'|'walk'|'bird'|'storm'|'twitch'|'blink';
-export type CatAction=Habit|'scratch'|'feed'|'play'|'tail'|'welcome';
+export type Habit='stretch'|'yawn'|'wash'|'roll'|'watch'|'arch'|'walk'|'bird'|'storm'|'twitch'|'blink'|'dream'|'yarn'|'catch';
+export type CatAction=Habit|'scratch'|'feed'|'play'|'tail'|'welcome'|'treasure'|'magic';
 
 export const actionSeconds:Record<CatAction,number>={
+ dream:6.5,yarn:4.7,catch:4.2,treasure:4,magic:4.8,
  stretch:3.4,yawn:2.5,wash:4.7,roll:6.5,watch:5,arch:3,walk:12,
  bird:5.6,storm:3.2,twitch:1.3,blink:2,scratch:2,feed:4.2,play:3.4,tail:1.4,welcome:2.7,
 };
@@ -25,6 +26,7 @@ export function restSeconds(mood:Mood,first=false){
 export function nextHabit(mood:Mood,snow:boolean,storm:boolean,recent:readonly CatAction[]):Habit{
  const sleepy=mood==='sleepy',playful=mood==='playful',curious=mood==='curious';
  const weights:Record<Habit,number>={
+  dream:sleepy?23:4,yarn:playful?19:sleepy?2:8,catch:curious?16:playful?12:3,
   stretch:sleepy?19:14,yawn:sleepy?21:6,wash:mood==='content'?24:11,roll:playful?13:7,
   watch:(snow?13:5)+(curious?12:0),arch:sleepy?3:9,walk:sleepy?2:playful?21:11,
   bird:storm?0:1,storm:storm?15:0,twitch:9,blink:8,

@@ -899,7 +899,15 @@ async function start() {
   q.placeholder = platinumPreview?tr('Сначала выберите папку со словарями'):uiEnglish()?'Choose a folder…':'Выберите папку…';
   if(desktopMode){
     const {desktopClient}=await import('./ui/desktop-client');
-    desktop=desktopClient({ingest,visit:async(id,offset,quote)=>{
+    desktop=desktopClient({ingest,
+      reader:async()=>readerStarting,
+      dictionaries:()=>ready?sources.filter((_,i)=>status[i]?.s==='ready'):[],
+      language:id=>{
+        const i=sources.findIndex(s=>s.id===id),st=status[i];
+        const lang=catalogueLanguage(id,st?.s==='ready'?st.lang:undefined);
+        return lang==='other'?guessLang(id):lang;
+      },
+      visit:async(id,offset,quote)=>{
       const reader=await readerStarting;
       return reader?reader.openDocument(id,offset,quote):false;
     },noFolder:dropScreen,restore:()=>{

@@ -1,0 +1,2042 @@
+[
+  {
+    "id": "en-01",
+    "title": "The Dog and the Shadow",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "It happened that a Dog had got a piece of meat and was carrying it home in his mouth to eat it in peace. Now on his way home he had to cross a plank lying across a running brook. As he crossed, he looked down and saw his own shadow reflected in the water beneath. Thinking it was another dog with another piece of meat, he made up his mind to have that also. So he made a snap at the shadow in the water, but as he opened his mouth the piece of meat fell out, dropped into the water and was never seen more.\n\nBeware lest you lose the substance by grasping at the shadow.",
+    "question": "Что увидела собака в ручье и за кого это приняла?",
+    "answer": "Собака увидела своё отражение. Она решила, что в воде другая собака с куском мяса.",
+    "focus": "brook",
+    "lesson": {
+      "title": "The Dog and the Shadow",
+      "cards": [
+        {
+          "language": "en",
+          "front": "a piece of meat",
+          "back": "кусок мяса\n\nIt happened that a Dog had got a piece of meat and was carrying it home in his mouth to eat it in peace."
+        },
+        {
+          "language": "en",
+          "front": "mouth",
+          "back": "пасть, рот\n\nIt happened that a Dog had got a piece of meat and was carrying it home in his mouth to eat it in peace."
+        },
+        {
+          "language": "en",
+          "front": "in peace",
+          "back": "спокойно, в покое\n\nIt happened that a Dog had got a piece of meat and was carrying it home in his mouth to eat it in peace."
+        },
+        {
+          "language": "en",
+          "front": "cross",
+          "back": "перейти на другую сторону, пересечь\n\nNow on his way home he had to cross a plank lying across a running brook."
+        },
+        {
+          "language": "en",
+          "front": "plank",
+          "back": "доска, здесь перекинутая через ручей\n\nNow on his way home he had to cross a plank lying across a running brook."
+        },
+        {
+          "language": "en",
+          "front": "brook",
+          "back": "ручей\n\nNow on his way home he had to cross a plank lying across a running brook."
+        },
+        {
+          "language": "en",
+          "front": "reflected",
+          "back": "отражённая (reflect — отражать)\n\nAs he crossed, he looked down and saw his own shadow reflected in the water beneath."
+        },
+        {
+          "language": "en",
+          "front": "beneath",
+          "back": "внизу, под ним\n\nAs he crossed, he looked down and saw his own shadow reflected in the water beneath."
+        },
+        {
+          "language": "en",
+          "front": "made up his mind",
+          "back": "решил, твёрдо вознамерился (make up one’s mind)\n\nThinking it was another dog with another piece of meat, he made up his mind to have that also."
+        },
+        {
+          "language": "en",
+          "front": "made a snap at",
+          "back": "попытался схватить зубами (make a snap at)\n\nSo he made a snap at the shadow in the water, but as he opened his mouth the piece of meat fell out, dropped into the water and was never seen more."
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-02",
+    "title": "The Town Mouse and the Country Mouse",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "Now you must know that a Town Mouse once upon a time went on a visit to his cousin in the country. He was rough and ready, this cousin, but he loved his town friend and made him heartily welcome. Beans and bacon, cheese and bread, were all he had to offer, but he offered them freely. The Town Mouse rather turned up his long nose at this country fare, and said: “I cannot understand, Cousin, how you can put up with such poor food as this, but of course you cannot expect anything better in the country; come you with me and I will show you how to live. When you have been in town a week you will wonder how you could ever have stood a country life.” No sooner said than done: the two mice set off for the town and arrived at the Town Mouse’s residence late at night. “You will want some refreshment after our long journey,” said the polite Town Mouse, and took his friend into the grand dining-room. There they found the remains of a fine feast, and soon the two mice were eating up jellies and cakes and all that was nice. Suddenly they heard growling and barking. “What is that?” said the Country Mouse. “It is only the dogs of the house,” answered the other. “Only!” said the Country Mouse. “I do not like that music at my dinner.” Just at that moment the door flew open, in came two huge mastiffs, and the two mice had to scamper down and run off. “Good-bye, Cousin,” said the Country Mouse. “What! going so soon?” said the other. “Yes,” he replied;\n\n“Better beans and bacon in peace than cakes and ale in fear.”",
+    "question": "Когда деревенский мышонок решил вернуться домой?",
+    "answer": "В столовую ворвались два огромных пса. Мышонок решил, что лучше спокойно есть бобы дома, чем лакомиться пирожными в страхе.",
+    "focus": "put up with",
+    "lesson": {
+      "title": "The Town Mouse and the Country Mouse",
+      "cards": [
+        {
+          "language": "en",
+          "front": "once upon a time",
+          "back": "однажды, давным-давно\n\nNow you must know that a Town Mouse once upon a time went on a visit to his cousin in the country."
+        },
+        {
+          "language": "en",
+          "front": "cousin",
+          "back": "двоюродный брат или сестра\n\nNow you must know that a Town Mouse once upon a time went on a visit to his cousin in the country."
+        },
+        {
+          "language": "en",
+          "front": "rough and ready",
+          "back": "простоватый и непритязательный\n\nHe was rough and ready, this cousin, but he loved his town friend and made him heartily welcome."
+        },
+        {
+          "language": "en",
+          "front": "heartily",
+          "back": "от всей души, радушно\n\nHe was rough and ready, this cousin, but he loved his town friend and made him heartily welcome."
+        },
+        {
+          "language": "en",
+          "front": "fare",
+          "back": "еда, угощение\n\nThe Town Mouse rather turned up his long nose at this country fare, and said: “I cannot understand, Cousin, how you can put up with such poor food as this, but of course you cannot expect anything better in the country; come you with me and I will show you how to live. When you have been in town a week you will wonder how you could ever have stood a country life.”"
+        },
+        {
+          "language": "en",
+          "front": "put up with",
+          "back": "мириться с чем-либо, терпеть\n\nThe Town Mouse rather turned up his long nose at this country fare, and said: “I cannot understand, Cousin, how you can put up with such poor food as this, but of course you cannot expect anything better in the country; come you with me and I will show you how to live. When you have been in town a week you will wonder how you could ever have stood a country life.”"
+        },
+        {
+          "language": "en",
+          "front": "set off",
+          "back": "отправились в путь (set off)\n\nNo sooner said than done: the two mice set off for the town and arrived at the Town Mouse’s residence late at night."
+        },
+        {
+          "language": "en",
+          "front": "feast",
+          "back": "пир, праздничное угощение\n\nThere they found the remains of a fine feast, and soon the two mice were eating up jellies and cakes and all that was nice."
+        },
+        {
+          "language": "en",
+          "front": "growling",
+          "back": "рычание (growl — рычать)\n\nSuddenly they heard growling and barking."
+        },
+        {
+          "language": "en",
+          "front": "scamper",
+          "back": "поспешно убежать, юркнуть\n\nJust at that moment the door flew open, in came two huge mastiffs, and the two mice had to scamper down and run off."
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-03",
+    "title": "The Lion and the Mouse",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "Once when a Lion was asleep a little Mouse began running up and down upon him; this soon wakened the Lion, who placed his huge paw upon him, and opened his big jaws to swallow him. “Pardon, O King,” cried the little Mouse: “forgive me this time, I shall never forget it: who knows but what I may be able to do you a turn some of these days?” The Lion was so tickled at the idea of the Mouse being able to help him, that he lifted up his paw and let him go. Some time after the Lion was caught in a trap, and the hunters who desired to carry him alive to the King, tied him to a tree while they went in search of a waggon to carry him on. Just then the little Mouse happened to pass by, and seeing the sad plight in which the Lion was, went up to him and soon gnawed away the ropes that bound the King of the Beasts. “Was I not right?” said the little Mouse.\n\nLittle friends may prove great friends.",
+    "question": "Что позволило мыши выполнить обещание?",
+    "answer": "Охотники привязали льва к дереву, и мышь перегрызла верёвки.",
+    "focus": "gnawed away",
+    "lesson": {
+      "title": "The Lion and the Mouse",
+      "cards": [
+        {
+          "language": "en",
+          "front": "asleep",
+          "back": "спящий, во сне (be asleep — спать)\n\nOnce when a Lion was asleep a little Mouse began running up and down upon him; this soon wakened the Lion, who placed his huge paw upon him, and opened his big jaws to swallow him."
+        },
+        {
+          "language": "en",
+          "front": "huge",
+          "back": "огромный\n\nOnce when a Lion was asleep a little Mouse began running up and down upon him; this soon wakened the Lion, who placed his huge paw upon him, and opened his big jaws to swallow him."
+        },
+        {
+          "language": "en",
+          "front": "paw",
+          "back": "лапа\n\nOnce when a Lion was asleep a little Mouse began running up and down upon him; this soon wakened the Lion, who placed his huge paw upon him, and opened his big jaws to swallow him."
+        },
+        {
+          "language": "en",
+          "front": "jaws",
+          "back": "челюсти, пасть\n\nOnce when a Lion was asleep a little Mouse began running up and down upon him; this soon wakened the Lion, who placed his huge paw upon him, and opened his big jaws to swallow him."
+        },
+        {
+          "language": "en",
+          "front": "swallow",
+          "back": "проглотить\n\nOnce when a Lion was asleep a little Mouse began running up and down upon him; this soon wakened the Lion, who placed his huge paw upon him, and opened his big jaws to swallow him."
+        },
+        {
+          "language": "en",
+          "front": "do you a turn",
+          "back": "оказать тебе услугу, выручить\n\n“Pardon, O King,” cried the little Mouse: “forgive me this time, I shall never forget it: who knows but what I may be able to do you a turn some of these days?”"
+        },
+        {
+          "language": "en",
+          "front": "caught in a trap",
+          "back": "попавший в ловушку (be caught in a trap)\n\nSome time after the Lion was caught in a trap, and the hunters who desired to carry him alive to the King, tied him to a tree while they went in search of a waggon to carry him on."
+        },
+        {
+          "language": "en",
+          "front": "hunters",
+          "back": "охотники (hunter — охотник)\n\nSome time after the Lion was caught in a trap, and the hunters who desired to carry him alive to the King, tied him to a tree while they went in search of a waggon to carry him on."
+        },
+        {
+          "language": "en",
+          "front": "plight",
+          "back": "бедственное положение\n\nJust then the little Mouse happened to pass by, and seeing the sad plight in which the Lion was, went up to him and soon gnawed away the ropes that bound the King of the Beasts."
+        },
+        {
+          "language": "en",
+          "front": "gnawed away",
+          "back": "перегрызла, изгрызла (gnaw away)\n\nJust then the little Mouse happened to pass by, and seeing the sad plight in which the Lion was, went up to him and soon gnawed away the ropes that bound the King of the Beasts."
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-04",
+    "title": "The Fox and the Stork",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "At one time the Fox and the Stork were on visiting terms and seemed very good friends. So the Fox invited the Stork to dinner, and for a joke put nothing before her but some soup in a very shallow dish. This the Fox could easily lap up, but the Stork could only wet the end of her long bill in it, and left the meal as hungry as when she began. “I am sorry,” said the Fox, “the soup is not to your liking.”\n\n“Pray do not apologise,” said the Stork. “I hope you will return this visit, and come and dine with me soon.” So a day was appointed when the Fox should visit the Stork; but when they were seated at table all that was for their dinner was contained in a very long-necked jar with a narrow mouth, in which the Fox could not insert his snout, so all he could manage to do was to lick the outside of the jar.\n\n“I will not apologise for the dinner,” said the Stork:\n\n“One bad turn deserves another.”",
+    "question": "Как форма посуды дважды определила, кто останется голодным?",
+    "answer": "Аисту было трудно есть из мелкой тарелки. Потом лис не смог просунуть морду в узкое горлышко кувшина.",
+    "focus": "shallow",
+    "lesson": {
+      "title": "The Fox and the Stork",
+      "cards": [
+        {
+          "language": "en",
+          "front": "on visiting terms",
+          "back": "в таких отношениях, что ходят друг к другу в гости\n\nAt one time the Fox and the Stork were on visiting terms and seemed very good friends."
+        },
+        {
+          "language": "en",
+          "front": "invited",
+          "back": "пригласил (invite)\n\nSo the Fox invited the Stork to dinner, and for a joke put nothing before her but some soup in a very shallow dish."
+        },
+        {
+          "language": "en",
+          "front": "shallow",
+          "back": "мелкий, неглубокий\n\nSo the Fox invited the Stork to dinner, and for a joke put nothing before her but some soup in a very shallow dish."
+        },
+        {
+          "language": "en",
+          "front": "dish",
+          "back": "блюдо, тарелка\n\nSo the Fox invited the Stork to dinner, and for a joke put nothing before her but some soup in a very shallow dish."
+        },
+        {
+          "language": "en",
+          "front": "lap up",
+          "back": "лакать, вылакать\n\nThis the Fox could easily lap up, but the Stork could only wet the end of her long bill in it, and left the meal as hungry as when she began."
+        },
+        {
+          "language": "en",
+          "front": "bill",
+          "back": "клюв птицы\n\nThis the Fox could easily lap up, but the Stork could only wet the end of her long bill in it, and left the meal as hungry as when she began."
+        },
+        {
+          "language": "en",
+          "front": "to your liking",
+          "back": "по вашему вкусу\n\n“I am sorry,” said the Fox, “the soup is not to your liking.”"
+        },
+        {
+          "language": "en",
+          "front": "jar",
+          "back": "кувшин, банка\n\nSo a day was appointed when the Fox should visit the Stork; but when they were seated at table all that was for their dinner was contained in a very long-necked jar with a narrow mouth, in which the Fox could not insert his snout, so all he could manage to do was to lick the outside of the jar."
+        },
+        {
+          "language": "en",
+          "front": "narrow",
+          "back": "узкий\n\nSo a day was appointed when the Fox should visit the Stork; but when they were seated at table all that was for their dinner was contained in a very long-necked jar with a narrow mouth, in which the Fox could not insert his snout, so all he could manage to do was to lick the outside of the jar."
+        },
+        {
+          "language": "en",
+          "front": "snout",
+          "back": "морда, вытянутая часть морды зверя\n\nSo a day was appointed when the Fox should visit the Stork; but when they were seated at table all that was for their dinner was contained in a very long-necked jar with a narrow mouth, in which the Fox could not insert his snout, so all he could manage to do was to lick the outside of the jar."
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-05",
+    "title": "The Fox and the Grapes",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "One hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch. “Just the thing to quench my thirst,” quoth he. Drawing back a few paces, he took a run and a jump, and just missed the bunch. Turning round again with a One, Two, Three, he jumped up, but with no greater success. Again and again he tried after the tempting morsel, but at last had to give it up, and walked away with his nose in the air, saying: “I am sure they are sour.”\n\nIt is easy to despise what you cannot get.",
+    "question": "В какой момент лис решил, что виноград кислый?",
+    "answer": "После нескольких неудачных прыжков. Он так и не попробовал виноград.",
+    "focus": "sour",
+    "lesson": {
+      "title": "The Fox and the Grapes",
+      "cards": [
+        {
+          "language": "en",
+          "front": "strolling",
+          "back": "неспешно прогуливаясь (stroll)\n\nOne hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch."
+        },
+        {
+          "language": "en",
+          "front": "orchard",
+          "back": "фруктовый сад\n\nOne hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch."
+        },
+        {
+          "language": "en",
+          "front": "a bunch of Grapes",
+          "back": "гроздь винограда\n\nOne hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch."
+        },
+        {
+          "language": "en",
+          "front": "ripening",
+          "back": "созревающий (ripen — созревать)\n\nOne hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch."
+        },
+        {
+          "language": "en",
+          "front": "vine",
+          "back": "виноградная лоза\n\nOne hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch."
+        },
+        {
+          "language": "en",
+          "front": "lofty",
+          "back": "высокий, высоко расположенный\n\nOne hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch."
+        },
+        {
+          "language": "en",
+          "front": "quench my thirst",
+          "back": "утолить мою жажду\n\n“Just the thing to quench my thirst,” quoth he."
+        },
+        {
+          "language": "en",
+          "front": "paces",
+          "back": "шаги (pace — шаг)\n\nDrawing back a few paces, he took a run and a jump, and just missed the bunch."
+        },
+        {
+          "language": "en",
+          "front": "morsel",
+          "back": "кусочек, лакомый кусочек\n\nAgain and again he tried after the tempting morsel, but at last had to give it up, and walked away with his nose in the air, saying: “I am sure they are sour.”"
+        },
+        {
+          "language": "en",
+          "front": "sour",
+          "back": "кислый, кислые\n\nAgain and again he tried after the tempting morsel, but at last had to give it up, and walked away with his nose in the air, saying: “I am sure they are sour.”"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-06",
+    "title": "The Tree and the Reed",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "“Well, little one,” said a Tree to a Reed that was growing at its foot, “why do you not plant your feet deeply in the ground, and raise your head boldly in the air as I do?”\n\n“I am contented with my lot,” said the Reed. “I may not be so grand, but I think I am safer.”\n\n“Safe!” sneered the Tree. “Who shall pluck me up by the roots or bow my head to the ground?” But it soon had to repent of its boasting, for a hurricane arose which tore it up from its roots, and cast it a useless log on the ground, while the little Reed, bending to the force of the wind, soon stood upright again when the storm had passed over.\n\nObscurity often brings safety.",
+    "question": "Почему тростник пережил ураган?",
+    "answer": "Тростник согнулся под ветром и снова выпрямился. Дерево вырвало с корнем.",
+    "focus": "upright",
+    "lesson": {
+      "title": "The Tree and the Reed",
+      "cards": [
+        {
+          "language": "en",
+          "front": "Reed",
+          "back": "тростник\n\n“Well, little one,” said a Tree to a Reed that was growing at its foot, “why do you not plant your feet deeply in the ground, and raise your head boldly in the air as I do?”"
+        },
+        {
+          "language": "en",
+          "front": "deeply",
+          "back": "глубоко\n\n“Well, little one,” said a Tree to a Reed that was growing at its foot, “why do you not plant your feet deeply in the ground, and raise your head boldly in the air as I do?”"
+        },
+        {
+          "language": "en",
+          "front": "boldly",
+          "back": "смело, гордо\n\n“Well, little one,” said a Tree to a Reed that was growing at its foot, “why do you not plant your feet deeply in the ground, and raise your head boldly in the air as I do?”"
+        },
+        {
+          "language": "en",
+          "front": "contented with my lot",
+          "back": "доволен своей участью\n\n“I am contented with my lot,” said the Reed."
+        },
+        {
+          "language": "en",
+          "front": "sneered",
+          "back": "насмешливо произнесло, усмехнулось (sneer)\n\n“Safe!” sneered the Tree."
+        },
+        {
+          "language": "en",
+          "front": "roots",
+          "back": "корни (root — корень)\n\n“Who shall pluck me up by the roots or bow my head to the ground?”"
+        },
+        {
+          "language": "en",
+          "front": "boasting",
+          "back": "хвастовство (boast — хвастаться)\n\nBut it soon had to repent of its boasting, for a hurricane arose which tore it up from its roots, and cast it a useless log on the ground, while the little Reed, bending to the force of the wind, soon stood upright again when the storm had passed over."
+        },
+        {
+          "language": "en",
+          "front": "hurricane",
+          "back": "ураган\n\nBut it soon had to repent of its boasting, for a hurricane arose which tore it up from its roots, and cast it a useless log on the ground, while the little Reed, bending to the force of the wind, soon stood upright again when the storm had passed over."
+        },
+        {
+          "language": "en",
+          "front": "log",
+          "back": "бревно, поваленный ствол\n\nBut it soon had to repent of its boasting, for a hurricane arose which tore it up from its roots, and cast it a useless log on the ground, while the little Reed, bending to the force of the wind, soon stood upright again when the storm had passed over."
+        },
+        {
+          "language": "en",
+          "front": "upright",
+          "back": "прямо, вертикально\n\nBut it soon had to repent of its boasting, for a hurricane arose which tore it up from its roots, and cast it a useless log on the ground, while the little Reed, bending to the force of the wind, soon stood upright again when the storm had passed over."
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-07",
+    "title": "The Fox and the Cat",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "A Fox was boasting to a Cat of its clever devices for escaping its enemies. “I have a whole bag of tricks,” he said, “which contains a hundred ways of escaping my enemies.”\n\n“I have only one,” said the Cat; “but I can generally manage with that.” Just at that moment they heard the cry of a pack of hounds coming towards them, and the Cat immediately scampered up a tree and hid herself in the boughs. “This is my plan,” said the Cat. “What are you going to do?” The Fox thought first of one way, then of another, and while he was debating the hounds came nearer and nearer, and at last the Fox in his confusion was caught up by the hounds and soon killed by the huntsmen. Miss Puss, who had been looking on, said:\n\n“Better one safe way than a hundred on which you cannot reckon.”",
+    "question": "Что делала кошка, пока лис выбирал способ спасения?",
+    "answer": "Она сразу взобралась на дерево и спряталась среди ветвей.",
+    "focus": "boughs",
+    "lesson": {
+      "title": "The Fox and the Cat",
+      "cards": [
+        {
+          "language": "en",
+          "front": "clever",
+          "back": "хитроумный, ловкий\n\nA Fox was boasting to a Cat of its clever devices for escaping its enemies."
+        },
+        {
+          "language": "en",
+          "front": "devices",
+          "back": "уловки, хитрости (device — приём)\n\nA Fox was boasting to a Cat of its clever devices for escaping its enemies."
+        },
+        {
+          "language": "en",
+          "front": "escaping its enemies",
+          "back": "спасение от врагов (escape — ускользнуть)\n\nA Fox was boasting to a Cat of its clever devices for escaping its enemies."
+        },
+        {
+          "language": "en",
+          "front": "a whole bag of tricks",
+          "back": "целый арсенал уловок\n\n“I have a whole bag of tricks,” he said, “which contains a hundred ways of escaping my enemies.”"
+        },
+        {
+          "language": "en",
+          "front": "manage",
+          "back": "справляться, обходиться\n\n“I have only one,” said the Cat; “but I can generally manage with that.”"
+        },
+        {
+          "language": "en",
+          "front": "a pack of hounds",
+          "back": "свора гончих\n\nJust at that moment they heard the cry of a pack of hounds coming towards them, and the Cat immediately scampered up a tree and hid herself in the boughs."
+        },
+        {
+          "language": "en",
+          "front": "immediately",
+          "back": "немедленно, тут же\n\nJust at that moment they heard the cry of a pack of hounds coming towards them, and the Cat immediately scampered up a tree and hid herself in the boughs."
+        },
+        {
+          "language": "en",
+          "front": "boughs",
+          "back": "большие ветви дерева (bough)\n\nJust at that moment they heard the cry of a pack of hounds coming towards them, and the Cat immediately scampered up a tree and hid herself in the boughs."
+        },
+        {
+          "language": "en",
+          "front": "confusion",
+          "back": "замешательство, растерянность\n\nThe Fox thought first of one way, then of another, and while he was debating the hounds came nearer and nearer, and at last the Fox in his confusion was caught up by the hounds and soon killed by the huntsmen."
+        },
+        {
+          "language": "en",
+          "front": "reckon",
+          "back": "рассчитывать (reckon on — полагаться на что-либо)\n\n“Better one safe way than a hundred on which you cannot reckon.”"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-08",
+    "title": "The Two Fellows and the Bear",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "Two Fellows were travelling together through a wood, when a Bear rushed out upon them. One of the travellers happened to be in front, and he seized hold of the branch of a tree, and hid himself among the leaves. The other, seeing no help for it, threw himself flat down upon the ground, with his face in the dust. The Bear, coming up to him, put his muzzle close to his ear, and sniffed and sniffed. But at last with a growl he shook his head and slouched off, for bears will not touch dead meat. Then the fellow in the tree came down to his comrade, and, laughing, said “What was it that Master Bruin whispered to you?”\n\n“He told me,” said the other,\n\n“Never trust a friend who deserts you at a pinch.”",
+    "question": "Какое наставление путник приписал медведю?",
+    "answer": "Не доверять другу, который бросает в беде. Медведь лишь обнюхал путника.",
+    "focus": "at a pinch",
+    "lesson": {
+      "title": "The Two Fellows and the Bear",
+      "cards": [
+        {
+          "language": "en",
+          "front": "wood",
+          "back": "лес, роща\n\nTwo Fellows were travelling together through a wood, when a Bear rushed out upon them."
+        },
+        {
+          "language": "en",
+          "front": "rushed out",
+          "back": "внезапно выскочил (rush out)\n\nTwo Fellows were travelling together through a wood, when a Bear rushed out upon them."
+        },
+        {
+          "language": "en",
+          "front": "seized hold of",
+          "back": "ухватился за (seize hold of)\n\nOne of the travellers happened to be in front, and he seized hold of the branch of a tree, and hid himself among the leaves."
+        },
+        {
+          "language": "en",
+          "front": "leaves",
+          "back": "листья (leaf — лист)\n\nOne of the travellers happened to be in front, and he seized hold of the branch of a tree, and hid himself among the leaves."
+        },
+        {
+          "language": "en",
+          "front": "dust",
+          "back": "пыль\n\nThe other, seeing no help for it, threw himself flat down upon the ground, with his face in the dust."
+        },
+        {
+          "language": "en",
+          "front": "muzzle",
+          "back": "морда зверя\n\nThe Bear, coming up to him, put his muzzle close to his ear, and sniffed and sniffed."
+        },
+        {
+          "language": "en",
+          "front": "sniffed",
+          "back": "принюхивался, обнюхивал (sniff)\n\nThe Bear, coming up to him, put his muzzle close to his ear, and sniffed and sniffed."
+        },
+        {
+          "language": "en",
+          "front": "growl",
+          "back": "рычание\n\nBut at last with a growl he shook his head and slouched off, for bears will not touch dead meat."
+        },
+        {
+          "language": "en",
+          "front": "whispered",
+          "back": "прошептал (whisper)\n\nThen the fellow in the tree came down to his comrade, and, laughing, said “What was it that Master Bruin whispered to you?”"
+        },
+        {
+          "language": "en",
+          "front": "at a pinch",
+          "back": "в трудную минуту, в беде\n\n“Never trust a friend who deserts you at a pinch.”"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-09",
+    "title": "The Four Oxen and the Lion",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "A Lion used to prowl about a field in which Four Oxen used to dwell. Many a time he tried to attack them; but whenever he came near they turned their tails to one another, so that whichever way he approached them he was met by the horns of one of them. At last, however, they fell a-quarrelling among themselves, and each went off to pasture alone in a separate corner of the field. Then the Lion attacked them one by one and soon made an end of all four.\n\nUnited we stand, divided we fall.",
+    "question": "Как волы прежде защищались от льва?",
+    "answer": "Они поворачивались хвостами друг к другу. С какой бы стороны ни подошёл лев, его встречали рога.",
+    "focus": "horns",
+    "lesson": {
+      "title": "The Four Oxen and the Lion",
+      "cards": [
+        {
+          "language": "en",
+          "front": "prowl",
+          "back": "рыскать, бродить в поисках добычи\n\nA Lion used to prowl about a field in which Four Oxen used to dwell."
+        },
+        {
+          "language": "en",
+          "front": "field",
+          "back": "поле\n\nA Lion used to prowl about a field in which Four Oxen used to dwell."
+        },
+        {
+          "language": "en",
+          "front": "Oxen",
+          "back": "волы (ox — вол)\n\nA Lion used to prowl about a field in which Four Oxen used to dwell."
+        },
+        {
+          "language": "en",
+          "front": "dwell",
+          "back": "жить, обитать\n\nA Lion used to prowl about a field in which Four Oxen used to dwell."
+        },
+        {
+          "language": "en",
+          "front": "whenever",
+          "back": "всякий раз, когда\n\nMany a time he tried to attack them; but whenever he came near they turned their tails to one another, so that whichever way he approached them he was met by the horns of one of them."
+        },
+        {
+          "language": "en",
+          "front": "approached",
+          "back": "приближался (approach)\n\nMany a time he tried to attack them; but whenever he came near they turned their tails to one another, so that whichever way he approached them he was met by the horns of one of them."
+        },
+        {
+          "language": "en",
+          "front": "horns",
+          "back": "рога (horn — рог)\n\nMany a time he tried to attack them; but whenever he came near they turned their tails to one another, so that whichever way he approached them he was met by the horns of one of them."
+        },
+        {
+          "language": "en",
+          "front": "pasture",
+          "back": "пастись\n\nAt last, however, they fell a-quarrelling among themselves, and each went off to pasture alone in a separate corner of the field."
+        },
+        {
+          "language": "en",
+          "front": "alone",
+          "back": "в одиночку\n\nAt last, however, they fell a-quarrelling among themselves, and each went off to pasture alone in a separate corner of the field."
+        },
+        {
+          "language": "en",
+          "front": "one by one",
+          "back": "по одному, одного за другим\n\nThen the Lion attacked them one by one and soon made an end of all four."
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-10",
+    "title": "The Hare and the Tortoise",
+    "language": "en",
+    "author": "Aesop · Joseph Jacobs",
+    "year": 1894,
+    "source": "https://en.wikisource.org/wiki/The_Fables_of_%C3%86sop_(Jacobs)",
+    "rights": "Общественное достояние. Эзоп в пересказе Джозефа Джейкобса (1854–1916). The Fables of Aesop, Macmillan, 1894.",
+    "text": "The Hare was once boasting of his speed before the other animals. “I have never yet been beaten,” said he, “when I put forth my full speed. I challenge any one here to race with me.”\n\nThe Tortoise said quietly, “I accept your challenge.”\n\n“That is a good joke,” said the Hare; “I could dance round you all the way.”\n\n“Keep your boasting till you’ve beaten,” answered the Tortoise. “Shall we race?”\n\nSo a course was fixed and a start was made. The Hare darted almost out of sight at once, but soon stopped and, to show his contempt for the Tortoise, lay down to have a nap. The Tortoise plodded on and plodded on, and when the Hare awoke from his nap, he saw the Tortoise just near the winning-post and could not run up in time to save the race. Then said the Tortoise:\n\n“Plodding wins the race.”",
+    "question": "Зачем заяц прилёг и что увидел после пробуждения?",
+    "answer": "Он решил показать своё пренебрежение к черепахе. Когда он проснулся, она уже подошла к финишу.",
+    "focus": "contempt",
+    "lesson": {
+      "title": "The Hare and the Tortoise",
+      "cards": [
+        {
+          "language": "en",
+          "front": "Hare",
+          "back": "заяц\n\nThe Hare was once boasting of his speed before the other animals."
+        },
+        {
+          "language": "en",
+          "front": "Tortoise",
+          "back": "сухопутная черепаха\n\nThe Tortoise said quietly, “I accept your challenge.”"
+        },
+        {
+          "language": "en",
+          "front": "speed",
+          "back": "скорость\n\nThe Hare was once boasting of his speed before the other animals."
+        },
+        {
+          "language": "en",
+          "front": "challenge",
+          "back": "вызов, предложение состязаться\n\n“I have never yet been beaten,” said he, “when I put forth my full speed. I challenge any one here to race with me.”"
+        },
+        {
+          "language": "en",
+          "front": "quietly",
+          "back": "спокойно, тихо\n\nThe Tortoise said quietly, “I accept your challenge.”"
+        },
+        {
+          "language": "en",
+          "front": "darted",
+          "back": "стремительно помчался (dart)\n\nThe Hare darted almost out of sight at once, but soon stopped and, to show his contempt for the Tortoise, lay down to have a nap."
+        },
+        {
+          "language": "en",
+          "front": "out of sight",
+          "back": "из виду, за пределы видимости\n\nThe Hare darted almost out of sight at once, but soon stopped and, to show his contempt for the Tortoise, lay down to have a nap."
+        },
+        {
+          "language": "en",
+          "front": "contempt",
+          "back": "презрение\n\nThe Hare darted almost out of sight at once, but soon stopped and, to show his contempt for the Tortoise, lay down to have a nap."
+        },
+        {
+          "language": "en",
+          "front": "have a nap",
+          "back": "вздремнуть\n\nThe Hare darted almost out of sight at once, but soon stopped and, to show his contempt for the Tortoise, lay down to have a nap."
+        },
+        {
+          "language": "en",
+          "front": "plodded on",
+          "back": "упорно двигалась вперёд (plod on)\n\nThe Tortoise plodded on and plodded on, and when the Hare awoke from his nap, he saw the Tortoise just near the winning-post and could not run up in time to save the race."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-01",
+    "title": "Le chasseur d’images",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Il saute du lit de bon matin, et ne part que si son esprit est net, son cœur pur et son corps léger comme un vêtement d’été. Il n’emporte point de provisions. Il boira l’air frais en route et reniflera les odeurs salubres. Il laisse ses armes à la maison et se contente d’ouvrir les yeux. Les yeux servent de filets où les images s’emprisonnent d’elles-mêmes.\n\nLa première qu’il fait captive est celle du chemin qui montre ses os, cailloux polis, et ses ornières, veines crevées, entre deux haies riches de prunelles et de mûres.\n\nIl prend ensuite l’image de la rivière. Elle blanchit aux coudes et dort sous la caresse des saules. Elle miroite quand un poisson tourne le ventre, comme si on jetait une pièce d’argent, et, dès que tombe une pluie fine, la rivière a la chair de poule.\n\nIl lève l’image des blés mobiles, des luzernes appétissantes et des prairies ourlées de ruisseaux. Il saisit au passage le vol d’une alouette ou d’un chardonneret. Puis il entre au bois. Il ne se savait pas doué de sens si délicats. Vite imprégné de parfums, il ne perd aucune sourde rumeur, et, pour qu’il communique avec les arbres, ses nerfs se lient aux nervures des feuilles.\n\nBientôt, vibrant jusqu’au malaise, il perçoit trop, il fermente, il a peur, quitte le bois et suit de loin les paysans mouleurs regagnant le village. Dehors, il fixe un moment, au point que son œil éclate, le soleil qui se couche et dévêt sur l’horizon ses lumineux habits, ses nuages répandus pêle-mêle.\n\nEnfin, rentré chez lui, la tête pleine, il éteint sa lampe et longuement, avant de s’endormir, il se plaît à compter ses images.\n\nDociles, elles renaissent au gré du souvenir. Chacune d’elles en éveille une autre, et sans cesse leur troupe phosphorescente s’accroît de nouvelles venues, comme des perdrix poursuivies et divisées tout le jour chantent le soir, à l’abri du danger, et se rappellent aux creux des sillons.",
+    "question": "Что служит охотнику сетями и какую добычу он приносит домой?",
+    "answer": "Сетями служат глаза. В памяти охотник уносит образы увиденного за день.",
+    "focus": "filets",
+    "lesson": {
+      "title": "Le chasseur d’images",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "de bon matin",
+          "back": "рано утром, спозаранку\n\nIl saute du lit de bon matin, et ne part que si son esprit est net, son cœur pur et son corps léger comme un vêtement d’été."
+        },
+        {
+          "language": "fr",
+          "front": "esprit",
+          "back": "ум, сознание (un esprit)\n\nIl saute du lit de bon matin, et ne part que si son esprit est net, son cœur pur et son corps léger comme un vêtement d’été."
+        },
+        {
+          "language": "fr",
+          "front": "léger",
+          "back": "лёгкий, невесомый\n\nIl saute du lit de bon matin, et ne part que si son esprit est net, son cœur pur et son corps léger comme un vêtement d’été."
+        },
+        {
+          "language": "fr",
+          "front": "provisions",
+          "back": "припасы, провизия (les provisions)\n\nIl n’emporte point de provisions."
+        },
+        {
+          "language": "fr",
+          "front": "en route",
+          "back": "по пути, в дороге\n\nIl boira l’air frais en route et reniflera les odeurs salubres."
+        },
+        {
+          "language": "fr",
+          "front": "filets",
+          "back": "сети, сачки (un filet)\n\nLes yeux servent de filets où les images s’emprisonnent d’elles-mêmes."
+        },
+        {
+          "language": "fr",
+          "front": "saules",
+          "back": "ивы (un saule)\n\nElle blanchit aux coudes et dort sous la caresse des saules."
+        },
+        {
+          "language": "fr",
+          "front": "miroite",
+          "back": "переливается, поблёскивает (miroiter)\n\nElle miroite quand un poisson tourne le ventre, comme si on jetait une pièce d’argent, et, dès que tombe une pluie fine, la rivière a la chair de poule."
+        },
+        {
+          "language": "fr",
+          "front": "la chair de poule",
+          "back": "гусиная кожа, мурашки\n\nElle miroite quand un poisson tourne le ventre, comme si on jetait une pièce d’argent, et, dès que tombe une pluie fine, la rivière a la chair de poule."
+        },
+        {
+          "language": "fr",
+          "front": "pêle-mêle",
+          "back": "вперемешку, в беспорядке\n\nDehors, il fixe un moment, au point que son œil éclate, le soleil qui se couche et dévêt sur l’horizon ses lumineux habits, ses nuages répandus pêle-mêle."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-02",
+    "title": "Les hirondelles de cheminée",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Elles me donnent ma leçon de chaque jour.\n\nElles pointillent l’air de petits cris.\n\nElles tracent une raie droite, posent une virgule au bout, et, brusquement, vont à la ligne.\n\nElles mettent entre folles parenthèses la maison où j’habite.\n\nTrop vives pour que la pièce d’eau du jardin prenne copie de leur vol, elles montent de la cave au grenier.\n\nD’une plume d’aile légère, elles bouclent d’inimitables parafes.\n\nPuis, deux à deux, en accolade, elles se joignent, se mêlent, et, sur le bleu du ciel, elles font tache d’encre.\n\nMais l’œil d’un ami peut seul les suivre, et si vous savez le grec et le latin, moi je sais lire l’hébreu que décrivent dans l’air les hirondelles de cheminée.",
+    "question": "Назовите два знака препинания, которые рассказчик видит в полёте ласточек.",
+    "answer": "Ласточки выводят запятую в конце линии и словно заключают дом в скобки.",
+    "focus": "virgule",
+    "lesson": {
+      "title": "Les hirondelles de cheminée",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "cris",
+          "back": "крики, вскрики (un cri)\n\nElles pointillent l’air de petits cris."
+        },
+        {
+          "language": "fr",
+          "front": "tracent",
+          "back": "проводят линию, чертят (tracer)\n\nElles tracent une raie droite, posent une virgule au bout, et, brusquement, vont à la ligne."
+        },
+        {
+          "language": "fr",
+          "front": "raie",
+          "back": "линия, черта (une raie)\n\nElles tracent une raie droite, posent une virgule au bout, et, brusquement, vont à la ligne."
+        },
+        {
+          "language": "fr",
+          "front": "virgule",
+          "back": "запятая (une virgule)\n\nElles tracent une raie droite, posent une virgule au bout, et, brusquement, vont à la ligne."
+        },
+        {
+          "language": "fr",
+          "front": "brusquement",
+          "back": "внезапно, резко\n\nElles tracent une raie droite, posent une virgule au bout, et, brusquement, vont à la ligne."
+        },
+        {
+          "language": "fr",
+          "front": "parenthèses",
+          "back": "круглые скобки (une parenthèse)\n\nElles mettent entre folles parenthèses la maison où j’habite."
+        },
+        {
+          "language": "fr",
+          "front": "vol",
+          "back": "полёт (un vol)\n\nTrop vives pour que la pièce d’eau du jardin prenne copie de leur vol, elles montent de la cave au grenier."
+        },
+        {
+          "language": "fr",
+          "front": "de la cave au grenier",
+          "back": "от подвала до чердака\n\nTrop vives pour que la pièce d’eau du jardin prenne copie de leur vol, elles montent de la cave au grenier."
+        },
+        {
+          "language": "fr",
+          "front": "deux à deux",
+          "back": "по двое, парами\n\nPuis, deux à deux, en accolade, elles se joignent, se mêlent, et, sur le bleu du ciel, elles font tache d’encre."
+        },
+        {
+          "language": "fr",
+          "front": "tache d’encre",
+          "back": "чернильное пятно (une tache)\n\nPuis, deux à deux, en accolade, elles se joignent, se mêlent, et, sur le bleu du ciel, elles font tache d’encre."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-03",
+    "title": "Les pigeons",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Qu’ils fassent sur la maison un bruit de tambour voilé;\n\nQu’ils sortent de l’ombre, culbutent, éclatent au soleil et rentrent dans l’ombre;\n\nQue leur col fugitif vive et meure comme l’opale au doigt;\n\nQu’ils s’endorment, le soir, dans la forêt, si pressés que la plus haute branche du chêne menace de rompre sous cette charge de fruits peints;\n\nQue ces deux-là échangent des saluts frénétiques et brusquement, l’un à l’autre, se convulsent;\n\nQue celui-ci revienne d’exil, avec une lettre, et vole comme la pensée de notre amie lointaine (Ah! un gage!);\n\nTous ces pigeons, qui d’abord amusent, finissent par ennuyer.\n\nIls ne sauraient tenir en place et les voyages ne les forment point.\n\nIls restent toute la vie un peu niais.\n\nIls s’obstinent à croire qu’on fait les enfants par le bec.\n\nEt c’est insupportable à la longue, cette manie héréditaire d’avoir toujours dans la gorge quelque chose qui ne passe pas.",
+    "question": "Как рассказчик относится к голубям сначала и что меняется со временем?",
+    "answer": "Сперва птицы его забавляют, потом начинают утомлять однообразными привычками.",
+    "focus": "à la longue",
+    "lesson": {
+      "title": "Les pigeons",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "ombre",
+          "back": "тень (une ombre)\n\nQu’ils sortent de l’ombre, culbutent, éclatent au soleil et rentrent dans l’ombre;"
+        },
+        {
+          "language": "fr",
+          "front": "culbutent",
+          "back": "кувыркаются (culbuter)\n\nQu’ils sortent de l’ombre, culbutent, éclatent au soleil et rentrent dans l’ombre;"
+        },
+        {
+          "language": "fr",
+          "front": "branche",
+          "back": "ветка (une branche)\n\nQu’ils s’endorment, le soir, dans la forêt, si pressés que la plus haute branche du chêne menace de rompre sous cette charge de fruits peints;"
+        },
+        {
+          "language": "fr",
+          "front": "chêne",
+          "back": "дуб (un chêne)\n\nQu’ils s’endorment, le soir, dans la forêt, si pressés que la plus haute branche du chêne menace de rompre sous cette charge de fruits peints;"
+        },
+        {
+          "language": "fr",
+          "front": "rompre",
+          "back": "сломаться, переломиться\n\nQu’ils s’endorment, le soir, dans la forêt, si pressés que la plus haute branche du chêne menace de rompre sous cette charge de fruits peints;"
+        },
+        {
+          "language": "fr",
+          "front": "lointaine",
+          "back": "далёкая (lointain — далёкий)\n\nQue celui-ci revienne d’exil, avec une lettre, et vole comme la pensée de notre amie lointaine (Ah! un gage!);"
+        },
+        {
+          "language": "fr",
+          "front": "finissent par",
+          "back": "в конце концов начинают (finir par + инфинитив)\n\nTous ces pigeons, qui d’abord amusent, finissent par ennuyer."
+        },
+        {
+          "language": "fr",
+          "front": "tenir en place",
+          "back": "усидеть на месте\n\nIls ne sauraient tenir en place et les voyages ne les forment point."
+        },
+        {
+          "language": "fr",
+          "front": "bec",
+          "back": "клюв (un bec)\n\nIls s’obstinent à croire qu’on fait les enfants par le bec."
+        },
+        {
+          "language": "fr",
+          "front": "à la longue",
+          "back": "со временем, в конце концов\n\nEt c’est insupportable à la longue, cette manie héréditaire d’avoir toujours dans la gorge quelque chose qui ne passe pas."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-04",
+    "title": "La poule",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Pattes jointes, elle saute du poulailler, dès qu’on lui ouvre la porte.\n\nC’est une poule commune, modestement parée et qui ne pond jamais d’œufs d’or.\n\nÉblouie de lumière, elle fait quelques pas, indécise, dans la cour.\n\nElle voit d’abord le tas de cendres où, chaque matin, elle a coutume de s’ébattre.\n\nElle s’y roule, s’y trempe, et, d’une vive agitation d’ailes, les plumes gonflées, elle secoue ses puces de la nuit.\n\nPuis elle va boire au plat creux que la dernière averse a rempli.\n\nElle ne boit que de l’eau.\n\nElle boit par petits coups et dresse le col, en équilibre sur le bord du plat.\n\nEnsuite elle cherche sa nourriture éparse.\n\nLes fines herbes sont à elle, et les insectes et les graines perdues.\n\nElle pique, elle pique, infatigable.\n\nDe temps en temps, elle s’arrête. Droite sous son bonnet phrygien, l’œil vif, le jabot avantageux, elle écoute de l’une et de l’autre oreille.\n\nEt, sûre qu’il n’y a rien de neuf, elle se remet en quête.\n\nElle lève haut ses pattes raides comme ceux qui ont la goutte. Elle écarte les doigts et les pose avec précaution, sans bruit.\n\nOn dirait qu’elle marche pieds nus.",
+    "question": "Откуда взялась вода в посуде, из которой пьёт курица?",
+    "answer": "Посуду наполнил прошедший ливень.",
+    "focus": "averse",
+    "lesson": {
+      "title": "La poule",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "poulailler",
+          "back": "курятник (un poulailler)\n\nPattes jointes, elle saute du poulailler, dès qu’on lui ouvre la porte."
+        },
+        {
+          "language": "fr",
+          "front": "dès qu’on lui ouvre la porte",
+          "back": "как только ей открывают дверь\n\nPattes jointes, elle saute du poulailler, dès qu’on lui ouvre la porte."
+        },
+        {
+          "language": "fr",
+          "front": "pond",
+          "back": "несёт яйца (pondre)\n\nC’est une poule commune, modestement parée et qui ne pond jamais d’œufs d’or."
+        },
+        {
+          "language": "fr",
+          "front": "Éblouie",
+          "back": "ослеплённая, ослепшая от яркого света (éblouir)\n\nÉblouie de lumière, elle fait quelques pas, indécise, dans la cour."
+        },
+        {
+          "language": "fr",
+          "front": "cour",
+          "back": "двор (une cour)\n\nÉblouie de lumière, elle fait quelques pas, indécise, dans la cour."
+        },
+        {
+          "language": "fr",
+          "front": "cendres",
+          "back": "зола, пепел (les cendres)\n\nElle voit d’abord le tas de cendres où, chaque matin, elle a coutume de s’ébattre."
+        },
+        {
+          "language": "fr",
+          "front": "secoue",
+          "back": "стряхивает (secouer)\n\nElle s’y roule, s’y trempe, et, d’une vive agitation d’ailes, les plumes gonflées, elle secoue ses puces de la nuit."
+        },
+        {
+          "language": "fr",
+          "front": "averse",
+          "back": "ливень (une averse)\n\nPuis elle va boire au plat creux que la dernière averse a rempli."
+        },
+        {
+          "language": "fr",
+          "front": "infatigable",
+          "back": "неутомимая, неутомимый\n\nElle pique, elle pique, infatigable."
+        },
+        {
+          "language": "fr",
+          "front": "pieds nus",
+          "back": "босиком\n\nOn dirait qu’elle marche pieds nus."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-05",
+    "title": "La souris",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Comme, à la clarté d’une lampe, je fais ma quotidienne page d’écriture, j’entends un léger bruit. Si je m’arrête, il cesse. Il recommence, dès que je gratte le papier.\n\nC’est une souris qui s’éveille.\n\nJe devine ses va-et-vient au bord du trou obscur où notre servante met ses torchons et ses brosses.\n\nJe distingue qu’elle saute par terre et trotte sur les carreaux de cuisine. Elle passe près de la cheminée sous l’évier, se perd dans la vaisselle, et par une série de reconnaissances qu’elle pousse de plus en plus loin, elle se rapproche de moi.\n\nChaque fois que je pose mon porte-plume, ce silence l’inquiète. Chaque fois que je m’en sers, elle croit peut-être qu’il y a une autre souris quelque part, et elle se rassure.\n\nPuis je ne la vois plus. Elle est sous ma table, dans mes jambes. Elle circule d’un pied de chaise à l’autre. Elle frôle mes sabots, en mordille le bois, ou, hardiment, la voilà dessus!\n\nEt il ne faut pas que je bouge la jambe, que je respire trop fort: elle filerait.\n\nMais il faut que je continue d’écrire, et, de peur qu’elle ne m’abandonne à mon ennui de solitaire, j’écris des signes, des riens, petitement, menu, menu, comme elle grignote.",
+    "question": "Почему рассказчик продолжает писать, даже когда ему почти нечего сказать?",
+    "answer": "Скрип пера успокаивает мышку. Рассказчику хочется удержать её рядом и не остаться одному.",
+    "focus": "porte-plume",
+    "lesson": {
+      "title": "La souris",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "clarté",
+          "back": "свет, сияние (la clarté)\n\nComme, à la clarté d’une lampe, je fais ma quotidienne page d’écriture, j’entends un léger bruit."
+        },
+        {
+          "language": "fr",
+          "front": "bruit",
+          "back": "шум, шорох (un bruit)\n\nComme, à la clarté d’une lampe, je fais ma quotidienne page d’écriture, j’entends un léger bruit."
+        },
+        {
+          "language": "fr",
+          "front": "cesse",
+          "back": "прекращается, стихает (cesser)\n\nSi je m’arrête, il cesse."
+        },
+        {
+          "language": "fr",
+          "front": "s’éveille",
+          "back": "просыпается (s’éveiller)\n\nC’est une souris qui s’éveille."
+        },
+        {
+          "language": "fr",
+          "front": "va-et-vient",
+          "back": "движение туда и обратно (un va-et-vient)\n\nJe devine ses va-et-vient au bord du trou obscur où notre servante met ses torchons et ses brosses."
+        },
+        {
+          "language": "fr",
+          "front": "porte-plume",
+          "back": "ручка с пером, держатель для пера (un porte-plume)\n\nChaque fois que je pose mon porte-plume, ce silence l’inquiète."
+        },
+        {
+          "language": "fr",
+          "front": "se rassure",
+          "back": "успокаивается (se rassurer)\n\nChaque fois que je m’en sers, elle croit peut-être qu’il y a une autre souris quelque part, et elle se rassure."
+        },
+        {
+          "language": "fr",
+          "front": "frôle",
+          "back": "слегка задевает, едва касается (frôler)\n\nElle frôle mes sabots, en mordille le bois, ou, hardiment, la voilà dessus!"
+        },
+        {
+          "language": "fr",
+          "front": "mordille",
+          "back": "покусывает, погрызывает (mordiller)\n\nElle frôle mes sabots, en mordille le bois, ou, hardiment, la voilà dessus!"
+        },
+        {
+          "language": "fr",
+          "front": "de peur qu’elle ne m’abandonne",
+          "back": "из страха, что она меня покинет (ne здесь не выражает отрицания)\n\nMais il faut que je continue d’écrire, et, de peur qu’elle ne m’abandonne à mon ennui de solitaire, j’écris des signes, des riens, petitement, menu, menu, comme elle grignote."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-06",
+    "title": "La chenille",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Elle sort d’une touffe d’herbe qui l’avait cachée pendant la chaleur. Elle traverse l’allée de sable à grandes ondulations. Elle se garde d’y faire halte et un moment elle se croit perdue dans une trace de sabot du jardinier.\n\nArrivée aux fraises, elle se repose, lève le nez de droite et de gauche pour flairer; puis elle repart et sous les feuilles et sur les feuilles, elle sait maintenant où elle va.\n\nQuelle belle chenille, grasse, velue, fourrée, brune avec des points d’or et ses yeux noirs!\n\nGuidée par l’odorat, elle se trémousse et se fronce comme un épais sourcil.\n\nElle s’arrête au bas d’un rosier.\n\nDe ses fines agrafes, elle tâte l’écorce rude, balance sa petite tête de chien nouveau-né et se décide à grimper.\n\nEt, cette fois, vous diriez qu’elle avale péniblement chaque longueur de chemin par déglutition.\n\nTout en haut du rosier, s’épanouit une rose au teint de candide fillette. Ses parfums qu’elle prodigue la grisent. Elle ne se défie de personne. Elle laisse monter par sa tige la première chenille venue. Elle l’accueille comme un cadeau.\n\nEt, pressentant qu’il fera froid cette nuit, elle est bien aise de se mettre un boa autour du cou.",
+    "question": "За что роза принимает гусеницу в ожидании холодной ночи?",
+    "answer": "За подарок, который можно обернуть вокруг шеи, словно тёплое боа.",
+    "focus": "grimper",
+    "lesson": {
+      "title": "La chenille",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "touffe",
+          "back": "пучок, густой кустик (une touffe)\n\nElle sort d’une touffe d’herbe qui l’avait cachée pendant la chaleur."
+        },
+        {
+          "language": "fr",
+          "front": "chaleur",
+          "back": "жара (la chaleur)\n\nElle sort d’une touffe d’herbe qui l’avait cachée pendant la chaleur."
+        },
+        {
+          "language": "fr",
+          "front": "traverse",
+          "back": "пересекает, переползает через (traverser)\n\nElle traverse l’allée de sable à grandes ondulations."
+        },
+        {
+          "language": "fr",
+          "front": "faire halte",
+          "back": "сделать остановку, остановиться\n\nElle se garde d’y faire halte et un moment elle se croit perdue dans une trace de sabot du jardinier."
+        },
+        {
+          "language": "fr",
+          "front": "fraises",
+          "back": "ягоды клубники или земляники (une fraise)\n\nArrivée aux fraises, elle se repose, lève le nez de droite et de gauche pour flairer; puis elle repart et sous les feuilles et sur les feuilles, elle sait maintenant où elle va."
+        },
+        {
+          "language": "fr",
+          "front": "flairer",
+          "back": "принюхиваться, чуять\n\nArrivée aux fraises, elle se repose, lève le nez de droite et de gauche pour flairer; puis elle repart et sous les feuilles et sur les feuilles, elle sait maintenant où elle va."
+        },
+        {
+          "language": "fr",
+          "front": "odorat",
+          "back": "обоняние (l’odorat, м. р.)\n\nGuidée par l’odorat, elle se trémousse et se fronce comme un épais sourcil."
+        },
+        {
+          "language": "fr",
+          "front": "sourcil",
+          "back": "бровь (un sourcil)\n\nGuidée par l’odorat, elle se trémousse et se fronce comme un épais sourcil."
+        },
+        {
+          "language": "fr",
+          "front": "écorce",
+          "back": "кора дерева (une écorce)\n\nDe ses fines agrafes, elle tâte l’écorce rude, balance sa petite tête de chien nouveau-né et se décide à grimper."
+        },
+        {
+          "language": "fr",
+          "front": "grimper",
+          "back": "карабкаться, взбираться\n\nDe ses fines agrafes, elle tâte l’écorce rude, balance sa petite tête de chien nouveau-né et se décide à grimper."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-07",
+    "title": "La sauterelle",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Serait-ce le gendarme des insectes?\n\nTout le jour, elle saute et s’acharne aux trousses d’invisibles braconniers qu’elle n’attrape jamais.\n\nLes plus hautes herbes ne l’arrêtent pas.\n\nRien ne lui fait peur, car elle a des bottes de sept lieues, un cou de taureau, le front génial, le ventre d’une carène, des ailes en celluloïd, des cornes diaboliques et un grand sabre au derrière.\n\nComme on ne peut avoir les vertus d’un gendarme sans les vices, il faut bien le dire, la sauterelle chique.\n\nSi je mens, poursuis-la de tes doigts, joue avec elle à quatre coins, et quand tu l’auras saisie, entre deux bonds, sur une feuille de luzerne, observe sa bouche: Par ses terribles mandibules, elle sécrète une mousse noire comme du jus de tabac.\n\nMais déjà tu ne la tiens plus. Sa rage de sauter la reprend. Le monstre vert t’échappe d’un brusque effort et, fragile, te laisse une petite cuisse dans la main.",
+    "question": "С кем сравнивают кузнечика и за кем он якобы гоняется?",
+    "answer": "С жандармом, который преследует невидимых браконьеров.",
+    "focus": "braconniers",
+    "lesson": {
+      "title": "La sauterelle",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "insectes",
+          "back": "насекомые (un insecte)\n\nSerait-ce le gendarme des insectes?"
+        },
+        {
+          "language": "fr",
+          "front": "saute",
+          "back": "прыгает, скачет (sauter)\n\nTout le jour, elle saute et s’acharne aux trousses d’invisibles braconniers qu’elle n’attrape jamais."
+        },
+        {
+          "language": "fr",
+          "front": "aux trousses",
+          "back": "по пятам, вдогонку\n\nTout le jour, elle saute et s’acharne aux trousses d’invisibles braconniers qu’elle n’attrape jamais."
+        },
+        {
+          "language": "fr",
+          "front": "braconniers",
+          "back": "браконьеры (un braconnier)\n\nTout le jour, elle saute et s’acharne aux trousses d’invisibles braconniers qu’elle n’attrape jamais."
+        },
+        {
+          "language": "fr",
+          "front": "bottes de sept lieues",
+          "back": "сапоги-скороходы (буквально семимильные сапоги)\n\nRien ne lui fait peur, car elle a des bottes de sept lieues, un cou de taureau, le front génial, le ventre d’une carène, des ailes en celluloïd, des cornes diaboliques et un grand sabre au derrière."
+        },
+        {
+          "language": "fr",
+          "front": "ailes",
+          "back": "крылья (une aile)\n\nRien ne lui fait peur, car elle a des bottes de sept lieues, un cou de taureau, le front génial, le ventre d’une carène, des ailes en celluloïd, des cornes diaboliques et un grand sabre au derrière."
+        },
+        {
+          "language": "fr",
+          "front": "bonds",
+          "back": "прыжки (un bond)\n\nSi je mens, poursuis-la de tes doigts, joue avec elle à quatre coins, et quand tu l’auras saisie, entre deux bonds, sur une feuille de luzerne, observe sa bouche: Par ses terribles mandibules, elle sécrète une mousse noire comme du jus de tabac."
+        },
+        {
+          "language": "fr",
+          "front": "mousse",
+          "back": "пена (la mousse)\n\nSi je mens, poursuis-la de tes doigts, joue avec elle à quatre coins, et quand tu l’auras saisie, entre deux bonds, sur une feuille de luzerne, observe sa bouche: Par ses terribles mandibules, elle sécrète une mousse noire comme du jus de tabac."
+        },
+        {
+          "language": "fr",
+          "front": "échappe",
+          "back": "ускользает, вырывается (échapper)\n\nLe monstre vert t’échappe d’un brusque effort et, fragile, te laisse une petite cuisse dans la main."
+        },
+        {
+          "language": "fr",
+          "front": "brusque",
+          "back": "резкий, внезапный\n\nLe monstre vert t’échappe d’un brusque effort et, fragile, te laisse une petite cuisse dans la main."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-08",
+    "title": "L’alouette",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "Je n’ai jamais vu d’alouette et je me lève inutilement avec l’aurore. L’alouette n’est pas un oiseau de la terre.\n\nDepuis ce matin, je foule les mottes et les herbes sèches.\n\nDes bandes de moineaux gris ou de chardonnerets peints à vif flottent sur les haies d’épines.\n\nLe geai passe la revue des arbres dans un costume de préfecture.\n\nUne caille rase des luzernes et trace au cordeau la ligne droite de son vol.\n\nDerrière le berger qui tricote mieux qu’une femme, les moutons se suivent et se ressemblent.\n\nEt tout s’imprègne d’une lumière si neuve que le corbeau, qui ne présage rien de bon, fait sourire.\n\nMais écoutez comme j’écoute.\n\nEntendez-vous quelque part, là-haut, piler dans une coupe d’or des morceaux de cristal?\n\nQui peut me dire où l’alouette chante?\n\nSi je regarde en l’air, le soleil brûle mes yeux.\n\nIl me faut renoncer à la voir.\n\nL’alouette vit au ciel, et c’est le seul oiseau du ciel qui chante jusqu’à nous.",
+    "question": "Почему рассказчик вынужден довольствоваться голосом жаворонка?",
+    "answer": "Когда он смотрит вверх, солнце слепит его. Он слышит птицу и не может её разглядеть.",
+    "focus": "renoncer à",
+    "lesson": {
+      "title": "L’alouette",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "aurore",
+          "back": "рассвет, заря (une aurore)\n\nJe n’ai jamais vu d’alouette et je me lève inutilement avec l’aurore."
+        },
+        {
+          "language": "fr",
+          "front": "oiseau",
+          "back": "птица (un oiseau)\n\nL’alouette n’est pas un oiseau de la terre."
+        },
+        {
+          "language": "fr",
+          "front": "moineaux",
+          "back": "воробьи (un moineau)\n\nDes bandes de moineaux gris ou de chardonnerets peints à vif flottent sur les haies d’épines."
+        },
+        {
+          "language": "fr",
+          "front": "haies",
+          "back": "живые изгороди (une haie)\n\nDes bandes de moineaux gris ou de chardonnerets peints à vif flottent sur les haies d’épines."
+        },
+        {
+          "language": "fr",
+          "front": "caille",
+          "back": "перепёлка (une caille)\n\nUne caille rase des luzernes et trace au cordeau la ligne droite de son vol."
+        },
+        {
+          "language": "fr",
+          "front": "berger",
+          "back": "пастух (un berger)\n\nDerrière le berger qui tricote mieux qu’une femme, les moutons se suivent et se ressemblent."
+        },
+        {
+          "language": "fr",
+          "front": "tricote",
+          "back": "вяжет на спицах (tricoter)\n\nDerrière le berger qui tricote mieux qu’une femme, les moutons se suivent et se ressemblent."
+        },
+        {
+          "language": "fr",
+          "front": "se ressemblent",
+          "back": "похожи друг на друга (se ressembler)\n\nDerrière le berger qui tricote mieux qu’une femme, les moutons se suivent et se ressemblent."
+        },
+        {
+          "language": "fr",
+          "front": "ne présage rien de bon",
+          "back": "не предвещает ничего хорошего\n\nEt tout s’imprègne d’une lumière si neuve que le corbeau, qui ne présage rien de bon, fait sourire."
+        },
+        {
+          "language": "fr",
+          "front": "renoncer à",
+          "back": "отказаться от чего-либо, оставить попытки\n\nIl me faut renoncer à la voir."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-09",
+    "title": "Chauves-souris",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "La nuit s’use à force de servir.\n\nElle ne s’use point par le haut, dans ses étoiles. Elle s’use comme une robe qui traîne à terre, entre les cailloux et les arbres, jusqu’au fond des tunnels malsains et des caves humides.\n\nIl n’est pas de coin où ne pénètre un pan de nuit. L’épine le crève, les froids le gercent, la boue le gâte. Et chaque matin, quand la nuit remonte, des loques s’en détachent, accrochées au hasard.\n\nAinsi naissent les chauves-souris.\n\nEt elles doivent à cette origine de ne pouvoir supporter l’éclat du jour.\n\nLe soleil couché, quand nous prenons le frais, elles se décollent des vieilles poutres où, léthargiques, elles pendaient d’une griffe.\n\nLeur vol gauche nous inquiète. D’une aile baleinée et sans plumes, elles palpitent autour de nous. Elles se dirigent moins avec d’inutiles yeux blessés qu’avec l’oreille.\n\nMon amie cache son visage, et moi je détourne la tête par crainte du choc impur.\n\nOn dit qu’avec plus d’ardeur que notre amour même, elles nous suceraient le sang jusqu’à la mort.\n\nComme on exagère!\n\nElles ne sont pas méchantes. Elles ne nous touchent jamais.\n\nFilles de la nuit, elles ne détestent que les lumières, et, du frôlement de leurs petits châles funèbres, elles cherchent des bougies à souffler.",
+    "question": "Как рассказчик объясняет появление летучих мышей?",
+    "answer": "Ночь изнашивается как длинное платье. Утром от неё отрываются лоскутки и превращаются в летучих мышей.",
+    "focus": "loques",
+    "lesson": {
+      "title": "Chauves-souris",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "s’use",
+          "back": "изнашивается (s’user)\n\nLa nuit s’use à force de servir."
+        },
+        {
+          "language": "fr",
+          "front": "à force de",
+          "back": "оттого что постоянно… (à force de + инфинитив)\n\nLa nuit s’use à force de servir."
+        },
+        {
+          "language": "fr",
+          "front": "cailloux",
+          "back": "камешки, галька (un caillou)\n\nElle s’use comme une robe qui traîne à terre, entre les cailloux et les arbres, jusqu’au fond des tunnels malsains et des caves humides."
+        },
+        {
+          "language": "fr",
+          "front": "humides",
+          "back": "сырые, влажные (humide)\n\nElle s’use comme une robe qui traîne à terre, entre les cailloux et les arbres, jusqu’au fond des tunnels malsains et des caves humides."
+        },
+        {
+          "language": "fr",
+          "front": "loques",
+          "back": "лохмотья, обрывки ткани (une loque)\n\nEt chaque matin, quand la nuit remonte, des loques s’en détachent, accrochées au hasard."
+        },
+        {
+          "language": "fr",
+          "front": "au hasard",
+          "back": "беспорядочно, как попало\n\nEt chaque matin, quand la nuit remonte, des loques s’en détachent, accrochées au hasard."
+        },
+        {
+          "language": "fr",
+          "front": "éclat",
+          "back": "блеск, сияние (un éclat)\n\nEt elles doivent à cette origine de ne pouvoir supporter l’éclat du jour."
+        },
+        {
+          "language": "fr",
+          "front": "poutres",
+          "back": "балки, перекладины (une poutre)\n\nLe soleil couché, quand nous prenons le frais, elles se décollent des vieilles poutres où, léthargiques, elles pendaient d’une griffe."
+        },
+        {
+          "language": "fr",
+          "front": "gauche",
+          "back": "неловкий, неуклюжий\n\nLeur vol gauche nous inquiète."
+        },
+        {
+          "language": "fr",
+          "front": "bougies",
+          "back": "свечи (une bougie)\n\nFilles de la nuit, elles ne détestent que les lumières, et, du frôlement de leurs petits châles funèbres, elles cherchent des bougies à souffler."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fr-10",
+    "title": "Une famille d’arbres",
+    "language": "fr",
+    "author": "Jules Renard",
+    "year": 1896,
+    "source": "https://archive.org/details/histoiresnaturel44255gut",
+    "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
+    "text": "C’est après avoir traversé une plaine brûlée de soleil que je les rencontre.\n\nIls ne demeurent pas au bord de la route, à cause du bruit. Ils habitent les champs incultes, sur une source connue des oiseaux seuls.\n\nDe loin, ils semblent impénétrables. Dès que j’approche, leurs troncs se desserrent. Ils m’accueillent avec prudence. Je peux me reposer, me rafraîchir, mais je devine qu’ils m’observent et se défient.\n\nIls vivent en famille, les plus âgés au milieu et les petits, ceux dont les premières feuilles viennent de naître, un peu partout, sans jamais s’écarter.\n\nIls mettent longtemps à mourir, et ils gardent les morts debout jusqu’à la chute en poussière.\n\nIls se flattent de leurs longues branches, pour s’assurer qu’ils sont tous là, comme les aveugles. Ils gesticulent de colère si le vent s’essouffle à les déraciner. Mais entre eux aucune dispute. Ils ne murmurent que d’accord.\n\nJe sens qu’ils doivent être ma vraie famille. J’oublierai vite l’autre. Ces arbres m’adopteront peu à peu, et pour le mériter j’apprends ce qu’il faut savoir:\n\nJe sais déjà regarder les nuages qui passent.\n\nJe sais aussi rester en place.\n\nEt je sais presque me taire.",
+    "question": "Какие три умения нужны рассказчику, чтобы деревья приняли его в семью?",
+    "answer": "Смотреть на плывущие облака, оставаться на месте и молчать. Последнее ему удаётся лишь отчасти.",
+    "focus": "me taire",
+    "lesson": {
+      "title": "Une famille d’arbres",
+      "cards": [
+        {
+          "language": "fr",
+          "front": "plaine",
+          "back": "равнина (une plaine)\n\nC’est après avoir traversé une plaine brûlée de soleil que je les rencontre."
+        },
+        {
+          "language": "fr",
+          "front": "au bord",
+          "back": "у края, на обочине\n\nIls ne demeurent pas au bord de la route, à cause du bruit."
+        },
+        {
+          "language": "fr",
+          "front": "à cause du bruit",
+          "back": "из-за шума\n\nIls ne demeurent pas au bord de la route, à cause du bruit."
+        },
+        {
+          "language": "fr",
+          "front": "champs",
+          "back": "поля (un champ)\n\nIls habitent les champs incultes, sur une source connue des oiseaux seuls."
+        },
+        {
+          "language": "fr",
+          "front": "source",
+          "back": "родник, источник (une source)\n\nIls habitent les champs incultes, sur une source connue des oiseaux seuls."
+        },
+        {
+          "language": "fr",
+          "front": "De loin",
+          "back": "издалека\n\nDe loin, ils semblent impénétrables."
+        },
+        {
+          "language": "fr",
+          "front": "troncs",
+          "back": "стволы деревьев (un tronc)\n\nDès que j’approche, leurs troncs se desserrent."
+        },
+        {
+          "language": "fr",
+          "front": "avec prudence",
+          "back": "с осторожностью, осмотрительно\n\nIls m’accueillent avec prudence."
+        },
+        {
+          "language": "fr",
+          "front": "peu à peu",
+          "back": "мало-помалу, постепенно\n\nCes arbres m’adopteront peu à peu, et pour le mériter j’apprends ce qu’il faut savoir:"
+        },
+        {
+          "language": "fr",
+          "front": "me taire",
+          "back": "молчать, умолкнуть (se taire)\n\nEt je sais presque me taire."
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-01",
+    "title": "Das Roß und der Stier",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Auf einem feurigen Rosse flog stolz ein dreister Knabe daher. Da rief ein wilder Stier dem Rosse zu: „Schande! Von einem Knaben ließ ich mich nicht regieren!“\n\n„Aber ich“, versetzte das Roß. „Denn was für Ehre könnte es mir bringen, einen Knaben abzuwerfen?“",
+    "question": "Почему конь позволяет мальчику управлять собой?",
+    "answer": "Конь не видит никакой чести в том, чтобы сбросить с себя ребёнка.",
+    "focus": "Ehre",
+    "lesson": {
+      "title": "Das Roß und der Stier",
+      "cards": [
+        {
+          "language": "de",
+          "front": "feurigen",
+          "back": "горячем, норовистом (feurig)\n\nAuf einem feurigen Rosse flog stolz ein dreister Knabe daher."
+        },
+        {
+          "language": "de",
+          "front": "stolz",
+          "back": "гордо\n\nAuf einem feurigen Rosse flog stolz ein dreister Knabe daher."
+        },
+        {
+          "language": "de",
+          "front": "dreister",
+          "back": "дерзкий, бойкий (dreist)\n\nAuf einem feurigen Rosse flog stolz ein dreister Knabe daher."
+        },
+        {
+          "language": "de",
+          "front": "Knabe",
+          "back": "мальчик (der Knabe)\n\nAuf einem feurigen Rosse flog stolz ein dreister Knabe daher."
+        },
+        {
+          "language": "de",
+          "front": "Stier",
+          "back": "бык (der Stier)\n\nDa rief ein wilder Stier dem Rosse zu: „Schande! Von einem Knaben ließ ich mich nicht regieren!“"
+        },
+        {
+          "language": "de",
+          "front": "Schande",
+          "back": "позор, стыд (die Schande)\n\nDa rief ein wilder Stier dem Rosse zu: „Schande! Von einem Knaben ließ ich mich nicht regieren!“"
+        },
+        {
+          "language": "de",
+          "front": "regieren",
+          "back": "управлять, повелевать\n\nDa rief ein wilder Stier dem Rosse zu: „Schande! Von einem Knaben ließ ich mich nicht regieren!“"
+        },
+        {
+          "language": "de",
+          "front": "Roß",
+          "back": "конь (современное написание das Ross)\n\n„Aber ich“, versetzte das Roß."
+        },
+        {
+          "language": "de",
+          "front": "Ehre",
+          "back": "честь (die Ehre)\n\n„Denn was für Ehre könnte es mir bringen, einen Knaben abzuwerfen?“"
+        },
+        {
+          "language": "de",
+          "front": "abzuwerfen",
+          "back": "сбросить с себя (abwerfen)\n\n„Denn was für Ehre könnte es mir bringen, einen Knaben abzuwerfen?“"
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-02",
+    "title": "Der Besitzer des Bogens",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Ein Mann hatte einen trefflichen Bogen von Ebenholz, mit dem er sehr weit und sehr sicher schoß, und den er ungemein wert hielt. Einst aber, als er ihn aufmerksam betrachtete, sprach er: „Ein wenig zu plump bist du doch! All deine Zierde ist die Glätte. Schade! — Doch dem ist abzuhelfen!“ fiel ihm ein. „Ich will hingehen und den besten Künstler Bilder in den Bogen schnitzen lassen.“ — Er ging hin, und der Künstler schnitzte eine ganze Jagd auf den Bogen, und was hätte sich besser auf einem Bogen geschickt als eine Jagd?\n\nDer Mann war voller Freuden. „Du verdienst diese Zieraten, mein lieber Bogen!“ — Indem will er ihn versuchen, er spannt, und der Bogen — zerbricht.",
+    "question": "Что произошло с луком после работы резчика?",
+    "answer": "На луке вырезали сцену охоты. При первой же попытке натянуть его он сломался.",
+    "focus": "zerbricht",
+    "lesson": {
+      "title": "Der Besitzer des Bogens",
+      "cards": [
+        {
+          "language": "de",
+          "front": "trefflichen",
+          "back": "превосходный (trefflich)\n\nEin Mann hatte einen trefflichen Bogen von Ebenholz, mit dem er sehr weit und sehr sicher schoß, und den er ungemein wert hielt."
+        },
+        {
+          "language": "de",
+          "front": "Bogen",
+          "back": "лук для стрельбы (der Bogen)\n\nEin Mann hatte einen trefflichen Bogen von Ebenholz, mit dem er sehr weit und sehr sicher schoß, und den er ungemein wert hielt."
+        },
+        {
+          "language": "de",
+          "front": "Ebenholz",
+          "back": "эбеновое дерево (das Ebenholz)\n\nEin Mann hatte einen trefflichen Bogen von Ebenholz, mit dem er sehr weit und sehr sicher schoß, und den er ungemein wert hielt."
+        },
+        {
+          "language": "de",
+          "front": "schoß",
+          "back": "стрелял (schießen, современная форма schoss)\n\nEin Mann hatte einen trefflichen Bogen von Ebenholz, mit dem er sehr weit und sehr sicher schoß, und den er ungemein wert hielt."
+        },
+        {
+          "language": "de",
+          "front": "aufmerksam",
+          "back": "внимательно\n\nEinst aber, als er ihn aufmerksam betrachtete, sprach er: „Ein wenig zu plump bist du doch! All deine Zierde ist die Glätte. Schade! — Doch dem ist abzuhelfen!“ fiel ihm ein."
+        },
+        {
+          "language": "de",
+          "front": "plump",
+          "back": "грубый, неуклюжий на вид\n\nEinst aber, als er ihn aufmerksam betrachtete, sprach er: „Ein wenig zu plump bist du doch! All deine Zierde ist die Glätte. Schade! — Doch dem ist abzuhelfen!“ fiel ihm ein."
+        },
+        {
+          "language": "de",
+          "front": "Glätte",
+          "back": "гладкость (die Glätte)\n\nEinst aber, als er ihn aufmerksam betrachtete, sprach er: „Ein wenig zu plump bist du doch! All deine Zierde ist die Glätte. Schade! — Doch dem ist abzuhelfen!“ fiel ihm ein."
+        },
+        {
+          "language": "de",
+          "front": "schnitzen",
+          "back": "вырезать по дереву\n\n„Ich will hingehen und den besten Künstler Bilder in den Bogen schnitzen lassen.“ — Er ging hin, und der Künstler schnitzte eine ganze Jagd auf den Bogen, und was hätte sich besser auf einem Bogen geschickt als eine Jagd?"
+        },
+        {
+          "language": "de",
+          "front": "spannt",
+          "back": "натягивает тетиву (spannen)\n\n„Du verdienst diese Zieraten, mein lieber Bogen!“ — Indem will er ihn versuchen, er spannt, und der Bogen — zerbricht."
+        },
+        {
+          "language": "de",
+          "front": "zerbricht",
+          "back": "ломается (zerbrechen)\n\n„Du verdienst diese Zieraten, mein lieber Bogen!“ — Indem will er ihn versuchen, er spannt, und der Bogen — zerbricht."
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-03",
+    "title": "Der Esel und der Wolf",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Ein Esel begegnete einem hungrigen Wolfe. „Habe Mitleid mit mir“, sagte der zitternde Esel, „ich bin ein armes krankes Tier; sieh nur, was für einen Dorn ich mir in den Fuß getreten habe!“\n\n„Wahrhaftig, du dauerst mich“, versetzte der Wolf. „Und ich finde mich in meinem Gewissen verbunden, dich von deinen Schmerzen zu befreien.“\n\nKaum ward das Wort gesagt, so ward der Esel zerrissen.",
+    "question": "Как волк истолковал собственное обещание избавить осла от боли?",
+    "answer": "Волк загрыз осла. Так выясняется зловещий смысл обещания.",
+    "focus": "Schmerzen",
+    "lesson": {
+      "title": "Der Esel und der Wolf",
+      "cards": [
+        {
+          "language": "de",
+          "front": "Esel",
+          "back": "осёл (der Esel)\n\nEin Esel begegnete einem hungrigen Wolfe."
+        },
+        {
+          "language": "de",
+          "front": "begegnete",
+          "back": "встретил, повстречал (begegnen + дательный падеж)\n\nEin Esel begegnete einem hungrigen Wolfe."
+        },
+        {
+          "language": "de",
+          "front": "hungrigen",
+          "back": "голодный (hungrig, здесь дательный падеж)\n\nEin Esel begegnete einem hungrigen Wolfe."
+        },
+        {
+          "language": "de",
+          "front": "Habe Mitleid mit mir",
+          "back": "сжалься надо мной\n\n„Habe Mitleid mit mir“, sagte der zitternde Esel, „ich bin ein armes krankes Tier; sieh nur, was für einen Dorn ich mir in den Fuß getreten habe!“"
+        },
+        {
+          "language": "de",
+          "front": "zitternde",
+          "back": "дрожащий (zittern — дрожать)\n\n„Habe Mitleid mit mir“, sagte der zitternde Esel, „ich bin ein armes krankes Tier; sieh nur, was für einen Dorn ich mir in den Fuß getreten habe!“"
+        },
+        {
+          "language": "de",
+          "front": "Dorn",
+          "back": "шип, колючка (der Dorn)\n\n„Habe Mitleid mit mir“, sagte der zitternde Esel, „ich bin ein armes krankes Tier; sieh nur, was für einen Dorn ich mir in den Fuß getreten habe!“"
+        },
+        {
+          "language": "de",
+          "front": "du dauerst mich",
+          "back": "мне тебя жаль (устаревший оборот)\n\n„Wahrhaftig, du dauerst mich“, versetzte der Wolf."
+        },
+        {
+          "language": "de",
+          "front": "Gewissen",
+          "back": "совесть (das Gewissen)\n\n„Und ich finde mich in meinem Gewissen verbunden, dich von deinen Schmerzen zu befreien.“"
+        },
+        {
+          "language": "de",
+          "front": "Schmerzen",
+          "back": "боли, страдания (der Schmerz)\n\n„Und ich finde mich in meinem Gewissen verbunden, dich von deinen Schmerzen zu befreien.“"
+        },
+        {
+          "language": "de",
+          "front": "zu befreien",
+          "back": "освободить, избавить (befreien)\n\n„Und ich finde mich in meinem Gewissen verbunden, dich von deinen Schmerzen zu befreien.“"
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-04",
+    "title": "Der Geizige",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "„Ich Unglücklicher!“ klagte ein Geizhals seinem Nachbar. „Man hat mir den Schatz, den ich in meinem Garten vergraben hatte, diese Nacht entwendet und einen verdammten Stein an dessen Stelle gelegt.“\n\n„Du würdest“, antwortete ihm der Nachbar, „deinen Schatz doch nicht genutzt haben. Bilde dir also ein, der Stein sei dein Schatz; und du bist nichts ärmer.“\n\n„Wäre ich schon nichts ärmer“, erwiderte der Geizhals; „ist ein andrer nicht um so viel reicher? Ein andrer um so viel reicher! Ich möchte rasend werden.“",
+    "question": "Что сильнее всего мучает скупца после разговора с соседом?",
+    "answer": "Мысль о том, что кто-то другой разбогател за его счёт.",
+    "focus": "reicher",
+    "lesson": {
+      "title": "Der Geizige",
+      "cards": [
+        {
+          "language": "de",
+          "front": "klagte",
+          "back": "жаловался (klagen)\n\n„Ich Unglücklicher!“ klagte ein Geizhals seinem Nachbar."
+        },
+        {
+          "language": "de",
+          "front": "Geizhals",
+          "back": "скряга, скупец (der Geizhals)\n\n„Ich Unglücklicher!“ klagte ein Geizhals seinem Nachbar."
+        },
+        {
+          "language": "de",
+          "front": "Nachbar",
+          "back": "сосед (der Nachbar)\n\n„Ich Unglücklicher!“ klagte ein Geizhals seinem Nachbar."
+        },
+        {
+          "language": "de",
+          "front": "Schatz",
+          "back": "сокровище, клад (der Schatz)\n\n„Man hat mir den Schatz, den ich in meinem Garten vergraben hatte, diese Nacht entwendet und einen verdammten Stein an dessen Stelle gelegt.“"
+        },
+        {
+          "language": "de",
+          "front": "vergraben",
+          "back": "закопанный, зарытый (vergraben — зарыть)\n\n„Man hat mir den Schatz, den ich in meinem Garten vergraben hatte, diese Nacht entwendet und einen verdammten Stein an dessen Stelle gelegt.“"
+        },
+        {
+          "language": "de",
+          "front": "entwendet",
+          "back": "украли, похитили (entwenden)\n\n„Man hat mir den Schatz, den ich in meinem Garten vergraben hatte, diese Nacht entwendet und einen verdammten Stein an dessen Stelle gelegt.“"
+        },
+        {
+          "language": "de",
+          "front": "an dessen Stelle",
+          "back": "на его место, вместо него\n\n„Man hat mir den Schatz, den ich in meinem Garten vergraben hatte, diese Nacht entwendet und einen verdammten Stein an dessen Stelle gelegt.“"
+        },
+        {
+          "language": "de",
+          "front": "ärmer",
+          "back": "беднее (arm — бедный)\n\n„Du würdest“, antwortete ihm der Nachbar, „deinen Schatz doch nicht genutzt haben. Bilde dir also ein, der Stein sei dein Schatz; und du bist nichts ärmer.“"
+        },
+        {
+          "language": "de",
+          "front": "reicher",
+          "back": "богаче (reich — богатый)\n\n„Wäre ich schon nichts ärmer“, erwiderte der Geizhals; „ist ein andrer nicht um so viel reicher? Ein andrer um so viel reicher! Ich möchte rasend werden.“"
+        },
+        {
+          "language": "de",
+          "front": "rasend werden",
+          "back": "прийти в бешенство\n\n„Wäre ich schon nichts ärmer“, erwiderte der Geizhals; „ist ein andrer nicht um so viel reicher? Ein andrer um so viel reicher! Ich möchte rasend werden.“"
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-05",
+    "title": "Der Löwe und der Hase",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Ein Löwe würdigte einen drolligen Hasen seiner näheren Bekanntschaft. „Aber ist es denn wahr“, fragte ihn einst der Hase, „daß euch Löwen ein elender krähender Hahn so leicht verjagen kann?“\n\n„Allerdings ist es wahr“, antwortete der Löwe; „und es ist eine allgemeine Anmerkung, daß wir großen Tiere durchgängig eine gewisse kleine Schwachheit an uns haben. So wirst du, zum Exempel, von dem Elefanten gehört haben, daß ihm das Grunzen eines Schweins Schauder und Entsetzen erwecket.“\n\n„Wahrhaftig?“ unterbrach ihn der Hase. „Ja, nun begreif' ich auch, warum wir Hasen uns so entsetzlich vor den Hunden fürchten.“",
+    "question": "Почему заяц внезапно нашёл объяснение собственному страху перед собаками?",
+    "answer": "Лев признался, что даже у крупных животных есть слабости. Заяц с удовольствием причислил к ним себя.",
+    "focus": "Schwachheit",
+    "lesson": {
+      "title": "Der Löwe und der Hase",
+      "cards": [
+        {
+          "language": "de",
+          "front": "Löwe",
+          "back": "лев (der Löwe)\n\nEin Löwe würdigte einen drolligen Hasen seiner näheren Bekanntschaft."
+        },
+        {
+          "language": "de",
+          "front": "drolligen",
+          "back": "забавного, смешного (drollig)\n\nEin Löwe würdigte einen drolligen Hasen seiner näheren Bekanntschaft."
+        },
+        {
+          "language": "de",
+          "front": "Hase",
+          "back": "заяц (der Hase)\n\n„Aber ist es denn wahr“, fragte ihn einst der Hase, „daß euch Löwen ein elender krähender Hahn so leicht verjagen kann?“"
+        },
+        {
+          "language": "de",
+          "front": "Hahn",
+          "back": "петух (der Hahn)\n\n„Aber ist es denn wahr“, fragte ihn einst der Hase, „daß euch Löwen ein elender krähender Hahn so leicht verjagen kann?“"
+        },
+        {
+          "language": "de",
+          "front": "verjagen",
+          "back": "прогнать, спугнуть\n\n„Aber ist es denn wahr“, fragte ihn einst der Hase, „daß euch Löwen ein elender krähender Hahn so leicht verjagen kann?“"
+        },
+        {
+          "language": "de",
+          "front": "Schwachheit",
+          "back": "слабость (die Schwachheit)\n\n„Allerdings ist es wahr“, antwortete der Löwe; „und es ist eine allgemeine Anmerkung, daß wir großen Tiere durchgängig eine gewisse kleine Schwachheit an uns haben. So wirst du, zum Exempel, von dem Elefanten gehört haben, daß ihm das Grunzen eines Schweins Schauder und Entsetzen erwecket.“"
+        },
+        {
+          "language": "de",
+          "front": "Grunzen",
+          "back": "хрюканье (das Grunzen)\n\n„Allerdings ist es wahr“, antwortete der Löwe; „und es ist eine allgemeine Anmerkung, daß wir großen Tiere durchgängig eine gewisse kleine Schwachheit an uns haben. So wirst du, zum Exempel, von dem Elefanten gehört haben, daß ihm das Grunzen eines Schweins Schauder und Entsetzen erwecket.“"
+        },
+        {
+          "language": "de",
+          "front": "Schauder",
+          "back": "дрожь, содрогание (der Schauder)\n\n„Allerdings ist es wahr“, antwortete der Löwe; „und es ist eine allgemeine Anmerkung, daß wir großen Tiere durchgängig eine gewisse kleine Schwachheit an uns haben. So wirst du, zum Exempel, von dem Elefanten gehört haben, daß ihm das Grunzen eines Schweins Schauder und Entsetzen erwecket.“"
+        },
+        {
+          "language": "de",
+          "front": "Entsetzen",
+          "back": "ужас (das Entsetzen)\n\n„Allerdings ist es wahr“, antwortete der Löwe; „und es ist eine allgemeine Anmerkung, daß wir großen Tiere durchgängig eine gewisse kleine Schwachheit an uns haben. So wirst du, zum Exempel, von dem Elefanten gehört haben, daß ihm das Grunzen eines Schweins Schauder und Entsetzen erwecket.“"
+        },
+        {
+          "language": "de",
+          "front": "unterbrach",
+          "back": "перебил собеседника (unterbrechen)\n\n„Wahrhaftig?“ unterbrach ihn der Hase."
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-06",
+    "title": "Der Rabe",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Der Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete. „Und daher kommt es ohne Zweifel“, sprach er, „daß die jungen des Adlers so scharfsichtig und stark werden. Gut! Das will ich auch tun.“ Und seitdem brütet der Rabe ganze dreißig Tage über seinen Eiern; aber noch hat er nichts als elende Raben ausgebrütet.",
+    "question": "Какой приём ворон перенял у орла и что из этого вышло?",
+    "answer": "Он тоже стал насиживать яйца тридцать дней, но птенцы у него остались обыкновенными воронятами.",
+    "focus": "brütete",
+    "lesson": {
+      "title": "Der Rabe",
+      "cards": [
+        {
+          "language": "de",
+          "front": "Rabe",
+          "back": "ворон (der Rabe)\n\nDer Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete."
+        },
+        {
+          "language": "de",
+          "front": "bemerkte",
+          "back": "заметил (bemerken)\n\nDer Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete."
+        },
+        {
+          "language": "de",
+          "front": "Adler",
+          "back": "орёл (der Adler)\n\nDer Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete."
+        },
+        {
+          "language": "de",
+          "front": "dreißig Tage",
+          "back": "тридцать дней\n\nDer Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete."
+        },
+        {
+          "language": "de",
+          "front": "Eiern",
+          "back": "яйцах (das Ei, мн. ч. die Eier)\n\nDer Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete."
+        },
+        {
+          "language": "de",
+          "front": "brütete",
+          "back": "насиживал яйца (brüten)\n\nDer Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete."
+        },
+        {
+          "language": "de",
+          "front": "ohne Zweifel",
+          "back": "без сомнения\n\n„Und daher kommt es ohne Zweifel“, sprach er, „daß die jungen des Adlers so scharfsichtig und stark werden. Gut! Das will ich auch tun.“"
+        },
+        {
+          "language": "de",
+          "front": "scharfsichtig",
+          "back": "зоркий, с острым зрением\n\n„Und daher kommt es ohne Zweifel“, sprach er, „daß die jungen des Adlers so scharfsichtig und stark werden. Gut! Das will ich auch tun.“"
+        },
+        {
+          "language": "de",
+          "front": "seitdem",
+          "back": "с тех пор\n\nUnd seitdem brütet der Rabe ganze dreißig Tage über seinen Eiern; aber noch hat er nichts als elende Raben ausgebrütet."
+        },
+        {
+          "language": "de",
+          "front": "nichts als",
+          "back": "одни лишь, всего лишь\n\nUnd seitdem brütet der Rabe ganze dreißig Tage über seinen Eiern; aber noch hat er nichts als elende Raben ausgebrütet."
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-07",
+    "title": "Die Eiche und das Schwein",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Ein gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht. Indem es die eine Eichel zerbiß, verschluckte es bereits eine andere mit dem Auge.\n\n„Undankbares Vieh!“ rief endlich der Eichbaum herab. „Du nährst dich von meinen Früchten ohne einen einzigen dankbaren Blick auf mich in die Höhe zu richten.“\n\nDas Schwein hielt einen Augenblick inne und grunzte zur Antwort: „Meine dankbaren Blicke sollten nicht außen bleiben, wenn ich nur wüßte, daß du deine Eicheln meinetwegen hättest fallen lassen.“",
+    "question": "На каком условии свинья согласна благодарить дуб?",
+    "answer": "Если бы она знала, что дуб роняет жёлуди именно ради неё.",
+    "focus": "meinetwegen",
+    "lesson": {
+      "title": "Die Eiche und das Schwein",
+      "cards": [
+        {
+          "language": "de",
+          "front": "gefräßiges",
+          "back": "прожорливое (gefräßig)\n\nEin gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht."
+        },
+        {
+          "language": "de",
+          "front": "Schwein",
+          "back": "свинья (das Schwein)\n\nEin gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht."
+        },
+        {
+          "language": "de",
+          "front": "mästete sich",
+          "back": "откармливалась, отъедалась (sich mästen)\n\nEin gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht."
+        },
+        {
+          "language": "de",
+          "front": "Eiche",
+          "back": "дуб (die Eiche)\n\nEin gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht."
+        },
+        {
+          "language": "de",
+          "front": "Eichel",
+          "back": "жёлудь (die Eichel)\n\nIndem es die eine Eichel zerbiß, verschluckte es bereits eine andere mit dem Auge."
+        },
+        {
+          "language": "de",
+          "front": "verschluckte es bereits eine andere mit dem Auge",
+          "back": "она уже пожирала глазами другой жёлудь (verschlucken — проглотить)\n\nIndem es die eine Eichel zerbiß, verschluckte es bereits eine andere mit dem Auge."
+        },
+        {
+          "language": "de",
+          "front": "bereits",
+          "back": "уже\n\nIndem es die eine Eichel zerbiß, verschluckte es bereits eine andere mit dem Auge."
+        },
+        {
+          "language": "de",
+          "front": "Blick",
+          "back": "взгляд (der Blick)\n\n„Du nährst dich von meinen Früchten ohne einen einzigen dankbaren Blick auf mich in die Höhe zu richten.“"
+        },
+        {
+          "language": "de",
+          "front": "grunzte",
+          "back": "хрюкнула (grunzen)\n\nDas Schwein hielt einen Augenblick inne und grunzte zur Antwort: „Meine dankbaren Blicke sollten nicht außen bleiben, wenn ich nur wüßte, daß du deine Eicheln meinetwegen hättest fallen lassen.“"
+        },
+        {
+          "language": "de",
+          "front": "meinetwegen",
+          "back": "ради меня\n\nDas Schwein hielt einen Augenblick inne und grunzte zur Antwort: „Meine dankbaren Blicke sollten nicht außen bleiben, wenn ich nur wüßte, daß du deine Eicheln meinetwegen hättest fallen lassen.“"
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-08",
+    "title": "Die Pfauen und die Krähe",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Eine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno. Sie ward erkannt, und schnell fielen die Pfaue mit scharfen Schnäbeln auf sie, ihr den betrügerischen Putz auszureißen.\n\n„Lasset nach!“ schrie sie endlich, „ihr habt nun alle das Eurige wieder.“ Doch die Pfaue, welche einige von den eigenen glänzenden Schwingfedern der Krähe bemerkt hatten, versetzten: „Schweig, armselige Närrin, auch diese können nicht dein sein!“ — und hackten weiter.",
+    "question": "Почему павлины продолжили щипать ворону, когда она вернула их перья?",
+    "answer": "Они отказались верить, что у вороны есть и собственные блестящие перья.",
+    "focus": "Federn",
+    "lesson": {
+      "title": "Die Pfauen und die Krähe",
+      "cards": [
+        {
+          "language": "de",
+          "front": "Krähe",
+          "back": "ворона (die Krähe)\n\nEine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno."
+        },
+        {
+          "language": "de",
+          "front": "schmückte sich",
+          "back": "украсила себя (sich schmücken)\n\nEine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno."
+        },
+        {
+          "language": "de",
+          "front": "Federn",
+          "back": "перья (die Feder)\n\nEine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno."
+        },
+        {
+          "language": "de",
+          "front": "Pfaue",
+          "back": "павлины (der Pfau)\n\nEine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno."
+        },
+        {
+          "language": "de",
+          "front": "kühn",
+          "back": "смело, дерзко\n\nEine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno."
+        },
+        {
+          "language": "de",
+          "front": "glänzenden",
+          "back": "блестящих, великолепных (glänzend)\n\nEine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno."
+        },
+        {
+          "language": "de",
+          "front": "ward erkannt",
+          "back": "была узнана, её узнали (современная форма wurde erkannt)\n\nSie ward erkannt, und schnell fielen die Pfaue mit scharfen Schnäbeln auf sie, ihr den betrügerischen Putz auszureißen."
+        },
+        {
+          "language": "de",
+          "front": "Schnäbeln",
+          "back": "клювами (der Schnabel)\n\nSie ward erkannt, und schnell fielen die Pfaue mit scharfen Schnäbeln auf sie, ihr den betrügerischen Putz auszureißen."
+        },
+        {
+          "language": "de",
+          "front": "auszureißen",
+          "back": "вырвать, выдернуть (ausreißen)\n\nSie ward erkannt, und schnell fielen die Pfaue mit scharfen Schnäbeln auf sie, ihr den betrügerischen Putz auszureißen."
+        },
+        {
+          "language": "de",
+          "front": "Schweig",
+          "back": "замолчи, молчи (schweigen)\n\nDoch die Pfaue, welche einige von den eigenen glänzenden Schwingfedern der Krähe bemerkt hatten, versetzten: „Schweig, armselige Närrin, auch diese können nicht dein sein!“ — und hackten weiter."
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-09",
+    "title": "Die Traube",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "Ich kenne einen Dichter, dem die schreiende Bewunderung seiner kleinen Nachahmer weit mehr geschadet hat als die neidische Verachtung seiner Kunstrichter.\n\n„Sie ist ja doch sauer!“ sagte der Fuchs von der Traube, nach der er lange genug vergebens gesprungen war. Das hörte ein Sperling und sprach: „Sauer sollte die Traube sein? Danach sieht sie mir doch nicht aus!“ Er flog hin und kostete und fand sie ungemein süß und rief hundert näschige Brüder herbei. „Kostet doch!“ schrie er, „kostet doch! Diese treffliche Traube schalt der Fuchs sauer.“\n\nSie kosteten alle, und in wenigen Augenblicken ward die Traube so zugerichtet, daß nie ein Fuchs wieder danach sprang.",
+    "question": "Кто нанёс винограду больший вред и почему?",
+    "answer": "Воробей и его собратья. Поняв, что ягоды сладкие, они так расклевали гроздь, что лис утратил к ней интерес.",
+    "focus": "kostete",
+    "lesson": {
+      "title": "Die Traube",
+      "cards": [
+        {
+          "language": "de",
+          "front": "Dichter",
+          "back": "поэт (der Dichter)\n\nIch kenne einen Dichter, dem die schreiende Bewunderung seiner kleinen Nachahmer weit mehr geschadet hat als die neidische Verachtung seiner Kunstrichter."
+        },
+        {
+          "language": "de",
+          "front": "Bewunderung",
+          "back": "восхищение (die Bewunderung)\n\nIch kenne einen Dichter, dem die schreiende Bewunderung seiner kleinen Nachahmer weit mehr geschadet hat als die neidische Verachtung seiner Kunstrichter."
+        },
+        {
+          "language": "de",
+          "front": "Nachahmer",
+          "back": "подражатели (der Nachahmer)\n\nIch kenne einen Dichter, dem die schreiende Bewunderung seiner kleinen Nachahmer weit mehr geschadet hat als die neidische Verachtung seiner Kunstrichter."
+        },
+        {
+          "language": "de",
+          "front": "Verachtung",
+          "back": "презрение (die Verachtung)\n\nIch kenne einen Dichter, dem die schreiende Bewunderung seiner kleinen Nachahmer weit mehr geschadet hat als die neidische Verachtung seiner Kunstrichter."
+        },
+        {
+          "language": "de",
+          "front": "sauer",
+          "back": "кислый, кислая\n\n„Sie ist ja doch sauer!“ sagte der Fuchs von der Traube, nach der er lange genug vergebens gesprungen war."
+        },
+        {
+          "language": "de",
+          "front": "Traube",
+          "back": "виноградная гроздь (die Traube)\n\n„Sie ist ja doch sauer!“ sagte der Fuchs von der Traube, nach der er lange genug vergebens gesprungen war."
+        },
+        {
+          "language": "de",
+          "front": "vergebens",
+          "back": "напрасно, безуспешно\n\n„Sie ist ja doch sauer!“ sagte der Fuchs von der Traube, nach der er lange genug vergebens gesprungen war."
+        },
+        {
+          "language": "de",
+          "front": "Sperling",
+          "back": "воробей (der Sperling)\n\nDas hörte ein Sperling und sprach: „Sauer sollte die Traube sein? Danach sieht sie mir doch nicht aus!“"
+        },
+        {
+          "language": "de",
+          "front": "kostete",
+          "back": "попробовал на вкус (kosten)\n\nEr flog hin und kostete und fand sie ungemein süß und rief hundert näschige Brüder herbei."
+        },
+        {
+          "language": "de",
+          "front": "ungemein süß",
+          "back": "необыкновенно сладкая\n\nEr flog hin und kostete und fand sie ungemein süß und rief hundert näschige Brüder herbei."
+        }
+      ]
+    }
+  },
+  {
+    "id": "de-10",
+    "title": "Die junge Schwalbe",
+    "language": "de",
+    "author": "Gotthold Ephraim Lessing",
+    "year": 1759,
+    "source": "https://archive.org/details/ausgewhltefabeln09375gut",
+    "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
+    "text": "„Was macht ihr da?“ fragte eine junge Schwalbe die geschäftigen Ameisen.\n\n„Wir sammeln Vorrat für den Winter“, war die Antwort.\n\n„Das ist klug“, sagte die Schwalbe, „das will ich auch tun.“\n\nUnd gleich fing sie an, eine Menge toter Spinnen und Fliegen in ihr Nest zu tragen.\n\n„Aber wozu soll das?“ fragte endlich ihre Mutter.\n\n„Wozu? Das ist Vorrat für den bösen Winter, liebe Mutter. Sammle doch auch! Die Ameisen haben mich diese Vorsicht gelehrt“\n\n„Laß nur die Ameisen!“ versetzte die Mutter. „Uns Schwalben hat die Natur ein schöneres Los bereitet. Wenn der reiche Sommer sich wendet, dann ziehen wir fort von hier.“",
+    "question": "Что делает молодая ласточка вслед за муравьями и что объясняет ей мать?",
+    "answer": "Ласточка запасает насекомых на зиму. Мать объясняет, что с окончанием лета ласточки улетают.",
+    "focus": "Vorrat",
+    "lesson": {
+      "title": "Die junge Schwalbe",
+      "cards": [
+        {
+          "language": "de",
+          "front": "Schwalbe",
+          "back": "ласточка (die Schwalbe)\n\n„Was macht ihr da?“ fragte eine junge Schwalbe die geschäftigen Ameisen."
+        },
+        {
+          "language": "de",
+          "front": "geschäftigen",
+          "back": "деловитых, хлопотливых (geschäftig)\n\n„Was macht ihr da?“ fragte eine junge Schwalbe die geschäftigen Ameisen."
+        },
+        {
+          "language": "de",
+          "front": "Ameisen",
+          "back": "муравьи (die Ameise)\n\n„Was macht ihr da?“ fragte eine junge Schwalbe die geschäftigen Ameisen."
+        },
+        {
+          "language": "de",
+          "front": "sammeln",
+          "back": "собирать, запасать\n\n„Wir sammeln Vorrat für den Winter“, war die Antwort."
+        },
+        {
+          "language": "de",
+          "front": "Vorrat",
+          "back": "запас, провизия (der Vorrat)\n\n„Wir sammeln Vorrat für den Winter“, war die Antwort."
+        },
+        {
+          "language": "de",
+          "front": "klug",
+          "back": "умно, разумно\n\n„Das ist klug“, sagte die Schwalbe, „das will ich auch tun.“"
+        },
+        {
+          "language": "de",
+          "front": "eine Menge",
+          "back": "множество, массу\n\nUnd gleich fing sie an, eine Menge toter Spinnen und Fliegen in ihr Nest zu tragen."
+        },
+        {
+          "language": "de",
+          "front": "Nest",
+          "back": "гнездо (das Nest)\n\nUnd gleich fing sie an, eine Menge toter Spinnen und Fliegen in ihr Nest zu tragen."
+        },
+        {
+          "language": "de",
+          "front": "Vorsicht",
+          "back": "предусмотрительность, осторожность (die Vorsicht)\n\n„Wozu? Das ist Vorrat für den bösen Winter, liebe Mutter. Sammle doch auch! Die Ameisen haben mich diese Vorsicht gelehrt“"
+        },
+        {
+          "language": "de",
+          "front": "ziehen wir fort",
+          "back": "мы улетаем, отправляемся в путь (fortziehen)\n\n„Uns Schwalben hat die Natur ein schöneres Los bereitet. Wenn der reiche Sommer sich wendet, dann ziehen wir fort von hier.“"
+        }
+      ]
+    }
+  }
+]

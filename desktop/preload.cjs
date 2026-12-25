@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('platinumDesktop',{
   openFolder:invoke('folder'),resumeFolder:invoke('resume'),forgetFolder:invoke('forget'),
   starter:invoke('starter'),showStarter:invoke('show-starter'),
   backup:json=>ipcRenderer.invoke('platinum:backup',json),
+  checkBackups:invoke('backup-scan'),obsidian:request=>ipcRenderer.invoke('platinum:obsidian',request),
   backupInfo:invoke('backup-info'),backups:invoke('backups'),
   updateInfo:invoke('update-info'),updateToggle:invoke('update-toggle'),updateCheck:invoke('update-check'),
   openBook:invoke('open'),nextBook:invoke('next'),

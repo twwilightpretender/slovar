@@ -10,6 +10,7 @@ import {achievements,book,dailyProgress,drillKinds,lessonBook,say,shelf,shelfSta
 import {examReady} from '../core/exam';
 import {openExam} from './study-exam';
 import {el,button,dateLabel,meter} from './study-elements';
+import {listeningOptions} from './study-listening';
 import {practiceCard,stopSpeech,type PracticeOptions} from './study-practice';
 import {browse,deckPicker,report,type Filter} from './study-report';
 import {studyPack} from './study-pack';
@@ -27,7 +28,8 @@ interface Services {
 const resumeKey='study-round-v1';
 export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,sourceAvailable,sourceLanguage,openBook}:Services){
  const catalog=shelfState();
- const options:PracticeOptions={direction:'forward',advanced:platinumPreference('pd-rating','0')==='1',typed:false,article:false,motion:false};
+ const listening=listeningOptions();
+ const options:PracticeOptions={listening,direction:'forward',advanced:platinumPreference('pd-rating','0')==='1',typed:false,article:false,motion:false};
  let page:Page='today',filter:Filter='all',deck='';
  let cards=new Map<string,Flashcard>(),drafts=new Map<string,Flashcard>();
  let savedRound:Checkpoint|undefined;
@@ -117,12 +119,20 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    const sides=el('div','','pd-direction');
    for(const [key,label] of [['forward',say('Слово → значение','Word → meaning')],['reverse',say('Значение → слово','Meaning → word')]] as const){
     const b=button(label,()=>{
+     if(listening)listening.enabled=false;
      options.direction=key;
      if(key==='reverse'&&(catalog.kind==='grammar'||drillKinds.includes(catalog.kind)))catalog.kind='';
      catalog.page=0;
      navigate(page);
     });
-    b.dataset.side=key;b.setAttribute('aria-pressed',String(direction===key));sides.append(b);
+    b.dataset.side=key;b.setAttribute('aria-pressed',String(direction===key&&!(direction==='forward'&&listening?.enabled)));sides.append(b);
+   }
+   if(listening){
+    const listen=button(say('На слух','By ear'),()=>{
+     options.direction='forward';listening.enabled=true;catalog.page=0;navigate(page);
+    });
+    listen.dataset.side='listening';listen.setAttribute('aria-pressed',String(direction==='forward'&&listening.enabled));
+    sides.append(listen);
    }
    view.append(sides);
   }
@@ -256,6 +266,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   if(!card){refresh();return;}
   const progress=el('div','','pd-card-progress');
   const text=preview?say('Без оценки','Ungraded'):round.replay?say('Ошибки · без оценки','Misses · ungraded'):
+   options.direction==='forward'&&listening?.enabled?say('На слух','By ear'):
    authoredLesson(card)?.kind?say('Заполни пропуск','Fill the blank'):
    options.direction==='reverse'?say('Значение → слово','Meaning → word'):say('Слово → значение','Word → meaning');
   const current=preview?index+1:round.answered;
@@ -272,6 +283,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   };
   const language=manualLanguage(card.sourceId)||sourceLanguage(card.sourceId);
   const {panel,focus}=practiceCard(card,lesson?.title||card.sourceName,language,options,{
+   listen:listening&&options.direction==='forward'?()=>{listening.enabled=!listening.enabled;showQuestion();}:undefined,
    step:round.queue.length>1?step:undefined,
    grade:preview||round.replay?undefined:r=>grade(card,r),
    next:preview||round.replay?advancePreview:undefined,undo,notice,
@@ -334,7 +346,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   else if(active&&!fragment)navigate(page);else view.close();
   e.preventDefault();e.stopPropagation();
  });
- view.addEventListener('close',stopSpeech);
+ view.addEventListener('close',()=>{stopSpeech();if(listening)listening.enabled=false;});
  window.addEventListener('pd-study-restored',()=>{if(view.open)refresh();});
  window.addEventListener('storage',e=>{if(view.open&&isStudyStorageKey(e.key))refresh();});
  return {

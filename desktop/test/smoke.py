@@ -39,7 +39,9 @@ def launch(pw, profile, *paths):
         process = subprocess.Popen([*cmd, *paths], env=env, stdout=stream, stderr=stream)
         page = None
         try:
-            while not port.exists() and process.poll() is None and time.monotonic()-start < 15:
+            while process.poll() is None and time.monotonic()-start < 15:
+                if port.exists() and len(port.read_text().splitlines()) >= 2:
+                    break
                 time.sleep(.05)
             browser = pw.chromium.connect_over_cdp('http://127.0.0.1:'+port.read_text().splitlines()[0])
             context = browser.contexts[0]
@@ -104,8 +106,10 @@ def run(pw,profile):
         pdf['comment'](page,'Русский комментарий')
         page.click('#reader-pdf-save')
         for _ in range(120):
-            if list(profile.glob('*-annotated.pdf')): break
+            if list(profile.glob('*-annotated.pdf')) and page.is_enabled('#reader-pdf-save'):
+                break
             page.wait_for_timeout(100)
+        page.wait_for_selector('#reader-pdf-save:enabled')
         [copy] = list(profile.glob('*-annotated.pdf'))
         assert source.read_bytes()==original and copy.read_bytes()!=original
         with pdf['fitz'].open(copy) as doc:

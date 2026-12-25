@@ -35,8 +35,8 @@ export function attachResearchArchive(settings:HTMLElement,flush:()=>boolean,rep
   const heading=document.createElement('h3');heading.className='reader-menu-label';heading.textContent=tr('Личный исследовательский архив');
   const help=document.createElement('p');help.className='pd-ui-label';help.textContent=tr('Архив содержит тексты, оригиналы PDF и все заметки, включая заметки удалённых книг. Это личные данные без шифрования. Храните файл в безопасном месте. Закройте другие вкладки и сохраните правки перед выгрузкой. Словари, кэши и облачные ключи не включаются.');
   const limits=document.createElement('p');limits.className='pd-ui-label';limits.textContent=say(
-    'Один файл до 1 ГиБ. Восстановление возможно только в пустой читалке. Карточки и прогресс перенесите отдельно.',
-    'One file up to 1 GiB. Restore requires an empty reader. Transfer flashcards and progress separately.');
+    'В архив до 1 ГиБ входят позиции, отметки о прочтении и история времени чтения, если они сохранены. Восстановление возможно только в пустой читалке. Карточки и прогресс занятий перенесите отдельно.',
+    'One file up to 1 GiB, including saved positions, finished marks and reading time where available. Restore requires an empty reader. Transfer flashcards and study progress separately.');
   const bar=document.createElement('div');bar.className='reader-tools';
   const button=(label:string)=>Object.assign(document.createElement('button'),{type:'button',className:'chip',textContent:label});
   const save=button(tr('Скачать архив')),preview=button(say('Проверить и восстановить…','Check and restore…'));

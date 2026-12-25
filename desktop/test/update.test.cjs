@@ -96,3 +96,22 @@ test('workspace clamps saved window to the remaining monitor',async t=>{
   windowState(p,screen).save({getNormalBounds:()=>({x:4000,y:-800,width:1500,height:1000}),isMaximized:()=>true});
   assert.deepEqual(windowState(p,screen).state,{x:-100,y:0,width:1024,height:768,maximized:true});
 });
+test('a damaged newest snapshot never suppresses repair or evicts the last good study state',async t=>{
+  const copies=backups(await work(t));
+  const snapshot=n=>JSON.stringify({format:'platinum-study',version:1,cards:[{id:'one',reviews:n}]});
+  await copies.save(snapshot(1));
+  const good=await copies.latest();
+  await new Promise(resolve=>setTimeout(resolve,12));
+  await copies.save(snapshot(2));
+  const corrupt=join(copies.dir,(await fs.readdir(copies.dir)).sort().at(-1));
+  await fs.writeFile(corrupt,snapshot(999));
+  assert.equal(await copies.latest(),good);
+  assert.deepEqual(await copies.inspect(),{latest:good,valid:1,invalid:1});
+  await new Promise(resolve=>setTimeout(resolve,12));
+  await Promise.all([copies.save(snapshot(2)),copies.save(snapshot(2))]);
+  const checked=await copies.inspect();
+  assert.ok(checked.latest>good);
+  assert.equal(checked.valid,2);
+  assert.equal(checked.invalid,1);
+  assert.equal(await fs.readFile(corrupt,'utf8'),snapshot(999));
+});

@@ -1,7 +1,9 @@
 import {actionSeconds,nextHabit,nextMood,restSeconds,type Mood,type CatAction} from './cat-behavior';
 import {walkCat} from './room-walk';
 import {readerStorage} from './reader-storage';
+import scenes from './cat-scenes.svg?raw';
 import './room-cat.css';
+import './cat-scenes.css';
 
 const nameKey='pd-cat-name';
 const cleanName=(text:string)=>text.trim().replace(/\s+/gu,' ').slice(0,24);
@@ -18,7 +20,9 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
  open.innerHTML='<span class="pd-window-plaque"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h3v5H4zm5 0h3v5H9zM0 5h3v4H0zm13 0h3v4h-3zM6 7h4v2h2v2h2v3h-2v1H9v-1H7v1H4v-1H2v-3h2V9h2z"/></svg><span></span></span>';
  open.setAttribute('aria-haspopup','dialog');
  const toy=button('pd-play-book');
- view.append(open,toy);
+ const lamp=button('pd-play-lamp');
+ lamp.onclick=()=>run('magic');
+ view.append(open,toy,lamp);
  const panel=document.createElement('dialog');
  panel.id='pd-cat-dialog';
  panel.setAttribute('aria-labelledby','pd-cat-title');
@@ -37,6 +41,8 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   ['yawn','Зевнуть','Yawn'],['roll','На спинку','Roll over'],
   ['wash','Умыться','Wash paws'],['watch','Смотреть в окно','Look outside'],
   ['arch','Выгнуть спинку','Arch back'],['walk','На прогулку','Go for a walk'],
+  ['yarn','Катать клубок','Roll the yarn'],['dream','Видеть сон','Take a nap'],
+  ['catch','Ловить у окна','Catch by the window'],
  ] as const;
  const commands=actions.map(([key])=>{
   const b=button('pd-cat-command');
@@ -51,6 +57,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   open.querySelector('.pd-window-plaque span')!.textContent=label;
   open.title=name?label+' · '+say('Поиграть с котом','Play with the cat'):say('Поиграть с котом','Play with the cat');
   open.setAttribute('aria-label',open.title);
+  lamp.title=say('Коснуться фонаря','Touch the lantern');lamp.setAttribute('aria-label',lamp.title);
   toy.title=say('Потянуть за закладку','Tug the bookmark');
   toy.setAttribute('aria-label',toy.title);
   pet.title=name?name+' · '+say('Погладить','Pet'):say('Погладить кота','Pet the cat');
@@ -59,8 +66,8 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   close.setAttribute('aria-label',say('Закрыть','Close'));
   input.placeholder=say('Имя кота','Cat’s name');input.setAttribute('aria-label',input.placeholder);
   save.textContent=say('Сохранить','Save');
-  hint.textContent=say('Имя хранится на этом устройстве. Коснись ушка или хвоста. Потяни за край открытой книги, чтобы поиграть с закладкой.',
-   'The name stays on this device. Touch an ear or the tail. Drag the edge of the open book to play with the bookmark.');
+  hint.textContent=say('Имя хранится на этом устройстве. Коснись ушка или хвоста. Потяни за закладку. У фонаря есть секрет.',
+   'The name stays on this device. Touch an ear or the tail. Tug the bookmark. The lantern hides a secret.');
   actions.forEach(([,ru,en],i)=>{commands[i].textContent=say(ru,en);});
  }
  open.onclick=()=>{input.value=name;panel.showModal();};
@@ -88,10 +95,11 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
 export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLButtonElement,
  clearPet:()=>void,purr:()=>void,signal:AbortSignal){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ view.querySelector('svg')!.insertAdjacentHTML('beforeend',scenes);
  const controls=catControls(view,pet,run);
  const recent:CatAction[]=[];
  let mood:Mood='curious',moodUntil=0,active=false,enabled=false,welcome=false;
- let timer=0,glance=0,frame=0;
+ let timer=0,glance=0,frame=0,taps=0,firstTap=0;
  let stopWalk:(()=>void)|undefined;
  let dragging:number|undefined;
  const night=()=>view.dataset.phase==='night';
@@ -106,6 +114,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   stopWalk?.();stopWalk=undefined;
   lookAway();
   delete view.dataset.act;
+  delete view.dataset.dream;
   delete view.dataset.dragging;
   dragging=undefined;
  }
@@ -123,7 +132,8 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
  }
  function run(act:CatAction,called=true){
   if(!available())return;
-  reset();clearPet();
+  reset();clearPet();taps=0;
+  if(act==='dream')view.dataset.dream=['mouse','tome','fish'][Math.floor(Math.random()*3)];
   recent.unshift(act);recent.length=Math.min(2,recent.length);
   const duration=actionSeconds[act]*(.85+.36*Math.random());
   view.style.setProperty('--cat-duration',duration+'s');
@@ -136,12 +146,17 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   if(['scratch','feed','welcome'].includes(act)){
    mood='content';moodUntil=performance.now()+75000;purr();
   }
-  if(act==='play'){mood='playful';moodUntil=performance.now()+60000;}
+  if(act==='dream'){mood='sleepy';moodUntil=performance.now()+60000;}
+  if(['play','yarn','catch'].includes(act)){mood='playful';moodUntil=performance.now()+60000;}
   timer=window.setTimeout(()=>rest(),1000*(enabled?duration:1.55));
  }
  function sync(visible:boolean){
-  active=visible;
-  enabled=dialog.dataset.motion==='on'&&!reduced.matches;
+  const motion=dialog.dataset.motion==='on'&&!reduced.matches;
+  // A library refresh may redraw the menu in the middle of a gesture.
+  // Keep the stationary pet and its current timer on an unchanged screen.
+  if(visible&&active&&enabled===motion&&!welcome&&!stopWalk&&(view.dataset.act||taps))return;
+  active=visible;taps=0;
+  enabled=motion;
   controls.motion(enabled);
   if(!active&&controls.panel.open)controls.panel.close();
   if(welcome&&available()){
@@ -155,7 +170,10 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   const x=(event.clientX-b.left)*168/b.width,y=(event.clientY-b.top)*72/b.height;
   if(event.detail&&x>=45&&x<63&&y>=38){run('tail');return true;}
   if(event.detail&&x>=65&&x<86&&y>=24&&y<=32){run('scratch');return true;}
-  mood='content';moodUntil=performance.now()+75000;
+  const now=performance.now();
+  if(!taps||now-firstTap>1300){firstTap=now;taps=0;}
+  if(++taps===3){run('treasure');return true;}
+  mood='content';moodUntil=now+75000;
   rest();
   return false;
  }

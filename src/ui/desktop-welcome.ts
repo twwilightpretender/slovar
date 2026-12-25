@@ -79,8 +79,12 @@ export function installDesktopWelcome(actions:Actions){
  function home(){
   const heading=pages('home',say('С чего начнём?','Where to start?'));
   const logo=el('div','','dw-logo');setPixelLabel(logo,'PLATINUM DICT');logo.setAttribute('aria-hidden','true');
+  const books=button(say('30 книг с уроками  →','30 books with lessons  →'),()=>{
+    remember();window.dispatchEvent(new Event('platinum-editions'));
+  },'dw-link');
+  books.id='desktop-editions';
   left.append(illustration(),logo,el('p',say('Читайте книги, переводите слова и повторяйте их по карточкам.',
-   'Read books, look up words and practise with flashcards.'),'dw-tagline'));
+   'Read books, look up words and practise with flashcards.'),'dw-tagline'),books);
   const error=el('p','','dw-error');error.setAttribute('role','status');
   right.append(heading,
    option('desktop-example','reader',say('Попробовать на примере','Try a sample'),

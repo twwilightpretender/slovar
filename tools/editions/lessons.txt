@@ -1,0 +1,359 @@
+en-01
+a piece of meat = кусок мяса
+mouth = пасть, рот
+in peace = спокойно, в покое
+cross = перейти на другую сторону, пересечь
+plank = доска, здесь перекинутая через ручей
+brook = ручей
+reflected = отражённая (reflect — отражать)
+beneath = внизу, под ним
+made up his mind = решил, твёрдо вознамерился (make up one’s mind)
+made a snap at = попытался схватить зубами (make a snap at)
+
+en-02
+once upon a time = однажды, давным-давно
+cousin = двоюродный брат или сестра
+rough and ready = простоватый и непритязательный
+heartily = от всей души, радушно
+fare = еда, угощение
+put up with = мириться с чем-либо, терпеть
+set off = отправились в путь (set off)
+feast = пир, праздничное угощение
+growling = рычание (growl — рычать)
+scamper = поспешно убежать, юркнуть
+
+en-03
+asleep = спящий, во сне (be asleep — спать)
+huge = огромный
+paw = лапа
+jaws = челюсти, пасть
+swallow = проглотить
+do you a turn = оказать тебе услугу, выручить
+caught in a trap = попавший в ловушку (be caught in a trap)
+hunters = охотники (hunter — охотник)
+plight = бедственное положение
+gnawed away = перегрызла, изгрызла (gnaw away)
+
+en-04
+on visiting terms = в таких отношениях, что ходят друг к другу в гости
+invited = пригласил (invite)
+shallow = мелкий, неглубокий
+dish = блюдо, тарелка
+lap up = лакать, вылакать
+bill = клюв птицы
+to your liking = по вашему вкусу
+jar = кувшин, банка
+narrow = узкий
+snout = морда, вытянутая часть морды зверя
+
+en-05
+strolling = неспешно прогуливаясь (stroll)
+orchard = фруктовый сад
+a bunch of Grapes = гроздь винограда
+ripening = созревающий (ripen — созревать)
+vine = виноградная лоза
+lofty = высокий, высоко расположенный
+quench my thirst = утолить мою жажду
+paces = шаги (pace — шаг)
+morsel = кусочек, лакомый кусочек
+sour = кислый, кислые
+
+en-06
+Reed = тростник
+deeply = глубоко
+boldly = смело, гордо
+contented with my lot = доволен своей участью
+sneered = насмешливо произнесло, усмехнулось (sneer)
+roots = корни (root — корень)
+boasting = хвастовство (boast — хвастаться)
+hurricane = ураган
+log = бревно, поваленный ствол
+upright = прямо, вертикально
+
+en-07
+clever = хитроумный, ловкий
+devices = уловки, хитрости (device — приём)
+escaping its enemies = спасение от врагов (escape — ускользнуть)
+a whole bag of tricks = целый арсенал уловок
+manage = справляться, обходиться
+a pack of hounds = свора гончих
+immediately = немедленно, тут же
+boughs = большие ветви дерева (bough)
+confusion = замешательство, растерянность
+reckon = рассчитывать (reckon on — полагаться на что-либо)
+
+en-08
+wood = лес, роща
+rushed out = внезапно выскочил (rush out)
+seized hold of = ухватился за (seize hold of)
+leaves = листья (leaf — лист)
+dust = пыль
+muzzle = морда зверя
+sniffed = принюхивался, обнюхивал (sniff)
+growl = рычание
+whispered = прошептал (whisper)
+at a pinch = в трудную минуту, в беде
+
+en-09
+prowl = рыскать, бродить в поисках добычи
+field = поле
+Oxen = волы (ox — вол)
+dwell = жить, обитать
+whenever = всякий раз, когда
+approached = приближался (approach)
+horns = рога (horn — рог)
+pasture = пастись
+alone = в одиночку
+one by one = по одному, одного за другим
+
+en-10
+Hare = заяц
+Tortoise = сухопутная черепаха
+speed = скорость
+challenge = вызов, предложение состязаться
+quietly = спокойно, тихо
+darted = стремительно помчался (dart)
+out of sight = из виду, за пределы видимости
+contempt = презрение
+have a nap = вздремнуть
+plodded on = упорно двигалась вперёд (plod on)
+
+fr-01
+de bon matin = рано утром, спозаранку
+esprit = ум, сознание (un esprit)
+léger = лёгкий, невесомый
+provisions = припасы, провизия (les provisions)
+en route = по пути, в дороге
+filets = сети, сачки (un filet)
+saules = ивы (un saule)
+miroite = переливается, поблёскивает (miroiter)
+la chair de poule = гусиная кожа, мурашки
+pêle-mêle = вперемешку, в беспорядке
+
+fr-02
+cris = крики, вскрики (un cri)
+tracent = проводят линию, чертят (tracer)
+raie = линия, черта (une raie)
+virgule = запятая (une virgule)
+brusquement = внезапно, резко
+parenthèses = круглые скобки (une parenthèse)
+vol = полёт (un vol)
+de la cave au grenier = от подвала до чердака
+deux à deux = по двое, парами
+tache d’encre = чернильное пятно (une tache)
+
+fr-03
+ombre = тень (une ombre)
+culbutent = кувыркаются (culbuter)
+branche = ветка (une branche)
+chêne = дуб (un chêne)
+rompre = сломаться, переломиться
+lointaine = далёкая (lointain — далёкий)
+finissent par = в конце концов начинают (finir par + инфинитив)
+tenir en place = усидеть на месте
+bec = клюв (un bec)
+à la longue = со временем, в конце концов
+
+fr-04
+poulailler = курятник (un poulailler)
+dès qu’on lui ouvre la porte = как только ей открывают дверь
+pond = несёт яйца (pondre)
+Éblouie = ослеплённая, ослепшая от яркого света (éblouir)
+cour = двор (une cour)
+cendres = зола, пепел (les cendres)
+secoue = стряхивает (secouer)
+averse = ливень (une averse)
+infatigable = неутомимая, неутомимый
+pieds nus = босиком
+
+fr-05
+clarté = свет, сияние (la clarté)
+bruit = шум, шорох (un bruit)
+cesse = прекращается, стихает (cesser)
+s’éveille = просыпается (s’éveiller)
+va-et-vient = движение туда и обратно (un va-et-vient)
+porte-plume = ручка с пером, держатель для пера (un porte-plume)
+se rassure = успокаивается (se rassurer)
+frôle = слегка задевает, едва касается (frôler)
+mordille = покусывает, погрызывает (mordiller)
+de peur qu’elle ne m’abandonne = из страха, что она меня покинет (ne здесь не выражает отрицания)
+
+fr-06
+touffe = пучок, густой кустик (une touffe)
+chaleur = жара (la chaleur)
+traverse = пересекает, переползает через (traverser)
+faire halte = сделать остановку, остановиться
+fraises = ягоды клубники или земляники (une fraise)
+flairer = принюхиваться, чуять
+odorat = обоняние (l’odorat, м. р.)
+sourcil = бровь (un sourcil)
+écorce = кора дерева (une écorce)
+grimper = карабкаться, взбираться
+
+fr-07
+insectes = насекомые (un insecte)
+saute = прыгает, скачет (sauter)
+aux trousses = по пятам, вдогонку
+braconniers = браконьеры (un braconnier)
+bottes de sept lieues = сапоги-скороходы (буквально семимильные сапоги)
+ailes = крылья (une aile)
+bonds = прыжки (un bond)
+mousse = пена (la mousse)
+échappe = ускользает, вырывается (échapper)
+brusque = резкий, внезапный
+
+fr-08
+aurore = рассвет, заря (une aurore)
+oiseau = птица (un oiseau)
+moineaux = воробьи (un moineau)
+haies = живые изгороди (une haie)
+caille = перепёлка (une caille)
+berger = пастух (un berger)
+tricote = вяжет на спицах (tricoter)
+se ressemblent = похожи друг на друга (se ressembler)
+ne présage rien de bon = не предвещает ничего хорошего
+renoncer à = отказаться от чего-либо, оставить попытки
+
+fr-09
+s’use = изнашивается (s’user)
+à force de = оттого что постоянно… (à force de + инфинитив)
+cailloux = камешки, галька (un caillou)
+humides = сырые, влажные (humide)
+loques = лохмотья, обрывки ткани (une loque)
+au hasard = беспорядочно, как попало
+éclat = блеск, сияние (un éclat)
+poutres = балки, перекладины (une poutre)
+gauche = неловкий, неуклюжий
+bougies = свечи (une bougie)
+
+fr-10
+plaine = равнина (une plaine)
+au bord = у края, на обочине
+à cause du bruit = из-за шума
+champs = поля (un champ)
+source = родник, источник (une source)
+De loin = издалека
+troncs = стволы деревьев (un tronc)
+avec prudence = с осторожностью, осмотрительно
+peu à peu = мало-помалу, постепенно
+me taire = молчать, умолкнуть (se taire)
+
+de-01
+feurigen = горячем, норовистом (feurig)
+stolz = гордо
+dreister = дерзкий, бойкий (dreist)
+Knabe = мальчик (der Knabe)
+Stier = бык (der Stier)
+Schande = позор, стыд (die Schande)
+regieren = управлять, повелевать
+Roß = конь (современное написание das Ross)
+Ehre = честь (die Ehre)
+abzuwerfen = сбросить с себя (abwerfen)
+
+de-02
+trefflichen = превосходный (trefflich)
+Bogen = лук для стрельбы (der Bogen)
+Ebenholz = эбеновое дерево (das Ebenholz)
+schoß = стрелял (schießen, современная форма schoss)
+aufmerksam = внимательно
+plump = грубый, неуклюжий на вид
+Glätte = гладкость (die Glätte)
+schnitzen = вырезать по дереву
+spannt = натягивает тетиву (spannen)
+zerbricht = ломается (zerbrechen)
+
+de-03
+Esel = осёл (der Esel)
+begegnete = встретил, повстречал (begegnen + дательный падеж)
+hungrigen = голодный (hungrig, здесь дательный падеж)
+Habe Mitleid mit mir = сжалься надо мной
+zitternde = дрожащий (zittern — дрожать)
+Dorn = шип, колючка (der Dorn)
+du dauerst mich = мне тебя жаль (устаревший оборот)
+Gewissen = совесть (das Gewissen)
+Schmerzen = боли, страдания (der Schmerz)
+zu befreien = освободить, избавить (befreien)
+
+de-04
+klagte = жаловался (klagen)
+Geizhals = скряга, скупец (der Geizhals)
+Nachbar = сосед (der Nachbar)
+Schatz = сокровище, клад (der Schatz)
+vergraben = закопанный, зарытый (vergraben — зарыть)
+entwendet = украли, похитили (entwenden)
+an dessen Stelle = на его место, вместо него
+ärmer = беднее (arm — бедный)
+reicher = богаче (reich — богатый)
+rasend werden = прийти в бешенство
+
+de-05
+Löwe = лев (der Löwe)
+drolligen = забавного, смешного (drollig)
+Hase = заяц (der Hase)
+Hahn = петух (der Hahn)
+verjagen = прогнать, спугнуть
+Schwachheit = слабость (die Schwachheit)
+Grunzen = хрюканье (das Grunzen)
+Schauder = дрожь, содрогание (der Schauder)
+Entsetzen = ужас (das Entsetzen)
+unterbrach = перебил собеседника (unterbrechen)
+
+de-06
+Rabe = ворон (der Rabe)
+bemerkte = заметил (bemerken)
+Adler = орёл (der Adler)
+dreißig Tage = тридцать дней
+Eiern = яйцах (das Ei, мн. ч. die Eier)
+brütete = насиживал яйца (brüten)
+ohne Zweifel = без сомнения
+scharfsichtig = зоркий, с острым зрением
+seitdem = с тех пор
+nichts als = одни лишь, всего лишь
+
+de-07
+gefräßiges = прожорливое (gefräßig)
+Schwein = свинья (das Schwein)
+mästete sich = откармливалась, отъедалась (sich mästen)
+Eiche = дуб (die Eiche)
+Eichel = жёлудь (die Eichel)
+verschluckte es bereits eine andere mit dem Auge = она уже пожирала глазами другой жёлудь (verschlucken — проглотить)
+bereits = уже
+Blick = взгляд (der Blick)
+grunzte = хрюкнула (grunzen)
+meinetwegen = ради меня
+
+de-08
+Krähe = ворона (die Krähe)
+schmückte sich = украсила себя (sich schmücken)
+Federn = перья (die Feder)
+Pfaue = павлины (der Pfau)
+kühn = смело, дерзко
+glänzenden = блестящих, великолепных (glänzend)
+ward erkannt = была узнана, её узнали (современная форма wurde erkannt)
+Schnäbeln = клювами (der Schnabel)
+auszureißen = вырвать, выдернуть (ausreißen)
+Schweig = замолчи, молчи (schweigen)
+
+de-09
+Dichter = поэт (der Dichter)
+Bewunderung = восхищение (die Bewunderung)
+Nachahmer = подражатели (der Nachahmer)
+Verachtung = презрение (die Verachtung)
+sauer = кислый, кислая
+Traube = виноградная гроздь (die Traube)
+vergebens = напрасно, безуспешно
+Sperling = воробей (der Sperling)
+kostete = попробовал на вкус (kosten)
+ungemein süß = необыкновенно сладкая
+
+de-10
+Schwalbe = ласточка (die Schwalbe)
+geschäftigen = деловитых, хлопотливых (geschäftig)
+Ameisen = муравьи (die Ameise)
+sammeln = собирать, запасать
+Vorrat = запас, провизия (der Vorrat)
+klug = умно, разумно
+eine Menge = множество, массу
+Nest = гнездо (das Nest)
+Vorsicht = предусмотрительность, осторожность (die Vorsicht)
+ziehen wir fort = мы улетаем, отправляемся в путь (fortziehen)

@@ -6,6 +6,19 @@ import {englishNotes} from './lexicon/english-notes';
 // in the primary comparison. A near match is feedback, never an automatic grade.
 const clean=(s:string)=>s.normalize('NFC').trim().replace(/\s+/gu,' ').replace(/[’‘ʼ]/gu,"'").toLowerCase();
 const unmarked=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'');
+// In dictation the whole utterance matters. A comma never introduces
+// alternative translations. Keep word-internal apostrophes and decimal parts.
+function heardWords(text:string){
+ return clean(text).replace(/(\p{N})[.,](?=\p{N})/gu,'$1.')
+  .match(/[\p{L}\p{M}]+(?:'[\p{L}\p{M}]+)*|\p{N}+(?:\.\p{N}+)*/gu)?.join(' ')??'';
+}
+export function checkDictation(input:string,spoken:string):'correct'|'close'|'different'{
+ const typed=heardWords(input),target=heardWords(spoken);
+ if(!typed||!target)return 'different';
+ if(typed===target)return 'correct';
+ return unmarked(typed)===unmarked(target)?'close':'different';
+}
+
 // Secondary examples often repeat the target expression. Keep them behind
 // the reveal in both directions, including on an imported teacher's card.
 export function answerParts(answer:string){

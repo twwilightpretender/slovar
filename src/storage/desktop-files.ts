@@ -3,7 +3,7 @@ import type {Entry} from './folder';
 
 interface Grant {token:string;path:string;name:string;lastModified:number;size:number}
 interface Folder {name:string;starter?:boolean;files:Grant[];skipped:number}
-type Action='concordance'|'voice'|'safe'|'recovered'|'folder'|'forget'|'welcome'|'book'|'import'|'starter'|'changed'|'refresh'|'backup'|'backups'|'updated';
+type Action='inspect'|'editions'|'shelves'|'readingStats'|'obsidian'|'concordance'|'voice'|'safe'|'recovered'|'folder'|'forget'|'welcome'|'book'|'import'|'starter'|'changed'|'refresh'|'backup'|'backups'|'updated';
 export interface UpdateInfo {version:string;pending:string|null;auto:boolean;busy:boolean}
 interface Desktop {
   speak(request:{text:string;language:string;rate:number}):Promise<'ok'|'voice'|'invalid'|'stopped'|'unavailable'>;
@@ -15,6 +15,8 @@ interface Desktop {
   updateToggle():Promise<UpdateInfo>;
   updateCheck():Promise<UpdateInfo|null>;
   backup(json:string):Promise<number|null|false>;
+  checkBackups():Promise<{valid:number;invalid:number;latest:number|null}|null>;
+  obsidian(request:{mode:'folder'|'zip';notes:unknown[];english:boolean}):Promise<string|null>;
   backupInfo():Promise<number|null>;
   backups():Promise<string>;
   openFolder():Promise<Folder|null>;

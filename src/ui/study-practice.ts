@@ -1,7 +1,8 @@
+import {listeningControls,playCard,stopCardVoice,type Listening} from './study-listening';
 import {pairContext} from './pair-context';
 import {readingLocation,reviewCard,schedule,type Direction,type Flashcard,type Rating} from '../core/flashcards';
 import {isGrammar} from '../core/study';
-import {answerParts,checkAnswer,clozeFor,grammarNote} from '../core/recall';
+import {answerParts,checkAnswer,checkDictation,clozeFor,grammarNote} from '../core/recall';
 import {savePlatinumPreference} from '../private/profile-storage';
 import {tr,uiEnglish} from './locale';
 import {say} from './study-shelf';
@@ -14,11 +15,13 @@ export interface PracticeOptions {
  typed:boolean;
  article:boolean;
  motion:boolean;
+ listening?:Listening;
 }
 interface Actions {
  grade?:(rating:Rating)=>void;
  step?:(delta:number)=>void;
  next?:()=>void;
+ listen?:()=>void;
  undo?:()=>void;
  notice:(text:string)=>void;
 }
@@ -62,11 +65,16 @@ function swipe(face:HTMLButtonElement,motion:boolean,grade:Actions['grade'],reve
 // Never pass personal text to cloud voices. No language fallback for Latin
 // or Greek where the available voice may represent a different language.
 export function stopSpeech(){
+ stopCardVoice();
  if('speechSynthesis' in window&&window.speechSynthesis.speaking)window.speechSynthesis.cancel();
 }
 function speaker(text:string,code:string,notice:Actions['notice']){
- if(!('speechSynthesis' in window)||!['en','fr','de','ru','la','grc'].includes(code))return;
  const unavailable=()=>notice(say('Нет локального голоса для этого языка.','No local voice for this language.'));
+ if(import.meta.env?.MODE==='desktop'&&window.platinumDesktop?.speak)return button(say('▷ Слушать','▷ Listen'),async()=>{
+  const result=await playCard(text,code,0);
+  if(result!=='ok'&&result!=='stopped')unavailable();
+ },'pd-listen');
+ if(!('speechSynthesis' in window)||!['en','fr','de','ru','la','grc'].includes(code))return;
  return button(say('▷ Слушать','▷ Listen'),()=>{
   const voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().split(/[-_]/)[0]===code);
   if(!voice){unavailable();return;}
@@ -90,6 +98,13 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
  }
  const {meaning,example}=pair?{meaning:card.back,example:''}:answerParts(card.back);
  const question=reverse?meaning:card.front,answer=reverse?card.front:meaning;
+ const listening=!reverse&&options.listening?.enabled?options.listening:undefined;
+ const fill=card.front.includes('___');
+ const spoken=fill?(gap?.prompt??card.front).split(' · ')[0].replaceAll('___',()=>gap?.answer??meaning):grammar?meaning:card.front;
+ const listen=listening?listeningControls(listening,spoken,language,!grammar&&!fill,()=>{
+  typed.value='';flip(false);
+ }):undefined;
+ const writing=()=>options.typed||!!listen;
  const face=button('',()=>flip(!revealed),'pd-flash-face');
  const byline=el('span','','pd-card-source-line'),img=el('img','','pd-cover');
  img.alt='';img.src=savedCardCover(card);byline.append(img,el('span',source));
@@ -102,8 +117,12 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
  const solution=el('div','','pd-solution');
  const controls=el('div','','pd-response');
  const auxiliary=el('div','','pd-practice-tools');
- const typed=el('input');typed.type='text';typed.autocomplete='off';typed.spellcheck=false;typed.autocapitalize='off';typed.maxLength=1200;
+ const typed=el('input');typed.type='text';typed.autocomplete='off';typed.spellcheck=false;typed.autocapitalize='off';typed.maxLength=listen?2000:1200;
+ if(listen)panel.onkeydown=e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!e.repeat)void listen.play();}
+ };
  typed.onkeydown=e=>{
+  if(listen&&(e.ctrlKey||e.metaKey))return;
   if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();flip(true);}
  };
  const changeMode=button('',()=>{options.typed=!options.typed;flip(false);},'pd-typing');
@@ -116,9 +135,17 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   const clue=cloze?.prompt??question;
   word.textContent=clue;word.classList.toggle('pd-long',clue.length>50);
   typed.placeholder=cloze?say('Заполни пропуск','Fill the blank'):say('Твой ответ','Your answer');
+  if(listen){
+   listen.task.disabled=on||grammar||fill;
+   typed.placeholder=listen.translate()?say('Введи значение','Type the meaning'):say('Напиши, что слышишь','Type what you hear');
+  }
   typed.setAttribute('aria-label',typed.placeholder);
-  face.replaceChildren(byline,word);
-  if(cloze?.hint&&cloze.hint!==source)face.append(hint);
+  if(listen&&!on)face.replaceChildren(listen.wave,el('span',typed.placeholder,'pd-hearing-title'));
+  else{
+   face.replaceChildren(byline,word);
+   if(cloze?.hint&&cloze.hint!==source)face.append(hint);
+   if(listen&&spoken!==clue&&spoken!==answer)face.append(el('span',spoken,'pd-flash-spoken'));
+  }
   solution.replaceChildren();controls.replaceChildren();auxiliary.replaceChildren();
   prompt.textContent=on?grade?say('← Снова  ·  Свайп  ·  Помню →','← Again  ·  Swipe  ·  Got it →'):say('Без оценки','Ungraded'):
    say('Нажми, чтобы проверить себя','Tap to check your answer');
@@ -126,9 +153,9 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
    face.append(answerText);
    const note=grammarNote(card,uiEnglish());
    solution.setAttribute('role','status');
-   if(options.typed&&typed.value.trim()){
-    const full=checkAnswer(typed.value,reverse?answer:card.back,question);
-    const result=cloze&&full==='different'?checkAnswer(typed.value,cloze.answer,question):full;
+   if(writing()&&typed.value.trim()){
+    const full=listen&&!listen.translate()?checkDictation(typed.value,spoken):checkAnswer(typed.value,reverse?answer:card.back,question);
+    const result=!listen&&cloze&&full==='different'?checkAnswer(typed.value,cloze.answer,question):full;
     const feedback=el('p','','pd-check');
     feedback.dataset.result=result;
     feedback.append(el('strong',result==='correct'?say('Верно','Correct'):result==='close'?say('Почти','Almost'):say('Сравни с ответом','Compare your answer')),el('span',typed.value));
@@ -158,31 +185,33 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
    }else if(next)controls.append(button(say('Дальше · без оценки','Next · ungraded'),next,'pd-card-primary'));
   }else{
    changeMode.textContent=options.typed?say('Без ввода','Skip typing'):say('Ввести ответ','Type answer');
-   auxiliary.append(changeMode);
+   if(!listen)auxiliary.append(changeMode);
    if(reverse&&gap){
     const article=button(options.article?say('Всё слово','Whole word'):say('Артикль','Article'),()=>{
      options.article=!options.article;typed.value='';flip(false);
     },'pd-article-practice');
     auxiliary.append(article);
    }
-   reveal.textContent=options.typed&&typed.value.trim()?say('Проверить','Check'):say('Показать ответ','Show answer');
-   if(options.typed)controls.append(typed);
+   reveal.textContent=writing()&&typed.value.trim()?say('Проверить','Check'):say('Показать ответ','Show answer');
+   if(writing())controls.append(typed);
    controls.append(reveal);
   }
   face.append(prompt);
-  face.setAttribute('aria-label',[clue,cloze?.hint,on?answer:'',on?say('Скрыть ответ','Hide answer'):say('Показать ответ','Show answer')].filter(Boolean).join('. '));
+  if(listen&&!on)face.setAttribute('aria-label',typed.placeholder+'. '+say('Показать ответ','Show answer'));
+  else face.setAttribute('aria-label',[clue,cloze?.hint,on?answer:'',on?say('Скрыть ответ','Hide answer'):say('Показать ответ','Show answer')].filter(Boolean).join('. '));
 
-  if(pair){
+  if(actions.listen&&(!on||listen)){
+   auxiliary.append(button(listen?say('С текстом','With text'):say('На слух','By ear'),actions.listen,'pd-hearing-toggle'));
+  }
+  if(!listen&&pair){
    const sides=[[card.front,language],[meaning,pair.other.language]];
    if(reverse)sides.reverse();
    for(const [text,code] of sides.slice(0,on?2:1)){
     const play=speaker(text,code,actions.notice);
     if(play){play.textContent+=' · '+code.toUpperCase();auxiliary.append(play);}
    }
-  }else if(!reverse&&!cloze||on){
-   const fill=card.front.includes('___');
-   const speak=fill?(cloze?.prompt??card.front).split(' · ')[0].replaceAll('___',()=>cloze?.answer??meaning):grammar?meaning:card.front;
-   const play=speaker(speak,language,actions.notice);
+  }else if(!listen&&(!reverse&&!cloze||on)){
+   const play=speaker(spoken,language,actions.notice);
    if(play&&(on||!grammar&&!fill))auxiliary.append(play);
   }
   if(step){
@@ -195,7 +224,7 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   }
   if(panel.isConnected)focus();
  }
- function focus(){(options.typed&&!revealed?typed:face).focus({preventScroll:true});}
+ function focus(){(writing()&&!revealed?typed:face).focus({preventScroll:true});}
  face.onkeydown=e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
   const delta=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;
@@ -209,6 +238,8 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   else next?.();
  };
  swipe(face,options.motion,grade,()=>revealed);
- panel.append(face,solution,controls,auxiliary);flip(initiallyRevealed);
+ panel.append(face);
+ if(listen){panel.classList.add('pd-by-ear');panel.append(listen.bar);}
+ panel.append(solution,controls,auxiliary);flip(initiallyRevealed);
  return {panel,focus};
 }

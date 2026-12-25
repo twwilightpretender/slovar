@@ -61,7 +61,7 @@ function openCollection(english:boolean,onClose?:()=>void){
   (platinumPreference('pd-motion','1')==='1'?'on':'off');
  dialog.lang=english?'en':'ru';
  const room=createRoom(dialog);
- const head=el('header'),title=el('h2',say('Моя полка','My bookshelf'),'pd-ui-label');
+ const head=el('header'),title=el('h2',import.meta.env?.MODE==='desktop'?say('Мой прогресс','My progress'):say('Моя полка','My bookshelf'),'pd-ui-label');
  title.id='pd-collection-title';
  head.append(title,button(say('Закрыть','Close'),()=>dialog.close()));
  const body=el('div','','pd-volumes'),detail=el('section','','pd-volume-detail'),level=el('p','','pd-collection-rank');
@@ -155,7 +155,7 @@ function openCollection(english:boolean,onClose?:()=>void){
 export function createProgressButton(english:boolean,onClose?:()=>void){
  const b=button('',()=>openCollection(english,onClose),'pd-progress-button pd-ui-label');
  b.innerHTML=sprite('library');
- b.append(el('span',english?'My bookshelf':'Моя полка'));
+ b.append(el('span',import.meta.env?.MODE==='desktop'?(english?'My progress':'Мой прогресс'):(english?'My bookshelf':'Моя полка')));
  b.setAttribute('aria-haspopup','dialog');
  if(!flashcardsAvailable())b.hidden=true;
  return b;

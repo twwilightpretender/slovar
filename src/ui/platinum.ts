@@ -172,11 +172,28 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      const menu=document.createElement('div');menu.className='pd-menu';const small=dialog.dataset.layout==='mobile'||innerWidth<=820;
      const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','cards','settings'];
      if(openCoverage)order.splice(order.length-1,0,'coverage');
-     for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
+     for(const a of order){
+       menu.append(item(a,'pd-game'));
+       if(desktop&&a==='reader'){
+         const label=lang?'My books':'Мои книги';
+         const shelf=btn('','pd-game');
+         shelf.dataset.pdAction='shelf';shelf.setAttribute('aria-label',label);
+         shelf.innerHTML=sprite('shelf');
+         const caption=document.createElement('span');
+         setPixelLabel(caption,label);shelf.append(caption);
+         shelf.onclick=()=>{audio.tone();window.dispatchEvent(new Event('platinum-shelf'));};
+         menu.append(shelf);
+       }
+     }
+     main.append(menu);
      const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};if(!desktop)main.append(back);
    }
    main.append(createProgressButton(!!lang,room.refresh));
-   const foot=document.createElement('div');foot.textContent=desktop?'Platinum Dict · 0.3.0':'Platinum Dict · 1.0';foot.className='pd-preview-label';
+   const foot=document.createElement('div'),version=document.createTextNode(desktop?'Platinum Dict':'Platinum Dict · 1.0');
+   foot.className='pd-preview-label';foot.append(version);
+   if(desktop)void window.platinumDesktop?.updateInfo?.().then(info=>{
+     if(info?.version)version.textContent='Platinum Dict · '+info.version;
+   }).catch(()=>{/* The native About screen remains available. */});
    const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
    launcherCovers(librarySources()).forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');field.append(img);});
    const enabled=motion&&!reducedMotion.matches;

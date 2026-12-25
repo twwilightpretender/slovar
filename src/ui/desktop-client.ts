@@ -4,7 +4,13 @@ import type {Entry} from '../storage/folder';
 import {installDesktopWelcome} from './desktop-welcome';
 import {uiEnglish} from './locale';
 
+import type {Source} from '../core/protocol';
+import type {attachReader} from './reader';
+type Reader=Awaited<ReturnType<typeof attachReader>>;
 interface Actions {
+  reader:()=>Promise<Reader|undefined>;
+  dictionaries:()=>Source[];
+  language:(id:string)=>string;
   ingest:(entries:Entry[],label:string)=>Promise<void>;
   noFolder:()=>void;
   restore:()=>void;
@@ -45,6 +51,7 @@ export function desktopClient(actions:Actions){
     }
     launcher?.close();
   };
+  const extras=import('./desktop-library').then(({libraryTools})=>libraryTools({...actions,leave}));
   const tools=import('./reading-desk').then(({readingDesk})=>readingDesk(async(id,offset,quote)=>{
     leave();
     return actions.visit(id,offset,quote);
@@ -80,6 +87,10 @@ export function desktopClient(actions:Actions){
   async function init(){
     await pick('resume').catch(error=>{actions.noFolder();failed(error);});
     const count=await api.listen(action=>enqueue(async()=>{
+      if(action==='obsidian'||action==='inspect'||action==='editions'||action==='shelves'||action==='readingStats'){
+        await finishEdits();
+        return (await extras)[action]();
+      }
       if(action==='concordance'||action==='voice')return (await tools)[action]();
       if(action==='safe'||action==='recovered')return recovery(action==='safe');
       if(action==='updated')return data.status();

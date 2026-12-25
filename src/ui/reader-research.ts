@@ -19,6 +19,11 @@ export function attachResearch(page:HTMLElement, tools:HTMLElement, doc:()=>Read
   const notesTitle=document.createElement('strong');notesTitle.textContent=tr('Заметки');
   const notesClose=button(tr('Закрыть'));exportBtn.textContent=tr('Экспорт Markdown');
   notesHead.append(notesTitle,exportBtn,notesClose);
+  if(import.meta.env.MODE==='desktop'){
+    const vault=button('Obsidian');vault.id='reader-obsidian';
+    vault.onclick=()=>window.dispatchEvent(new Event('platinum-obsidian'));
+    exportBtn.after(vault);
+  }
   const notesBody=document.createElement('div');notesBody.className='reader-notes-body';
   const filter=document.createElement('input');filter.type='search';filter.className='reader-note-filter';
   filter.placeholder=tr('Поиск по цитатам и комментариям');filter.setAttribute('aria-label',filter.placeholder);

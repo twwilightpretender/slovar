@@ -1,0 +1,14 @@
+#pd-card-workspace[open] .pd-practice.pd-by-ear{display:block}
+#pd-card-workspace[open] .pd-by-ear .pd-flash-face{min-height:clamp(170px,30dvh,290px)}
+.pd-hearing-wave{margin-top:auto;display:flex;gap:4px;align-items:center;color:var(--accent)}
+.pd-hearing-wave i{display:block;width:4px;background:currentColor}
+.pd-by-ear .pd-hearing-title{font:400 22px/1.35 var(--study-ui)}
+.pd-hearing{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.pd-hearing small{flex:1 0 100%;text-align:center;color:var(--muted);font:14px/1.5 system-ui}
+#pd-card-workspace[open] .pd-hearing select{flex:auto;min-width:100px}
+#pd-card-workspace[open] .pd-hearing-stop{min-width:44px}
+#pd-card-workspace[open] .pd-by-ear .pd-response{margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+ #pd-card-workspace[open][data-motion=on] .pd-hearing-wave[data-playing] i{animation:pd-hear .55s steps(6) infinite alternate}
+}
+@keyframes pd-hear{from{transform:scaleY(.28)}to{transform:scaleY(1.2)}}
