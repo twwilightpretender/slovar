@@ -109,7 +109,12 @@ function updates(profile,engine,bundled,{key=releaseKey,get=download}={}){
     }
     if(state.active){
       try{const base=await validate(state.active);current=state.active;return base;}
-      catch{/* fall back to the installed application */}
+      catch{
+        // A bad cached copy must not prevent a verified replacement of the
+        // very same release. Keep it on disk for recovery and diagnostics.
+        state={auto:state.auto};
+        await write(state).catch(()=>{});
+      }
     }
     return bundled;
   }
@@ -143,7 +148,18 @@ function updates(profile,engine,bundled,{key=releaseKey,get=download}={}){
         await fs.unlink(file);
         await fs.writeFile(path.join(tmp,'manifest.json'),data);
         try{await fs.rename(tmp,path.join(root,m.version));}
-        catch(error){if(!['EEXIST','ENOTEMPTY','EPERM'].includes(error.code))throw error;await validate(m.version);}
+        catch(error){
+          if(!['EEXIST','ENOTEMPTY','EPERM'].includes(error.code))throw error;
+          try{await validate(m.version);}
+          catch{
+            const destination=path.join(root,m.version);
+            check((await fs.lstat(destination)).isDirectory());
+            const damaged=path.join(root,'.damaged-'+randomUUID());
+            await fs.rename(destination,damaged);
+            try{await fs.rename(tmp,destination);}
+            catch(failure){await fs.rename(damaged,destination).catch(()=>{});throw failure;}
+          }
+        }
         await write({...state,pending:m.version});
         return {...info(),busy:false};
       }finally{await fs.rm(tmp,{recursive:true,force:true});}

@@ -38,11 +38,11 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  const pixelButton=(label:string,cls='')=>{const b=btn('',cls);setPixelLabel(b,label);b.setAttribute('aria-label',label);return b;};
  const aside=document.querySelector<HTMLElement>('body > aside')!;
  const out=el('out')!;
- const nav=document.createElement('nav');nav.className='pd-nav';nav.setAttribute('aria-label','Рабочее пространство');
- const mobile=document.createElement('nav');mobile.className='pd-mobile';mobile.setAttribute('aria-label','Мобильная навигация');
+ const nav=document.createElement('nav');nav.className='pd-nav';nav.setAttribute('aria-label',tr('Рабочее пространство'));
+ const mobile=document.createElement('nav');mobile.className='pd-mobile';mobile.setAttribute('aria-label',tr('Мобильная навигация'));
  const brand=el('brand-home')!;
  brand.replaceChildren();const mark=document.createElement('img');mark.src=coverReserve;mark.alt='';mark.className='pd-cover';brand.append(mark);const wordmark=document.createElement('span');wordmark.className='pd-wordmark';wordmark.textContent='Platinum Dict';brand.append(wordmark);
- brand.title='Меню';brand.onclick=()=>openMenu();
+ brand.title=tr('Меню');brand.onclick=()=>openMenu();
  const scope=btn(tr('Словари для поиска'),'pd-scope');
  const scopeNode=el('scope');
  const refreshScope=()=>{
@@ -97,7 +97,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  const item=(a:Action,cls:string)=>{
    const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=cls==='pd-game'&&a!=='home'&&a!=='compare'?sprite(a):svg(paths[a]);const span=document.createElement('span');span.textContent=names[a][lang];b.append(span);b.title=names[a][lang];b.setAttribute('aria-label',names[a][lang]);
    if(a===active)b.setAttribute('aria-current','page');
-   if((a==='cards'&&!flashcardsAvailable())||(a==='reader'&&!readerAvailable)){b.disabled=true;b.title=a==='cards'?'Карточки недоступны на текущем сервере':'Читалка недоступна в текущей серверной сборке';}
+   if((a==='cards'&&!flashcardsAvailable())||(a==='reader'&&!readerAvailable)){b.disabled=true;b.title=a==='cards'?tr('Карточки недоступны на текущем сервере'):tr('Читалка недоступна в текущей серверной сборке');}
    if(cls==='pd-game'||pixelNav){setPixelLabel(span,names[a][lang]);}b.onclick=()=>{audio.tone();activate(a);};return b;
  };
  function refreshNav(){
@@ -134,7 +134,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    // A real button opens our palette only on an explicit activation.
    const paletteWrap=document.createElement('div');paletteWrap.className='pd-palette-wrap';
    const palette=pixelButton(labels[getPalette()]?.[lang]||'Platinum','pd-palette-trigger');
-   palette.setAttribute('aria-label','Цветовая палитра / Color palette');palette.setAttribute('aria-expanded','false');palette.setAttribute('aria-controls','pd-palette-options');
+   palette.setAttribute('aria-label',lang?'Color palette':'Цветовая палитра');palette.setAttribute('aria-expanded','false');palette.setAttribute('aria-controls','pd-palette-options');
    const options=document.createElement('div');options.id='pd-palette-options';options.className='pd-palette-options';options.hidden=true;options.setAttribute('role','group');options.setAttribute('aria-label',lang?'Color palette':'Цветовая палитра');
    const closePalette=()=>{options.hidden=true;palette.setAttribute('aria-expanded','false');};
    palette.onclick=()=>{options.hidden=!options.hidden;palette.setAttribute('aria-expanded',String(!options.hidden));};

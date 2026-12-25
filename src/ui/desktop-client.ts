@@ -2,7 +2,7 @@ import {desktopData} from './desktop-data';
 import {folderEntries,readBook} from '../storage/desktop-files';
 import type {Entry} from '../storage/folder';
 import {installDesktopWelcome} from './desktop-welcome';
-import {uiEnglish} from './locale';
+import {tr,uiEnglish} from './locale';
 
 import type {Source} from '../core/protocol';
 import type {attachReader} from './reader';
@@ -69,7 +69,7 @@ export function desktopClient(actions:Actions){
       await new Promise<void>(resolve=>dialog.addEventListener('close',()=>resolve(),{once:true}));
     }
   }
-  function failed(error:unknown){alert(error instanceof Error?error.message:String(error));}
+  function failed(error:unknown){alert(error instanceof Error?tr(error.message):String(error));}
   const data=desktopData(()=>enqueue(()=>pick('refresh')),()=>enqueue(()=>pick('starter')));
   async function pick(mode:'open'|'resume'|'starter'|'refresh'='open'){
     const folder=await (mode==='starter'?api.starter():mode==='open'?api.openFolder():api.resumeFolder());

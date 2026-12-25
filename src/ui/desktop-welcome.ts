@@ -1,6 +1,6 @@
 import {manualSource,newCardId,schedule,type Flashcard} from '../core/flashcards';
 import {suggestDeck} from '../core/book-cards';
-import {readFlashcards,writeFlashcard} from '../private/profile-storage';
+import {readFlashcards,writeFlashcard,savePlatinumPreference,platinumPreference,flushPreferences} from '../private/profile-storage';
 import {sampleTitle,sentences,vocabulary} from './desktop-example';
 import {uiEnglish} from './locale';
 import {sprite} from './platinum-sprites';
@@ -227,7 +227,26 @@ export function installDesktopWelcome(actions:Actions){
  function firstRun(){
   let shown=false;
   try{shown=localStorage.getItem(seen)==='1';}catch{/* Keep the sample usable without storage. */}
-  if(!shown)open();
+  if(shown)return;
+  open();
+  // Only offer the immediate language change on first launch. Returning to
+  // this dialog from an edited book must never reload an unsaved workspace.
+  const language=button(say('English','Русский'),async()=>{
+   const next=uiEnglish()?'ru':'en';
+   language.disabled=true;
+   savePlatinumPreference('pd-lang',next);
+   if(platinumPreference('pd-lang','')===next&&await flushPreferences()){
+    location.reload();
+    return;
+   }
+   language.disabled=false;
+   const error=right.querySelector('.dw-error');
+   if(error)error.textContent=say('Не удалось сохранить язык. Проверьте доступ к хранилищу.',
+     'Unable to save the language. Check storage access.');
+  },'dw-link');
+  language.id='desktop-language';
+  language.lang=uiEnglish()?'ru':'en';
+  header.insertBefore(language,header.lastChild);
  }
  dialog.oncancel=event=>{
   event.preventDefault();

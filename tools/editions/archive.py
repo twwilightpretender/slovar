@@ -24,9 +24,11 @@ def section(item, target, standalone):
 <h2 lang="{lang}">{h(item['title'])}</h2><p class="credit">{h(item['author'])} · {item['year']}</p><div class="story">"""]
     for original, translation in zip(item['text'].split('\n\n'), item['translation'].split('\n\n'), strict=True):
         parts.append(f'<p lang="{lang}">{h(original)}</p><details><summary>Перевод</summary><p>{h(translation)}</p></details>')
+    gloss=next(card['back'].split('\n\n',1)[0] for card in item['lesson']['cards'] if card['front']==item['focus'])
     parts.append(f"""</div><div class="quiz"><b>Проверь себя</b><p>{h(item['question'])}</p>
 <p>Что значит «<span lang="{lang}">{h(item['focus'])}</span>» в этом контексте?</p>
-<details><summary>Пример ответа</summary><p>{h(item['answer'])}</p></details></div>
+<details><summary>Пример ответа</summary><p>{h(item['answer'])}</p>
+<p><span lang="{lang}">{h(item['focus'])}</span> — {h(gloss)}</p></details></div>
 <h3>Слова из текста</h3><p class="hint">Вспомни перевод и нажми на выражение.</p>""")
     for card in item['lesson']['cards']:
         meaning, sentence = card['back'].split('\n\n',1)

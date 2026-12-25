@@ -1,3 +1,4 @@
+import revisions from '../editions/revisions-043.json';
 import {CARD_LIMIT,newCardId,manualLanguage,manualLanguages,manualSource,type ManualLanguage,type Flashcard} from './flashcards';
 import {planStudyImport,readStudy} from './study-storage';
 
@@ -61,13 +62,24 @@ export function pasteLesson(raw:string,language:ManualLanguage,title:string):Les
 }
 
 // Match composed and decomposed accents, but keep case and diacritics significant.
-const key=({language,front,back}:Item)=>JSON.stringify([language,front.trim().normalize('NFC'),back.trim().normalize('NFC')]);
+const key=({language,front,back}:Pick<Item,'front'|'back'>&{language:string})=>
+ JSON.stringify([language,front.trim().normalize('NFC'),back.trim().normalize('NFC')]);
+// Recognize only exact before/after pairs from a published Readers lesson.
+// Never overwrite an existing card, annotation, or review history.
+const corrections=new Map<string,Map<string,string>>();
+for(const {title,language,front,previous,current,quote} of revisions){
+ const aliases=corrections.get(title)??new Map<string,string>();
+ const pair=(meaning:string)=>key({language,front,back:meaning+'\n\n'+quote});
+ aliases.set(pair(previous),pair(current));
+ corrections.set(title,aliases);
+}
 export function planLesson(store:Parameters<typeof planStudyImport>[0],pack:LessonPack,resolve?:SourceLanguage){
- const deck=checked(pack).title.trim();
- const seen=new Set(readStudy(store).filter(c=>c.deck===deck).map(c=>key(item(c,resolve))));
+ const deck=checked(pack).title.trim(),aliases=corrections.get(deck);
+ const identity=(c:Item)=>{const pair=key(c);return aliases?.get(pair)??pair;};
+ const seen=new Set(readStudy(store).filter(c=>c.deck===deck).map(c=>identity(item(c,resolve))));
  const cards:Flashcard[]=[],now=Date.now();
  for(const c of pack.cards){
-  const pair=key(c);
+  const pair=identity(c);
   if(seen.has(pair))continue;
   seen.add(pair);
   const {language,front,back}=c;

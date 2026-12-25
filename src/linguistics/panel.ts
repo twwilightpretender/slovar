@@ -1,4 +1,4 @@
-import {tr} from '../ui/locale';
+import {packageProgress,tr} from '../ui/locale';
 import {attachTableaux,type TableauLookup} from '../ui/robert-tableaux';
 import {showEnglishLexical,type EnglishLexSection,type UsageLookup} from './en-lex-panel';
 import { analyseLanguage, verbEvidence,deLexicon } from './client';
@@ -405,7 +405,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
     update.disabled=true;
     updateNeeded.disabled=true;
     try {
-      await languagePackages[targetLanguage].install(text=>{if(language===targetLanguage)status.textContent=text;});
+      await languagePackages[targetLanguage].install(text=>{if(language===targetLanguage)status.textContent=packageProgress(text);});
       if(language===targetLanguage){status.textContent=tr('Пакет готов');if(shell.visible)await search(section);}
     } catch(error) {
       if(language===targetLanguage)status.textContent=tr('Не удалось обновить пакет. ')+String(error);
@@ -426,7 +426,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
       let pack=await languagePackages[requestedLanguage].status();
       if(serverOnly&&!pack.installed){
         status.textContent=tr('Подключаю языковой пакет…');
-        await languagePackages[requestedLanguage].install(text=>{if(id===sequence)status.textContent=text;});
+        await languagePackages[requestedLanguage].install(text=>{if(id===sequence)status.textContent=packageProgress(text);});
         pack=await languagePackages[requestedLanguage].status();
         if(id===sequence)status.textContent=tr('Пакет готов');
       }

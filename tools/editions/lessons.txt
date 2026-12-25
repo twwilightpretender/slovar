@@ -32,7 +32,7 @@ do you a turn = оказать тебе услугу, выручить
 caught in a trap = попавший в ловушку (be caught in a trap)
 hunters = охотники (hunter — охотник)
 plight = бедственное положение
-gnawed away = перегрызла, изгрызла (gnaw away)
+gnawed away = перегрыз (gnaw away — перегрызать, изгрызать)
 
 en-04
 on visiting terms = в таких отношениях, что ходят друг к другу в гости
@@ -47,7 +47,7 @@ narrow = узкий
 snout = морда, вытянутая часть морды зверя
 
 en-05
-strolling = неспешно прогуливаясь (stroll)
+strolling = прогуливался (was strolling, от stroll — неспешно гулять)
 orchard = фруктовый сад
 a bunch of Grapes = гроздь винограда
 ripening = созревающий (ripen — созревать)
@@ -110,7 +110,7 @@ en-10
 Hare = заяц
 Tortoise = сухопутная черепаха
 speed = скорость
-challenge = вызов, предложение состязаться
+challenge = вызываю на состязание (to challenge). В ответе Черепахи это же слово означает «вызов».
 quietly = спокойно, тихо
 darted = стремительно помчался (dart)
 out of sight = из виду, за пределы видимости
@@ -195,7 +195,7 @@ insectes = насекомые (un insecte)
 saute = прыгает, скачет (sauter)
 aux trousses = по пятам, вдогонку
 braconniers = браконьеры (un braconnier)
-bottes de sept lieues = сапоги-скороходы (буквально семимильные сапоги)
+bottes de sept lieues = семимильные сапоги, сапоги-скороходы (lieue — старинная мера длины, лье)
 ailes = крылья (une aile)
 bonds = прыжки (un bond)
 mousse = пена (la mousse)
@@ -279,8 +279,8 @@ klagte = жаловался (klagen)
 Geizhals = скряга, скупец (der Geizhals)
 Nachbar = сосед (der Nachbar)
 Schatz = сокровище, клад (der Schatz)
-vergraben = закопанный, зарытый (vergraben — зарыть)
-entwendet = украли, похитили (entwenden)
+vergraben = зарыл (ich hatte vergraben — я зарыл, от vergraben)
+entwendet = похитили (man hat mir … entwendet — у меня украли, от entwenden)
 an dessen Stelle = на его место, вместо него
 ärmer = беднее (arm — бедный)
 reicher = богаче (reich — богатый)
@@ -303,7 +303,7 @@ Rabe = ворон (der Rabe)
 bemerkte = заметил (bemerken)
 Adler = орёл (der Adler)
 dreißig Tage = тридцать дней
-Eiern = яйцах (das Ei, мн. ч. die Eier)
+Eiern = яйца (дательный падеж мн. ч. от das Ei, здесь über seinen Eiern — на своих яйцах)
 brütete = насиживал яйца (brüten)
 ohne Zweifel = без сомнения
 scharfsichtig = зоркий, с острым зрением

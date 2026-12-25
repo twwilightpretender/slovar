@@ -75,6 +75,7 @@ function offlineShell(desktop=false): Plugin {
           fs.copyFileSync(pack,path.join(output,'Platinum-Start-8.zip'));
         }
         fs.copyFileSync(path.resolve('desktop/help.html'),path.join(output,'help.html'));
+        fs.copyFileSync(path.resolve('desktop/help.en.html'),path.join(output,'help.en.html'));
         if(fs.existsSync('desktop/quick.html'))fs.copyFileSync('desktop/quick.html',path.join(output,'quick.html'));
         execFileSync(process.execPath,['tools/desktop-licenses.mjs',output],{stdio:'inherit'});
         return;

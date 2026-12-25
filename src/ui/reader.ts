@@ -117,13 +117,18 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     expandButton.textContent=expanded?'↙':'⛶';
     const doc=currentDocument();
     if(ocr)ocr.hidden=doc.book?.format!=='pdf';
-    caption.textContent=caption.title=doc.book?.title??doc.title;
+    caption.textContent=caption.title=doc.book?.title??displayTitle(doc);
     smaller.disabled=size.valueAsNumber<=Number(size.min);
     larger.disabled=size.valueAsNumber>=Number(size.max);
   }
   let savedText = '';
   let wordsOnPage: HTMLElement[] = [], active = -1;
   let library = defaultLibrary, libraryRaw: string | null = null;
+  // The legacy blank document is also the archive's empty-profile marker.
+  // Localise its display only, leaving stored documents and their titles intact.
+  function displayTitle(doc:ReaderDocument){
+    return doc===defaultLibrary.documents[0]?tr('Текст для чтения'):doc.title;
+  }
   let libraryReadable = true, busy = false, importStatus = '';
   if(privateReader){
     const help=document.createElement('p');help.className='reader-local-notice';
@@ -522,13 +527,13 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     const groups=new Map<string,HTMLOptGroupElement>();
     documents.replaceChildren();
     for(const doc of library.documents){
-      if(!doc.book){documents.add(new Option(doc.title,doc.id));continue;}
+      if(!doc.book){documents.add(new Option(displayTitle(doc),doc.id));continue;}
       let group=groups.get(doc.book.id);
       if(!group){group=document.createElement('optgroup');group.label=doc.book.title;groups.set(doc.book.id,group);documents.append(group);}
       group.append(new Option(doc.book.number+'. '+doc.book.chapter+(doc.book.totalParts>1?' · '+doc.book.part+'/'+doc.book.totalParts:''),doc.id));
     }
     documents.value = library.active;
-    documents.title = [currentDocument().title,currentDocument().author,currentDocument().source].filter(Boolean).join(" · ");
+    documents.title = [displayTitle(currentDocument()),currentDocument().author,currentDocument().source].filter(Boolean).join(" · ");
   }
   function updateCount() {
     let total = 0;
@@ -859,7 +864,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   }
   documents.onchange=()=>switchDocument(documents.value);
   get('add').onclick = async () => {
-    const title = (await requestText(tr('Название нового текста'), 'Текст для чтения'))?.trim().slice(0, 120);
+    const title = (await requestText(tr('Название нового текста'), tr('Текст для чтения')))?.trim().slice(0, 120);
     if (title) addDocument(title);
   };
   function renameDocument(title: string) {
@@ -894,7 +899,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     const removed=library.documents.filter(d=>book?d.book?.id===book.id:d.id===doc.id);
     const ids=new Set(removed.map(d=>d.id));
     const remaining=library.documents.filter(d=>!ids.has(d.id));
-    if(!remaining.length)remaining.push(newDocument('Текст для чтения'));
+    if(!remaining.length)remaining.push(newDocument(tr('Текст для чтения')));
     const target=remaining[0];
     const apply=async(data:ReturnType<typeof readDocument>)=>{
       if(book)beginBookOperation('delete',book.id,[...ids]);
@@ -965,7 +970,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if (!/\.txt$/i.test(selected.name)) throw new Error('Unsupported file');
       const text = decodeReaderText(await selected.arrayBuffer());
       if (id !== fileRequest || !opened) return;
-      const title = selected.name.replace(/\.txt$/i, '').trim().slice(0, 120) || 'Текст для чтения';
+      const title = selected.name.replace(/\.txt$/i, '').trim().slice(0, 120) || tr('Текст для чтения');
       if (!editor.value && libraryRaw === null && library.active === 'legacy') {
         replace(text, false);
         renameDocument(title);
@@ -1097,7 +1102,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     coverageLibrary(){
       if(busy||!libraryReadable)return [];
       const seen=new Set<string>();
-      return library.documents.flatMap(d=>{const id=d.book?.id??d.id;if(seen.has(id))return [];seen.add(id);return [{id,title:d.book?.title??d.title,author:d.author,language:d.book?.language}];});
+      return library.documents.flatMap(d=>{const id=d.book?.id??d.id;if(seen.has(id))return [];seen.add(id);return [{id,title:d.book?.title??displayTitle(d),author:d.author,language:d.book?.language}];});
     },
     coverageCurrent(){if(busy||!libraryReadable)return;const d=currentDocument();return {id:d.book?.id??d.id,group:d.book?.path};},
     async coverageBook(id:string,check:()=>void):Promise<CoverageBook>{
@@ -1112,12 +1117,12 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         const text=d.book?await readBookSection(d.id,d.book.id):d.id===library.active?editor.value:readDocument(d.id).text;
         chars+=text.length;if(chars>20000000)throw Error('Text exceeds 20 million characters');
         const last=sections.at(-1),b=d.book;
-        if(b&&b.part>1&&last?.group===b.path){last.parts!.push({id:d.id,start:last.text.length});last.text+=text;}else sections.push({title:b?.chapter??d.title,id:d.id,group:b?.path,text,parts:[{id:d.id,start:0}]});
+        if(b&&b.part>1&&last?.group===b.path){last.parts!.push({id:d.id,start:last.text.length});last.text+=text;}else sections.push({title:b?.chapter??displayTitle(d),id:d.id,group:b?.path,text,parts:[{id:d.id,start:0}]});
       }
       check();if(readerStorage.getItem(libraryKey)!==snapshot)throw Error('Reader library changed');
       const current=docs.some(d=>d.id===library.active);
       const selected=current?language():first.book?readerStorage.getItem('reader-book-language-v1:'+first.book.id):undefined;
-      return {title:first.book?.title??first.title,author:first.author,language:selected&&selected!=='none'?selected:first.book?.language,sections};
+      return {title:first.book?.title??displayTitle(first),author:first.author,language:selected&&selected!=='none'?selected:first.book?.language,sections};
     },
     async openDocument(id?:string,offset?:number,quote?:string){
     if(busy||!libraryReadable)return false;

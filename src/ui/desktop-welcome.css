@@ -24,6 +24,10 @@
 #desktop-welcome .dw-shell{margin:auto;width:min(1040px,100%);min-width:0;padding-bottom:38px}
 #desktop-welcome header,#desktop-welcome .dw-brand{display:flex;align-items:center;gap:12px}
 #desktop-welcome header{justify-content:space-between;margin:0 2px 20px}
+#desktop-welcome #desktop-language{margin-inline-start:auto;padding:6px 12px;border:1px solid var(--dw-rule);border-radius:6px}
+@media(max-width:500px){
+ #desktop-welcome header:has(#desktop-language) .dw-brand span:last-child{display:none}
+}
 #desktop-welcome .dw-brand{font:600 19px var(--dw-title);letter-spacing:-.025em}
 #desktop-welcome .dw-icon{display:inline-flex;flex:none;color:var(--text)}
 #desktop-welcome .dw-icon svg{width:26px;height:26px}

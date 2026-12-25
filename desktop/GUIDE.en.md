@@ -1,4 +1,4 @@
-# Platinum Dict Desktop 0.4.2
+# Platinum Dict Desktop 0.4.3
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
@@ -16,18 +16,18 @@ This is a preview. The installers lack publisher signatures and Apple notarizati
 | macOS 13 or later, Apple silicon | Open the arm64 DMG, drag Platinum Dict to Applications and open it there. |
 | macOS 13 or later, Intel | Use the x64 DMG. Check the chip in Apple menu → About This Mac. |
 
-The app offers an English interface. Native menus and some reference material remain in Russian. The labels below help you locate the commands.
+On your first launch, select **English** at the top of the welcome screen. Later, use **RU / EN → Apply language** in the main menu. The workspace reloads in English. Native app menus, dialogs and the offline guide follow this setting. System controls can use your computer’s language. Personal notes, dictionary entries and Russian learning material keep their original wording.
 
-1. Open **Чтение → Что почитать сегодня?** (What to read today). Pick a language and a time budget. Pick an approximate A1–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
-2. Select a suggestion or open **Чтение → 100 текстов с уроками**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 34 English, 33 French and 33 German readings.
+1. Open **Reading → What to read today?**. Pick a language and a time budget. Pick an approximate A1–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
+2. Select a suggestion or open **Reading → 100 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 34 English, 33 French and 33 German readings.
 3. Return to the lesson from **My books**. Try the comprehension question before revealing the answer. **Study words** adds missing cards from the ten-card lesson and opens a round of up to five. An unchanged lesson keeps your existing reviews when you open it again.
-4. Use **Чтение → Продолжить чтение** (Resume reading) next time. With no saved book, it opens suggestions. **Чтение → Стартовый экран…** (Start screen) sets the view that opens on launch and lets you choose shortcuts for the main menu.
+4. Use **Reading → Resume reading** next time. With no saved book, it opens suggestions. **Reading → Start screen…** sets the view that opens on launch and lets you choose shortcuts for the main menu.
 
 The collection combines 30 historical works with 70 new educational miniatures. The latter cover folk tales, mysteries, Gothic fiction, philosophy and poetry. The new texts, Russian translations and exercises were prepared with AI assistance. Reading levels are estimates. Check **Source and rights** in each lesson or see the [collection notes](../src/editions/README.md).
 
 ## Dictionaries and search
 
-Choose **Файл → Восемь бесплатных словарей** to install the starter pack in a packaged build. It includes six bilingual directions, WordNet and Littré. Alternatively, point **Файл → Подключить папку словарей…** at a folder you are licensed to use. The app scans its subfolders and remembers the location. Dropping a folder into the window connects it for this session. Switching folders leaves your original files in place.
+Choose **File → Get 8 free dictionaries** to install the starter pack in a packaged build. It includes six bilingual directions, WordNet and Littré. Alternatively, point **File → Connect dictionary folder…** at a folder you are licensed to use. The app scans its subfolders and remembers the location. Dropping a folder into the window connects it for this session. Switching folders leaves your original files in place.
 
 Keep each MDict .mdx next to its .mdd volumes. StarDict needs matching .ifo, .idx and .dict or .dict.dz files. DSL, DSL.DZ, GLS and SLOB are supported. Keep associated images, styles and audio alongside the dictionary. Let indexing finish and enter a headword. Clear the selected group or language filter if results look sparse.
 
@@ -39,10 +39,10 @@ Keep each MDict .mdx next to its .mdd volumes. StarDict needs matching .ifo, .id
 | Mini dictionary | Ctrl+Shift+K | ⌘⇧K |
 | Find everywhere | Ctrl+Shift+P | ⌘⇧P |
 | My books | Ctrl+Shift+B | ⌘⇧B |
-| Search across books | Ctrl+Shift+F | ⌘⇧F |
+| Search all books | Ctrl+Shift+F | ⌘⇧F |
 | Read aloud | Ctrl+Shift+L | ⌘⇧L |
 
-**Чтение → Найти везде…** (Find everywhere) searches dictionary headwords, books on your shelf, cards and notes. Each group shows up to 24 matches. The book group shows the first hit per section. For more occurrences in books, use Search across books. Click a result to return to its source.
+**Reading → Find everywhere…** searches dictionary headwords, books on your shelf, cards and notes. Each group shows up to 24 matches. The book group shows the first hit per section. For more occurrences in books, use Search all books. Click a result to return to its source.
 
 The mini dictionary can stay above other windows. In Settings, enable selected-text lookup or double copy for the current session. Select a word in another app and press Ctrl+Alt+K or ⌘⌥K. macOS may require Accessibility permission. Alternatively, copy the same word twice within a second. With double copy enabled, Platinum checks new clipboard text locally. It keeps no clipboard history.
 
@@ -54,7 +54,7 @@ Open a UTF-8 or UTF-16 TXT, a DRM-free EPUB or a PDF without a password. Each fi
 - **Reading tools.** Set the language of the current text, then click a word for dictionary lookup. Select a passage to save a quotation or create a card. Bookmarks take you back to saved places. Read aloud uses installed system voices.
 - **Scans.** On an image-only PDF, use OCR on selected pages. English, French, German, Russian and combined Russian/English are available. Check the recognized text before opening it in another tab or saving a TXT. The original PDF stays intact.
 - **PDF annotations.** Select text for a highlight or underline. To leave a note at a point on the page, clear the selection first. Save PDF writes a separate annotated file. Give it a new filename. Signed or protected documents may restrict annotation export.
-- **Obsidian.** Under **Данные → Заметки для Obsidian…**, select one book or all books. Choose a vault folder or save a ZIP and unpack it there. Open Platinum Index.md. Each export creates a new folder with linked Markdown notes. Edits made in Obsidian stay there.
+- **Obsidian.** Under **Data → Notes for Obsidian…**, select one book or all books. Choose a vault folder or save a ZIP and unpack it there. Open Platinum Index.md. Each export creates a new folder with linked Markdown notes. Edits made in Obsidian stay there.
 
 ## Practice
 
@@ -72,7 +72,7 @@ In focused practice, early cards and replays labelled **Ungraded** leave the sch
 
 ## Progress
 
-**Чтение → Статистика чтения** shows reading activity over 7 days, 30 days or 12 calendar months. The timer pauses when you leave the reader, minimize the window or stay idle for a minute. Older sessions without recorded time cannot be reconstructed.
+**Reading → Reading stats** shows reading activity over 7 days, 30 days or 12 calendar months. The timer pauses when you leave the reader, minimize the window or stay idle for a minute. Older sessions without recorded time cannot be reconstructed.
 
 **My progress → Study calendar** shows twelve weeks at a time. Select a day to inspect its activity. The chart reflects saved history. Each topic card stores up to 21 study days and each personal card up to 90. Mark your first book as finished to earn a gold seal. The brass key recognizes 1,000 distinct words marked known or recalled at least twice. A word counts once per language. The moon charm takes 30 active reading or study days, with breaks allowed.
 
@@ -89,16 +89,16 @@ Keep two separate files on another drive. An encrypted export protects that part
 
 **Password-protected copies**
 
-1. Open **Данные → Копия с паролем…** (Password-protected backup). Choose Protect cards and progress. Enter and confirm a password of at least 12 characters. Create the encrypted backup and confirm where to save the .pdbak.
+1. Open **Data → Password-protected backup…**. Choose Protect cards and progress. Enter and confirm a password of at least 12 characters. Create the encrypted backup and confirm where to save the .pdbak.
 2. Repeat with Protect books and notes. Keep the two .pdbak files separately labelled. Store the passwords safely. Lost passwords cannot be recovered.
 3. To restore, use the same menu and select Decrypt a backup. Choose one .pdbak, enter the password and save the verified plaintext JSON or .slovar-archive to a private location. Repeat for the other file.
-4. Open **Данные → Перенести данные** (Transfer data) and select the decrypted files. Decryption alone leaves the active profile untouched. Check the restored books and review dates before retiring the old copies.
+4. Open **Data → Transfer data → Import from the website** and select the decrypted files. Decryption alone leaves the active profile untouched. Check the restored books and review dates before retiring the old copies.
 
-**Moving from the browser.** In My bookshelf, download a copy of cards and progress. In the reader, open the personal research archive menu and download the archive. Transfer these files using step 4. Automatic desktop backups cover cards only. Find them under **Данные → Показать резервные копии**.
+**Moving from the browser.** In My bookshelf, download a copy of cards and progress. In the reader, open the personal research archive menu and download the archive. Transfer these files using step 4. Automatic desktop backups cover cards only. Find them under **Data → Show backups**.
 
 ## Troubleshooting
 
-- **Possible duplicates.** Open **Данные → Повторы и целостность данных**. The report compares both card sides and language, section text in books and loaded dictionary files. Large dictionary samples can give preliminary matches. Run a full check to read matching-size files, verify quotation positions and inspect PDF originals and backup checksums. The report leaves files and review history intact.
+- **Possible duplicates.** Open **Data → Duplicates and data integrity**. The report compares both card sides and language, section text in books and loaded dictionary files. Large dictionary samples can give preliminary matches. Run a full check to read matching-size files, verify quotation positions and inspect PDF originals and backup checksums. The report leaves files and review history intact.
 - **Interrupted session.** A crashed window can reopen once. Check the last saved work. If dictionaries were skipped after a crash, refresh them from the File menu. The Help menu can save a local diagnostic report for your review.
 - **Updates.** Update checks are optional. A compatible signed interface update takes effect on a subsequent launch. The preview may have no public update feed. Native components require a new application package. An unavailable update service leaves the installed version usable.
 - **Other devices.** This preview uses manual transfer. The [sync lab](../sync/) is a separate test environment. There is no desktop account sign-in or live replication to other computers.

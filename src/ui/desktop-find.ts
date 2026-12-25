@@ -35,13 +35,14 @@ export function globalFind(a:Actions){
   query.placeholder=t('Слово или фраза','Word or phrase');query.setAttribute('aria-label',query.placeholder);
   const stop=el('button',t('Стоп','Stop'));stop.type='button';stop.hidden=true;
   form.append(query,submit,stop);body.append(form,help,status,results);dialog.append(body);
-  let generation=0;
-  function cancel(){generation++;stop.hidden=true;}
+  let generation=0,refreshTimer=0;
+  function cancel(){clearTimeout(refreshTimer);refreshTimer=0;generation++;stop.hidden=true;}
   function clear(){cancel();results.replaceChildren();status.textContent='';}
   dialog.onclose=clear;query.oninput=clear;
-  stop.onclick=()=>{cancel();status.textContent=t('Поиск остановлен.','Stopped.');};
+  let stopped=false;
+  stop.onclick=()=>{stopped=true;cancel();status.textContent=t('Поиск остановлен.','Stopped.');};
   async function search(){
-    clear();
+    clear();stopped=false;
     const token=generation,live=()=>dialog.open&&token===generation;
     const value=query.value.trim();
     if(!value)return;
@@ -63,7 +64,7 @@ export function globalFind(a:Actions){
         head.textContent=label+' · '+(count>24?'24+':count)+(message?' · '+message:'');
         if(!count)root.open=false;
       }
-      return {row,done};
+      return {row,done,full:()=>count>24};
     };
     const dictionaries=group('dictionaries',t('Словари','Dictionaries')),books=group('books',t('Книги','Books'));
     const cards=group('cards',t('Карточки','Cards')),notes=group('notes',t('Заметки','Notes'));
@@ -76,6 +77,7 @@ export function globalFind(a:Actions){
       })().catch(()=>dictionaries.done(error)),
       (async()=>{
         for(const card of readStudy(localStorage)){
+          if(cards.full()||!live())break;
           const text=card.front+' · '+card.back;
           const at=text.search(pattern),id=card.id;
           if(at>=0||pattern.test(card.deck))cards.row(card.deck,snippet(text,at),()=>a.reviewOne?.(id));
@@ -85,6 +87,7 @@ export function globalFind(a:Actions){
       (async()=>{
         const reader=await a.getReader(),items=await allNotes();
         for(const n of items){
+          if(notes.full()||!live())break;
           const text=n.quote+' '+n.comment;
           const at=text.search(pattern);
           if(at>=0||pattern.test(n.title)){
@@ -104,6 +107,7 @@ export function globalFind(a:Actions){
         let skipped=0,stamp=performance.now();
         for(const doc of data.documents){
           if(!live())return;
+          if(books.full())break;
           const id=doc.id,title=doc.book?.title??doc.title;
           let text='';
           try{text=doc.book?await readBookSection(id,doc.book.id):readerStorage.getItem(textKey(id))??'';}
@@ -134,7 +138,10 @@ export function globalFind(a:Actions){
   // A dictionary can be individually ready while the merged headword
   // index is still building. Refresh only an already submitted search.
   window.addEventListener('library-source-changed',()=>{
-    if(dialog.open&&results.childElementCount)void search();
+    if(stopped||!dialog.open||!results.childElementCount||refreshTimer)return;
+    // Many dictionaries may finish in a burst. Coalesce those updates and
+    // release all in-flight result sets on Stop, edit or closing the dialog.
+    refreshTimer=window.setTimeout(()=>{refreshTimer=0;if(dialog.open)void search();},250);
   });
   form.onsubmit=e=>{e.preventDefault();void search();};
   return ()=>{if(!dialog.open)dialog.showModal();query.focus();query.select();};

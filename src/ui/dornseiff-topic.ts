@@ -1,3 +1,4 @@
+import {tr} from './locale';
 // The 2.0 DSL conversion marks lexical groups with a square and separates
 // members with a middle dot. Preserve the wording and order, not a new taxonomy.
 export function renderDornseiffTopic(target:HTMLElement,heading:string,text:string,
@@ -13,7 +14,7 @@ export function renderDornseiffTopic(target:HTMLElement,heading:string,text:stri
     if(!line||line===heading)continue;
     if(line.startsWith('➔')){
       const refs=document.createElement('div');refs.className='dornseiff-references';
-      const label=document.createElement('strong');label.textContent='Связанные темы';refs.append(label);
+      const label=document.createElement('strong');label.textContent=tr('Связанные темы');refs.append(label);
       for(const ref of line.slice(1).split(';')){
         const value=ref.trim(),m=value.match(/^(\d+\.\d+)\s+(.+)$/u);
         if(m)refs.append(button(value,()=>selectTopic(m[1])));
@@ -21,7 +22,7 @@ export function renderDornseiffTopic(target:HTMLElement,heading:string,text:stri
       }
       structured.append(refs);continue;
     }
-    if(!lexicalHeading){const label=document.createElement('h5');label.className='dornseiff-field-title';label.textContent='Лексическое поле';structured.append(label);lexicalHeading=true;}
+    if(!lexicalHeading){const label=document.createElement('h5');label.className='dornseiff-field-title';label.textContent=tr('Лексическое поле');structured.append(label);lexicalHeading=true;}
     const row=document.createElement('div');row.className='dornseiff-row';
     for(const group of line.split('■')){
       const words=group.split('·').map(w=>w.trim()).filter(Boolean);
@@ -36,6 +37,6 @@ export function renderDornseiffTopic(target:HTMLElement,heading:string,text:stri
     structured.append(row);
   }
   const original=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');
-  summary.textContent='Показать исходную статью';body.className='fr-local-article';body.textContent=text;
+  summary.textContent=tr('Показать исходную статью');body.className='fr-local-article';body.textContent=text;
   original.append(summary,body);target.replaceChildren(structured,original);
 }

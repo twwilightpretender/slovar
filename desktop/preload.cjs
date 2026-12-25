@@ -1,5 +1,10 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
+// The boot script applies the saved language before DOMContentLoaded.
+// Follow the applied workspace locale, not a pending launcher preview.
+window.addEventListener('DOMContentLoaded',()=>{
+  ipcRenderer.send('platinum:locale',document.documentElement.lang==='en'?'en':'ru');
+},{once:true});
 const invoke=name=>()=>ipcRenderer.invoke('platinum:'+name);
 contextBridge.exposeInMainWorld('platinumDesktop',{
   speak:request=>ipcRenderer.invoke('platinum:speak',request),silence:invoke('silence'),

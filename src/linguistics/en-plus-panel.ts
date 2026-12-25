@@ -1,4 +1,4 @@
-import {tr} from '../ui/locale';
+import {packageProgress,tr} from '../ui/locale';
 import {activePlus,installPlus,plusNotice,plusNotices} from './en-plus-package';
 import {enPlus} from './client';
 import {cmuIPA,cmuStress} from './en-phonetics';
@@ -114,12 +114,12 @@ function installBox(parent:HTMLElement,reload:()=>void){
  const c=card(parent,tr('Расширенный английский пакет'),'en-plus-install');
  c.append(note(tr('CMUdict, MorphyNet, VerbNet, AKL · около 8,4 МБ. Устанавливается отдельно, не заменяет морфологию или WordNet.')));
  const b=el('button',tr('Подключить расширенный пакет'),'btn'),status=note('');b.type='button';status.setAttribute('role','status');c.append(b,status);
- b.onclick=async()=>{b.disabled=true;try{await installPlus(document.baseURI,t=>status.textContent=t);if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось подключить: ')+String(e);}finally{b.disabled=false;}};
+ b.onclick=async()=>{b.disabled=true;try{await installPlus(document.baseURI,t=>status.textContent=packageProgress(t));if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось подключить: ')+String(e);}finally{b.disabled=false;}};
 }
 function notices(parent:HTMLElement,reload:()=>void){
  const d=details(tr('Источники и обновление расширенного пакета'),'en-plus-notices'),b=el('button',tr('Обновить расширенный пакет'),'fr-action'),status=note(''),pre=el('pre','','en-notice-text');
  b.type='button';pre.hidden=true;d.append(b,status);parent.append(d);
- b.onclick=async()=>{b.disabled=true;try{await installPlus(document.baseURI,t=>status.textContent=t);if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось обновить: ')+String(e);}finally{b.disabled=false;}};
+ b.onclick=async()=>{b.disabled=true;try{await installPlus(document.baseURI,t=>status.textContent=packageProgress(t));if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось обновить: ')+String(e);}finally{b.disabled=false;}};
  const row=el('div','','en-lex-chips');d.append(row,pre);
  for(const n of plusNotices){
   const control=el('button',n,'chip');control.type='button';control.onclick=async()=>{pre.hidden=false;try{pre.textContent=await plusNotice(document.baseURI,n);}catch(e){pre.textContent=String(e);}};row.append(control);

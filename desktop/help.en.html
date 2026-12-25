@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platinum Dict · User guide</title>
+<style>
+:root{color-scheme:light dark;--paper:#f8f4e9;--ink:#252635;--soft:#665b51;--line:#d6c9b4;--accent:#833c2b;--gold:#dda84e;--note:#efe7d5;--link:#265661}
+@media(prefers-color-scheme:dark){:root{--paper:#211e2a;--ink:#f6ead5;--soft:#c9bda9;--line:#51485b;--accent:#ffaa85;--note:#302b3b;--link:#8dd3ca}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.53 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
+header{background:#242131;color:#fff4db;border-bottom:4px solid var(--gold)}
+header>div,.layout{max-width:1070px;margin:auto;padding:26px clamp(18px,4vw,48px)}
+header>div{display:flex;align-items:center;gap:21px}
+svg{width:64px;flex:none;filter:drop-shadow(3px 4px #120e1c)}
+small,nav,h3,th,kbd,code,.back,footer{font-family:system-ui,sans-serif}
+small{display:block;color:#f5c377;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:bold}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3.8vw,40px);line-height:1.15;margin-top:5px}
+.layout{display:grid;grid-template-columns:184px minmax(0,1fr);gap:clamp(23px,4vw,57px);align-items:start}
+nav{position:sticky;top:14px;max-height:calc(100vh - 26px);overflow:auto;font-size:14px}
+nav strong{display:block;font:700 12px/1.6 monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+nav a{display:flex;align-items:baseline;gap:10px;padding:9px 2px;text-decoration:none;border-top:1px solid var(--line);font-weight:550}
+nav a span{font:13px monospace;color:var(--accent)}
+a{color:var(--link);text-underline-offset:3px}
+a:hover,a:focus-visible{color:var(--accent);text-decoration:underline}
+section{scroll-margin:20px;padding:0 0 25px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+h2{font-size:26px;line-height:1.18}
+h2 span{font:600 16px monospace;color:var(--accent);margin-right:10px}
+h3{font-size:16px;margin-top:18px}
+p,ol,ul,table,aside,details{margin-top:11px}
+ol,ul{padding-left:23px;margin-bottom:0}
+li+li{margin-top:7px}
+li::marker{font-weight:bold;color:var(--accent)}
+aside{padding:12px 15px;border-left:4px solid var(--gold);background:var(--note)}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{font-size:15px;vertical-align:top;padding:9px 7px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--soft)}
+kbd,code{font:14px ui-monospace,Consolas,monospace}
+kbd{display:inline-block;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--note)}
+summary{cursor:pointer;color:var(--link);font-weight:bold}
+details p{margin:5px 0 16px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;color:var(--soft);font-size:13px;padding-bottom:24px}
+@media(max-width:720px){.layout{display:block}nav{position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-bottom:23px}nav strong{grid-column:1/-1}nav a{font-size:13px;gap:5px}svg{width:42px}header>div{gap:14px}th,td{padding:6px 3px}kbd{font-size:12px}body{font-size:16px}}
+@media print{body{color:black;background:white}nav,footer{display:none}.layout{display:block}header{color:black;background:white}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body id="top">
+<header><div>
+<svg viewBox="0 0 24 22" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#d89a50" d="M0 4h3V2h7v1h4V2h7v2h3v16H14v2h-4v-2H0z"/>
+<path fill="#8a4637" d="M1 6h22v13H13v1h-2v-1H1z"/>
+<path fill="#ffefc2" d="M3 3h7v1h1v14H9v-1H3zm18 0h-7v1h-1v14h2v-1h6z"/>
+<path fill="#b68e64" d="M5 6h4v1H5zm0 3h4v1H5zm0 3h3v1H5zm10-6h4v1h-4zm0 3h4v1h-4z"/>
+<path fill="#2f746a" d="M16 12h3v9h-1v-1h-1v1h-1z"/>
+</svg>
+<div><small>Platinum Dict · Desktop</small><h1>Reader’s guide</h1></div>
+</div></header>
+<div class="layout">
+<nav aria-label="Contents"><strong>Contents</strong>
+<a href="#start"><span>01</span>Get started</a>
+<a href="#transfer"><span>02</span>Transfer data</a>
+<a href="#dict"><span>03</span>Dictionaries</a>
+<a href="#books"><span>04</span>Read a book</a>
+<a href="#pdf"><span>05</span>PDF notes</a>
+<a href="#cards"><span>06</span>Flashcards</a>
+<a href="#keys"><span>07</span>Shortcuts</a>
+<a href="#faq"><span>08</span>Troubleshooting</a>
+</nav>
+<main>
+<section id="start">
+<h2><span>01</span>Your first card in a minute</h2>
+<p>Select <b>Try a sample</b>. Click <i>feather</i> in <i>A winter gift</i> to see its Russian translation and the sentence about the sparrow’s gift.</p>
+<p>Select <b>Make a card</b>, edit your answer if you wish, then choose <b>Save and study</b>. The sample works without a dictionary and leaves the reader empty.</p>
+<aside>Already reading on the website? <a href="#transfer">Transfer your books</a> before you open your first book here. Restoring a reader archive requires an empty library.</aside>
+<h3>What to read today?</h3>
+<p>Choose <b>Discover</b> in the main menu. Set a language, a level and the time you have for reading. Automatic suggestions take into account the books you have finished and how often words you marked as known appear in each text. Pick a cover and select <b>Read</b> or <b>With translation</b>. The Russian translation opens alongside the original as a separate editable text.</p>
+<p><b>Resume reading</b> returns to your active book. Choose <b>Reading → Start screen</b> or the gear in the main menu to change the opening view and shortcuts. A book opened from your file manager takes priority.</p>
+<h3>A story and its lesson</h3>
+<p>Go to <b>Reading → 100 texts with lessons</b>. Filter by language, topic or approximate level from A1 to C2. Read a text in English, French or German. Try the comprehension question before revealing the answer. <b>Study words</b> adds missing cards from the ten-card lesson and opens a round of up to five. Return via <b>Lesson</b> on your bookshelf.</p>
+<p>Open <b>Help → Getting started and data transfer</b> to see the welcome screen again. To switch the interface language, choose <b>EN / RU</b> in the main menu and apply your choice. The workspace reloads. Dictionary entries, personal notes and translations keep their original language.</p>
+</section>
+<section id="transfer">
+<h2><span>02</span>Move your library and progress</h2>
+<p>Make two backups on the website or your old computer. On the new computer open <b>Data → Transfer data</b> and choose <b>Import from the website</b>. You can use these controls for files from either app.</p>
+<h3>Cards and progress · JSON</h3>
+<ol><li>On the original device, choose <b>My bookshelf → Move cards and progress → Download a copy</b>.</li>
+<li>On the new device select <b>Choose JSON</b>. Check the count, then choose <b>Add missing cards</b>.</li></ol>
+<p>New cards retain their review dates. Existing cards keep their local grades. Maximum file size is 16 MiB.</p>
+<h3>Books and notes · .slovar-archive</h3>
+<ol><li>In the original reader, choose <b>⋯ → Personal research archive → Download archive</b>.</li>
+<li>On the new device choose <b>Choose reader archive</b>. Review the counts of books, sections, PDF files, texts and notes.</li>
+<li>Confirm restoration. After the app reloads, check the last page and bookmarks of a saved book.</li></ol>
+<p>The archive can hold up to 1 GiB of texts, original PDFs, positions, bookmarks, notes and reading activity. Existing libraries cannot be merged. Notes from a deleted book can still occupy a profile. Connect dictionaries separately.</p>
+<aside>JSON and reader archives are unencrypted. Store them on a private drive. For encrypted copies, see <a href="#backup">Password-protected backups</a>.</aside>
+</section>
+<section id="dict">
+<h2><span>03</span>Connect dictionaries</h2>
+<p>Start with <b>File → Get 8 free dictionaries</b>. The bundle contains FreeDict and WikDict translations in six directions, English WordNet and French Littré. For license files, open <b>Settings → On this computer → Files</b>.</p>
+<p>To add your own dictionaries, unpack them into a permanent folder. Choose <b>File → Connect dictionary folder…</b>. Platinum remembers the folder and searches its subfolders. Dragging a folder into the window connects it for the current session.</p>
+<ul><li><b>MDict.</b> Keep each <code>.mdx</code> file with its <code>.mdd</code> resources.</li>
+<li><b>StarDict.</b> Keep matching <code>.ifo</code>, <code>.idx</code> and <code>.dict</code> or <code>.dict.dz</code> files together.</li>
+<li><b>Other formats.</b> DSL, DSL.DZ, SLOB and GLS are supported. Convert BGL first. Keep image, sound and style folders alongside your dictionaries.</li></ul>
+<p>Wait for indexing to finish, then enter a word and select an entry. Use ☆ to mark a favourite. If few results appear, check the language, group and favourites filters. Use <b>File → Refresh dictionaries</b> after adding files.</p>
+<p>The Fr, De and En tools can analyse forms without your own dictionaries. Try <i>understood</i> and compare the past tense with the past participle.</p>
+<p><b>File → Disconnect folder…</b> leaves your books, original files and progress in place.</p>
+</section>
+<section id="books">
+<h2><span>04</span>Read and save your place</h2>
+<p>Choose <b>File → Open book…</b> for a file up to 100 MiB. Switch between tabs using <kbd>Ctrl+Tab</kbd> and <kbd>Ctrl+Shift+Tab</kbd>. Each tab remembers its position. Closing a tab leaves the book on your shelf.</p>
+<ul><li><b>TXT</b> in UTF-8 or UTF-16. Switch between reading and editing as needed.</li>
+<li><b>EPUB</b> without DRM. Open the book menu for contents, search and bookmarks.</li>
+<li><b>PDF</b> without a password, up to 2,000 pages. Switch between original pages and extracted text.</li></ul>
+<p>Choose a word to look it up, or select a phrase to save a quotation. <b>Aa</b> changes the reader’s appearance. The View menu changes the size of the whole interface.</p>
+<h3>Read with a translation</h3>
+<p>Open the original, then choose the translation control beside the tabs. Select an existing translation or open another file. Link scrolling to move both texts by reading progress. Scroll the translation manually if paragraphs drift apart. Reset the adjustment with ↺ or unlink the texts to read them independently.</p>
+<h3 id="shelves">Choose your next book</h3>
+<p>Use <b>Reading → My books</b>. Mark finished books and words you know to improve suggestions. A ≈ mark means the estimate uses a sample. <b>Reading → Reading stats</b> shows the last 7 days, 30 days or 12 calendar months. The clock pauses if you leave the reader, minimise the window or stay idle for a minute.</p>
+<h3>Send quotations to Obsidian</h3>
+<p>Save a quotation and add a comment. Choose <b>Data → Notes for Obsidian…</b>. Select a vault folder or save a ZIP and unpack it there. Open <code>Platinum Index.md</code>. Each export creates a new set of files. Edits made in Obsidian stay there.</p>
+</section>
+<section id="pdf">
+<h2><span>05</span>Annotate the original PDF</h2>
+<p>Select text, then highlight or underline it. Use the colour control to change the ink. Clear the selection before leaving a note at a point on the page.</p>
+<p><b>Save PDF</b> creates an annotated copy. Choose a new file name. Signed or protected PDFs can restrict annotation export.</p>
+<p>For scans, use OCR on selected pages. English, French, German, Russian and combined Russian/English are available. Review the recognised text before opening it in a separate tab or saving it as TXT. Your original PDF stays intact.</p>
+</section>
+<section id="cards">
+<h2><span>06</span>Make a deck from a book</h2>
+<ol><li>In the reader choose <b>Analyze book</b>. Select the whole book or one section and set English, French or German.</li>
+<li>Review the word list. Mark familiar words as known. Skip unwanted words for this book. To reach a coverage goal of 90%, 95% or 98%, try the suggested set of frequent words.</li>
+<li>Choose words for your cards. On the back you can include a quotation, translation and same-language definition from connected dictionaries. Preview the cards before adding them.</li></ol>
+<p>Under <b>Flashcards → Sets</b>, choose a deck and direction. Practise 10, 20 or 40 new cards a day or leave the allowance unlimited. Due reviews remain available. Recognition and reverse recall have separate schedules. Use Undo after an accidental grade.</p>
+<h3>Missing words and weak words</h3>
+<p>Fill each gap with the word or phrase exactly as it appears in the quotation. Try weak words to revisit missed or difficult cards. Early practice and replays marked <b>Ungraded</b> leave the schedule unchanged.</p>
+<h3>Listening and dictation</h3>
+<p>Choose a language and speed. Type what you hear in Dictation, or recall the meaning in Meaning mode. Replay with <kbd>Ctrl+Enter</kbd> on Windows or <kbd>⌘↩</kbd> on Mac. Grading updates the forward card. Install a system voice if none is available for that language.</p>
+<h3>Export to Anki</h3>
+<p>Open <b>Flashcards → Words → Anki</b>. Choose an optional deck or search filter. Open an APKG in Anki or import a two-field TSV with HTML enabled. Review history stays in Platinum. Check quotations for personal information before sharing a deck.</p>
+<h3>Study calendar</h3>
+<p>Choose <b>My progress → Study calendar</b> for twelve weeks of saved activity. Select a day for details. Finish a book, learn 1,000 different words or practise on 30 days to earn decorations. A minute of reading or one graded card counts as an active day. Breaks are fine.</p>
+</section>
+<section id="keys">
+<h2><span>07</span>Shortcuts and backups</h2>
+<p><b>Find everywhere</b> searches enabled dictionaries by headword, text in your books, both sides of cards and notes. Select a match to open it. For more results from books, use Search all books.</p>
+<table><thead><tr><th>Action</th><th>Windows</th><th>Mac</th></tr></thead><tbody>
+<tr><td>Open book</td><td>Ctrl+O</td><td>⌘O</td></tr>
+<tr><td>Connect folder</td><td>Ctrl+Shift+O</td><td>⌘⇧O</td></tr>
+<tr><td>Refresh dictionaries</td><td>Ctrl+Shift+R</td><td>⌘⇧R</td></tr>
+<tr><td>Mini dictionary</td><td>Ctrl+Shift+K</td><td>⌘⇧K</td></tr>
+<tr><td>Find everywhere</td><td>Ctrl+Shift+P</td><td>⌘⇧P</td></tr>
+<tr><td>My books</td><td>Ctrl+Shift+B</td><td>⌘⇧B</td></tr>
+<tr><td>Search all books</td><td>Ctrl+Shift+F</td><td>⌘⇧F</td></tr>
+<tr><td>Read aloud</td><td>Ctrl+Shift+L</td><td>⌘⇧L</td></tr>
+</tbody></table>
+<h3>Mini dictionary</h3>
+<p>Open <b>View → Mini dictionary</b>. Pin the window above a book. In settings, optionally enable shortcuts for this session. Use Ctrl+Alt+K or ⌘⌥K to look up selected text. On macOS, grant Accessibility permission. Alternatively, enable double copy and copy the same word twice within one second. This option checks clipboard text locally and keeps no clipboard history.</p>
+<h3 id="backup">Password-protected backups</h3>
+<ol><li>Choose <b>Data → Password-protected backup…</b>. Protect cards and progress first. Enter and confirm a password of at least 12 characters. Save the <code>.pdbak</code> file.</li>
+<li>Repeat for books and notes. Keep the two files separately labelled. A lost password cannot be recovered.</li>
+<li>To restore, select <b>Decrypt a backup</b> in the same window. Save each verified file to a private location. Then <a href="#transfer">transfer the files</a>. Decryption alone leaves the active profile untouched.</li></ol>
+<aside>Only the exported files are encrypted. The active profile and automatic JSON backups remain unencrypted. Automatic backups cover cards only. Find them under <b>Data → Show backups</b>.</aside>
+</section>
+<section id="faq">
+<h2><span>08</span>Troubleshooting</h2>
+<details><summary>My dictionary is missing. What should I check?</summary><p>Keep resources with their main file. Check file formats and permissions. Reconnect the folder, wait for indexing and clear any filters.</p></details>
+<details><summary>Why is my word list empty?</summary><p>Check the language and section. Try selecting a word in your PDF. If that fails, use OCR first. Previously saved, known and skipped words can be excluded from a suggestion.</p></details>
+<details><summary>How can I check for duplicates?</summary><p>Choose <b>Data → Duplicates and data integrity</b>. A full check reads candidate files, verifies quotation positions and checks PDF originals and backup checksums. The report leaves files and review history intact.</p></details>
+<details><summary>What happens after an interrupted transfer?</summary><p>Relaunch the app and check the library. If it is empty, check free disk space, close other reader windows and retry the original archive. Create a fresh export if validation fails.</p></details>
+<details><summary>What if a window stops responding?</summary><p>The app can reopen the window once after a crash. Check the latest saved work and refresh dictionaries if needed. You can save a local diagnostic report from the Help menu. Review it before sharing.</p></details>
+<details><summary>How do I update?</summary><p>Check the current version under <b>Help → About Platinum Dict</b>. Optional automatic checks run on startup and every eight hours. A compatible signed interface update can take effect on a subsequent launch. This preview may have no public update feed. Native components require a new installer. Save <a href="#transfer">both backups</a> before updating.</p></details>
+</section>
+<section><h3>Credits and licenses</h3>
+<p>Platinum Readers includes 30 historical works and 70 new educational miniatures. The new texts, Russian translations and exercises were prepared with AI assistance. See Source and rights in each lesson.</p>
+<p>The French module uses Morphalou 3.1 (ATILF / ORTOLANG) and Lefff 3.4 (Benoît Sagot / Inria). LGPL-LR applies to these data and their use. See <code>fr/LICENSE.txt</code> and <code>fr/Lefff-LICENSE.txt</code>. For the inventory see <code>THIRD-PARTY.txt</code> in the app’s dist folder.</p></section>
+<footer><span>Platinum Dict · Offline help</span><a class="back" href="#top">Back to top ↑</a></footer>
+</main></div>
+</body></html>

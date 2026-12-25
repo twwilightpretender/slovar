@@ -1,0 +1,282 @@
+[
+  {
+    "title": "The Lion and the Mouse",
+    "language": "en",
+    "front": "gnawed away",
+    "quote": "Just then the little Mouse happened to pass by, and seeing the sad plight in which the Lion was, went up to him and soon gnawed away the ropes that bound the King of the Beasts.",
+    "previous": "перегрызла, изгрызла (gnaw away)",
+    "current": "перегрыз (gnaw away — перегрызать, изгрызать)"
+  },
+  {
+    "title": "The Fox and the Grapes",
+    "language": "en",
+    "front": "strolling",
+    "quote": "One hot summer’s day a Fox was strolling through an orchard till he came to a bunch of Grapes just ripening on a vine which had been trained over a lofty branch.",
+    "previous": "неспешно прогуливаясь (stroll)",
+    "current": "прогуливался (was strolling, от stroll — неспешно гулять)"
+  },
+  {
+    "title": "The Hare and the Tortoise",
+    "language": "en",
+    "front": "challenge",
+    "quote": "“I have never yet been beaten,” said he, “when I put forth my full speed. I challenge any one here to race with me.”",
+    "previous": "вызов, предложение состязаться",
+    "current": "вызываю на состязание (to challenge). В ответе Черепахи это же слово означает «вызов»."
+  },
+  {
+    "title": "La sauterelle",
+    "language": "fr",
+    "front": "bottes de sept lieues",
+    "quote": "Rien ne lui fait peur, car elle a des bottes de sept lieues, un cou de taureau, le front génial, le ventre d’une carène, des ailes en celluloïd, des cornes diaboliques et un grand sabre au derrière.",
+    "previous": "сапоги-скороходы (буквально семимильные сапоги)",
+    "current": "семимильные сапоги, сапоги-скороходы (lieue — старинная мера длины, лье)"
+  },
+  {
+    "title": "Der Geizige",
+    "language": "de",
+    "front": "vergraben",
+    "quote": "„Man hat mir den Schatz, den ich in meinem Garten vergraben hatte, diese Nacht entwendet und einen verdammten Stein an dessen Stelle gelegt.“",
+    "previous": "закопанный, зарытый (vergraben — зарыть)",
+    "current": "зарыл (ich hatte vergraben — я зарыл, от vergraben)"
+  },
+  {
+    "title": "Der Geizige",
+    "language": "de",
+    "front": "entwendet",
+    "quote": "„Man hat mir den Schatz, den ich in meinem Garten vergraben hatte, diese Nacht entwendet und einen verdammten Stein an dessen Stelle gelegt.“",
+    "previous": "украли, похитили (entwenden)",
+    "current": "похитили (man hat mir … entwendet — у меня украли, от entwenden)"
+  },
+  {
+    "title": "Der Rabe",
+    "language": "de",
+    "front": "Eiern",
+    "quote": "Der Rabe bemerkte, daß der Adler ganze dreißig Tage über seinen Eiern brütete.",
+    "previous": "яйцах (das Ei, мн. ч. die Eier)",
+    "current": "яйца (дательный падеж мн. ч. от das Ei, здесь über seinen Eiern — на своих яйцах)"
+  },
+  {
+    "title": "A Pocket of Winter",
+    "language": "en",
+    "front": "Every July",
+    "quote": "Every July he takes out a little snow for the children.",
+    "previous": "каждый июль",
+    "current": "каждый год в июле"
+  },
+  {
+    "title": "The Spare Chair",
+    "language": "en",
+    "front": "spare chair",
+    "quote": "Every morning the old man put a spare chair beside his own.",
+    "previous": "свободный стул",
+    "current": "запасной стул"
+  },
+  {
+    "title": "The Spare Chair",
+    "language": "en",
+    "front": "bothered",
+    "quote": "When a neighbour asked why he bothered, he said he liked to leave some room in his plans for a stranger.",
+    "previous": "давал себе труд",
+    "current": "утруждал себя, хлопотал"
+  },
+  {
+    "title": "Ferry at Dusk",
+    "language": "en",
+    "front": "either bank",
+    "quote": "On either bank a lantern\nwaits to read the news.",
+    "previous": "каждом берегу",
+    "current": "любой из двух берегов (on either bank — на каждом берегу)"
+  },
+  {
+    "title": "The Orchard Ladder",
+    "language": "en",
+    "front": "against",
+    "quote": "Propped against the evening,\nthe ladder bears the weight\nof one last apple picker.",
+    "previous": "к",
+    "current": "к (propped against — прислонённая к чему-либо)"
+  },
+  {
+    "title": "The Undertaker’s Ledger",
+    "language": "en",
+    "front": "bore",
+    "quote": "Each entry in the undertaker’s ledger bore a neat red tick, save for the last, where my initials had been pencilled in.",
+    "previous": "имела на себе",
+    "current": "несла на себе (bore a tick — была отмечена галочкой)"
+  },
+  {
+    "title": "The Undertaker’s Ledger",
+    "language": "en",
+    "front": "smudge",
+    "quote": "I was still debating whether to smudge them out when a gloved finger reached across my shoulder to tick the box.",
+    "previous": "размазать",
+    "current": "размазать, растереть (smudge out — стереть, растирая)"
+  },
+  {
+    "title": "Un chat au marché",
+    "language": "fr",
+    "front": "ouvre",
+    "quote": "À la maison, il ouvre la poire.",
+    "previous": "открывает",
+    "current": "открывает (здесь — разламывает грушу)"
+  },
+  {
+    "title": "Matin blanc",
+    "language": "fr",
+    "front": "deux",
+    "quote": "Le chat regarde\nles deux bols.",
+    "previous": "два",
+    "current": "две (deux bols — две миски)"
+  },
+  {
+    "title": "Le grand gâteau",
+    "language": "fr",
+    "front": "part",
+    "quote": "Elle coupe sa part en deux.",
+    "previous": "доля",
+    "current": "доля, кусок пирога (une part)"
+  },
+  {
+    "title": "Le pont en sucre",
+    "language": "fr",
+    "front": "fleuve",
+    "quote": "L’eau du fleuve est sucrée et les poissons ont mal aux dents.",
+    "previous": "река",
+    "current": "река, впадающая в море или океан (un fleuve)"
+  },
+  {
+    "title": "Le pont en sucre",
+    "language": "fr",
+    "front": "ont mal aux dents",
+    "quote": "L’eau du fleuve est sucrée et les poissons ont mal aux dents.",
+    "previous": "испытывают зубную боль",
+    "current": "у них болят зубы"
+  },
+  {
+    "title": "Le billet mouillé",
+    "language": "fr",
+    "front": "fermé",
+    "quote": "Je regarde son parapluie fermé.",
+    "previous": "закрытый",
+    "current": "закрытый (о зонте — сложенный)"
+  },
+  {
+    "title": "La chaise du professeur",
+    "language": "fr",
+    "front": "échangeaient",
+    "quote": "Chaque vendredi, la classe et le professeur échangeaient leurs rôles.",
+    "previous": "обменивались",
+    "current": "менялись, обменивались (échangeaient leurs rôles — менялись ролями)"
+  },
+  {
+    "title": "Les lacets du vent",
+    "language": "fr",
+    "front": "noua",
+    "quote": "Pour empêcher le vent de courir, la couturière noua ses lacets ensemble.",
+    "previous": "завязала",
+    "current": "завязала (noua ses lacets ensemble — связала его шнурки)"
+  },
+  {
+    "title": "Le pli de la colline",
+    "language": "fr",
+    "front": "recoud",
+    "quote": "D’un fil de fumée\nune ferme recoud au ciel\nla déchirure de l’aube.",
+    "previous": "пришивает заново",
+    "current": "зашивает, сшивает заново (recoudre)"
+  },
+  {
+    "title": "Le pli de la colline",
+    "language": "fr",
+    "front": "déchirure",
+    "quote": "D’un fil de fumée\nune ferme recoud au ciel\nla déchirure de l’aube.",
+    "previous": "разрыв",
+    "current": "прореха, разрыв (une déchirure)"
+  },
+  {
+    "title": "Das grüne Brot",
+    "language": "de",
+    "front": "grünes",
+    "quote": "Ein Kind kauft ein grünes Brot.",
+    "previous": "зелёный",
+    "current": "зелёный (grün, здесь с существительным среднего рода das Brot)"
+  },
+  {
+    "title": "Das rote Fahrrad",
+    "language": "de",
+    "front": "rotes",
+    "quote": "Im Hof steht ein rotes Rad.",
+    "previous": "красный",
+    "current": "красный (rot, здесь с существительным среднего рода das Rad)"
+  },
+  {
+    "title": "Das dritte Glas",
+    "language": "de",
+    "front": "drei",
+    "quote": "Auf dem Tisch stehen drei Gläser.",
+    "previous": "трое",
+    "current": "три (drei Gläser — три стакана). В последней фразе — трое."
+  },
+  {
+    "title": "Die geliehene Zeit",
+    "language": "de",
+    "front": "durfte",
+    "quote": "Ich durfte sie behalten, solange ich ihm jeden Sonntag eine Stunde zurückgab.",
+    "previous": "мог с разрешения",
+    "current": "мне разрешалось (dürfen — иметь разрешение)"
+  },
+  {
+    "title": "Die geliehene Zeit",
+    "language": "de",
+    "front": "solange",
+    "quote": "Ich durfte sie behalten, solange ich ihm jeden Sonntag eine Stunde zurückgab.",
+    "previous": "пока",
+    "current": "пока, при условии что"
+  },
+  {
+    "title": "Spuren im Schnee",
+    "language": "de",
+    "front": "Leiter",
+    "quote": "Dann bat sie den Gärtner, uns die Leiter aus dem Schuppen zu holen.",
+    "previous": "лестница",
+    "current": "приставная лестница (die Leiter)"
+  },
+  {
+    "title": "Auf dünnem Eis",
+    "language": "de",
+    "front": "See",
+    "quote": "Ein Riss zieht sich\nquer über den See.",
+    "previous": "озеро",
+    "current": "озеро (der See). С артиклем die это слово означает «море»."
+  },
+  {
+    "title": "Der Klang der Erde",
+    "language": "de",
+    "front": "aufhöre",
+    "quote": "Beunruhigend sei es erst, erklärte er, wenn das Scharren aufhöre.",
+    "previous": "прекратится",
+    "current": "прекратится (косвенная речь, Konjunktiv I от aufhören)"
+  },
+  {
+    "title": "Das Recht auf Umwege",
+    "language": "de",
+    "front": "einander",
+    "quote": "Im Viertel selbst begegnete man einander kaum noch, seit jeder auf kürzestem Wege seine Haustür erreichte.",
+    "previous": "друг друга",
+    "current": "друг другу (einander begegnen — встречаться друг с другом)"
+  },
+  {
+    "title": "Das vererbte Schweigen",
+    "language": "de",
+    "front": "zufolge",
+    "quote": "Dem Testament zufolge durfte niemand das Schweigen im Westflügel brechen.",
+    "previous": "согласно",
+    "current": "согласно, по (dem Testament zufolge — согласно завещанию)"
+  },
+  {
+    "title": "Nach der Schneeschmelze",
+    "language": "de",
+    "front": "bloßgelegt",
+    "quote": "Vom Tauwetter bloßgelegt,\nentziffert der Acker\nim Gekritzel der Wurzeln\ndie nie eingelösten Versprechen\neines flüchtigen Frühlings.",
+    "previous": "обнажённое",
+    "current": "обнажённая (bloßlegen — обнажать, раскрывать)"
+  }
+]

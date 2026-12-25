@@ -1,4 +1,4 @@
-import {tr} from '../ui/locale';
+import {packageProgress,tr} from '../ui/locale';
 import {showEnglishPlus,type PlusSection} from './en-plus-panel';
 import type {CorpusRow,SemanticSense,SemanticLink,LexicalData} from './en-lex';
 import {enLexical} from './client';
@@ -134,13 +134,13 @@ function installBox(parent:HTMLElement,reload:()=>void){
  e.append(note(tr('WordNet 2025, Roget и UD EWT · около 8,6 МБ. Отдельно от морфологии, после загрузки офлайн.')));
  const b=node('button',tr('Подключить лексический пакет'),'btn');b.type='button';
  const status=note('');status.setAttribute('role','status');e.append(b,status);
- b.onclick=async()=>{b.disabled=true;try{await installLexicon(document.baseURI,t=>status.textContent=t);if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось подключить: ')+String(e);}finally{b.disabled=false;}};
+ b.onclick=async()=>{b.disabled=true;try{await installLexicon(document.baseURI,t=>status.textContent=packageProgress(t));if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось подключить: ')+String(e);}finally{b.disabled=false;}};
 }
 function notices(parent:HTMLElement,reload:()=>void){
  const d=details(tr('Источники и обновление лексикона'),'en-lex-notices');parent.append(d);
  const controls=node('div','','en-lex-chips'),p=node('pre','','en-notice-text');p.hidden=true;
  const update=node('button',tr('Обновить лексический пакет'),'fr-action');update.type='button';const status=note('');
- update.onclick=async()=>{update.disabled=true;try{await installLexicon(document.baseURI,t=>status.textContent=t);if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось обновить: ')+String(e);}finally{update.disabled=false;}};
+ update.onclick=async()=>{update.disabled=true;try{await installLexicon(document.baseURI,t=>status.textContent=packageProgress(t));if(parent.isConnected)reload();}catch(e){status.textContent=tr('Не удалось обновить: ')+String(e);}finally{update.disabled=false;}};
  d.append(update,status,controls,p);
  for(const name of lexicalNotices){
   const b=node('button',name,'chip');b.type='button';b.onclick=async()=>{p.hidden=false;p.textContent=tr('Загрузка…');try{p.textContent=await lexicalNotice(document.baseURI,name);}catch(e){p.textContent=String(e);}};controls.append(b);

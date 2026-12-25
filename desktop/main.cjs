@@ -1,6 +1,9 @@
 'use strict';
 const {app, BrowserWindow, Menu, dialog, ipcMain, session, net, screen, shell} = require('electron');
 const path = require('node:path');
+const {label,exportDialogs}=require('./runtime/locale.cjs');
+let language='ru';
+const t=text=>label(text,language);
 const {library,isBook} = require('./runtime/library.cjs');
 const {route,home,isMain} = require('./runtime/protocol.cjs');
 const {savePdf}=require('./runtime/save.cjs');
@@ -51,7 +54,7 @@ const voice=require('./runtime/speech.cjs').speaker();
 const quick=require('./runtime/quick.cjs').installQuick({getWindow:()=>window,allowed});
 function report(error){
   health.record('files');
-  const text=error.code ? 'Проверьте доступ к файлу или папке и подключите её заново.' : error.message;
+  const text=error.code ? t('Проверьте доступ к файлу или папке и подключите её заново.') : t(error.message);
   dialog.showMessageBox(window,{type:'warning',message:'Platinum Dict',detail:text}).catch(()=>{});
 }
 function handle(name,callback){
@@ -64,6 +67,13 @@ function handle(name,callback){
 function wireFiles(){
   const profile=app.getPath('userData');
   const copies=backups(profile);
+  ipcMain.on('platinum:locale',(event,next)=>{
+    try{allowed(event);}catch{return;}
+    if((next!=='ru'&&next!=='en')||language===next)return;
+    language=next;
+    menu();
+    if(help&&!help.isDestroyed())void help.loadURL(guide());
+  });
   ipcMain.on('platinum:fault',(event,kind)=>{
     if(!window||event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame)return;
     if(['book','dictionary','ui'].includes(kind))health.record(kind);
@@ -93,13 +103,13 @@ function wireFiles(){
     try{
       const current=sessionFiles.current();
       if(current&&current!==starterPath){
-        const {response}=await dialog.showMessageBox(window,{type:'question',message:'Переключиться на восемь бесплатных словарей?',
-          detail:'Текущая папка останется на диске. Подключить её снова можно в меню «Файл».',
-          buttons:['Отмена','Подключить'],cancelId:0,defaultId:1});
+        const {response}=await dialog.showMessageBox(window,{type:'question',message:t('Переключиться на восемь бесплатных словарей?'),
+          detail:t('Текущая папка останется на диске. Подключить её снова можно в меню «Файл».'),
+          buttons:[t('Отмена'),t('Подключить')],cancelId:0,defaultId:1});
         if(response!==1)return null;
       }
       const root=await installStarter(profile,path.join(__dirname,'dist'),async()=>{
-        const result=await dialog.showOpenDialog(window,{title:'Выберите Platinum-Start-8.zip',properties:['openFile'],
+        const result=await dialog.showOpenDialog(window,{title:t('Выберите Platinum-Start-8.zip'),properties:['openFile'],
           filters:[{name:'Platinum-Start',extensions:['zip']}]});
         return result.canceled?null:result.filePaths[0];
       });
@@ -115,7 +125,7 @@ function wireFiles(){
     scanning=true;
     try{
       if(resume)return labelOrigin(await sessionFiles.resume());
-      const choice=await dialog.showOpenDialog(window,{title:'Папка со словарями',properties:['openDirectory']});
+      const choice=await dialog.showOpenDialog(window,{title:t('Папка со словарями'),properties:['openDirectory']});
       if(!choice.canceled&&choice.filePaths[0])return labelOrigin(await sessionFiles.select(choice.filePaths[0]));
     }finally{scanning=false;}
     return null;
@@ -128,8 +138,8 @@ function wireFiles(){
   });
   handle('forget',async()=>{
     if(scanning)return false;
-    const answer=await dialog.showMessageBox(window,{type:'question',message:'Отключить папку словарей?',
-      detail:'Книги, файлы и прогресс останутся на месте.',buttons:['Отмена','Отключить'],cancelId:0,defaultId:0});
+    const answer=await dialog.showMessageBox(window,{type:'question',message:t('Отключить папку словарей?'),
+      detail:t('Книги, файлы и прогресс останутся на месте.'),buttons:[t('Отмена'),t('Отключить')],cancelId:0,defaultId:0});
     if(answer.response!==1)return false;
     await sessionFiles.forget();
     return true;
@@ -139,7 +149,7 @@ function wireFiles(){
     allowed(event);
     if(saving)return null;
     saving=true;
-    try{return await require('./runtime/obsidian.cjs').saveObsidian(dialog,window,app.getPath('documents'),request);}
+    try{return await require('./runtime/obsidian.cjs').saveObsidian(exportDialogs(dialog,language),window,app.getPath('documents'),request);}
     catch(error){report(error);return null;}
     finally{saving=false;}
   });
@@ -147,7 +157,7 @@ function wireFiles(){
     allowed(event);
     if(saving)return false;
     saving=true;
-    try{return await require('./runtime/anki.cjs').saveAnki(dialog,window,app.getPath('documents'),cards);}
+    try{return await require('./runtime/anki.cjs').saveAnki(exportDialogs(dialog,language),window,app.getPath('documents'),cards);}
     catch(error){report(error);return false;}
     finally{saving=false;}
   });
@@ -155,13 +165,13 @@ function wireFiles(){
     allowed(event);
     if(saving)return false;
     saving=true;
-    try{return await savePdf(dialog,window,app.getPath('documents'),name,bytes);}
+    try{return await savePdf(exportDialogs(dialog,language),window,app.getPath('documents'),name,bytes);}
     catch(error){report(error);return false;}
     finally{saving=false;}
   });
   handle('open',async()=>{
-    const choice=await dialog.showOpenDialog(window,{title:'Открыть книгу',properties:['openFile'],
-      filters:[{name:'Книги',extensions:['pdf','epub','txt']}]});
+    const choice=await dialog.showOpenDialog(window,{title:t('Открыть книгу'),properties:['openFile'],
+      filters:[{name:t('Книги'),extensions:['pdf','epub','txt']}]});
     if(choice.canceled||!choice.filePaths[0])return null;
     return sessionFiles.book(choice.filePaths[0]);
   });
@@ -194,20 +204,21 @@ function wireFiles(){
 }
 const books=[];
 function bookEvent(file){books.push(file);command('import');}
+function guide(){return home+(language==='en'?'help.en.html':'help.html');}
 function helpWindow(){
   if(help&&!help.isDestroyed()){help.show();help.focus();return;}
-  help=new BrowserWindow({title:'Platinum Dict · Справка',width:900,height:780,autoHideMenuBar:true,
+  help=new BrowserWindow({title:t('Platinum Dict · Справка'),width:900,height:780,autoHideMenuBar:true,
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
   help.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   help.webContents.on('will-navigate',e=>e.preventDefault());
   help.on('closed',()=>{help=null;});
-  void help.loadURL(home+'help.html');
+  void help.loadURL(guide());
 }
 async function exportReport(){
   const choice=await dialog.showSaveDialog(window,{
-    title:'Диагностика без путей, запросов и текстов книг',
+    title:t('Диагностика без путей, запросов и текстов книг'),
     defaultPath:path.join(app.getPath('documents'),'Platinum-Diagnostic-'+Date.now()+'.json'),
-    filters:[{name:'Диагностика Platinum',extensions:['json']}]
+    filters:[{name:t('Диагностика Platinum'),extensions:['json']}]
   });
   if(choice.canceled||!choice.filePath)return;
   const report=health.report(version,updater.info().version,app.getAppMetrics());
@@ -216,45 +227,45 @@ async function exportReport(){
 function menu(){
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac?[{role:'appMenu'}]:[]),
-    {label:'Файл',submenu:[
-      {label:'Открыть книгу…',accelerator:'CmdOrCtrl+O',click:()=>command('book')},
-      {label:'Подключить папку словарей…',accelerator:'CmdOrCtrl+Shift+O',click:()=>command('folder')},
-      {label:'Восемь бесплатных словарей',click:()=>command('starter')},
-      {label:'Обновить список словарей',accelerator:'CmdOrCtrl+Shift+R',click:()=>command('refresh')},
-      {label:'Отключить папку…',click:()=>command('forget')},
-      {type:'separator'},{role:mac?'close':'quit',label:mac?'Закрыть окно':'Выйти'}
+    {label:t('Файл'),submenu:[
+      {label:t('Открыть книгу…'),accelerator:'CmdOrCtrl+O',click:()=>command('book')},
+      {label:t('Подключить папку словарей…'),accelerator:'CmdOrCtrl+Shift+O',click:()=>command('folder')},
+      {label:t('Восемь бесплатных словарей'),click:()=>command('starter')},
+      {label:t('Обновить список словарей'),accelerator:'CmdOrCtrl+Shift+R',click:()=>command('refresh')},
+      {label:t('Отключить папку…'),click:()=>command('forget')},
+      {type:'separator'},{role:mac?'close':'quit',label:mac?t('Закрыть окно'):t('Выйти')}
     ]},
-    {label:'Правка',submenu:['undo','redo','cut','copy','paste','selectAll'].map((role,i)=>({role,label:['Отменить','Повторить','Вырезать','Копировать','Вставить','Выделить всё'][i]}))},
-    {label:'Вид',submenu:[
-      {label:'Мини-словарь',accelerator:'CmdOrCtrl+Shift+K',click:quick.open},
-      {type:'separator'},{role:'zoomIn',label:'Крупнее'},{role:'zoomOut',label:'Мельче'},{role:'resetZoom',label:'Исходный размер'},{role:'togglefullscreen',label:'Во весь экран'}]},
-    {label:'Чтение',submenu:[
-      {label:'Продолжить чтение',click:()=>command('continueBook')},
-      {label:'Что почитать сегодня?',click:()=>command('discover')},
-      {label:'Найти везде…',accelerator:'CmdOrCtrl+Shift+P',click:()=>command('everywhere')},
-      {label:'Стартовый экран…',click:()=>command('customize')},
+    {label:t('Правка'),submenu:['undo','redo','cut','copy','paste','selectAll'].map((role,i)=>({role,label:t(['Отменить','Повторить','Вырезать','Копировать','Вставить','Выделить всё'][i])}))},
+    {label:t('Вид'),submenu:[
+      {label:t('Мини-словарь'),accelerator:'CmdOrCtrl+Shift+K',click:quick.open},
+      {type:'separator'},{role:'zoomIn',label:t('Крупнее')},{role:'zoomOut',label:t('Мельче')},{role:'resetZoom',label:t('Исходный размер')},{role:'togglefullscreen',label:t('Во весь экран')}]},
+    {label:t('Чтение'),submenu:[
+      {label:t('Продолжить чтение'),click:()=>command('continueBook')},
+      {label:t('Что почитать сегодня?'),click:()=>command('discover')},
+      {label:t('Найти везде…'),accelerator:'CmdOrCtrl+Shift+P',click:()=>command('everywhere')},
+      {label:t('Стартовый экран…'),click:()=>command('customize')},
       {type:'separator'},
-      {label:'Мои книги',accelerator:'CmdOrCtrl+Shift+B',click:()=>command('shelves')},
-      {label:'100 текстов с уроками',click:()=>command('editions')},
-      {label:'Статистика чтения',click:()=>command('readingStats')},
+      {label:t('Мои книги'),accelerator:'CmdOrCtrl+Shift+B',click:()=>command('shelves')},
+      {label:t('100 текстов с уроками'),click:()=>command('editions')},
+      {label:t('Статистика чтения'),click:()=>command('readingStats')},
       {type:'separator'},
-      {label:'Найти во всех книгах…',accelerator:'CmdOrCtrl+Shift+F',click:()=>command('concordance')},
-      {label:'Прочитать вслух…',accelerator:'CmdOrCtrl+Shift+L',click:()=>command('voice')}
+      {label:t('Найти во всех книгах…'),accelerator:'CmdOrCtrl+Shift+F',click:()=>command('concordance')},
+      {label:t('Прочитать вслух…'),accelerator:'CmdOrCtrl+Shift+L',click:()=>command('voice')}
     ]},
-    {label:'Данные',submenu:[
-      {label:'Создать копию прогресса',click:()=>command('backup')},
-      {label:'Копия с паролем…',click:()=>command('locked')},
-      {label:'Показать резервные копии',click:()=>command('backups')},
-      {label:'Перенести данные',click:()=>command('welcome')},
+    {label:t('Данные'),submenu:[
+      {label:t('Создать копию прогресса'),click:()=>command('backup')},
+      {label:t('Копия с паролем…'),click:()=>command('locked')},
+      {label:t('Показать резервные копии'),click:()=>command('backups')},
+      {label:t('Перенести данные'),click:()=>command('welcome')},
       {type:'separator'},
-      {label:'Повторы и целостность данных',click:()=>command('inspect')},
-      {label:'Заметки для Obsidian…',click:()=>command('obsidian')}
+      {label:t('Повторы и целостность данных'),click:()=>command('inspect')},
+      {label:t('Заметки для Obsidian…'),click:()=>command('obsidian')}
     ]},
-    {label:'Справка',submenu:[
-      {label:'Знакомство и перенос данных',click:()=>command('welcome')},
-      {label:'Руководство',accelerator:'F1',click:helpWindow},
-      {label:'Сохранить отчёт диагностики…',click:()=>exportReport().catch(()=>report(Error('Выберите новое имя файла отчёта.')))},
-      {label:'О программе',click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:'Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.'})}
+    {label:t('Справка'),submenu:[
+      {label:t('Знакомство и перенос данных'),click:()=>command('welcome')},
+      {label:t('Руководство'),accelerator:'F1',click:helpWindow},
+      {label:t('Сохранить отчёт диагностики…'),click:()=>exportReport().catch(()=>report(Error('Выберите новое имя файла отчёта.')))},
+      {label:t('О программе'),click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:t('Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.')})}
     ]}
   ]));
 }
@@ -281,8 +292,8 @@ function create(){
       startup.push({action:'recovered'});
       void win.loadURL(home).catch(()=>health.record('startup'));
     }else{
-      void dialog.showMessageBox(win,{type:'warning',message:'Окно снова остановилось',
-        detail:'Закройте приложение и запустите его заново. Копии прогресса хранятся в вашем профиле.'});
+      void dialog.showMessageBox(win,{type:'warning',message:t('Окно снова остановилось'),
+        detail:t('Закройте приложение и запустите его заново. Копии прогресса хранятся в вашем профиле.')});
     }
   });
   contents.on('will-navigate',e=>{if(!isMain(e.url))e.preventDefault();});
@@ -325,7 +336,7 @@ else{
       if(source!==window?.webContents||!url.startsWith('blob:'+home)){event.preventDefault();return;}
       const name=path.basename(item.getFilename());
       if(!/\.(txt|json|slovar-archive|pdbak|csv|zip|html|tsv|md)$/i.test(name)){event.preventDefault();return;}
-      item.setSaveDialogOptions({title:'Сохранить копию',defaultPath:path.join(app.getPath('documents'),name)});
+      item.setSaveDialogOptions({title:t('Сохранить копию'),defaultPath:path.join(app.getPath('documents'),name)});
     });
     wireFiles();menu();started=true;create();
   }).catch(error=>{console.error(error);app.quit();});

@@ -1,3 +1,4 @@
+import {tr} from './locale';
 import {isBbi,isActivator,isRey,isOxford,isDwdsProfile,isDwdsArticle,isCollins,bbiDefinitions} from '../core/renaissance';
 /** Convert ONLY the known structural BBI wrappers, before the standard sanitizer.
  * No general unknown-element allowlist, and no attributes are trusted. */
@@ -27,15 +28,15 @@ export function lexAfter(name:string,body:string,heading='',legend=false){
   // IDs survive the sanitizer; duplicates in the same record are collapsed
   // only at lookup time, not by altering the dictionary text.
   const seen=new Set<string>();
-  for(const a of doc.querySelectorAll<HTMLElement>('[id^="filepos"]')){const k=a.id;if(!/^filepos\d+$/.test(k))continue;if(seen.has(k)){a.removeAttribute('id');continue;}seen.add(k);const b=link('↗',k,'activator-back');b.title='Обратные отсылки Longman';b.setAttribute('aria-label','Обратные отсылки Longman');a.before(b);}
+  for(const a of doc.querySelectorAll<HTMLElement>('[id^="filepos"]')){const k=a.id;if(!/^filepos\d+$/.test(k))continue;if(seen.has(k)){a.removeAttribute('id');continue;}seen.add(k);const b=link('↗',k,'activator-back');b.title=tr('Обратные отсылки Longman');b.setAttribute('aria-label',tr('Обратные отсылки Longman'));a.before(b);}
  }
  if(isOxford(name)){
-  const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link('Обратный поиск сочетаний','oxford-home','oxford'));doc.body.prepend(bar);
+  const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link(tr('Обратный поиск сочетаний'),'oxford-home','oxford'));doc.body.prepend(bar);
   for(const p of doc.querySelectorAll<HTMLElement>('.ocd_co')){const k=p.textContent?.trim();if(k&&k.length<=160&&!p.closest('a')){const a=link('',k,'oxford');p.replaceWith(a);a.append(p);}}
  }
- if(isDwdsProfile(name)){const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link('Сравнить корпусные профили',heading,'dwds'));doc.body.prepend(bar);}
+ if(isDwdsProfile(name)){const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link(tr('Сравнить корпусные профили'),heading,'dwds'));doc.body.prepend(bar);}
  if(isDwdsArticle(name))for(const p of doc.querySelectorAll<HTMLElement>('.more-relations')){
-  const d=doc.createElement('details'),summary=doc.createElement('summary');summary.textContent='Дополнительные связи · '+p.querySelectorAll('a[data-w]').length;
+  const d=doc.createElement('details'),summary=doc.createElement('summary');summary.textContent=tr('Дополнительные связи · ')+p.querySelectorAll('a[data-w]').length;
   p.classList.remove('more-relations');p.style.removeProperty('display');p.replaceWith(d);d.append(summary,p);
  }
  if(isCollins(name))for(const a of doc.querySelectorAll<HTMLAnchorElement>('a.lex-collins-repaired[data-w]')){a.dataset.lexKind='collins-link';a.dataset.lexKey=a.dataset.w!;a.href='#';delete a.dataset.w;}
@@ -46,7 +47,7 @@ export function lexAfter(name:string,body:string,heading='',legend=false){
   for(const a of doc.querySelectorAll<HTMLAnchorElement>('a[data-w]')){a.dataset.lexKind='rey-link';a.dataset.lexKey=a.dataset.w!;a.href='#';delete a.dataset.w;}
  }
  if(legend){
-  const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link('Сокращения','legend:','legend'));doc.body.prepend(bar);
+  const bar=doc.createElement('div');bar.className='lex-toolbar';bar.append(link(tr('Сокращения'),'legend:','legend'));doc.body.prepend(bar);
   for(const p of doc.querySelectorAll<HTMLElement>('.p')){const k=p.textContent?.trim();if(k&&k.length<=80){const a=link('', 'legend:'+k,'legend');p.replaceWith(a);a.append(p);}}
  }
  return doc.body.innerHTML;

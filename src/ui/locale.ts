@@ -1,5 +1,47 @@
 // Only authored, explicitly marked UI labels are translated. Lexical data never enters this function.
 export const english:Record<string,string>={
+ " · Не прочитано записей: ":" · Entries skipped · ",
+ " слов · реконструкция по отсылкам":" words · reconstructed from references",
+ " указателей":" indexes",
+ "Библиотека изменилась. Откройте Tableaux заново.":"The library has changed. Reopen Tableaux.",
+ "Дополнительные связи · ":"More relations · ",
+ "Издание Grand Robert":"Grand Robert edition",
+ "Исходное растровое изображение TLF · ":"Original TLF bitmap · ",
+ "Лексическое поле":"Lexical field",
+ "Название таблицы или слово…":"Table title or word…",
+ "Не удалось построить индекс: ":"Could not build the index. ",
+ "Обратные отсылки Longman":"Longman backlinks",
+ "Обратный поиск сочетаний":"Reverse collocation search",
+ "Открыть реконструированный указатель":"Open reconstructed index",
+ "Отсылка не найдена в реконструированном индексе.":"No matching reference in the reconstructed index.",
+ "Подключите GrandRobert.mdx и дождитесь индексации словаря.":"Connect GrandRobert.mdx and wait for indexing to finish.",
+ "Поиск по таблицам":"Search tables",
+ "Показать исходную статью":"Show original entry",
+ "Реконструированные указатели: слова, чьи статьи отсылают к данной таблице. Это не оригинальные таблицы Grand Robert; пояснения, полнота и исходный порядок неизвестны.":"Each index lists words whose entries refer to a particular Grand Robert table. The original explanations and order are unavailable. The list may be incomplete.",
+ "Связанные темы":"Related topics",
+ "Сравнить корпусные профили":"Compare corpus profiles",
+ "Строю локальный индекс отсылок…":"Building a local index of references…",
+ "Увеличить оригинальный символ":"Enlarge original symbol",
+ "Фильтр слов таблицы":"Filter words in this table",
+ "Фильтр слов…":"Filter words…",
+ "← Все указатели":"← All indexes",
+ "Немецкое слово":"German word",
+ "Английское слово":"English word",
+ "Обновить немецкий пакет":"Update German package",
+ "Обновить английский пакет":"Update English package",
+ "Проверка манифеста…":"Checking the manifest…",
+ "Загрузка парадигм…":"Loading paradigms…",
+ "Загрузка немецких парадигм…":"Loading German paradigms…",
+ "Лексический пакет готов":"Lexical package ready",
+ "Избранные":"Favourites",
+ "Открываю словари…":"Opening dictionaries…",
+ "Карточка уже изменилась.":"This card has changed. Reopen it and try again.",
+ "Дождитесь завершения импорта.":"Please wait for the import to finish.",
+ "Мобильная навигация":"Mobile navigation",
+ "Карточки недоступны на текущем сервере":"Flashcards are unavailable on this server",
+ "Читалка недоступна в текущей серверной сборке":"The reader is unavailable in this server build",
+ "Loading · Загрузка…":"Loading…",
+ "Файл недоступен или изменён. Подключите папку заново.":"File unavailable or changed. Reconnect the folder.",
  "Исходное оформление": "Original formatting",
  "Воспроизвести звук": "Play sound",
  "Проверка словаря": "Dictionary inspection",
@@ -1366,6 +1408,14 @@ export const english:Record<string,string>={
 };
 export const uiEnglish=()=>typeof document!=='undefined'&&document.documentElement.dataset.platinum==='1'&&document.documentElement.lang==='en';
 export const tr=(key:string)=>uiEnglish()&&Object.hasOwn(english,key)?english[key]:key;
+// Package installers also run in workers, where the workspace locale is
+// unavailable. Translate their progress messages at the display boundary.
+export function packageProgress(text:string){
+ if(!uiEnglish())return text;
+ if(text.startsWith('Лексикон: '))return 'Lexicon · '+text.slice('Лексикон: '.length);
+ if(text.startsWith('Загрузка '))return 'Loading '+text.slice('Загрузка '.length);
+ return tr(text);
+}
 export function localizeStaticShell(){
  if(!uiEnglish())return;
  for(const element of document.querySelectorAll('[data-ui-label]')){

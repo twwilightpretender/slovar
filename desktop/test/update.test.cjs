@@ -133,3 +133,16 @@ test('streamed client handles arbitrary chunk boundaries, offline retry and inte
   assert.notEqual(await create().boot(),base);
   assert.deepEqual((await fs.readdir(join(updatesDir,next(1)))).sort(),['dist','manifest.json']);
 });
+test('a damaged active release can be reinstalled at the same version without losing the auto preference',async t=>{
+  const {create,base}=await fixture(t);
+  const first=create();await first.boot();await first.toggle();await first.run();
+  const second=create(),folder=await second.boot();await second.acknowledge();
+  assert.notEqual(folder,base);
+  await fs.writeFile(join(folder,'main.js'),'damaged');
+  const repair=create();assert.equal(await repair.boot(),base);
+  assert.equal(repair.info().auto,true);
+  assert.equal((await repair.run()).pending,next(1));
+  const recovered=create();
+  assert.equal(await recovered.boot(),folder);
+  assert.equal(await fs.readFile(join(folder,'main.js'),'utf8'),'document.body.dataset.ready="1";');
+});

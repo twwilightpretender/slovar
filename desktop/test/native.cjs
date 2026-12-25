@@ -15,7 +15,7 @@ if(!process.versions.electron){
     assert.equal(child.status,0);
   }finally{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
 }else{
-  const {app,dialog,Menu}=require('electron');
+  const {app,dialog,Menu,BrowserWindow}=require('electron');
   const dir=process.env[env];
   if(!dir||app.isPackaged)throw Error('Use node desktop/test/native.cjs');
   const folder=join(dir,'Été');
@@ -28,10 +28,14 @@ if(!process.versions.electron){
   }
   const book=join(dir,'Глава.txt'),report=join(dir,'report.json');
   fs.writeFileSync(book,'A book with a secret word.');
-  let selected=book;
+  let selected=book,opening;
   app.setPath('userData',dir);
   app.commandLine.appendSwitch('disable-gpu');
-  dialog.showOpenDialog=async(_win,o)=>({canceled:false,filePaths:[o.properties.includes('openDirectory')?folder:selected]});
+  dialog.showOpenDialog=async(_win,o)=>{
+    opening=o;
+    if(o.title==='Open book')return {canceled:true,filePaths:[]};
+    return {canceled:false,filePaths:[o.properties.includes('openDirectory')?folder:selected]};
+  };
   dialog.showSaveDialog=async()=>({canceled:false,filePath:report});
   dialog.showMessageBox=async(_win,o)=>{console.log('Dialog',o.message);return {response:0};};
   const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -42,7 +46,52 @@ if(!process.versions.electron){
       throw Error('Timed out waiting for '+js);
     };
     const command=(group,index)=>Menu.getApplicationMenu().items.find(i=>i.label===group).submenu.items[index].click();
+    const menu=title=>Menu.getApplicationMenu().items.find(item=>item.label===title);
+    async function switchLanguage(target){
+      await wait('document.querySelector("#desktop-welcome[open] #desktop-language")');
+      const loaded=new Promise(r=>win.webContents.once('did-finish-load',r));
+      await run('document.querySelector("#desktop-language").click()');
+      await loaded;
+      await wait('document.querySelector("#desktop-welcome[open] #desktop-language")');
+      assert.equal(await run('document.documentElement.lang'),target);
+      assert.equal(await run('localStorage.getItem("pd-lang")'),target);
+      assert.ok(menu(target==='en'?'File':'Файл'));
+    }
+    await switchLanguage('en');
+    for(const name of ['File','Edit','View','Reading','Data','Help']){
+      assert.ok(menu(name),name);
+      for(const entry of menu(name).submenu.items)assert.doesNotMatch(entry.label||'',/[а-яё]/i);
+    }
+    assert.equal(await run('document.getElementById("desktop-heading").textContent'),'Where to start?');
+    assert.equal(await run('document.getElementById("desktop-update-check").textContent'),'Check');
+    await run('document.getElementById("desktop-transfer").click()');
+    assert.equal(await run('document.getElementById("desktop-heading").textContent'),'Import from the website');
+    await run('document.getElementById("desktop-back").click()');
+    await run('window.platinumDesktop.openBook()');
+    assert.equal(opening.title,'Open book');
+    assert.equal(opening.filters[0].name,'Books');
+    const opened=new Promise(r=>app.once('browser-window-created',(_,win)=>{
+      win.webContents.once('did-finish-load',()=>r(win));
+    }));
+    command('Help',1);
+    const help=await opened;
+    assert.ok(BrowserWindow.getAllWindows().includes(help));
+    assert.match(help.webContents.getURL(),/help\.en\.html$/);
+    assert.equal(await help.webContents.executeJavaScript('document.documentElement.lang'),'en');
+    assert.equal(await help.webContents.executeJavaScript('document.querySelectorAll("nav a").length'),8);
+    help.close();
+    // Switch back through the regular launcher after initial setup.
+    await run('document.getElementById("desktop-skip").click()');
+    await run(`document.querySelector('#pd-launcher [aria-label="EN / RU"]').click()`);
+    const loadedAgain=new Promise(r=>win.webContents.once('did-finish-load',r));
+    await run(`document.querySelector('#pd-launcher [aria-label="Применить язык"]').click()`);
+    await loadedAgain;
+    await wait('document.querySelector("#pd-launcher[open]")');
+    assert.equal(await run('localStorage.getItem("pd-lang")'),'ru');
+    assert.ok(menu('Файл'));
+    command('Справка',0);
     await wait('document.querySelector("#desktop-welcome[open]")');
+    console.log('PASS English first launch, menus, transfer, chooser, local help and Russian launcher switch');
     await run('document.querySelector("#desktop-folder").click()');
     await wait('window.__dbg?.state.ready && __dbg.state.status.length===3');
     assert.equal(await run('__dbg.state.status.filter(s=>s.s==="error").length'),2);
@@ -76,6 +125,16 @@ if(!process.versions.electron){
       await wait('window.__dbg?.state.ready');
       console.log('PASS restarted renderer and reopened saved library');
     }
+    // A real native file dialog is stubbed. All reads and writes remain
+    // inside this runner's disposable profile.
+    const snapshot=JSON.stringify({format:'platinum-study',version:1,createdAt:Date.now(),cards:[{id:'runner',reviews:1}]});
+    assert.ok(await run('window.platinumDesktop.backup('+JSON.stringify(snapshot)+')'));
+    const backup=await run('window.platinumDesktop.checkBackups()');
+    assert.equal(backup.valid,1);
+    assert.equal(backup.invalid,0);
+    const copies=join(dir,'Study Backups');
+    assert.equal(fs.readFileSync(join(copies,fs.readdirSync(copies)[0]),'utf8'),snapshot);
+    console.log('PASS native backup verified on disk',process.platform,process.arch);
     command('Справка',2);
     for(let i=0;i<50&&!fs.existsSync(report);i++)await delay(100);
     await delay(120);
