@@ -60,13 +60,13 @@ jobs:
           TARGET: ${{ matrix.target }}
           EDITION: ${{ steps.starter.outputs.edition }}
         run: bash desktop/pack-tools/ci-package.sh
-      - name: Verify the isolated 0.9 sync preview
+      - name: Verify the isolated 0.9.1 sync preview
         env:
           TARGET: ${{ matrix.target }}
           VITE_PLATINUM_ROOM: '1'
         run: |
           set -euo pipefail
-          node --test sync/lab.test.mjs sync/beta.test.mjs sync/automatic.test.mjs
+          node --test sync/lab.test.mjs sync/beta.test.mjs sync/automatic.test.mjs sync/server-backup.test.mjs sync/host.test.mjs
           beta="$RUNNER_TEMP/isolated-beta"
           node desktop/beta/prepare.mjs "$beta"
           cmp desktop/packs/Platinum-Start-8.zip "$beta/desktop/dist/Platinum-Start-8.zip"
@@ -79,10 +79,10 @@ jobs:
           for file in *.zip; do mv -- "$file" "${file%.zip}-preview.1-unsigned.zip"; done
           sha256sum -- *.zip > SHA256SUMS
           sha256sum --check --strict SHA256SUMS
-      - name: Save the 0.9 preview separately for seven days
+      - name: Save the 0.9.1 preview separately for seven days
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Platinum-0.9-preview.1-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
+          name: Platinum-0.9.1-preview.1-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
           path: ${{ runner.temp }}/beta
           if-no-files-found: error
           retention-days: 7
@@ -95,3 +95,30 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+  installed:
+    name: Installed app and update on ${{ matrix.target }}
+    needs: package
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: win32-x64, os: windows-latest}
+          - {target: darwin-arm64, os: macos-latest}
+          - {target: darwin-x64, os: macos-15-intel}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: 'python -m pip install --only-binary=:all: playwright==1.62.0'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Platinum-*${{ matrix.target }}-unsigned-*
+          path: ${{ runner.temp }}/packages
+      - name: Verify 0.8.0 upgrade, grades, backups, portable and isolated Preview
+        run: python -u desktop/test/packaged.py ${{ matrix.target }}

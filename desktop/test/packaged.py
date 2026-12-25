@@ -1,0 +1,254 @@
+"""Installed desktop acceptance test. Only run on fresh GitHub-hosted CI VMs.
+
+Use the actual release executables, not a test build, and the normal OS profile
+of the disposable runner. No service credentials, developer signing keys, OS
+security overrides or changes to the application's startup code are required.
+"""
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+import tempfile
+import time
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+
+NAME = 'Platinum Dict'
+WIN = sys.platform == 'win32'
+OLD = {
+    'win32-x64': ('Windows-x64-Installer.exe', '136e65e415bf06f97c60a3864a622a94a910a86d44f19ac022ca58b1ee822b08'),
+    'darwin-arm64': ('macOS-arm64.zip', '4f270cdaed5a4346c02c469a5d66ecf98ae72f2b7bf0261e6a244e5b62d16441'),
+    'darwin-x64': ('macOS-x64.zip', 'de9eb43002d5ab8c8d4b85fd782984ef903dcbfdb41376fdcd9491b4d169b724'),
+}
+
+
+def wait_for(predicate, seconds=30):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if predicate():
+            return
+        time.sleep(.15)
+    raise TimeoutError(predicate.__name__)
+
+
+def verified(path, digest):
+    with path.open('rb') as f:
+        if hashlib.file_digest(f, 'sha256').hexdigest() != digest:
+            raise ValueError(f'Checksum failed: {path.name}')
+
+
+def artifacts(root):
+    # The two artifacts belong to this exact workflow run. Check the names
+    # and digests before touching the first installer.
+    files = []
+    for sums in root.glob('*/SHA256SUMS'):
+        for line in sums.read_text(encoding='utf-8').splitlines():
+            digest, name = line.split('  ', 1)
+            if name != Path(name).name or not name:
+                raise ValueError('Unexpected artifact path')
+            source = sums.parent/name
+            verified(source, digest)
+            files.append(source)
+    installer, = [f for f in files if f.suffix == ('.exe' if WIN else '.dmg')]
+    normal, = [f for f in files if f.suffix == '.zip' and '-preview.' not in f.name]
+    preview, = [f for f in files if f.suffix == '.zip' and '-preview.' in f.name]
+    return installer, normal, preview
+
+
+def previous(work, target):
+    suffix, digest = OLD[target]
+    name = 'Platinum-Dict-0.8.0-' + suffix
+    url = 'https://github.com/twwilightpretender/slovar/releases/download/desktop-0.8.0/' + name
+    output = work/name
+    subprocess.run(['curl.exe' if WIN else 'curl', '--fail', '--location', '--retry', '2',
+                    '--proto', '=https', '--proto-redir', '=https', '--max-time', '180',
+                    '--silent', '--show-error', '--output', output, url], check=True)
+    verified(output, digest)
+    return output
+
+
+@contextmanager
+def launch(pw, command, profile, version, preview=False):
+    # Electron chooses a free loopback port and writes it into its profile.
+    # The test never opens the developer endpoint on a network interface.
+    port = profile/'DevToolsActivePort'
+    port.unlink(missing_ok=True)
+    process = subprocess.Popen([*command, '--remote-debugging-address=127.0.0.1',
+                                '--remote-debugging-port=0'])
+    page = None
+    try:
+        def devtools_ready():
+            if process.poll() is not None:
+                raise RuntimeError(f'Application exited during startup ({process.returncode})')
+            try:
+                return len(port.read_text().splitlines()) >= 2
+            except (FileNotFoundError, PermissionError):
+                return False
+        wait_for(devtools_ready)
+        number = int(port.read_text().splitlines()[0])
+        browser = pw.chromium.connect_over_cdp(f'http://127.0.0.1:{number}')
+        context = browser.contexts[0]
+        page = context.pages[0] if context.pages else context.wait_for_event('page')
+        page.wait_for_selector('#desktop-welcome[open], #pd-launcher[open]')
+        assert page.url.startswith('https://platinum.invalid/')
+        assert page.evaluate('isSecureContext && typeof require==="undefined" && typeof process==="undefined"')
+        assert page.evaluate('!!window.platinumBeta') == preview
+        assert page.evaluate('async()=> (await window.platinumDesktop.updateInfo()).version') == version
+        state = profile/'desktop-session.json'
+        wait_for(lambda: state.is_file() and json.loads(state.read_text()) == dict(starting=False, running=True))
+        yield page
+    finally:
+        try:
+            if page and not page.is_closed():
+                page.close()
+        finally:
+            # Closing the last window exits on Windows. The Mac app stays
+            # resident until quit, so stop only this test process.
+            if sys.platform == 'darwin' and process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+                raise
+
+
+def snapshot(page):
+    return page.evaluate("""() => ['flashcards-v1', 'study-memory-v1:flashcards-v1', 'reader-library-v1']
+        .map(k => JSON.parse(localStorage.getItem(k)))""")
+
+
+def study(page, count):
+    page.click('#desktop-editions')
+    wait_for(lambda: page.locator('#pd-editions .pt-edition').count() == count)
+    page.click('.pt-edition[data-id=en-01]')
+    page.click('#edition-read')
+    page.wait_for_selector('#reader-page .reader-word')
+    page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")
+    page.click('#edition-start')
+    page.click('.pd-flash-face')
+    page.click('[data-rating=good]')
+    cards, traces, library = snapshot(page)
+    assert len(cards) == 10 and sum(card['reviews'] for card in cards) == 1
+    assert traces and library['active']
+    wait_for(lambda: page.evaluate('async()=> (await window.platinumDesktop.checkBackups()).valid > 0'))
+    return [cards, traces, library]
+
+
+def unpack(archive, parent):
+    parent.mkdir()
+    if WIN:
+        with ZipFile(archive) as src:
+            src.extractall(parent)
+        return parent/NAME/(NAME+'.exe')
+    subprocess.run(['ditto','-x','-k',archive,parent], check=True)
+    return parent/(NAME+'.app')/'Contents/MacOS'/NAME
+
+
+def install_mac(image, work):
+    mount = work/'mount'
+    subprocess.run(['hdiutil','attach','-readonly','-nobrowse','-mountpoint',mount,image], check=True)
+    try:
+        # Model a Finder replacement, never merge new files over a stale app.
+        app = work/'Applications'/(NAME+'.app')
+        app.rename(work/'prior.app')
+        subprocess.run(['ditto',mount/app.name,app], check=True)
+    finally:
+        subprocess.run(['hdiutil','detach',mount], check=True)
+
+
+def installed_version():
+    import winreg
+    key = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\PlatinumDict'
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as handle:
+            return winreg.QueryValueEx(handle, 'DisplayVersion')[0]
+    except FileNotFoundError:
+        return None
+
+
+def windows_defaults():
+    import winreg
+    base = r'Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts'
+    result = {}
+    for ext in ('.pdf','.epub','.txt'):
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, base + '\\' + ext + r'\UserChoice') as handle:
+                result[ext] = winreg.QueryValueEx(handle, 'ProgId')[0]
+        except FileNotFoundError:
+            result[ext] = None
+    return result
+
+
+def install_windows(setup, version):
+    subprocess.run([setup, '/S'], check=True, timeout=180)
+    assert installed_version() == version
+
+
+def exercise(pw, work, target):
+    version = json.loads((Path(__file__).parents[1]/'package.json').read_text())['version']
+    appdata = Path(os.environ['APPDATA']) if WIN else Path.home()/'Library/Application Support'
+    profile, isolated = appdata/NAME, appdata/(NAME+' Preview')
+    program = Path(os.environ['LOCALAPPDATA'])/'Programs'/NAME if WIN else work/'Applications'
+    if any(p.exists() or p.is_symlink() for p in (profile,isolated,program)) or WIN and installed_version():
+        raise RuntimeError('This test requires a clean runner')
+    installer, portable, preview = artifacts(Path(os.environ['RUNNER_TEMP'])/'packages')
+    old = previous(work, target)
+    if WIN:
+        defaults = windows_defaults()
+        install_windows(old, '0.8.0')
+        assert windows_defaults() == defaults
+        binary = program/(NAME+'.exe')
+        sentinel = program/'unmanaged.txt'
+        sentinel.write_text('leave this file', encoding='utf-8')
+    else:
+        binary = unpack(old, program)
+    with launch(pw,[binary],profile,'0.8.0') as page:
+        expected = study(page,100)
+    print('PASS 0.8.0 installed, opened story, graded card and saved backup', flush=True)
+    copies = {p.name:p.read_bytes() for p in (profile/'Study Backups').glob('*.json')}
+    assert copies
+    if WIN:
+        install_windows(installer,version)
+        assert windows_defaults() == defaults
+        assert sentinel.read_text() == 'leave this file'
+    else:
+        install_mac(installer,work)
+    for exe in (binary, unpack(portable,work/'portable')):
+        with launch(pw,[exe],profile,version) as page:
+            assert snapshot(page) == expected
+            page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")
+            wait_for(lambda: page.locator('#pd-editions .pt-edition').count() == 200)
+    print(f'PASS {version} installer and ZIP preserved book, grades and FSRS', flush=True)
+    with launch(pw,[unpack(preview,work/'preview')],isolated,'0.9.1',preview=True) as page:
+        assert not any(snapshot(page))
+        study(page,200)
+    with launch(pw,[binary],profile,version) as page:
+        assert snapshot(page) == expected
+    print('PASS isolated Preview and reopening main profile', flush=True)
+    if WIN:
+        subprocess.run([program/'Uninstall.exe','/S'], check=True, timeout=120)
+        wait_for(lambda: not binary.exists() and not installed_version(), seconds=60)
+        assert sentinel.read_text() == 'leave this file'
+        assert windows_defaults() == defaults
+        print('PASS Windows silent uninstall, unrelated file and default file handlers preserved')
+    for name,data in copies.items():
+        assert (profile/'Study Backups'/name).read_bytes() == data
+    print('PASS previous backup preserved', flush=True)
+
+
+if __name__ == '__main__':
+    target, = sys.argv[1:]
+    arch = {'amd64':'x64','x86_64':'x64','arm64':'arm64'}[platform.machine().lower()]
+    if (not __debug__ or target not in OLD or target != f'{sys.platform}-{arch}' or
+            os.getenv('GITHUB_ACTIONS') != 'true' or os.getenv('RUNNER_ENVIRONMENT') != 'github-hosted'):
+        raise SystemExit('Only for fresh GitHub-hosted Windows or macOS runners')
+    with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as root, sync_playwright() as pw:
+        exercise(pw,Path(root),target)
