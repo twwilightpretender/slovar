@@ -1,0 +1,68 @@
+// Bundle a separate, portable shell. Never modify desktop/dist or the stable
+// profile. The installer remains on the 0.4.x channel.
+import {createHash} from 'node:crypto';
+import {rolldown} from 'rolldown';
+import {readFileSync as read,writeFileSync as write,existsSync,mkdirSync,cpSync} from 'node:fs';
+import {resolve,join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+const output=resolve(process.argv[2]||'desktop/dist-beta');
+if(existsSync(output))throw Error('Choose a new, empty staging directory');
+const stage=join(output,'desktop');
+mkdirSync(stage,{recursive:true});
+const load=p=>read(p,'utf8');
+if(!existsSync('sync/qr/node_modules/jsqr/LICENSE'))throw Error('Run npm ci --prefix sync/qr');
+for(const part of ['runtime','icons','pack.py','pack_dmg.py','test','help.html','help.en.html','pack-tools']){
+  cpSync('desktop/'+part,join(stage,part),{recursive:true,filter:f=>!/[/\\](node_modules|__pycache__)$/.test(f)});
+}
+for(const part of ['pack.py','test/packages.py']){
+  const file=join(stage,part);
+  write(file,load(file).replaceAll("'org.platinumdict.desktop'","'org.platinumdict.desktop.beta'"));
+}
+const pkg=JSON.parse(load('desktop/package.json'));
+pkg.version='0.5.0';
+write(join(stage,'package.json'),JSON.stringify(pkg,null,2));
+const module=await rolldown({input:'sync/session.mjs',platform:'node',external:id=>id.startsWith('node:')});
+await module.write({file:join(stage,'runtime/private-beta.cjs'),format:'cjs'});
+await module.close();
+const main=load('desktop/main.cjs');
+const shell=main.replace("app.setName('Platinum Dict');",`app.setName('Platinum Dict Beta');
+if(app.isPackaged||(!process.env.PLATINUM_TEST_PROFILE&&!process.env.PLATINUM_NATIVE_TEST)){
+  const profile=path.join(app.getPath('appData'),'Platinum Dict Beta');
+  require('node:fs').mkdirSync(profile,{recursive:true});
+  app.setPath('userData',profile);
+  app.setPath('sessionData',app.getPath('userData'));
+}`).replace("app.setAppUserModelId('org.platinumdict.desktop')","app.setAppUserModelId('org.platinumdict.desktop.beta')")
+.replace("if(!/\\.(txt|json", "if(name!=='Platinum-Invite.png'&&!/\\.(txt|json")
+.replace("title:'Platinum Dict',...bounds","title:'Platinum Dict · 0.5 beta',...bounds")
+.replace('function wireFiles(){',`function wireFiles(){
+  const link=require('./runtime/private-beta.cjs').session(path.join(app.getPath('userData'),'Sync'),Number(process.env.PLATINUM_BETA_PORT||50431));
+  ipcMain.handle('platinum:private-beta',async(event,action,data)=>{
+    allowed(event);
+    try{return {value:await link.call(action,data)};}
+    catch{return {error:true};}
+  });
+  app.once('will-quit',()=>link.close());`);
+if(!shell.includes('Platinum-Invite.png')||!shell.includes('private-beta.cjs')||!shell.includes("app.setPath('sessionData'"))throw Error('Beta entry point changed');
+write(join(stage,'main.cjs'),shell);
+write(join(stage,'preload.cjs'),load('desktop/preload.cjs')+`
+contextBridge.exposeInMainWorld('platinumBeta',{call:(action,data)=>ipcRenderer.invoke('platinum:private-beta',action,data)});
+`);
+const dist=join(stage,'dist');
+execFileSync(process.execPath,['node_modules/vite/bin/vite.js','build','--mode','desktop','--outDir',dist],{
+ stdio:'inherit',env:{...process.env,VITE_PLATINUM_BETA:'1',VITE_PLATINUM_NEXT:process.env.VITE_PLATINUM_NEXT==='1'?'1':'0'}
+});
+const qr=load('sync/qr/node_modules/jsqr/LICENSE')+'\n\nQR Code Generator for JavaScript · MIT · Copyright (c) 2009 Kazuhiko Arase\n'+load('desktop/beta/MIT.txt');
+write(join(dist,'licenses/beta-qr.txt'),qr);
+write(join(dist,'BETA.txt'),'Platinum 0.5.0 · isolated beta based on Desktop 0.4.3. QR Code Generator 2.0.4 + jsQR 1.4.0. See licenses/beta-qr.txt.\n');
+const manifest=join(dist,'licenses/inventory.json');
+const inventory=JSON.parse(load(manifest));
+inventory.version=pkg.version;
+for(const file of ['licenses/beta-qr.txt','BETA.txt']){
+  inventory.files[file]=createHash('sha256').update(read(join(dist,file))).digest('hex');
+}
+const lock='sync/qr/package-lock.json';
+for(const [path,item] of Object.entries(JSON.parse(load(lock)).packages)){
+  if(path)inventory.lockEntries.push({lock,path,version:item.version,license:item.license,integrity:item.integrity,dev:false,optional:false});
+}
+write(manifest,JSON.stringify(inventory,null,2)+'\n');
+console.log('Prepared',stage);

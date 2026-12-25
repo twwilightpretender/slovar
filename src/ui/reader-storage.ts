@@ -28,10 +28,14 @@ function readerPrefix(){
  return bound;
 }
 const keyFor=(key:string)=>(key.startsWith('reader-')?readerPrefix():scope())+key;
+// A sync preview can replace positions just before reload. Prevent stale
+// pagehide callbacks of the outgoing document from overwriting them.
+let leaving=false;
+export function finishSyncedReader(){leaving=true;}
 export const readerStorage={
  getItem:(key:string)=>localStorage.getItem(keyFor(key)),
- setItem:(key:string,value:string)=>localStorage.setItem(keyFor(key),value),
- removeItem:(key:string)=>localStorage.removeItem(keyFor(key)),
+ setItem:(key:string,value:string)=>{if(!leaving)localStorage.setItem(keyFor(key),value);},
+ removeItem:(key:string)=>{if(!leaving)localStorage.removeItem(keyFor(key));},
  keys:()=>{
   const p=readerPrefix(),staged=scope()+generationPrefix;
   return Object.keys(localStorage).filter(k=>k.startsWith(p)&&(p!==scope()||!k.startsWith(staged))).map(k=>k.slice(p.length));

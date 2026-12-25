@@ -1,9 +1,9 @@
 // Adapt desktop exports to an opt-in set of records. The library bytes and
 // device-specific paths stay here. No operation replaces a live profile.
-import {createHash} from 'node:crypto';
+
 import {validCard} from '../src/core/flashcards.ts';
 import {decodeArchive,encodeArchive,validateManifest} from '../src/ui/reader-archive-format.ts';
-import {check} from './relay.mjs';
+function check(ok){if(!ok)throw Error('Invalid sync content');}
 
 function cardsOf(archive){
   check(archive?.format==='platinum-study'&&archive.version===1&&Array.isArray(archive.cards));
@@ -12,7 +12,10 @@ function cardsOf(archive){
 }
 const key=(id,field)=>'reader-'+field+'-v1'+(id==='legacy'?'':':'+id);
 const parse=(map,k,fallback)=>map.has(k)?JSON.parse(map.get(k)):fallback;
-const hash=text=>createHash('sha256').update(text).digest('hex');
+async function hash(text){
+  const bytes=typeof text==='string'?new TextEncoder().encode(text):text;
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+}
 async function index(manifest,pdfs){
   const sections=new Map(manifest.sections.map(s=>[s.id,s.text]));
   const storage=new Map(manifest.storage),local=new Map(),books=new Map(),references=new Map();
@@ -25,11 +28,14 @@ async function index(manifest,pdfs){
     docs.sort((a,b)=>(a.book?.number??0)-(b.book?.number??0));
     const text=docs.map(d=>d.book?sections.get(d.id):storage.get(key(d.id,'text'))??'');
     const pdfIndex=manifest.pdfs.findIndex(p=>p.bookId===id);
-    const digest=createHash('sha256');
-    if(pdfIndex!==-1)for await(const chunk of pdfs[pdfIndex].stream())digest.update(chunk);
-    else if(!text.some(Boolean))continue;
-    digest.update(JSON.stringify([docs[0].book?.format??'txt',text.map(hash)]));
-    const fingerprint=digest.digest('hex');
+    const chunks=[];
+    if(pdfIndex!==-1){
+      const pdf=pdfs[pdfIndex],size=1024*1024;
+      for(let pos=0;pos<pdf.size;pos+=size)chunks.push(await hash(await pdf.slice(pos,pos+size).arrayBuffer()));
+    }else if(!text.some(Boolean))continue;
+    const sectionsHash=[];
+    for(const section of text)sectionsHash.push(await hash(section));
+    const fingerprint=await hash(JSON.stringify([docs[0].book?.format??'txt',sectionsHash,chunks]));
     // Ambiguous duplicate copies are never picked by title or by index.
     if(books.has(fingerprint)){books.set(fingerprint,null);continue;}
     books.set(fingerprint,{docs,text,id});
@@ -37,7 +43,7 @@ async function index(manifest,pdfs){
   }
   return {storage,books,references};
 }
-export async function collect(study,archive,{cards=false,reading=false,notes=false}={}){
+export async function collect(study,archive,{cards=false,reading=false,notes=false}={},localTitles){
   const records=new Map();
   if(cards)for(const [id,card] of cardsOf(study))records.set('card/'+id,card);
   if(!reading&&!notes)return records;
@@ -46,14 +52,20 @@ export async function collect(study,archive,{cards=false,reading=false,notes=fal
   function put(prefix,row){
     const ref=references.get(row.documentId);
     if(!ref||!books.get(ref.fingerprint))return;
-    const {documentId,bookId,source,...data}=row;
+    const {documentId,bookId,source,revision,...data}=row;
     records.set(prefix+'/'+row.id,{...ref,data});
   }
   if(notes)for(const n of manifest.notes)put('note',n);
   if(reading){
+    for(const language of ['en','de','fr']){
+      const words=parse(storage,'reader-known-v1:'+language,[]);
+      if(words.length)records.set('known/'+language,[...words].sort());
+    }
     for(const [fingerprint,entry] of books){
       if(!entry)continue;
       const {id,docs}=entry;
+      // Local display names never become part of a remote record.
+      localTitles?.set(fingerprint,docs.map(d=>d.title));
       const stored=parse(storage,key(id,'book-position'),{});
       const doc=docs.find(d=>d.id===stored.documentId)??docs.find(d=>d.id===manifest.library.active)??docs[0];
       const i=docs.indexOf(doc);
@@ -87,6 +99,12 @@ export async function preview(study,archive,snapshot,{cards=false,reading=false,
     if(type==='card'){
       check(validCard(value)&&value.id===id);
       local.set(id,value);continue;
+    }
+    if(type==='known'){
+      check(['fr','de','en'].includes(id)&&Array.isArray(value));
+      const k='reader-known-v1:'+id;
+      storage.set(k,JSON.stringify([...new Set([...parse(storage,k,[]),...value])].sort()));
+      continue;
     }
     const book=books.get(type==='position'?id:value.fingerprint);
     if(!book||!Number.isInteger(value.i)||!book.docs[value.i]){unmatched.push(name);continue;}

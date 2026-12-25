@@ -928,6 +928,9 @@ async function start() {
       const reader=await readerStarting;
       if(reader)await reader.openFile(file);
     }});
+    if(import.meta.env.VITE_PLATINUM_BETA==='1'&&'platinumBeta' in window){
+      (await import('./beta/panel')).installBeta(async required=>!readerStarting&&!required||!!(await readerStarting)?.snapshot());
+    }
     (await import('./ui/desktop-quick')).installDesktopQuick(async word=>{
       if(!ready||!sources.length)return null;
       const snapshot=sources;

@@ -5,3 +5,9 @@ dist
 
 # Personal local cover artwork and source mapping
 Slovar covers.json
+/desktop/dist-beta/
+
+/Platinum-Beta-Data/
+/sync/Platinum-Beta-Data/
+/beta-output/
+/runtime-cache/

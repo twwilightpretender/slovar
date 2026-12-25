@@ -14,6 +14,7 @@ export function device(file,{account,device,token,key}){
   const db=new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;
    CREATE TABLE IF NOT EXISTS state(identity TEXT, cursor INTEGER);
+   CREATE TABLE IF NOT EXISTS localbase(object TEXT PRIMARY KEY,stamp TEXT,op TEXT);
    CREATE TABLE IF NOT EXISTS events(ord INTEGER PRIMARY KEY,op TEXT UNIQUE,object TEXT,parent TEXT,
      payload TEXT,seq INTEGER UNIQUE,conflict INTEGER);
    CREATE INDEX IF NOT EXISTS byObject ON events(object,ord);`);
@@ -36,7 +37,7 @@ export function device(file,{account,device,token,key}){
     check(typeof data.name==='string'&&data.name.length<1024&&objectId(data.name)===row.object&&Object.hasOwn(data,'value'));
     return {...data,op:row.op,conflict:!!item.conflict};
   }
-  function queue(name,value,{restore=false}={}){
+  function queue(name,value,{restore=false,expected}={}){
     check(typeof name==='string'&&name.length>0&&name.length<1024&&value!==undefined);
     const object=objectId(name),last=head.get(object);
     if(last){
@@ -44,7 +45,7 @@ export function device(file,{account,device,token,key}){
       if(JSON.stringify(current.value)===JSON.stringify(value))return current.op;
       if(current.value===null&&!restore)throw Error('Deleted record requires explicit restoration');
     }
-    const row={op:random(),parent:last?.op??null,object};
+    const row={op:random(),parent:expected===undefined?(last?.op??null):expected,object};
     const nonce=randomBytes(12);
     const cipher=createCipheriv('aes-256-gcm',enc,nonce);
     cipher.setAAD(aad(row));
@@ -52,6 +53,34 @@ export function device(file,{account,device,token,key}){
     frame(row);
     insert.run(row.op,object,row.parent,row.payload,null,null);
     return row.op;
+  }
+  // The local baseline advances only for a queued local edit or an explicitly
+  // applied preview. Merely downloading a page must not turn a stale copy
+  // into a newer change on the next retry.
+  const baseline=db.prepare('SELECT stamp,op FROM localbase WHERE object=?');
+  const saveBase=db.prepare('INSERT OR REPLACE INTO localbase VALUES(?,?,?)');
+  function capture(entries,applied=false){
+    return atomic(db,()=>{
+      for(const [name,value] of entries){
+        const object=objectId(name),stamp=objectId('value/'+JSON.stringify(value));
+        const old=baseline.get(object);
+        const latest=head.get(object);
+        // Selecting an alternate that is already on this device can leave
+        // no local diff to apply. Rebase only a byte-identical baseline.
+        let expected=old?.op??null;
+        if(old&&latest&&expected!==latest.op&&
+           objectId('value/'+JSON.stringify(unpack(latest).value))===old.stamp)expected=latest.op;
+        if(!applied&&old?.stamp===stamp){
+          if(expected!==old.op)saveBase.run(object,stamp,expected);
+          continue;
+        }
+        // Known words are additive. Preserve the union in the outbox even
+        // if the application is closed directly after applying a preview.
+        const op=applied?(latest&&name.startsWith('known/')?queue(name,value):latest?.op)
+                        :queue(name,value,{expected});
+        if(op)saveBase.run(object,stamp,op);
+      }
+    });
   }
   function apply(rows){
     atomic(db,()=>{
@@ -115,8 +144,35 @@ export function device(file,{account,device,token,key}){
     return {records,conflicts:[...alternate.values()],pending:db.prepare('SELECT COUNT(*) AS n FROM events WHERE seq IS NULL').get().n,cursor:position.get().cursor};
   }
   return {
-    exchange,state,queue,
+    exchange,state,queue,capture,
     queueAll(entries){return atomic(db,()=>Array.from(entries,([k,v])=>queue(k,v)));},
+    resolve(op,alternate){
+      const choice=state().conflicts.find(c=>c.op===op);
+      check(choice&&typeof alternate==='boolean');
+      atomic(db,()=>{
+        if(alternate)queue(choice.name,choice.value);
+        queue('resolved/'+op,true);
+      });
+    },
+    reconcile(){
+      const {records,conflicts}=state();
+      return atomic(db,()=>{
+        let changed=false;
+        for(const {name,value,op} of conflicts){
+          const primary=records.get(name);
+          if(name.startsWith('known/')&&Array.isArray(value)&&Array.isArray(primary)){
+            const union=[...new Set([...primary,...value])].sort();
+            queue(name,union);records.set(name,union);
+          }else if(name.startsWith('position/')){
+            // Simply opening the same edition can advance the timestamp.
+            const compare=v=>JSON.stringify({...v,shelf:v?.shelf?{...v.shelf,updated:0}:null});
+            if(compare(primary)!==compare(value))continue;
+          }else if(JSON.stringify(primary)!==JSON.stringify(value))continue;
+          queue('resolved/'+op,true);changed=true;
+        }
+        return changed;
+      });
+    },
     // Explicitly acknowledge an alternate only after a user has seen it.
     dismiss(op){
       if(!state().conflicts.some(c=>c.op===op))throw Error('No such conflict');

@@ -1,5 +1,5 @@
-// 0.5 developer lab only. No listener until explicitly started by a test.
-// Credentials are provisioned in the test harness, never by HTTP.
+// Dev fixtures and opt-in private beta. Never bind a public network interface.
+import {members} from './members.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
@@ -20,7 +20,7 @@ export function frame(item){
   return {op,object,parent,payload};
 }
 const digest=v=>createHash('sha256').update(v).digest('hex');
-export async function relay(file,devices){
+export async function relay(file,devices=[],{beta=false,port=0,now}={}){
   const db=new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
     CREATE TABLE IF NOT EXISTS changes(
@@ -29,6 +29,7 @@ export async function relay(file,devices){
     CREATE INDEX IF NOT EXISTS byAccount ON changes(account,seq);
     CREATE INDEX IF NOT EXISTS byObject ON changes(account,object,conflict,seq);`);
   const registry=new Map(devices.map(({account,device,token})=>[digest(token),{account,device}]));
+  const directory=beta?members(db,now):null;
   const receipt=db.prepare('SELECT * FROM changes WHERE account=? AND op=?');
   const head=db.prepare('SELECT op FROM changes WHERE account=? AND object=? AND conflict=0 ORDER BY seq DESC LIMIT 1');
   const insert=db.prepare('INSERT INTO changes(account,device,op,object,parent,payload,conflict) VALUES(?,?,?,?,?,?,?)');
@@ -46,14 +47,18 @@ export async function relay(file,devices){
     return {op:row.op,conflict};
   }
   const server=createServer({requestTimeout:5000},async(req,res)=>{
-    const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
-    const identity=()=>registry.get(digest((req.headers.authorization??'').replace(/^Bearer /,'')));
-    if(!/^Bearer [a-f0-9]{64}$/.test(req.headers.authorization??'')||!identity())return send(403,{error:'access'});
+    const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','Connection':'close'});res.end(JSON.stringify(value));};
+    const auth=digest((req.headers.authorization??'').replace(/^Bearer /,''));
+    const identity=()=>registry.get(auth)??directory?.lookup(auth);
+    const route=/^\/v1\/(link|identity|devices|approve|invite|revoke|received)$/.exec(req.url)?.[1];
+    const canJoin=directory&&(route==='link'||route==='identity');
+    if(!/^Bearer [a-f0-9]{64}$/.test(req.headers.authorization??'')||(!canJoin&&!identity()))return send(403,{error:'access'});
     if(req.headers.origin||req.method!=='POST'||req.headers['content-type']!=='application/json')return send(400,{error:'format'});
     try{
       let length=0;const parts=[];
       for await(const part of req){length+=part.length;check(length<=3*1024*1024);parts.push(part);}
       const data=JSON.parse(Buffer.concat(parts).toString('utf8')),who=identity();
+      if(directory&&route)return send(200,directory.call(route,auth,data));
       if(!who)return send(403,{error:'access'});
       if(req.url==='/v1/push'){
         check(Array.isArray(data)&&data.length>0&&data.length<=8);
@@ -68,10 +73,11 @@ export async function relay(file,devices){
       return send(404,{error:'route'});
     }catch{send(400,{error:'invalid'});}
   });
-  server.listen(0,'127.0.0.1');
-  await once(server,'listening');
+  server.listen(port,'127.0.0.1');
+  try{await once(server,'listening');}catch(e){db.close();throw e;}
   return {
     url:'http://127.0.0.1:'+server.address().port,
+    bootstrap:()=>directory?.bootstrap(),
     count:()=>db.prepare('SELECT COUNT(*) AS n FROM changes').get().n,
     revoke(token){registry.delete(digest(token));},
     async close(){await new Promise(r=>server.close(r));db.close();}

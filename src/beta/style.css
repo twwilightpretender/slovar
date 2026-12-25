@@ -1,0 +1,23 @@
+#pt-beta{--paper:var(--panel,#faf9f4);color:var(--ink,#243343);background:var(--paper);width:min(590px,94vw);max-height:min(90dvh,810px);border:1px solid var(--line,#b8c5c6);border-radius:16px;margin:auto;padding:0;box-shadow:0 12px 64px #16252d35;font:15px/1.45 system-ui;text-align:left;overflow:hidden}
+#pt-beta[open]{display:flex;flex-direction:column}
+#pt-beta::backdrop{background:#101b2c88;backdrop-filter:blur(4px)}
+#pt-beta header{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;border-bottom:1px solid #87999c66;gap:8px}
+#pt-beta h2,#pt-beta h3{margin:0;font:500 24px/1.2 Georgia,serif;letter-spacing:0;text-transform:none;overflow-wrap:anywhere}
+#pt-beta h3{font-size:21px}
+#pt-beta button,#pt-beta input:not([type=checkbox]){background:var(--paper);color:inherit;border:1px solid #89999c;border-radius:8px;padding:8px 12px;font:inherit;min-height:40px}
+#pt-beta button{cursor:pointer;font-weight:600}
+#pt-beta .pbs-main{background:#245d59;color:#fff;border-color:#245d59}
+#pt-beta button:hover{box-shadow:inset 0 0 0 2px #82b9ad}
+#pt-beta .pbs-body{display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0;padding:18px 22px}
+#pt-beta label{display:flex;flex-direction:column;gap:6px;color:inherit;font-weight:600}
+#pt-beta label:has([type=checkbox]){flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:10px}
+#pt-beta input[type=checkbox]{width:19px;height:19px;accent-color:#245d59}
+#pt-beta p,#pt-beta h3,#pt-beta .pbs-row{margin:0}
+#pt-beta .pbs-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pt-beta .pbs-item{border-radius:8px;border:1px solid #89999c66;padding:12px;overflow-wrap:anywhere}
+#pt-beta .pbs-help{font-size:14px;opacity:.82}
+#pt-beta .pbs-status:not(:empty){border-top:1px solid #89999c66;padding:12px 22px;font-weight:550}
+#pt-beta .pbs-preview{max-height:34vh;overflow:auto;flex-shrink:0}
+#pt-beta .pbs-item>*+*,#pt-beta .pbs-item+.pbs-item{margin-top:7px}
+#pt-beta img{width:min(245px,100%);height:auto;align-self:center;image-rendering:pixelated}
+#pt-beta a{color:inherit;align-self:center}
