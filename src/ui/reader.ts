@@ -20,7 +20,7 @@ import {shelfKey} from './reader-shelf-model';
 import { decodeReaderText, defaultLibrary, libraryKey, parseReaderLibrary, textKey, viewKey,
   type ReaderDocument, type ReaderLibrary } from './reader-files';
 
-interface Edition {id:string;title:string;author:string;source:string;text:string;language:'en'|'fr'|'de'}
+import type {Edition} from '../editions';
 
 const preferencesKey = 'reader-preferences-v1';
 const words = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’‘ʼ\-‐‑][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
@@ -1065,7 +1065,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   return {
     snapshot,
     async openShelf(view:'books'|'stats'='books'){shelf?.open(view);},
-    async openEdition(edition:Edition):Promise<boolean>{
+    async openEdition(edition:Edition,withTranslation=false):Promise<boolean>{
       if(!shelf||!snapshot()||!edition.text.trim())return false;
       const text=edition.text.replace(/\r\n?/g,'\n');
       const match=library.documents.find(d=>!d.book&&d.source===edition.source&&readerStorage.getItem(textKey(d.id))===text);
@@ -1074,6 +1074,19 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       if(!ok)return false;
       if(editing&&editor.value){editing=false;renderMode();restorePosition();saveView();}
       shelf.assign(library.active,edition.id);
+      if(withTranslation&&edition.translation&&parallel){
+        // Keep the paired translation editable. An existing edited copy is
+        // never overwritten and reopening an unchanged pair is idempotent.
+        const translated=edition.translation.replace(/\r\n?/g,'\n');
+        const source=library.active;
+        let other=library.documents.find(d=>!d.book&&d.id!==source&&d.source===edition.source&&readerStorage.getItem(textKey(d.id))===translated);
+        if(!other){
+          if(!addDocument(edition.title+' · RU',translated,'none',edition))return false;
+          other=currentDocument();
+          if(!await switchDocument(source))return false;
+        }
+        return parallel.pairWith(other.id);
+      }
       return true;
     },
     async openFile(selected:File){

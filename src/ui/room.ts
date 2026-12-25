@@ -4,6 +4,9 @@ import {platinumPreference,savePlatinumPreference} from '../private/profile-stor
 import {moscowWindow,type WindowMode} from './room-window';
 import {playPurr,stopPurr} from './room-purr';
 import {launcherCat} from './room-cat';
+import seasons from './room-seasons.svg?raw';
+import medals from './room-prizes.svg?raw';
+import {prizes} from './platinum-progress-model';
 import './room.css';
 
 // One illustration per shelf slot, in studyCollection order. The private
@@ -38,6 +41,9 @@ export function createRoom(dialog:HTMLDialogElement){
  view.className='pd-desk';
  view.innerHTML=art.replaceAll('pd-window-mask','pd-window-mask-'+(++nextRoom));
  const drawing=view.querySelector('svg')!;
+ drawing.querySelector('[data-piece=tomes]')!.insertAdjacentHTML('beforebegin',seasons);
+ drawing.insertAdjacentHTML('beforeend',medals);
+ const awards=prizes.map(([key])=>drawing.querySelector<SVGGElement>('[data-prize='+key+']')!);
  const items=rewards.map(([key])=>drawing.querySelector<SVGGElement>('[data-piece='+key+']')!);
  drawing.removeAttribute('aria-hidden');
  drawing.setAttribute('role','img');
@@ -131,7 +137,7 @@ export function createRoom(dialog:HTMLDialogElement){
   if((e.key==='pd-sound'||e.key===null)&&!soundOn())stopPurr();
  },{signal:lifetime.signal});
 
- function update(collection:Volume[],scene:number,english:boolean){
+ function update(collection:Volume[],scene:number,english:boolean,counts:number[]=[]){
   view.dataset.scene=String(scene);
   const description=english?'Study overlooking Moscow and the mountains. A ginger cat rests on books beside a lantern.':
     'Кабинет с видом на Москву и горы. У лампы отдыхает рыжий кот.';
@@ -148,26 +154,39 @@ export function createRoom(dialog:HTMLDialogElement){
    g.style.display=earned?'':'none';
    if(earned)names.push(rewards[i][english?2:1]);
   });
+  awards.forEach((g,i)=>{
+   const earned=(counts[i]??0)>=prizes[i][1];
+   g.style.display=earned?'':'none';
+   if(earned)names.push(prizes[i][english?5:4]);
+  });
+  view.toggleAttribute('data-ledge',[0,10].some(i=>collection[i]&&collected(collection[i])));
+  view.toggleAttribute('data-hourglass',!!collection[7]&&collected(collection[7]));
   drawing.setAttribute('aria-label',[description,names.join(', ')].join(' ').trim());
   updateWindow();
   if(!soundOn())stopPurr();
  }
  function preview(index:number,english:boolean){
   const [,ru,en,bounds]=rewards[index];
+  return {icon:crop(items[index],bounds),name:english?en:ru};
+ }
+ function prizeIcon(index:number){
+  return crop(awards[index],prizes[index][8]);
+ }
+ function crop(target:SVGGElement,bounds:string){
   const icon=drawing.cloneNode(false) as SVGSVGElement;
   icon.setAttribute('viewBox',bounds);
   icon.setAttribute('aria-hidden','true');
   icon.removeAttribute('aria-label');
   icon.removeAttribute('role');
-  const piece=items[index].cloneNode(true) as SVGGElement;
+  const piece=target.cloneNode(true) as SVGGElement;
   piece.style.display='';
   icon.append(piece);
-  return {icon,name:english?en:ru};
+  return icon;
  }
  function dispose(){
   dialogObserver.disconnect();
   lifetime.abort();
   syncVisibility();
  }
- return {view,update,preview,dispose};
+ return {view,update,preview,prizeIcon,dispose};
 }

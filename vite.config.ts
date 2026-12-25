@@ -76,6 +76,7 @@ function offlineShell(desktop=false): Plugin {
         }
         fs.copyFileSync(path.resolve('desktop/help.html'),path.join(output,'help.html'));
         if(fs.existsSync('desktop/quick.html'))fs.copyFileSync('desktop/quick.html',path.join(output,'quick.html'));
+        execFileSync(process.execPath,['tools/desktop-licenses.mjs',output],{stdio:'inherit'});
         return;
       }
       const shell = ['index.html', 'manifest.webmanifest', 'help.html', 'icon.svg',

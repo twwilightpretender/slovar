@@ -7,6 +7,9 @@ export interface Edition {
   language:'en'|'fr'|'de';
   author:string;
   year:number;
+  level:'A1'|'A2'|'B1'|'B2'|'C1'|'C2';
+  theme:string;
+  translation?:string;
   source:string;
   rights:string;
   text:string;

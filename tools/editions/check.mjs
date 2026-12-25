@@ -23,15 +23,25 @@ class Store extends Map {
 }
 const store=new Store();
 const root=process.argv[2];
-assert.equal(m.editions.length,30);
-assert.equal(new Set(m.editions.map(e=>e.id)).size,30);
-assert.equal(new Set(m.editions.map(e=>e.text)).size,30);
-assert.equal(new Set(m.editions.map(e=>e.title)).size,30);
-for(const lang of ['en','fr','de'])assert.equal(m.editions.filter(e=>e.language===lang).length,10);
+assert.equal(m.editions.length,100);
+assert.equal(new Set(m.editions.map(e=>e.id)).size,100);
+assert.equal(new Set(m.editions.map(e=>e.text)).size,100);
+assert.equal(new Set(m.editions.map(e=>e.title)).size,100);
+for(const lang of ['en','fr','de'])assert.equal(m.editions.filter(e=>e.language===lang).length,lang==='en'?34:33);
+for(const theme of ['Готика','Поэзия','Философия','Сказки','Детективы'])
+  assert.equal(m.editions.filter(e=>e.theme===theme).length,14);
+for(const lang of ['en','fr','de'])for(const level of ['A1','A2','B1','B2','C1','C2'])
+  assert.ok(m.editions.some(e=>e.language===lang&&e.level===level));
 
-for(const {id,title,language,author,source,rights,text,lesson,question,answer,focus} of m.editions){
-  assert.match(id,new RegExp('^'+language+'-(0[1-9]|10)$'));
-  assert.ok(author && rights.includes('Общественное достояние') && source.startsWith('https://'),id);
+for(const {id,title,language,author,source,rights,text,lesson,question,answer,focus,level,theme,translation:parallel} of m.editions){
+  assert.match(id,new RegExp('^'+language+'-(0[1-9]|[123][0-9])$'));
+  const historical=Number(id.slice(3))<=10;
+  assert.ok(author && (historical?rights.includes('Общественное достояние') && source.startsWith('https://'):
+    rights.includes('Platinum Readers')&&source==='Platinum Readers · '+id.toUpperCase()),id);
+  assert.match(level,/^[A-C][12]$/);
+  assert.ok(theme&&theme.trim()===theme,id);
+  assert.match(parallel,/[а-яё]/iu,id);
+  assert.equal(parallel.split('\n').length,text.split('\n').length,id);
   assert.ok(text.trim() && text===text.normalize('NFC') && question && answer && focus,id);
   assert.doesNotMatch(text,/\[Illustration\]|Gutenberg|\*\*\*|<\/?[a-z]+>|\uFFFD/iu);
   assert.equal(lesson.title,title);
@@ -50,6 +60,7 @@ for(const {id,title,language,author,source,rights,text,lesson,question,answer,fo
   if(root){
     const base=join(root,language.toUpperCase(),id+' '+title);
     assert.equal(readFileSync(base+'.txt','utf8'),text);
+    assert.equal(readFileSync(join(root,'RU',id+' '+title+'.txt'),'utf8'),parallel);
     raw=readFileSync(base+'.json','utf8');
   }
   assert.deepEqual(m.parseLesson(raw),lesson);
@@ -59,7 +70,7 @@ for(const {id,title,language,author,source,rights,text,lesson,question,answer,fo
 }
 
 const cards=m.readStudy(store);
-assert.equal(cards.length,300);
+assert.equal(cards.length,1000);
 const bytes=Buffer.byteLength(store.getItem(m.CARD_KEY));
 assert.ok(bytes<=m.CARD_BYTES);
 for(const {lesson} of m.editions){
@@ -78,7 +89,7 @@ for(const {lesson} of m.editions){
 assert.deepEqual(m.readStudy(store),reviewed);
 const restored=new Store();
 const backup=m.planStudyImport(restored,m.exportStudy(store));
-assert.equal(backup.added,300);
+assert.equal(backup.added,1000);
 backup.apply();
 assert.deepEqual(m.readStudy(restored),reviewed);
-console.log('Readers OK · 30 texts · 300 cards · '+bytes+'/'+m.CARD_BYTES+' bytes · 30 exports · repeat import and backup restored.');
+console.log('Readers OK · 100 texts · 1000 cards · '+bytes+'/'+m.CARD_BYTES+' bytes · 100 exports · repeat import and backup restored.');

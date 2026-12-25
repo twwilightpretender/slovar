@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#153e37">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>Platinum · Карманная библиотека</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#165449;--gold:#95561c;--rule:#d8d1c1;--bg:#f7f3e8;--card:#fffdf6;--ink:#1e2c29;--muted:#62695f}
+@media(prefers-color-scheme:dark){:root{--accent:#a7d6bf;--gold:#efbe84;--rule:#42524a;--bg:#141f1e;--card:#1c2a27;--ink:#efece2;--muted:#b3bbae}}
+body{margin:0 auto;background:var(--bg);color:var(--ink);font:1rem/1.53 system-ui,sans-serif;overflow-wrap:anywhere;max-width:45rem;padding:1.1rem 1rem 5rem}
+a{color:var(--accent);text-decoration:none}a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,.story,.title,.word summary{font-family:Georgia,serif;font-weight:400}
+h1,h2{font-size:clamp(2rem,7.7vw,2.7rem);line-height:1.08;letter-spacing:-.03em;margin:.4rem 0 1rem}
+h3{font-size:1.07rem;margin:1.5rem 0 .4rem}
+p{margin:.65rem 0} header{display:flex;align-items:center;gap:.8rem;margin:0 0 1.05rem}
+header b,small{font-size:.77rem;letter-spacing:.13em;font-weight:650;color:var(--gold)}
+header b{margin-right:auto;letter-spacing:.17em}
+.hero{background:#153e37;color:#fff4d9;border-radius:1rem;position:relative;padding:1.6rem 1.25rem 1rem}
+.hero p{font-size:.98rem;color:#e5e9d8;max-width:28rem}
+.hero small{color:#f9cf8f}.hero h1{max-width:11em;margin-top:.7rem}
+nav{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.1rem 0}
+nav a,.back{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--rule);border-radius:.7rem;padding:.4rem .8rem;font-weight:560}
+nav a{flex:auto;font-size:.94rem;padding:.35rem .5rem}
+.group{margin:1.65rem 0 2.4rem;scroll-margin-top:1rem}
+.group h2{font-size:1.65rem;margin:.5rem 0}.group p,.credit,.hint{color:var(--muted);font-size:.95rem}
+.title{display:flex;gap:1rem;align-items:center;line-height:1.2;font-size:1.19rem;min-height:64px;border-top:1px solid var(--rule);padding:.6rem 0;color:var(--ink)}
+.title:before{content:attr(data-no);border-radius:2px 5px 5px 2px;box-shadow:inset 4px 0 #0002,inset 6px 0 #fff2,0 2px #c5b7a0;width:2.1rem;height:2.75rem;text-align:center;line-height:2.75rem;background:#224d52;color:#ffe4ad;font-size:.88rem;flex:none}
+#fr .title:before{background:#753729}#de .title:before{background:#4b4765}
+.title:after{content:'›';margin-left:auto;color:var(--gold)}
+article{border-top:3px solid var(--accent);padding:1rem 0 2.5rem;scroll-margin-top:0}
+article .back{padding-left:0;border:0;color:var(--accent)}
+.story{font-size:1.23rem;line-height:1.62;font-variant-numeric:oldstyle-nums}
+.story p+p{margin-top:1em}
+.quiz{background:var(--card);border-radius:.7rem;border:1px solid var(--rule);padding:1rem;margin:1.7rem 0}
+.quiz b{color:var(--gold)}details{border-top:1px solid var(--rule)}
+summary{cursor:pointer;color:var(--accent);padding:.85rem 0;line-height:1.3}
+details[open] summary{font-weight:bold;padding-bottom:.3rem}
+.word summary{font-size:1.2rem}.word blockquote{margin:.5rem 0 1rem;padding:.1rem .75rem;border-left:2px solid var(--gold);font:1.07rem/1.45 Georgia,serif}
+.credits{font-size:.9rem;margin-top:1rem}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:1rem;gap:.6rem}
+.foot a:last-child{background:#153e37;color:#fff4d9;min-height:44px;border-radius:.6rem;padding:.65rem 1rem;text-align:center}
+@media print{body{padding:0}article{break-before:page}.foot,nav,.back{display:none}}
+summary,button,select{touch-action:manipulation}
+.controls{display:none;align-items:end;gap:.5rem;margin-block:1rem}
+@supports selector(body:has(option:checked)){.controls{display:flex}}
+.controls label{display:grid;font-size:.86rem;color:var(--muted);gap:.25rem;flex:1}
+select,button{padding:.45rem;border:1px solid var(--rule);border-radius:.5rem;background:var(--card);color:var(--accent);font:1rem system-ui;min-height:44px}
+.group{counter-reset:matches}.title{counter-increment:matches;gap:.65rem}
+.title small{display:block;color:var(--muted);font:500 .84rem system-ui;letter-spacing:normal;margin-top:.25rem}
+.count:after{content:counter(matches)}.count{font-size:.88rem;color:var(--muted)}
+.story details{margin:.5rem 0 1rem;border:0}
+.story summary{font:500 .98rem system-ui;padding:.55rem .1rem}
+.story details p{padding:0 0 0 .85rem;border-left:2px solid var(--gold);font-size:1.1rem}
+blockquote, .story p{white-space:pre-line}
+.files{display:flex;flex-wrap:wrap;gap:.8rem;margin-block:1rem}
+.files a{text-decoration:underline;text-underline-offset:.25rem}
+@media print{.controls,.files,.hint{display:none}}
+<!--filters-->
+</style></head>
+<body id="top">
+<header><svg aria-hidden="true" width="36" height="31" viewBox="0 0 36 31" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 5h9l7 3 7-3h9v21h-9l-7 3-7-3H2zM18 8v20"/><path fill="#ba7736" stroke="none" d="M23 3h6v15l-3-3-3 3z"/></svg><b>PLATINUM</b><small>READERS</small></header>
+<section class="hero"><small>100 ТЕКСТОВ · 1 000 КАРТОЧЕК</small><h1>Карманная библиотека</h1><p>Выбери текст, ответь на вопрос и проверь себя. Нажми на выражение, чтобы увидеть перевод и цитату.</p></section>

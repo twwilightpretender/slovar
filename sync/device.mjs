@@ -1,0 +1,127 @@
+// Separate from Electron. Restricted to the local test relay. Record identity
+// and content are encrypted locally, including offline operations.
+import {DatabaseSync} from 'node:sqlite';
+import {randomBytes,createHmac,createCipheriv,createDecipheriv,hkdfSync} from 'node:crypto';
+import {frame,check,atomic} from './relay.mjs';
+
+export const random=()=>randomBytes(32).toString('hex');
+export function device(file,{account,device,token,key}){
+  check(Buffer.isBuffer(key)&&key.length===32);
+  const enc=hkdfSync('sha256',key,account,'Platinum record v1',32);
+  const tag=hkdfSync('sha256',key,account,'Platinum object v1',32);
+  const objectId=name=>createHmac('sha256',tag).update(name).digest('hex');
+  const aad=({object,op,parent})=>Buffer.from(JSON.stringify(['Platinum lab v1',account,object,op,parent]));
+  const db=new DatabaseSync(file);
+  db.exec(`PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;
+   CREATE TABLE IF NOT EXISTS state(identity TEXT, cursor INTEGER);
+   CREATE TABLE IF NOT EXISTS events(ord INTEGER PRIMARY KEY,op TEXT UNIQUE,object TEXT,parent TEXT,
+     payload TEXT,seq INTEGER UNIQUE,conflict INTEGER);
+   CREATE INDEX IF NOT EXISTS byObject ON events(object,ord);`);
+  const identity=objectId('device/'+device);
+  const old=db.prepare('SELECT identity FROM state').get();
+  if(!old)db.prepare('INSERT INTO state VALUES(?,0)').run(identity);
+  else if(old.identity!==identity){db.close();throw Error('Wrong device or key');}
+  const head=db.prepare(`SELECT * FROM events WHERE object=? AND (conflict=0 OR seq IS NULL)
+    ORDER BY (seq IS NULL) DESC,seq DESC,ord DESC LIMIT 1`);
+  const all=db.prepare('SELECT * FROM events WHERE seq IS NOT NULL ORDER BY seq');
+  const pending=db.prepare('SELECT op,object,parent,payload FROM events WHERE seq IS NULL ORDER BY ord LIMIT 8');
+  const seen=db.prepare('SELECT * FROM events WHERE op=?');
+  const insert=db.prepare('INSERT INTO events(op,object,parent,payload,seq,conflict) VALUES(?,?,?,?,?,?)');
+  const position=db.prepare('SELECT cursor FROM state');
+  function unpack(item){
+    const row=frame(item),bytes=Buffer.from(row.payload,'base64');
+    const decipher=createDecipheriv('aes-256-gcm',enc,bytes.subarray(0,12));
+    decipher.setAAD(aad(row));decipher.setAuthTag(bytes.subarray(-16));
+    const data=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(12,-16)),decipher.final()]).toString());
+    check(typeof data.name==='string'&&data.name.length<1024&&objectId(data.name)===row.object&&Object.hasOwn(data,'value'));
+    return {...data,op:row.op,conflict:!!item.conflict};
+  }
+  function queue(name,value,{restore=false}={}){
+    check(typeof name==='string'&&name.length>0&&name.length<1024&&value!==undefined);
+    const object=objectId(name),last=head.get(object);
+    if(last){
+      const current=unpack(last);
+      if(JSON.stringify(current.value)===JSON.stringify(value))return current.op;
+      if(current.value===null&&!restore)throw Error('Deleted record requires explicit restoration');
+    }
+    const row={op:random(),parent:last?.op??null,object};
+    const nonce=randomBytes(12);
+    const cipher=createCipheriv('aes-256-gcm',enc,nonce);
+    cipher.setAAD(aad(row));
+    row.payload=Buffer.concat([nonce,cipher.update(JSON.stringify({name,value})),cipher.final(),cipher.getAuthTag()]).toString('base64');
+    frame(row);
+    insert.run(row.op,object,row.parent,row.payload,null,null);
+    return row.op;
+  }
+  function apply(rows){
+    atomic(db,()=>{
+      let cursor=position.get().cursor;
+      for(const row of rows){
+        check(Number.isSafeInteger(row.seq)&&row.seq>cursor&&(row.conflict===0||row.conflict===1));
+        unpack(row);
+        const local=seen.get(row.op);
+        if(local){
+          check(local.seq===null&&local.payload===row.payload&&local.object===row.object&&local.parent===row.parent);
+          db.prepare('UPDATE events SET seq=?,conflict=? WHERE op=?').run(row.seq,row.conflict,row.op);
+        }else insert.run(row.op,row.object,row.parent,row.payload,row.seq,row.conflict);
+        cursor=row.seq;
+      }
+      db.prepare('UPDATE state SET cursor=?').run(cursor);
+    });
+  }
+  let busy=false;
+  async function exchange(url,{transport=fetch}={}){
+    // No production endpoint, DNS resolution, cookies, or redirects.
+    check(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(url));
+    if(busy)throw Error('Sync already running');
+    busy=true;
+    async function send(route,body){
+      const response=await transport(url+'/v1/'+route,{method:'POST',redirect:'error',credentials:'omit',
+        headers:{'content-type':'application/json',authorization:'Bearer '+token},
+        body:JSON.stringify(body),signal:AbortSignal.timeout(6000)});
+      if(!response.ok)throw Error('Sync HTTP '+response.status);
+      const data=await response.json();
+      check(Array.isArray(data)&&data.length<=8);
+      return data;
+    }
+    try{
+      // Only a durably committed incoming page acknowledges the outbox.
+      // Loss of the reply leaves the original ciphertext queued for retry.
+      for(;;){
+        const batch=pending.all();
+        if(batch.length)await send('push',batch);
+        for(;;){
+          const rows=await send('pull',{after:position.get().cursor});
+          if(!rows.length)break;
+          apply(rows);
+          if(rows.length<8)break;
+        }
+        if(batch.length&&seen.get(batch[0].op).seq===null)throw Error('Missing receipt');
+        if(!pending.get())break;
+      }
+      return position.get().cursor;
+    }finally{busy=false;}
+  }
+  function state(){
+    const records=new Map(),alternate=new Map();
+    for(const row of all.iterate()){
+      const data=unpack(row);
+      if(row.conflict)alternate.set(row.op,data);
+      else{
+        records.set(data.name,data.value);
+        if(data.name.startsWith('resolved/')&&data.value===true)alternate.delete(data.name.slice(9));
+      }
+    }
+    return {records,conflicts:[...alternate.values()],pending:db.prepare('SELECT COUNT(*) AS n FROM events WHERE seq IS NULL').get().n,cursor:position.get().cursor};
+  }
+  return {
+    exchange,state,queue,
+    queueAll(entries){return atomic(db,()=>Array.from(entries,([k,v])=>queue(k,v)));},
+    // Explicitly acknowledge an alternate only after a user has seen it.
+    dismiss(op){
+      if(!state().conflicts.some(c=>c.op===op))throw Error('No such conflict');
+      return queue('resolved/'+op,true);
+    },
+    close(){db.close();}
+  };
+}

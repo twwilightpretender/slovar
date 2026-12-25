@@ -44,7 +44,7 @@ function selectedLanguage(d:ReaderDocument){
   return state.classical==='grc'||state.classical==='la'?state.classical:state.english?'en':
     state.german?'de':state.french?'fr':'none';
 }
-function itemsOf(library:ReaderLibrary,invalid:()=>void){
+export function itemsOf(library:ReaderLibrary,invalid:()=>void){
   const groups=new Map<string,ReaderDocument[]>();
   for(const d of library.documents){
     if(d.id==='legacy'&&d.title===defaultLibrary.documents[0].title&&!readerStorage.getItem(textKey(d.id)))continue;
@@ -111,7 +111,7 @@ export function attachShelf(reader:ShelfReader){
     ['en','English'],['fr','Français'],['de','Deutsch']
   ])filter.add(new Option(name,key));
   const add=button(t('+ Файл','+ File'),'reader-shelf-add');
-  const starter=button(t('30 книг с уроками','30 books with lessons'),'reader-shelf-editions');
+  const starter=button(t('100 текстов с уроками','100 texts with lessons'),'reader-shelf-editions');
   add.onclick=()=>{box.close();reader.importFile();};
   function editions(id?:string){
     box.close();
@@ -251,7 +251,7 @@ export function attachShelf(reader:ShelfReader){
       const blank=el('div','','shelf-empty');
       blank.append(el('strong',!entries.length?t('Здесь будут ваши книги','Your shelf is ready'):t('Книги не найдены','No matches')));
       if(entries.length)blank.append(el('p',t('Измените запрос или выберите другую полку.','Try another search or shelf.')));
-      else blank.append(el('p',t('Начните с «30 книг с уроками» или откройте свой TXT, EPUB или PDF.','Start with “30 books with lessons” or open a TXT, EPUB or PDF.')));
+      else blank.append(el('p',t('Начните с «100 текстов с уроками» или откройте свой TXT, EPUB или PDF.','Start with “100 texts with lessons” or open a TXT, EPUB or PDF.')));
       stack.append(blank);return;
     }
     page=Math.min(page,Math.floor((list.length-1)/perPage));

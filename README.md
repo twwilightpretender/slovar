@@ -1,11 +1,36 @@
 # Platinum Dict
 
-Локальное веб-приложение для лексических исследований: быстрый поиск без диакритики, исправление опечаток, формы слов («etes» → «être»), поиск по тексту статей и группы словарей. Работает целиком в браузере и устанавливается как приложение.
+Читайте книгу в оригинале, проверяйте незнакомые слова в нескольких словарях и повторяйте их на примерах из той же главы. У карточки сохраняется связь с текстом, так что после занятия можно вернуться к нужной строке.
 
-**Открыть:** https://twwilightpretender.github.io/slovar/  
-**Как пользоваться:** https://twwilightpretender.github.io/slovar/help.html
+[Открыть веб-приложение](https://twwilightpretender.github.io/slovar/) · [Справка на русском](https://twwilightpretender.github.io/slovar/help.html) · [English desktop guide](desktop/GUIDE.en.md) · [Разработка](#разработка)
+
+| С чего начать | Что попробовать |
+| --- | --- |
+| [В браузере](https://twwilightpretender.github.io/slovar/) | Откройте TXT, EPUB или PDF. Выделите фразу и выберите «В карточку». Публичная версия хранит данные в профиле браузера. |
+| [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
+| [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 70 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
+
+### Настольная версия 0.4.2
+
+Здесь собраны исходники тестовой версии. На сайте может быть другая сборка. Системные установщики предварительного выпуска пока без подписи издателя. Сохраните [две отдельные копии данных](desktop/GUIDE.en.md#back-up-and-restore) до обновления.
+
+- **Чтение.** В меню «Чтение» можно продолжить книгу с сохранённого места, настроить стартовый экран и подобрать рассказ под запас знакомых слов. Для одновременного поиска в подключённых словарях, книгах, карточках и заметках нажмите **Ctrl+Shift+P** в Windows или **⌘⇧P** на Mac.
+- **Тренировки.** Заполните пропуски в цитатах, вернитесь к трудным словам или включите диктант. В календаре занятий видны дни чтения и повторений.
+- **Перенос.** Для Anki есть APKG и TSV, для Obsidian — Markdown с оглавлением. В «Данные → Копия с паролем…» можно отдельно защитить архив читалки и прогресс карточек. Синхронизация пока проверяется на [изолированном стенде](sync/).
+
+[Запуск и тесты](desktop/README.md) · [Упаковка для Windows и Mac](desktop/PACKAGING.md) · [Компоненты и лицензии](desktop/THIRD-PARTY.md) · [Книги и словари](#главное) · [Браузеры](#браузеры)
+
+### English
+
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.4.2 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 100 short readings with 1,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+
+[Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
+
+The sections below cover the web app, local dictionary support and development history. Desktop and web releases have independent version numbers.
 
 ## Platinum Dict 1.0
+
+Веб-приложение выполняет поиск на устройстве. Ищите без диакритики, исправляйте опечатки, переходите от формы слова к статье («etes» → «être»), ищите по тексту статей и собирайте словари в группы. В поддерживаемых браузерах приложение можно установить на устройство.
 
 - Пиксельный интерфейс, десять палитр, светлая и тёмная темы. В настройках можно выбрать Classic с книжной типографикой, компактным поиском и навигацией между статьями. Для вечернего чтения в Classic попробуйте палитры «Графит» и «Ночь».
 - Библиотека словарей, рабочие наборы и переходы по источникам.

@@ -167,11 +167,17 @@ function wireFiles(){
   });
   handle('start',async()=>{
     await updater.acknowledge().catch(()=>{});
-    if(!autoChecked&&updater.info().auto){
+    if(!autoChecked){
       autoChecked=true;
-      void updater.run().then(info=>{
-        if(info.pending)dispatch({action:'updated'});
-      }).catch(()=>{/* Remain fully functional when offline. */});
+      const checkClient=()=>{
+        const {auto,busy,pending}=updater.info();
+        if(!auto||busy||pending)return;
+        void updater.run().then(info=>{
+          if(info.pending)dispatch({action:'updated'});
+        }).catch(()=>{/* No network is needed for normal use. */});
+      };
+      checkClient();
+      setInterval(checkClient,8*60*60*1000).unref();
     }
     health.ready();
     listening=true;
@@ -223,8 +229,13 @@ function menu(){
       {label:'Мини-словарь',accelerator:'CmdOrCtrl+Shift+K',click:quick.open},
       {type:'separator'},{role:'zoomIn',label:'Крупнее'},{role:'zoomOut',label:'Мельче'},{role:'resetZoom',label:'Исходный размер'},{role:'togglefullscreen',label:'Во весь экран'}]},
     {label:'Чтение',submenu:[
+      {label:'Продолжить чтение',click:()=>command('continueBook')},
+      {label:'Что почитать сегодня?',click:()=>command('discover')},
+      {label:'Найти везде…',accelerator:'CmdOrCtrl+Shift+P',click:()=>command('everywhere')},
+      {label:'Стартовый экран…',click:()=>command('customize')},
+      {type:'separator'},
       {label:'Мои книги',accelerator:'CmdOrCtrl+Shift+B',click:()=>command('shelves')},
-      {label:'30 книг с уроками',click:()=>command('editions')},
+      {label:'100 текстов с уроками',click:()=>command('editions')},
       {label:'Статистика чтения',click:()=>command('readingStats')},
       {type:'separator'},
       {label:'Найти во всех книгах…',accelerator:'CmdOrCtrl+Shift+F',click:()=>command('concordance')},
@@ -232,6 +243,7 @@ function menu(){
     ]},
     {label:'Данные',submenu:[
       {label:'Создать копию прогресса',click:()=>command('backup')},
+      {label:'Копия с паролем…',click:()=>command('locked')},
       {label:'Показать резервные копии',click:()=>command('backups')},
       {label:'Перенести данные',click:()=>command('welcome')},
       {type:'separator'},
@@ -312,7 +324,7 @@ else{
       const url=item.getURL();
       if(source!==window?.webContents||!url.startsWith('blob:'+home)){event.preventDefault();return;}
       const name=path.basename(item.getFilename());
-      if(!/\.(txt|json|slovar-archive|csv|zip|html|tsv|md)$/i.test(name)){event.preventDefault();return;}
+      if(!/\.(txt|json|slovar-archive|pdbak|csv|zip|html|tsv|md)$/i.test(name)){event.preventDefault();return;}
       item.setSaveDialogOptions({title:'Сохранить копию',defaultPath:path.join(app.getPath('documents'),name)});
     });
     wireFiles();menu();started=true;create();

@@ -105,7 +105,54 @@ def catalogue(root):
     return items
 
 
+
+levels = {
+    'en': 'B1 B2 B1 B2 B1 B1 B1 B2 B1 B1',
+    'fr': 'C1 B2 B2 C1 B2 C1 B2 C1 C1 C1',
+    'de': 'B2 B2 B2 B2 C1 B2 B2 C1 C1 C1',
+}
+
+
+def added_works():
+    # Pick a longer word or expression for the contextual question.
+    for block in (here/'originals.txt').read_text(encoding='utf-8').strip().split('\n\n'):
+        heading,text,translation,words,quiz=block.splitlines()
+        id,level,theme,title=heading.split(' ',3)
+        lang=id[:2]
+        text=text.replace(' / ','\n')
+        question,answer=quiz.split('|')
+        cards=[]
+        for row in words.split('|'):
+            front,gloss=row.split('=')
+            quote=snippet(text,front)
+            cards.append(dict(language=lang,front=front,back=gloss+'\n\n'+quote))
+        if len(cards)!=10:
+            raise ValueError(f'Ten cards expected in {id}')
+        focus=max((c['front'] for c in cards),key=len)
+        yield dict(id=id,title=title,language=lang,author='Platinum Readers',year=2026,
+                   source=f'Platinum Readers · {id.upper()}',
+                   rights='Учебная миниатюра, созданная для Platinum Readers с помощью ИИ. Русский перевод и задания подготовлены для этого сборника.',
+                   level=level,theme=theme,text=text,translation=translation.replace(' / ','\n'),
+                   question=question,answer=answer,focus=focus,lesson=dict(title=title,cards=cards))
+
+
+def extend(items):
+    translations={}
+    for block in (here/'translations.txt').read_text(encoding='utf-8').strip().split('\n\n'):
+        if not block:continue
+        id,*paragraphs=block.splitlines()
+        if id in translations:raise ValueError('Duplicate translation '+id)
+        translations[id]='\n\n'.join(paragraphs)
+    for work in items:
+        lang=work['language']
+        index=int(work['id'][3:])-1
+        work.update(level=levels[lang].split()[index],theme='Природа' if lang=='fr' else 'Басни')
+        work.update(translation=translations.pop(work['id']))
+    if translations:raise ValueError('Unmatched translations')
+    return items+list(added_works())
+
+
 if __name__ == '__main__':
-    data=catalogue(Path(sys.argv[1]))
+    data=extend(catalogue(Path(sys.argv[1])))
     destination.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(f'{len(data)} stories written to {destination.name}')

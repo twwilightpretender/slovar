@@ -1,0 +1,79 @@
+// 0.5 developer lab only. No listener until explicitly started by a test.
+// Credentials are provisioned in the test harness, never by HTTP.
+import {DatabaseSync} from 'node:sqlite';
+import {createServer} from 'node:http';
+import {createHash} from 'node:crypto';
+import {once} from 'node:events';
+
+const id=/^[a-f0-9]{64}$/;
+export function check(value){if(!value)throw Error('Invalid sync record');}
+export function atomic(db,fn){
+  db.exec('BEGIN IMMEDIATE');
+  try{const result=fn();db.exec('COMMIT');return result;}
+  catch(e){db.exec('ROLLBACK');throw e;}
+}
+export function frame(item){
+  const {op,object,parent,payload}=item;
+  check(typeof op==='string'&&id.test(op)&&typeof object==='string'&&id.test(object));
+  check(parent===null||typeof parent==='string'&&id.test(parent));
+  check(typeof payload==='string'&&payload.length>=40&&payload.length<=256*1024&&/^[A-Za-z0-9+/]+=*$/.test(payload));
+  return {op,object,parent,payload};
+}
+const digest=v=>createHash('sha256').update(v).digest('hex');
+export async function relay(file,devices){
+  const db=new DatabaseSync(file);
+  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
+    CREATE TABLE IF NOT EXISTS changes(
+      seq INTEGER PRIMARY KEY,account TEXT,device TEXT,op TEXT,object TEXT,parent TEXT,
+      payload TEXT,conflict INTEGER, UNIQUE(account,op));
+    CREATE INDEX IF NOT EXISTS byAccount ON changes(account,seq);
+    CREATE INDEX IF NOT EXISTS byObject ON changes(account,object,conflict,seq);`);
+  const registry=new Map(devices.map(({account,device,token})=>[digest(token),{account,device}]));
+  const receipt=db.prepare('SELECT * FROM changes WHERE account=? AND op=?');
+  const head=db.prepare('SELECT op FROM changes WHERE account=? AND object=? AND conflict=0 ORDER BY seq DESC LIMIT 1');
+  const insert=db.prepare('INSERT INTO changes(account,device,op,object,parent,payload,conflict) VALUES(?,?,?,?,?,?,?)');
+  const pull=db.prepare('SELECT seq,op,object,parent,payload,conflict FROM changes WHERE account=? AND seq>? ORDER BY seq LIMIT 8');
+  function accept({account,device},message){
+    const row=frame(message);
+    const previous=receipt.get(account,row.op);
+    if(previous){
+      check(previous.device===device&&previous.object===row.object&&row.parent===previous.parent&&previous.payload===row.payload);
+      return {op:row.op,conflict:previous.conflict};
+    }
+    const parent=head.get(account,row.object)?.op??null;
+    const conflict=Number(parent!==row.parent);
+    insert.run(account,device,row.op,row.object,row.parent,row.payload,conflict);
+    return {op:row.op,conflict};
+  }
+  const server=createServer({requestTimeout:5000},async(req,res)=>{
+    const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
+    const identity=()=>registry.get(digest((req.headers.authorization??'').replace(/^Bearer /,'')));
+    if(!/^Bearer [a-f0-9]{64}$/.test(req.headers.authorization??'')||!identity())return send(403,{error:'access'});
+    if(req.headers.origin||req.method!=='POST'||req.headers['content-type']!=='application/json')return send(400,{error:'format'});
+    try{
+      let length=0;const parts=[];
+      for await(const part of req){length+=part.length;check(length<=3*1024*1024);parts.push(part);}
+      const data=JSON.parse(Buffer.concat(parts).toString('utf8')),who=identity();
+      if(!who)return send(403,{error:'access'});
+      if(req.url==='/v1/push'){
+        check(Array.isArray(data)&&data.length>0&&data.length<=8);
+        return send(200,atomic(db,()=>data.map(row=>accept(who,row))));
+      }
+      if(req.url==='/v1/pull'){
+        check(Number.isSafeInteger(data.after)&&data.after>=0);
+        if(data.after&&!db.prepare('SELECT 1 FROM changes WHERE account=? AND seq=?').get(who.account,data.after))
+          return send(409,{error:'cursor'});
+        return send(200,pull.all(who.account,data.after));
+      }
+      return send(404,{error:'route'});
+    }catch{send(400,{error:'invalid'});}
+  });
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  return {
+    url:'http://127.0.0.1:'+server.address().port,
+    count:()=>db.prepare('SELECT COUNT(*) AS n FROM changes').get().n,
+    revoke(token){registry.delete(digest(token));},
+    async close(){await new Promise(r=>server.close(r));db.close();}
+  };
+}

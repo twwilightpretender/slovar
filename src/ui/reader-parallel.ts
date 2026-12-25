@@ -268,6 +268,11 @@ export function attachParallel(reader:Reader){
   };
   return {
     active:()=>!!pair,
+    pairWith(id:string){
+      if(id===group(current())||!reader.documents().some(d=>group(d)===id))return false;
+      if(pair?.target!==id)choose(id);
+      return true;
+    },
     refresh(editing:boolean){
       open.hidden=editing;
       const source=editing?'':group(current());

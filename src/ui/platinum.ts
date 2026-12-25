@@ -148,6 +148,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    const subtitle=document.createElement('p');
    subtitle.textContent=choose?(lang?'Choose your device':'Выберите устройство'):(lang?'Main menu':'Главное меню');
    main.append(room.view,logo,subtitle);
+   if(desktop)window.dispatchEvent(new CustomEvent('platinum-draw-shortcuts',{detail:{main,lang}}));
    dialog.dataset.screen=choose?'choice':'menu';
    dialog.lang=lang?'en':'ru';
    if(choose){

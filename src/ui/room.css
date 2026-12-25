@@ -99,3 +99,23 @@
 @keyframes pd-rain-fall{0%{transform:translate(1px,-17px);opacity:0}25%,75%{opacity:.85}100%{transform:translate(-6px,18px);opacity:0}}
 @keyframes pd-leaf-fall{0%{transform:translate(-3px,-6px);opacity:0}30%,75%{opacity:1}100%{transform:translate(8px,11px);opacity:0}}
 @keyframes pd-heart{from{opacity:0}}
+
+.pd-interior>g{display:none}
+.pd-desk[data-season=winter]{--pd-fabric:#9d3243;--pd-thread:#f2bb5f}
+.pd-desk[data-season=spring]{--pd-fabric:#5e658b;--pd-thread:#f6bfbe}
+.pd-desk[data-season=summer]{--pd-fabric:#247772;--pd-thread:#c6e8a4}
+.pd-desk[data-season=autumn]{--pd-fabric:#a34e32;--pd-thread:#ffbd57}
+.pd-desk[data-season=winter] .pd-hearth,
+.pd-desk[data-season=spring] .pd-tulips,
+.pd-desk[data-season=summer] .pd-summer-fan,
+.pd-desk[data-season=autumn] .pd-harvest{display:inline}
+.pd-desk[data-ledge] .pd-interior{transform:translate(60px,-5px) scale(.6)}
+.pd-desk[data-ledge] .pd-interior .pd-ledge{display:inline}
+.pd-desk[data-ledge][data-hourglass] .pd-interior{transform:translate(61px,3px) scale(.44)}
+@media(prefers-reduced-motion:no-preference){
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-rotor{transform-origin:150px 35px;animation:pd-breeze 4s steps(18) infinite}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-fire{animation:pd-hearth 1.6s steps(2) infinite;transform-origin:150px 52px}
+ [data-motion=on][open] .pd-desk[data-room-active] .pd-embers{animation:pd-glow 2.4s steps(4) infinite}
+}
+@keyframes pd-breeze{to{transform:rotate(360deg)}}
+@keyframes pd-hearth{0%,100%{transform:scaleY(.9)}28%{transform:scaleY(1.2)}55%{transform:scaleY(.75)}76%{transform:scaleY(1.1)}}

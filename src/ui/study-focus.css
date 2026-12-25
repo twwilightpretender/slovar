@@ -1,0 +1,25 @@
+#pd-card-workspace[open] .pd-focus-options:not(:empty){
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(252px,100%),1fr));gap:10px;margin-block:14px
+}
+#pd-card-workspace[open] .pd-focus-options button{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;
+ gap:3px 8px;text-align:left;box-shadow:var(--study-shadow);padding:12px
+}
+.pd-focus-options strong{font:400 18px/1.26 Georgia,serif}
+.pd-focus-options span{font:500 13px/1.55 system-ui;color:var(--accent)}
+.pd-focus-options small{font:13px/1.5 system-ui;color:var(--muted);grid-column:1/-1}
+#pd-card-workspace[open] .pd-quote-gap .pd-flash-word{
+ font:400 clamp(18px,2.4vw,25px)/1.44 Georgia,serif;text-wrap:pretty
+}
+.pd-quote-gap .pd-flash-answer{color:var(--accent)}
+#pd-card-workspace[open] .pd-practice.pd-quote-gap .pd-flash-face{
+ min-height:clamp(176px,35dvh,370px);overflow-wrap:anywhere;gap:12px
+}
+.pd-quote-gap .pd-flash-face>.pd-flash-word:first-child{margin-top:auto}
+#pd-card-workspace[open] .pd-response [data-self=remembered]{background:var(--accent-soft);border-color:var(--accent)}
+@media(max-width:440px){
+ #pd-card-workspace[open] .pd-focus-options button{padding:10px 8px}
+ #pd-card-workspace[open] .pd-focus-options strong{font-size:16px}
+ #pd-card-workspace[open] .pd-focus-options span{font-size:12px}
+ #pd-card-workspace[open] .pd-quote-gap .pd-response{flex-wrap:wrap}
+}

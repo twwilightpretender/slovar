@@ -91,3 +91,40 @@
  25%,75%{opacity:1;transform:translate(-2px,2px) scale(1.25)}
  50%{transform:translate(-12px,-9px) scale(.7)}
 }
+.pd-comet,.pd-paper-crane{display:none}
+.pd-desk[data-act=comet] .pd-comet,.pd-desk[data-act=letter] .pd-paper-crane,
+.pd-desk:is([data-act=letter],[data-act=comet]) .pd-alert,
+.pd-desk[data-act=knead] :is(.pd-cat-hearts,.pd-cat-closed){display:inline}
+.pd-desk:is([data-act=comet],[data-act=letter],[data-act=knead]) .pd-cat-sleepy{display:none}
+.pd-desk[data-act=comet] .pd-cat-head{transform:translate(1px,-5px)}
+.pd-desk:is([data-act=comet],[data-act=letter]) .pd-pupils{transform:translate(1px,-1px)}
+.pd-desk[data-act=knead] .pd-cat-head{transform:translateY(-3px)}
+@media(prefers-reduced-motion:no-preference){
+ #pd-launcher[open][data-motion=on] .pd-desk[data-room-active]{
+  &[data-act=comet] .pd-comet{animation:pd-shooting-star var(--cat-duration) steps(10)}
+  &[data-act=comet] .pd-cat-head{animation-name:pd-watch}
+  &[data-act=letter] .pd-paper-crane{animation:pd-glide var(--cat-duration) steps(9);transform-origin:98px 30px}
+  &[data-act=letter] .pd-crane-wing{animation:pd-flap .63s steps(4) infinite alternate;transform-origin:102px 31px}
+  &[data-act=letter] .pd-cat-head{animation-name:pd-hunt}
+  &[data-act=knead] .pd-cat-hearts{animation-name:pd-love}
+  &[data-act=knead] .pd-cat-head{animation:pd-nuzzle .93s steps(3) infinite}
+  &[data-act=knead] .pd-paws{animation:pd-knead .93s steps(3) infinite;transform-origin:74px 44px}
+ }
+}
+@keyframes pd-shooting-star{
+ 0%,15%{transform:translate(17px,-10px);opacity:0}
+ 24%{transform:translate(12px,-7px);opacity:1}
+ 39%{transform:translate(-5px,0)}
+ 52%{transform:translate(-20px,7px);opacity:.9}
+ 65%,100%{transform:translate(-24px,8px);opacity:0}
+}
+@keyframes pd-glide{
+ 0%,100%{transform:translateY(17px) scale(.25);opacity:0}
+ 20%,82%{transform:translate(2px,6px);opacity:1}
+ 40%{transform:translate(-9px,-7px)}
+ 54%{transform:translate(-2px,-10px)}
+ 70%{transform:translate(9px,-5px)}
+}
+@keyframes pd-flap{to{transform:scaleY(-.51)}}
+@keyframes pd-nuzzle{0%,100%{transform:translate(-1px,-2px)}50%{transform:translate(1px,-1px)}}
+@keyframes pd-knead{0%,100%{transform:rotate(-8deg) translateY(-1px)}50%{transform:rotate(8deg) translateY(-1px)}}

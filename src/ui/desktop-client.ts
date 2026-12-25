@@ -10,6 +10,9 @@ type Reader=Awaited<ReturnType<typeof attachReader>>;
 interface Actions {
   reader:()=>Promise<Reader|undefined>;
   dictionaries:()=>Source[];
+  lookup:(text:string)=>Promise<{heading:string;source:string;text:string}[]|null>;
+  reviewOne?:(id:string)=>void;
+  showEntry:(text:string)=>void;
   language:(id:string)=>string;
   ingest:(entries:Entry[],label:string)=>Promise<void>;
   noFolder:()=>void;
@@ -87,7 +90,7 @@ export function desktopClient(actions:Actions){
   async function init(){
     await pick('resume').catch(error=>{actions.noFolder();failed(error);});
     const count=await api.listen(action=>enqueue(async()=>{
-      if(action==='obsidian'||action==='inspect'||action==='editions'||action==='shelves'||action==='readingStats'){
+      if(action==='locked'||action==='discover'||action==='everywhere'||action==='customize'||action==='continueBook'||action==='obsidian'||action==='inspect'||action==='editions'||action==='shelves'||action==='readingStats'){
         await finishEdits();
         return (await extras)[action]();
       }
@@ -108,7 +111,10 @@ export function desktopClient(actions:Actions){
       const book=await (action==='import'?api.nextBook():api.openBook());
       if(book)await open(await readBook(book));
     }));
-    if(!count)welcome?.firstRun();
+    if(!count){
+      welcome?.firstRun();
+      if(launcher?.open&&!document.querySelector('#desktop-welcome[open],#desktop-recovery'))await (await extras).start();
+    }
   }
   return {init,pick:()=>enqueue(()=>pick()),drop:(file:File)=>enqueue(async()=>{await finishEdits();await open(file);}),leave};
 }

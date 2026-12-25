@@ -1,0 +1,419 @@
+en-11 A1 Сказки The Red Boot
+A little king has one red boot. He looks under his bed. A mouse is asleep in the other boot. The king walks to work in his socks.
+У маленького короля один красный сапог. Он заглядывает под кровать. В другом сапоге спит мышь. Король идёт на работу в носках.
+little=маленький|king=король|red=красный|boot=сапог|looks=смотрит|under=под|bed=кровать|mouse=мышь|is asleep=спит|socks=носки
+Почему король идёт в носках?|Он не хочет будить мышь в сапоге.
+
+en-12 A1 Детективы Blue Feet
+I make a blue cake for Dad. Now the plate is empty. I see small blue paw prints on the floor. My dog hides his face. His nose is blue too.
+Я делаю для папы синий торт. Теперь тарелка пуста. На полу я вижу маленькие синие следы лап. Мой пёс прячет морду. Нос у него тоже синий.
+cake=торт|plate=тарелка|empty=пустая|small=маленькие|paw prints=следы лап|floor=пол|dog=пёс|hides=прячет|nose=нос|too=тоже
+Что выдало пса?|Синие следы и синий нос.
+
+en-13 A1 Поэзия Small Sea
+Rain on my hand, / rain on the street. / One small sea / for two small feet. / I jump in. / The shops jump too.
+Дождь на ладони, / дождь на улице. / Маленькое море / для двух маленьких ног. / Я прыгаю в него. / И магазины тоже подпрыгивают.
+Rain=дождь|hand=ладонь|street=улица|One=одно|small=маленькое|sea=море|two=две|feet=ступни|jump=прыгаю|shops=магазины
+Что здесь названо морем?|Лужа, в которой отражаются магазины.
+
+en-14 A1 Готика Room Six
+At night I hear a bell. I take a torch and go up the stairs. Room six is cold. A white hand closes the door. We have five rooms.
+Ночью я слышу звонок. Беру фонарь и поднимаюсь по лестнице. В шестой комнате холодно. Белая рука закрывает дверь. У нас пять комнат.
+At night=ночью|hear=слышу|bell=звонок|torch=фонарь|stairs=лестница|six=шесть|cold=холодно|white=белая|closes=закрывает|door=дверь
+Что необычного в шестой комнате?|В доме всего пять комнат.
+
+en-15 A2 Философия My Side
+My sister draws a line in the sand. Half the beach is hers. Half is mine. A wave takes our line away. We sit down together to draw a boat.
+Сестра проводит черту на песке. Половина пляжа её. Половина моя. Волна смывает нашу черту. Мы садимся вместе рисовать лодку.
+sister=сестра|draws=проводит|line=черта|sand=песок|Half=половина|beach=пляж|mine=моя|wave=волна|together=вместе|boat=лодка
+Как меняется игра после волны?|Сначала дети делят пляж, а потом рисуют вместе.
+
+en-16 A2 Сказки A Pocket of Winter
+The baker keeps winter in his coat pocket. Every July he takes out a little snow for the children. One summer he forgets to close the pocket. The whole town goes skating after lunch.
+Пекарь хранит зиму в кармане пальто. Каждый июль он достаёт для детей немного снега. Одним летом он забывает закрыть карман. После обеда весь город идёт кататься на коньках.
+baker=пекарь|keeps=хранит|winter=зима|coat pocket=карман пальто|Every July=каждый июль|takes out=достаёт|snow=снег|forgets=забывает|whole town=весь город|goes skating=идёт кататься на коньках
+Почему в июле можно кататься на коньках?|Зима вырвалась из открытого кармана пекаря.
+
+en-17 A2 Детективы A Late Train
+Ben says he took the last train home. He shows me a ticket with yesterday’s date. I look at his shoes. They are dry. The station has been under water since Monday.
+Бен говорит, что приехал домой последним поездом. Он показывает мне билет со вчерашней датой. Я смотрю на его ботинки. Они сухие. С понедельника вокзал затоплен.
+took the last train=поехал последним поездом|home=домой|shows=показывает|ticket=билет|date=дата|shoes=ботинки|dry=сухие|station=вокзал|under water=под водой|since Monday=с понедельника
+Почему билет не убедил рассказчика?|Ботинки у Бена сухие, а вокзал затоплен.
+
+en-18 A2 Поэзия Moving Day
+The rooms are bare. / We leave the key / beneath the pot / that held our tree. / A square of sun / stays on the wall. / We could not pack it / after all.
+Комнаты пусты. / Мы оставляем ключ / под горшком, / где росло наше дерево. / Солнечный квадрат / остаётся на стене. / Его нам всё-таки / не удалось упаковать.
+rooms=комнаты|bare=пустые|leave=оставляем|key=ключ|beneath=под|pot=горшок|tree=дерево|square=квадрат|wall=стена|pack=упаковать
+Что не удалось забрать при переезде?|Квадрат солнечного света на стене.
+
+en-19 B1 Готика The Guest Book
+The inn stood empty except for a lamp and a guest book. Each visitor had written a name in pencil and a date in ink. While I was looking for a pen, somebody began to rub out my name.
+В пустой гостинице остались лишь лампа и книга постояльцев. Каждый гость вписал имя карандашом, а дату чернилами. Пока я искал ручку, кто-то начал стирать моё имя.
+inn=гостиница|stood empty=пустовала|except for=за исключением|guest book=книга постояльцев|visitor=посетитель|in pencil=карандашом|in ink=чернилами|looking for=искал|somebody=кто-то|rub out=стирать
+Почему концовка тревожит?|Имя рассказчика уже было в книге, хотя он только искал ручку.
+
+en-20 B1 Философия The Spare Chair
+Every morning the old man put a spare chair beside his own. For years nobody sat there. When a neighbour asked why he bothered, he said he liked to leave some room in his plans for a stranger.
+Каждое утро старик ставил рядом с собой свободный стул. Годами на него никто не садился. На вопрос соседа, зачем ему эти хлопоты, он ответил, что любит оставлять в своих планах место для незнакомца.
+Every morning=каждое утро|spare chair=свободный стул|beside=рядом с|For years=годами|nobody=никто|neighbour=сосед|bothered=давал себе труд|leave some room=оставлять немного места|plans=планы|stranger=незнакомец
+Как стул связан с планами старика?|Стул показывает, что старик открыт неожиданной встрече.
+
+en-21 B1 Детективы The Clockmaker’s Alibi
+The clockmaker claimed he was repairing a watch at noon. His apprentice remembered hearing the clock strike twelve in the workshop. The inspector asked them to wait until one. Thirteen strokes rang out behind the locked door.
+Часовщик утверждал, что в полдень чинил часы. Подмастерье помнил, что слышал из мастерской двенадцать ударов. Инспектор попросил их подождать до часу. За запертой дверью раздалось тринадцать ударов.
+clockmaker=часовщик|claimed=утверждал|repairing=чинил|watch=наручные или карманные часы|at noon=в полдень|apprentice=подмастерье|workshop=мастерская|until one=до часу|rang out=прозвучали|locked=запертой
+Надёжно ли подмастерье определил время?|Нет, по странному бою часов трудно судить о времени.
+
+en-22 B1 Сказки The Cloud Tailor
+When a cloud tore on the church tower, a tailor offered to mend it. He chose silver thread and worked till dawn. His stitches still shine above the village whenever a storm pulls the cloth tight.
+Когда облако порвалось о церковную башню, портной вызвался его починить. Он выбрал серебряную нить и работал до рассвета. Его стежки до сих пор сияют над деревней всякий раз, когда буря натягивает ткань.
+cloud=облако|tore=порвалось|church tower=церковная башня|tailor=портной|offered=предложил|mend=починить|silver thread=серебряная нить|till dawn=до рассвета|stitches=стежки|storm=буря
+Какое явление напоминают серебряные стежки?|Вспышки молний во время бури.
+
+en-23 B1 Поэзия Ferry at Dusk
+The ferry folds the river / like a letter down the middle. / On either bank a lantern / waits to read the news. / By the time we land, / the ink has run.
+Паром складывает реку, / как письмо, пополам. / На каждом берегу фонарь / ждёт вестей. / К тому времени, как причалим, / чернила расплывутся.
+ferry=паром|folds=складывает|river=река|letter=письмо|down the middle=посередине|either bank=каждом берегу|lantern=фонарь|news=вести|land=причаливаем|ink has run=чернила расплылись
+С чем сравнивается река?|С письмом, которое складывают пополам.
+
+en-24 B2 Готика Ash in the Nursery
+The chimney had been sealed for decades. Yet every Thursday a handful of ash appeared on the nursery rug. I spread a sheet over it before going to bed. At sunrise a small grey footprint lay on the underside.
+Дымоход был замурован десятки лет. И всё же каждый четверг на коврике в детской появлялась горсть золы. Перед сном я накрыл его простынёй. На рассвете с изнанки виднелся маленький серый след ноги.
+chimney=дымоход|sealed=замурован|decades=десятилетия|a handful of=горсть|ash=зола|nursery=детская|rug=коврик|sheet=простыня|footprint=след ноги|underside=нижняя сторона
+С какой стороны простыни обнаружен след?|С нижней, обращённой к ковру.
+
+en-25 B2 Детективы The Crooked Comma
+The ransom note contained a single comma. The detective circled it twice. Only one typewriter in the building could have struck it sideways, and the clerk who owned it had filed a complaint about that very fault.
+В записке с требованием выкупа была одна-единственная запятая. Сыщик дважды обвёл её. Лишь одна машинка во всём здании могла напечатать её боком, а владевший машинкой клерк сам подал жалобу именно на этот дефект.
+ransom note=записка с требованием выкупа|contained=содержала|comma=запятая|circled=обвёл|twice=дважды|typewriter=пишущая машинка|sideways=боком|clerk=служащий|filed a complaint=подал жалобу|fault=неисправность
+Что позволило установить машинку?|Неисправность, из-за которой запятая печаталась боком.
+
+en-26 B2 Философия Second Thoughts
+A judge once kept a notebook of the verdicts he had almost delivered. It grew thicker than the official record. Years later, when his daughter asked which volume she should keep, he handed her the one with the crossings-out.
+Один судья вёл тетрадь приговоров, которые чуть было не вынес. Она стала толще официального журнала. Спустя годы дочь спросила, какой том ей сохранить. Он протянул ей тот, что был весь в зачёркиваниях.
+judge=судья|kept a notebook=вёл тетрадь|verdicts=приговоры|almost=почти|thicker=толще|official record=официальный журнал|Years later=спустя годы|volume=том|handed=протянул|crossings-out=зачёркивания
+Что хотел сохранить судья?|Следы собственных сомнений и пересмотренных решений.
+
+en-27 B2 Поэзия The Orchard Ladder
+Propped against the evening, / the ladder bears the weight / of one last apple picker. / A thrush rehearses winter / in the hedge below. / The upper rungs are cold.
+Прислонённая к вечеру, / лестница держит на себе / последнего сборщика яблок. / Внизу, в живой изгороди, / дрозд репетирует зиму. / Верхние перекладины холодны.
+Propped=прислонённая|against=к|evening=вечер|bears the weight=выдерживает вес|apple picker=сборщик яблок|thrush=дрозд|rehearses=репетирует|hedge=живая изгородь|upper=верхние|rungs=перекладины
+Какая деталь предвещает холода кроме пения дрозда?|Верхние перекладины лестницы уже холодны.
+
+en-28 C1 Сказки An Inheritance of Echoes
+The youngest heir inherited the echoes of the royal hall. His brothers, who had divided the masonry between them, laughed until their laughter followed him out of the palace. Thereafter every decree they issued fell flat, however loudly it was proclaimed.
+Младшему наследнику досталось эхо королевской залы. Братья поделили между собой каменные стены и смеялись, пока их смех не вышел из дворца вслед за младшим. С тех пор все их указы оставались без отклика, как бы громко их ни оглашали.
+heir=наследник|inherited=получил в наследство|echoes=отголоски|royal hall=королевская зала|masonry=каменная кладка|laughter=смех|Thereafter=с тех пор|decree=указ|fell flat=не вызывал отклика|proclaimed=провозглашён
+Чего лишились старшие братья?|Из залы ушло эхо, а вместе с ним исчез и отклик на слова братьев.
+
+en-29 C1 Готика The Undertaker’s Ledger
+Each entry in the undertaker’s ledger bore a neat red tick, save for the last, where my initials had been pencilled in. I was still debating whether to smudge them out when a gloved finger reached across my shoulder to tick the box.
+У каждой записи в книге гробовщика стояла аккуратная красная галочка, кроме последней, куда карандашом вписали мои инициалы. Я ещё раздумывал, не стереть ли их, когда из-за моего плеча протянулся палец в перчатке и поставил галочку.
+entry=запись|ledger=учётная книга|bore=имела на себе|neat=аккуратная|save for=за исключением|initials=инициалы|pencilled in=вписаны карандашом|debating=раздумывал|smudge=размазать|gloved finger=палец в перчатке
+Что изменилось, пока рассказчик колебался?|Кто-то отметил его запись галочкой.
+
+en-30 C1 Детективы Wax Witness
+Having sworn that the parcel had never left his custody, the envoy invited us to inspect the unbroken seal. Our guide, a beekeeper by trade, sniffed the wax and quietly enquired when the embassy had begun to scent its correspondence with lavender.
+Заверив нас, что свёрток ни на минуту не выходил из-под его присмотра, посланник предложил осмотреть целую печать. Наш проводник, по ремеслу пчеловод, понюхал воск и тихо осведомился, с каких пор в посольстве душат письма лавандой.
+Having sworn=поклявшись|parcel=свёрток|custody=присмотр|envoy=посланник|unbroken seal=нетронутая печать|beekeeper=пчеловод|by trade=по профессии|sniffed=понюхал|wax=воск|enquired=осведомился
+Отчего проводник усомнился в подлинности печати?|Он заметил необычный запах лаванды.
+
+en-31 C1 Философия A Kindly Error
+In praising a stranger for a kindness he had merely contemplated, I unwittingly committed him to it. He duly helped our neighbour. To this day I cannot decide whether I owe him an apology for having mistaken an intention for a deed.
+Похвалив незнакомца за добрый поступок, о котором он лишь помышлял, я невольно обязал его совершить этот поступок. Он и вправду помог нашему соседу. До сих пор не могу решить, стоит ли просить прощения за то, что я принял намерение за дело.
+praising=хваля|kindness=добрый поступок|merely=всего лишь|contemplated=обдумывал|unwittingly=невольно|committed him to it=обязал его сделать это|duly=как и следовало ожидать|owe him an apology=должен перед ним извиниться|intention=намерение|deed=дело
+В чём рассказчик видит повод для извинения?|Похвала за ещё не совершённый поступок могла стать принуждением.
+
+en-32 C2 Поэзия Palimpsest
+Beneath the scraped vellum of the thaw / a tributary, long since struck / from every surveyor’s chart, / asserts its winding provenance / in watermarks across the wheat.
+Под выскобленным пергаментом оттепели / приток, давно уже стёртый / со всех карт землемеров, / заявляет о своём извилистом происхождении / водяными знаками на пшенице.
+Beneath=под|scraped=выскобленным|vellum=тонкий пергамент|thaw=оттепель|tributary=приток|long since=давным-давно|chart=карта|asserts=заявляет|provenance=происхождение|watermarks=водяные знаки
+Как обнаруживается исчезнувший с карт приток?|Его русло проступает влажными следами на пшеничном поле.
+
+en-33 C2 Философия The Erratum
+Were I to retract every assertion whose premises I can no longer vouch for, scarcely a sentence of my memoirs would survive. Yet to expunge those very misapprehensions would be to falsify the sole fact of which I remain certain, namely that I entertained them.
+Отрекись я от каждого утверждения, за чьи предпосылки уже не могу поручиться, от моих мемуаров едва ли осталось бы хоть одно предложение. Но вычеркнуть эти заблуждения значило бы исказить единственный факт, в котором я по-прежнему уверен, — что я их разделял.
+retract=взять обратно|assertion=утверждение|premises=предпосылки|vouch for=поручиться за|scarcely=едва ли|expunge=вычеркнуть|misapprehensions=заблуждения|falsify=исказить|sole=единственный|entertained them=придерживался их
+Почему автор не хочет исправлять все ошибки мемуаров?|Заблуждения были частью его жизни, и их устранение исказило бы прошлое.
+
+en-34 B2 Сказки The Hill That Sneezed
+A dragon had slept beneath our hill for a century. We might never have noticed had the shepherd failed to plant a row of pepper bushes. One noseful was enough to move the chapel halfway down the slope.
+Дракон спал под нашим холмом целый век. Мы бы так его и не заметили, не посади пастух ряд перечных кустов. Одного вдоха хватило, чтобы часовня съехала до середины склона.
+dragon=дракон|beneath=под|hill=холм|century=век|noticed=заметили|shepherd=пастух|row=ряд|pepper bushes=перечные кусты|chapel=часовня|slope=склон
+Как перечные кусты повлияли на часовню?|Дракон вдохнул перец и чихнул так сильно, что часовня сдвинулась.
+
+fr-11 A1 Сказки Un chat au marché
+Mon chat va au marché. Il achète trois pommes et une poire. À la maison, il ouvre la poire. Une petite fée sort du fruit et demande du lait.
+Мой кот идёт на рынок. Он покупает три яблока и грушу. Дома он разрезает грушу. Из плода выходит маленькая фея и просит молока.
+chat=кот|au marché=на рынок|achète=покупает|pommes=яблоки|poire=груша|À la maison=дома|ouvre=открывает|fée=фея|demande=просит|lait=молоко
+Где пряталась фея?|В груше, купленной котом на рынке.
+
+fr-12 A1 Детективы La clé jaune
+Je cherche ma clé jaune. Paul dit qu’il ne la voit pas. Il tourne la tête. Une petite clé jaune tombe de son chapeau dans mon café.
+Я ищу свой жёлтый ключ. Поль говорит, что его не видит. Он поворачивает голову. Из его шляпы в мой кофе падает маленький жёлтый ключ.
+cherche=ищу|clé=ключ|jaune=жёлтый|dit=говорит|voit=видит|tourne=поворачивает|tête=голова|tombe=падает|chapeau=шляпа|café=кофе
+Куда упал ключ?|Из шляпы Поля в кофе рассказчика.
+
+fr-13 A1 Поэзия Matin blanc
+Un bol de lait, / un peu de neige / sur le toit gris. / Le ciel est blanc. / Le chat regarde / les deux bols.
+Миска молока, / немного снега / на серой крыше. / Небо белое. / Кот смотрит / на две миски.
+bol=миска|lait=молоко|un peu de=немного|neige=снег|toit=крыша|gris=серый|ciel=небо|blanc=белый|regarde=смотрит|deux=два
+Что может казаться коту второй миской?|Белое небо над крышей.
+
+fr-14 A1 Философия Le grand gâteau
+Papa coupe le gâteau en quatre. Nous sommes quatre. Ma sœur regarde par la fenêtre. Un ami arrive. Elle coupe sa part en deux. Maintenant, tout le monde mange.
+Папа делит пирог на четыре части. Нас четверо. Сестра смотрит в окно. Приходит друг. Она делит свой кусок пополам. Теперь едят все.
+coupe=разрезает|gâteau=пирог|en quatre=на четыре части|sœur=сестра|fenêtre=окно|ami=друг|arrive=приходит|part=доля|Maintenant=теперь|tout le monde=все
+Как пирога хватило на пятерых?|Сестра поделилась своим куском.
+
+fr-15 A2 Готика Une ombre de trop
+Je rentre seul ce soir. Sous le premier réverbère, je vois deux ombres. Je marche plus vite. La première me suit. La seconde reste près de ma porte et cherche ses clés.
+Вечером я возвращаюсь один. Под первым уличным фонарём я вижу две тени. Иду быстрее. Первая следует за мной. Вторая остаётся у моей двери и ищет ключи.
+rentre=возвращаюсь|seul=один|ce soir=сегодня вечером|réverbère=уличный фонарь|ombres=тени|plus vite=быстрее|me suit=следует за мной|reste=остаётся|près de=рядом с|porte=дверь
+Что делает вторая тень?|Остаётся у двери и ищет ключи.
+
+fr-16 A2 Сказки Le pont en sucre
+La reine demande un pont en sucre pour son anniversaire. Les enfants du village travaillent toute la nuit. Au matin, le pont a disparu. L’eau du fleuve est sucrée et les poissons ont mal aux dents.
+На день рождения королева просит сахарный мост. Дети из деревни трудятся всю ночь. Утром мост исчез. Вода в реке сладкая, а у рыб болят зубы.
+reine=королева|pont=мост|sucre=сахар|anniversaire=день рождения|village=деревня|toute la nuit=всю ночь|a disparu=исчез|fleuve=река|poissons=рыбы|ont mal aux dents=испытывают зубную боль
+Что, вероятно, произошло с мостом?|Сахар растворился в реке.
+
+fr-17 A2 Детективы Le billet mouillé
+Tout le monde attend le bus sous un toit. Une femme dit qu’elle vient de trouver mon billet sur le banc. Mais le papier est mouillé et le banc est sec. Je regarde son parapluie fermé.
+Все ждут автобуса под крышей. Женщина говорит, что только что нашла мой билет на скамейке. Но бумага мокрая, а скамейка сухая. Я смотрю на её сложенный зонт.
+attend=ждёт|sous=под|femme=женщина|vient de trouver=только что нашла|billet=билет|banc=скамейка|mouillé=мокрый|sec=сухой|parapluie=зонт|fermé=закрытый
+Что заставляет сомневаться в словах женщины?|На сухой скамейке под крышей билет почему-то промок.
+
+fr-18 A2 Поэзия La poche trouée
+Dans ma poche trouée / je porte des graines. / Au retour, le chemin / connaît mon nom. / Une ligne de fleurs / va jusqu’à la maison.
+В дырявом кармане / я несу семена. / На обратном пути дорога / знает моё имя. / Цепочка цветов / тянется до самого дома.
+poche=карман|trouée=дырявая|porte=несу|graines=семена|Au retour=на обратном пути|chemin=дорога|connaît=знает|nom=имя|fleurs=цветы|jusqu’à=вплоть до
+Откуда вдоль дороги взялись цветы?|Они выросли из семян, сыпавшихся из кармана.
+
+fr-19 B1 Философия La chaise du professeur
+Chaque vendredi, la classe et le professeur échangeaient leurs rôles. Nous lui posions des questions dont nous connaissions les réponses. Il souriait. Un jour, il nous a demandé de lui en poser une qui nous empêchait de dormir.
+Каждую пятницу ученики и учитель менялись ролями. Мы задавали ему вопросы, ответы на которые знали. Он улыбался. Однажды он попросил задать ему вопрос, который не даёт нам спать.
+Chaque vendredi=каждую пятницу|échangeaient=обменивались|rôles=роли|professeur=учитель|posions des questions=задавали вопросы|connaissions=знали|réponses=ответы|souriait=улыбался|a demandé=попросил|dormir=спать
+Какой вопрос хотел услышать учитель?|Тот, который по-настоящему волнует учеников.
+
+fr-20 B1 Готика La fenêtre intérieure
+En enlevant le papier peint, nous avons découvert une fenêtre entre la cuisine et le salon. À travers la vitre on voyait un jardin sous la neige. De l’autre côté du mur, mon frère faisait la vaisselle.
+Сняв обои, мы обнаружили окно между кухней и гостиной. Сквозь стекло виднелся заснеженный сад. По другую сторону стены мой брат мыл посуду.
+En enlevant=снимая|papier peint=обои|avons découvert=обнаружили|fenêtre=окно|cuisine=кухня|salon=гостиная|vitre=оконное стекло|jardin=сад|mur=стена|faisait la vaisselle=мыл посуду
+Почему вид из окна удивителен?|За стеной кухня, а сквозь окно виден сад.
+
+fr-21 B1 Детективы Deux cafés
+Le serveur se souvenait de deux cafés commandés à neuf heures. Pourtant, sur la table du disparu, les deux tasses portaient la même trace de rouge à lèvres. La commissaire a demandé combien de chaises il avait fallu apporter.
+Официант помнил, что в девять заказали два кофе. Между тем на обеих чашках со стола пропавшего остался одинаковый след губной помады. Комиссар спросила, сколько стульев пришлось принести.
+serveur=официант|se souvenait=помнил|commandés=заказанные|Pourtant=однако|disparu=пропавший|tasses=чашки|trace=след|rouge à lèvres=губная помада|chaises=стулья|apporter=принести
+Что пытается выяснить комиссар?|Действительно ли кофе пили два человека.
+
+fr-22 B1 Сказки Les lacets du vent
+Pour empêcher le vent de courir, la couturière noua ses lacets ensemble. Pendant trois jours les voiles restèrent molles. Alors un garçon du port coupa les lacets. Depuis, le vent voyage pieds nus.
+Чтобы ветер перестал бегать, швея связала вместе его шнурки. Три дня паруса висели безжизненно. Тогда мальчик из порта разрезал шнурки. С тех пор ветер странствует босиком.
+empêcher=помешать|vent=ветер|courir=бегать|couturière=швея|noua=завязала|lacets=шнурки|voiles=паруса|molles=обвисшие|coupa=разрезал|pieds nus=босиком
+Почему мальчик разрезал шнурки?|Без ветра корабли не могли уйти под парусами.
+
+fr-23 B1 Поэзия Le dernier tramway
+Le tramway vide / emporte la lumière / des fenêtres du quai. / Derrière lui, la ville / referme un à un / les yeux des boutiques.
+Пустой трамвай / увозит свет / из окон на набережной. / Позади него город / один за другим смыкает / глаза магазинов.
+tramway=трамвай|vide=пустой|emporte=увозит|lumière=свет|fenêtres=окна|quai=набережная|Derrière lui=позади него|referme=закрывает|yeux=глаза|boutiques=магазины
+Что названо глазами магазинов?|Гаснущие одна за другой витрины.
+
+fr-24 B2 Готика Sous la nappe
+À chaque dîner, ma tante glissait une assiette sous la nappe. Personne ne lui en demandait la raison. Le soir de ses obsèques, nous avons servi le repas sans cette précaution. La table a commencé à trembler de faim.
+За каждым ужином тётя подсовывала тарелку под скатерть. Никто не спрашивал зачем. Вечером в день похорон тёти мы подали ужин без этой предосторожности. Стол задрожал от голода.
+dîner=ужин|tante=тётя|glissait=подсовывала|assiette=тарелка|nappe=скатерть|raison=причина|obsèques=похороны|précaution=предосторожность|trembler=дрожать|faim=голод
+Кого, по-видимому, кормила тётя?|Сам обеденный стол.
+
+fr-25 B2 Детективы La faute du faussaire
+Le testament était irréprochable jusque dans les fautes d’orthographe du défunt. Sa fille n’a pourtant pas hésité. Depuis son accident, son père ne pouvait plus tracer la moindre boucle de la main droite. Or la signature en débordait.
+Завещание было безупречно вплоть до орфографических ошибок покойного. Однако дочь не колебалась. После несчастного случая отец уже не мог правой рукой вывести даже крошечную петельку. А подпись ими изобиловала.
+testament=завещание|irréprochable=безупречно|fautes=ошибки|défunt=покойный|hésité=колебалась|tracer=выводить|boucle=петля|main droite=правая рука|signature=подпись|débordait=изобиловала
+Что упустил фальсификатор?|После травмы отец не мог выводить петли.
+
+fr-26 B2 Философия Le banc réservé
+Un écriteau réservait le banc aux personnes fatiguées. Assis depuis une heure, je me sentais enfin reposé. J’ai donc cédé ma place à une dame qui attendait debout. Elle m’a remercié et a retourné l’écriteau contre le mur.
+Табличка отводила скамью уставшим. Просидев час, я наконец почувствовал себя отдохнувшим. Поэтому я уступил место стоявшей в ожидании даме. Она поблагодарила меня и повернула табличку к стене.
+écriteau=табличка|banc=скамья|fatiguées=уставшие|depuis une heure=уже час|enfin=наконец|reposé=отдохнувший|cédé=уступил|place=место|debout=стоя|retourné=повернула
+Зачем дама могла отвернуть табличку?|Возможно, она хотела остаться на скамье и после отдыха.
+
+fr-27 B2 Поэзия Marée basse
+La mer a laissé ses épingles / dans les cheveux du sable. / Un enfant pieds nus / les ramasse à marée basse / et remplit ses poches / de petits croissants de lune.
+Море оставило шпильки / в волосах песка. / Босой ребёнок / собирает их в отлив / и наполняет карманы / маленькими полумесяцами.
+mer=море|a laissé=оставило|épingles=шпильки|cheveux=волосы|sable=песок|pieds nus=босой|ramasse=собирает|à marée basse=во время отлива|remplit=наполняет|poches=карманы
+Что может напоминать маленькие полумесяцы?|Например, изогнутые осколки ракушек.
+
+fr-28 C1 Сказки La princesse des brouillons
+À peine la princesse avait-elle formulé un souhait qu’il s’accomplissait à la lettre. Afin de prévenir tout nouveau désastre, elle confia ses brouillons à une vieille enchanteresse, chargée de raturer les adverbes. Le royaume devait sa survie à la suppression de « toujours ».
+Стоило принцессе высказать желание, как оно исполнялось буквально. Во избежание новых бедствий она доверила черновики старой волшебнице, которой поручила вычёркивать наречия. Своим спасением королевство было обязано удалению слова «всегда».
+À peine=едва|souhait=желание|à la lettre=буквально|prévenir=предотвратить|désastre=бедствие|brouillons=черновики|enchanteresse=волшебница|raturer=вычёркивать|adverbes=наречия|toujours=всегда
+Что было опасного в слове «всегда»?|Оно могло навечно закрепить последствия случайного желания.
+
+fr-29 C1 Готика Les volets clos
+Bien que les volets fussent clos depuis le départ des anciens locataires, on distinguait chaque soir, sur la façade opposée, le reflet de leur lustre. Hier, l’une après l’autre, les bougies se sont éteintes. Ce matin, le soleil ne s’est pas levé.
+Хотя ставни были закрыты со дня отъезда прежних жильцов, каждый вечер на противоположном фасаде можно было различить отблеск их люстры. Вчера одна за другой погасли свечи. Сегодня утром солнце не взошло.
+Bien que=хотя|volets=ставни|clos=закрытые|locataires=жильцы|distinguait=можно было различить|façade opposée=противоположный фасад|reflet=отблеск|lustre=люстра|bougies=свечи|se sont éteintes=погасли
+Что произошло после того, как погасли свечи?|Наутро солнце не взошло.
+
+fr-30 C1 Детективы L’enveloppe intacte
+Le pli n’avait, à en croire le facteur, jamais été décacheté. Encore eût-il fallu expliquer comment le grain de riz glissé par mégarde dans l’enveloppe avait pu gonfler. La vapeur de la bouilloire du concierge fournissait une piste.
+Если верить почтальону, письмо никто не вскрывал. Оставалось, однако, объяснить, как могло разбухнуть рисовое зерно, случайно попавшее в конверт. На след наводил пар из чайника консьержа.
+pli=письмо|à en croire=если верить|facteur=почтальон|décacheté=вскрыто|grain de riz=рисовое зерно|par mégarde=по недосмотру|gonfler=набухнуть|vapeur=пар|bouilloire=чайник|piste=след
+Как могли вскрыть письмо?|Клей на конверте могли размягчить паром.
+
+fr-31 C1 Философия La monnaie exacte
+Pour ne rien devoir à personne, mon oncle rendait jusqu’au moindre service avec une exactitude de comptable. Il se trouva fort dépourvu le jour où une inconnue, après l’avoir tiré de l’eau, se fondit dans la foule sans lui laisser son nom.
+Чтобы никому ничем не быть обязанным, дядя отплачивал за малейшую услугу с точностью бухгалтера. Как же он растерялся, когда незнакомка, вытащив его из воды, затерялась в толпе, не назвав своего имени.
+devoir=быть должным|moindre=малейший|service=услуга|exactitude=точность|comptable=бухгалтер|dépourvu=растерянный|inconnue=незнакомка|tiré de l’eau=вытащив из воды|se fondit=затерялась|foule=толпа
+Почему дядя растерялся?|Он не узнал имени спасительницы и не мог ей отплатить.
+
+fr-32 C2 Поэзия Le pli de la colline
+Au creux du jour, / la colline ourle de brume / le revers de ses prés. / D’un fil de fumée / une ferme recoud au ciel / la déchirure de l’aube.
+В ложбине дня / холм оторачивает туманом / изнанку своих лугов. / Нитью дыма / ферма пришивает обратно к небу / разрыв рассвета.
+creux=углубление|colline=холм|ourle=подрубает край|brume=дымка|revers=изнанка|prés=луга|fil=нить|fumée=дым|recoud=пришивает заново|déchirure=разрыв
+Какое ремесло объединяет образы стихотворения?|Шитьё, от отделки края до зашивания разрыва.
+
+fr-33 C2 Сказки Le vœu du greffier
+Quiconque franchissait le seuil du palais se voyait exaucer un vœu, pourvu qu’il fût consigné sans rature. Le greffier, las de voir ses semblables pâtir de leur propre éloquence, sollicita pour lui seul le privilège de laisser une phrase en suspens.
+Каждому, кто переступал порог дворца, исполняли одно желание при условии, что оно записано без помарок. Писец, уставший видеть, как люди страдают от собственного красноречия, испросил для себя одного право оставить фразу незаконченной.
+Quiconque=каждый, кто|franchissait=переступал|seuil=порог|vœu=желание|consigné=записано|sans rature=без помарок|greffier=писец|las=уставший|pâtir=страдать|en suspens=незавершённой
+Зачем писцу право не заканчивать фразу?|Чтобы сохранить возможность передумать, пока желание не исполнено.
+
+de-11 A1 Сказки Das grüne Brot
+Ein Kind kauft ein grünes Brot. Es legt das Brot in den Garten. Am Morgen steht dort ein Baum. An jedem Ast hängt ein warmes Brötchen.
+Ребёнок покупает зелёный хлеб. Он кладёт хлеб в саду. Утром там стоит дерево. На каждой ветке висит тёплая булочка.
+Kind=ребёнок|kauft=покупает|grünes=зелёный|Brot=хлеб|legt=кладёт|Garten=сад|Am Morgen=утром|Baum=дерево|Ast=ветка|Brötchen=булочка
+Что выросло в саду?|Дерево с тёплыми булочками.
+
+de-12 A1 Детективы Das rote Fahrrad
+Mein Fahrrad ist weg. Im Hof steht ein rotes Rad. Mein Rad ist blau. Ich sehe unter den Sattel. Da steht mein Name. Meine Hand ist jetzt rot.
+Мой велосипед пропал. Во дворе стоит красный велосипед. Мой синий. Я заглядываю под седло. Там написано моё имя. Теперь моя рука красная.
+Fahrrad=велосипед|weg=пропал|Hof=двор|rotes=красный|blau=синий|unter=под|Sattel=седло|Name=имя|Hand=рука|jetzt=сейчас
+Почему рука стала красной?|Велосипед только что перекрасили.
+
+de-13 A1 Поэзия Mond im Eimer
+Der Mond ist rund. / Mein Eimer auch. / Ich trage Wasser / durch die Nacht. / Der Mond kommt mit / bis vor die Tür.
+Луна круглая. / И моё ведро тоже. / Я несу воду / сквозь ночь. / Луна идёт со мной / до самой двери.
+Mond=луна|rund=круглая|Eimer=ведро|auch=тоже|trage=несу|Wasser=вода|durch=сквозь|Nacht=ночь|kommt mit=идёт вместе|Tür=дверь
+Почему луна идёт за героем?|Она отражается в воде, которую он несёт.
+
+de-14 A1 Готика Das dritte Glas
+Wir sind zwei. Auf dem Tisch stehen drei Gläser. Ich nehme das dritte Glas und gehe in die Küche. Als ich wieder da bin, sind wir drei.
+Нас двое. На столе три стакана. Я беру третий стакан и иду на кухню. Когда возвращаюсь, нас уже трое.
+zwei=двое|Tisch=стол|stehen=стоят|drei=трое|Gläser=стаканы|nehme=беру|dritte=третий|gehe=иду|Küche=кухня|wieder=снова
+Что изменилось за время отсутствия героя?|Появился ещё один человек.
+
+de-15 A2 Философия Ein langer Weg
+Mein Vater kennt einen kurzen Weg zum See. Trotzdem gehen wir immer durch den Wald. Heute frage ich ihn nach dem Grund. Er zeigt auf unsere Füße. Wir gehen seit einer Stunde und reden noch.
+Отец знает короткую дорогу к озеру. И всё же мы всегда идём через лес. Сегодня я спрашиваю его о причине. Он показывает на наши ноги. Мы уже час идём и всё ещё разговариваем.
+Vater=отец|kennt=знает|kurzen Weg=короткую дорогу|zum See=к озеру|Trotzdem=всё же|Wald=лес|Grund=причина|zeigt=показывает|seit einer Stunde=уже час|reden=разговариваем
+Чем хорош длинный путь для отца?|В дороге у них больше времени на разговор.
+
+de-16 A2 Сказки Der kleine Riese
+Der kleinste Riese der Welt wohnt in einem Schuh. Wenn es regnet, zieht er die Schnürsenkel zu. Im Winter lädt er alle Mäuse ein. Dann ist es im Schuh schön warm.
+Самый маленький великан в мире живёт в башмаке. Когда идёт дождь, он затягивает шнурки. Зимой он приглашает всех мышей. Тогда в башмаке приятно и тепло.
+kleinste=самый маленький|Riese=великан|Welt=мир|wohnt=живёт|Schuh=башмак|regnet=идёт дождь|Schnürsenkel=шнурки|Im Winter=зимой|Mäuse=мыши|warm=тепло
+Как великан согревается зимой?|Приглашает мышей в гости.
+
+de-17 A2 Детективы Das zweite Foto
+Auf dem ersten Foto trägt der Mann einen Hut. Auf dem zweiten fehlt der Hut. Beide Bilder zeigen dieselbe Uhrzeit. Die Polizei sucht nun zwei Männer. Ich suche den Wind.
+На первом снимке мужчина в шляпе. На втором шляпы нет. На обоих снимках одно и то же время. Теперь полиция ищет двоих мужчин. А я ищу ветер.
+ersten=первом|trägt=носит|Mann=мужчина|Hut=шляпа|fehlt=отсутствует|Beide=оба|Bilder=снимки|dieselbe=то же самое|Uhrzeit=время по часам|Wind=ветер
+Что предполагает рассказчик?|Ветер мог сорвать шляпу между двумя снимками.
+
+de-18 A2 Готика Der freie Platz
+Jeden Abend fährt ein leerer Bus durch unser Dorf. Heute steigt meine Oma ein. Ich winke ihr vom Fenster aus zu. Dann höre ich ihre Stimme aus dem Zimmer nebenan.
+Каждый вечер по нашей деревне проезжает пустой автобус. Сегодня в него садится моя бабушка. Я машу ей из окна. И тут из соседней комнаты я слышу её голос.
+Jeden Abend=каждый вечер|fährt=едет|leerer=пустой|Dorf=деревня|Oma=бабушка|winke=машу рукой|Fenster=окно|höre=слышу|Stimme=голос|nebenan=по соседству
+Что смутило рассказчика?|Бабушка села в автобус, но её голос слышен в доме.
+
+de-19 B1 Философия Die geliehene Zeit
+Als ich klein war, lieh mir mein Großvater seine Taschenuhr. Ich durfte sie behalten, solange ich ihm jeden Sonntag eine Stunde zurückgab. Wir saßen am Fluss und ließen Steine über das Wasser springen.
+В детстве дедушка одолжил мне свои карманные часы. Я мог хранить их у себя, пока каждое воскресенье возвращал ему по часу. Мы сидели у реки и пускали блинчики по воде.
+lieh=одолжил|Großvater=дедушка|Taschenuhr=карманные часы|durfte=мог с разрешения|behalten=оставить у себя|solange=пока|jeden Sonntag=каждое воскресенье|zurückgab=возвращал|Fluss=река|Steine=камни
+Как внук возвращал время?|Каждое воскресенье проводил час вместе с дедом.
+
+de-20 B1 Поэзия Im Treppenhaus
+Ein Streifen Licht / fällt durch die Scheibe. / Auf jeder Stufe / bleibt ein Stück zurück. / Ich steige langsam, / um nichts zu zertreten.
+Полоска света / падает сквозь стекло. / На каждой ступени / остаётся кусочек. / Я поднимаюсь медленно, / чтобы ничего не растоптать.
+Streifen=полоска|Licht=свет|fällt=падает|Scheibe=оконное стекло|Stufe=ступень|Stück=кусочек|steige=поднимаюсь|langsam=медленно|nichts=ничего|zertreten=растоптать
+Что герой боится растоптать?|Кусочки света на ступенях.
+
+de-21 B1 Готика Der Briefkasten
+Seit dem Abriss des Hauses steht nur noch der Briefkasten an der Straße. Jede Woche bringt der Postbote einen Brief. Gestern habe ich gesehen, wie eine Hand von innen die Klappe öffnete und ihm ein Trinkgeld gab.
+После сноса дома у дороги остался только почтовый ящик. Каждую неделю почтальон приносит письмо. Вчера я видел, как рука изнутри открыла крышку и дала ему чаевые.
+Abriss=снос|Briefkasten=почтовый ящик|Straße=улица|Jede Woche=каждую неделю|Postbote=почтальон|Brief=письмо|Gestern=вчера|von innen=изнутри|Klappe=крышка|Trinkgeld=чаевые
+Почему кто-то дал чаевые из ящика?|Обычного объяснения нет, ведь дом уже снесён.
+
+de-22 B1 Сказки Die Schnecke und der König
+Der König versprach der schnellsten Schnecke sein Schloss. Drei Jahre später erreichte die erste das Ziel. Der König hielt sein Wort. Die Siegerin zog jedoch weiter, denn ihr eigenes Haus hatte sie schon dabei.
+Король пообещал самой быстрой улитке свой замок. Три года спустя первая улитка добралась до финиша. Король сдержал слово. Однако победительница двинулась дальше, ведь свой дом у неё уже был с собой.
+versprach=пообещал|schnellsten=самой быстрой|Schnecke=улитка|Schloss=замок|später=спустя|erreichte=достигла|Ziel=финиш|hielt sein Wort=сдержал слово|Siegerin=победительница|eigenes Haus=собственный дом
+Почему улитка прошла мимо замка?|У неё уже был собственный домик.
+
+de-23 B1 Детективы Spuren im Schnee
+Die Spuren führten vom Fenster bis zum Gartentor. Der Dieb hatte große Füße, dachte ich. Meine Kollegin kniete nieder und maß die Abstände. Dann bat sie den Gärtner, uns die Leiter aus dem Schuppen zu holen.
+Следы вели от окна до садовой калитки. У вора большие ноги, подумал я. Коллега опустилась на колени и измерила расстояния. Потом она попросила садовника принести нам лестницу из сарая.
+Spuren=следы|führten=вели|Gartentor=калитка|Dieb=вор|Füße=ступни|kniete nieder=опустилась на колени|maß=измерила|Abstände=промежутки|Leiter=лестница|Schuppen=сарай
+Чем коллега могла объяснить следы?|Она проверяет, не остались ли они от переставляемой лестницы.
+
+de-24 B2 Философия Der Preis der Stille
+Die Gemeinde bot den Anwohnern eine Entschädigung für den Lärm der neuen Straße an. Mein Nachbar nahm das Geld und kaufte damit eine Geige. Seither weiß ich, wie unterschiedlich wir den Wert der Stille einschätzen.
+Муниципалитет предложил местным жителям компенсацию за шум новой дороги. Сосед взял деньги и купил на них скрипку. С тех пор я знаю, до чего по-разному мы оцениваем тишину.
+Gemeinde=муниципалитет|Anwohnern=местным жителям|Entschädigung=компенсация|Lärm=шум|Nachbar=сосед|Geige=скрипка|Seither=с тех пор|unterschiedlich=по-разному|Wert=ценность|Stille=тишина
+В чём ирония поступка соседа?|На компенсацию за шум он купил ещё один источник звука.
+
+de-25 B2 Готика Das Urteil der Spiegel
+Nach dem Tod meiner Großmutter verhängten wir sämtliche Spiegel. Als wir die Tücher abnahmen, fehlte auf jedem Bild im Flur genau die Person, die vor dem jeweiligen Spiegel stand. Beim nächsten Schritt war sie wieder da.
+После смерти бабушки мы завесили все зеркала. Когда сняли покрывала, на каждой картине в коридоре отсутствовал именно тот человек, который стоял перед соответствующим зеркалом. Стоило ему сделать шаг, как он появлялся снова.
+Tod=смерть|verhängten=завесили|sämtliche=все без исключения|Spiegel=зеркала|Tücher=покрывала|abnahmen=сняли|fehlte=отсутствовал|Flur=коридор|jeweiligen=соответствующим|Schritt=шаг
+Когда человек возвращался на картину?|Когда отходил от зеркала.
+
+de-26 B2 Поэзия Auf dünnem Eis
+Ein Riss zieht sich / quer über den See. / Der Winter hat gezögert, / bevor er seinen Namen / mit zitternder Hand / unter das Schweigen setzte.
+Трещина тянется / поперёк озера. / Зима помедлила, / прежде чем своё имя / дрожащей рукой / поставить под молчанием.
+Riss=трещина|zieht sich=тянется|quer=поперёк|See=озеро|Winter=зима|gezögert=медлила|bevor=прежде чем|Namen=имя|zitternder Hand=дрожащей рукой|Schweigen=молчание
+Чем кажется трещина на льду?|Подписью зимы под молчанием озера.
+
+de-27 B2 Готика Der Klang der Erde
+Der Totengräber legte sein Ohr an die gefrorene Erde und bat uns zu schweigen. Tief unter unseren Füßen scharrte etwas. Erleichtert griff er zur Schaufel. Beunruhigend sei es erst, erklärte er, wenn das Scharren aufhöre.
+Могильщик приложил ухо к мёрзлой земле и попросил нас замолчать. Глубоко под ногами что-то скреблось. Он с облегчением взялся за лопату. Тревожиться, пояснил он, стоит лишь тогда, когда скрежет прекратится.
+Totengräber=могильщик|Ohr=ухо|gefrorene Erde=мёрзлая земля|schweigen=молчать|Tief=глубоко|scharrte=скреблось|Erleichtert=с облегчением|Schaufel=лопата|erklärte=объяснил|aufhöre=прекратится
+Какая перемена встревожила бы могильщика?|Если бы скрежет под землёй стих.
+
+de-28 C1 Сказки Das Pfand der Hexe
+Die Hexe verlangte als Pfand für den Zaubertrank den Schatten des Müllers. Dieser willigte ein, zumal er ohnehin vor Sonnenaufgang aufstand. Erst als der Sommer kam, vermisste der Mühlbach den kühlen Fleck, an dem die Forellen geruht hatten.
+В залог за волшебное зелье ведьма потребовала тень мельника. Тот согласился, тем более что и так вставал до восхода солнца. Только с приходом лета мельничный ручей ощутил нехватку прохладного местечка, где отдыхала форель.
+Hexe=ведьма|Pfand=залог|Zaubertrank=волшебное зелье|Schatten=тень|Müllers=мельника|willigte ein=согласился|ohnehin=и без того|Sonnenaufgang=восход солнца|Mühlbach=мельничный ручей|Forellen=форели
+Кому пригодилась бы тень мельника летом?|Форели, привыкшей отдыхать в прохладе.
+
+de-29 C1 Детективы Der gespiegelte Abdruck
+Den vermeintlichen Fingerabdruck am Tresor hatte man bereits dem Kassierer zugeordnet. Erst der Lehrling, der als Einziger im Betrieb noch Stempel schnitt, bemerkte die seitenverkehrte Anordnung der feinen Linien. Jemand hatte sich offenbar die Mühe gemacht, eine Kopie anzufertigen.
+Мнимый отпечаток пальца на сейфе уже приписали кассиру. Лишь подмастерье, единственный на предприятии, кто ещё вырезал штемпели, заметил зеркальное расположение тонких линий. Кто-то, очевидно, потрудился сделать копию.
+vermeintlichen=предполагаемый|Fingerabdruck=отпечаток пальца|Tresor=сейф|Kassierer=кассир|Lehrling=подмастерье|Stempel=штемпели|seitenverkehrte=зеркальное|Anordnung=расположение|offenbar=по всей видимости|anzufertigen=изготовить
+Почему улику заметил именно подмастерье?|Изготовление штемпелей приучило его замечать зеркальные изображения.
+
+de-30 C1 Философия Das Recht auf Umwege
+Der Stadtplaner strich sämtliche Umwege aus seinem Entwurf. Auf dem Papier rückten die Menschen enger zusammen. Im Viertel selbst begegnete man einander kaum noch, seit jeder auf kürzestem Wege seine Haustür erreichte.
+Градостроитель вычеркнул из проекта все обходные пути. На бумаге люди стали ближе друг к другу. В самом квартале они почти перестали встречаться с тех пор, как каждый стал добираться до своей двери кратчайшим путём.
+Stadtplaner=градостроитель|strich=вычеркнул|Umwege=обходные пути|Entwurf=проект|Papier=бумага|enger=теснее|Viertel=квартал|einander=друг друга|kaum noch=почти не|auf kürzestem Wege=кратчайшим путём
+Почему сближение оказалось мнимым?|Путь домой сократился, а вместе с ним исчезли случайные встречи.
+
+de-31 C1 Готика Das vererbte Schweigen
+Dem Testament zufolge durfte niemand das Schweigen im Westflügel brechen. Einem Handwerker entglitt dennoch der Hammer. Das Geräusch blieb aus. Stattdessen erklang aus sämtlichen Uhren des Hauses ein Seufzer, der uns seltsam vertraut vorkam.
+Согласно завещанию, никому не дозволялось нарушать тишину в западном крыле. Но один мастер выронил молоток. Звука удара не было. Вместо него из всех часов дома раздался вздох, показавшийся нам странно знакомым.
+Testament=завещание|zufolge=согласно|Westflügel=западное крыло|Handwerker=мастер|entglitt=выскользнул|Hammer=молоток|Geräusch=звук|blieb aus=не раздался|Seufzer=вздох|vertraut=знакомым
+Из какого источника раздался звук?|Из всех часов в доме одновременно.
+
+de-32 C2 Поэзия Nach der Schneeschmelze
+Vom Tauwetter bloßgelegt, / entziffert der Acker / im Gekritzel der Wurzeln / die nie eingelösten Versprechen / eines flüchtigen Frühlings.
+Обнажённое оттепелью, / поле разбирает / в каракулях корней / так и не исполненные обещания / мимолётной весны.
+Tauwetter=оттепель|bloßgelegt=обнажённое|entziffert=расшифровывает|Acker=пашня|Gekritzel=каракули|Wurzeln=корни|nie=никогда|Versprechen=обещания|flüchtigen=мимолётной|Frühlings=весны
+Что уподоблено неразборчивому почерку?|Переплетение корней, обнажившееся после таяния снега.
+
+de-33 C2 Философия Der Vorbehalt
+Gesetzt den Fall, es ließe sich jeder Irrtum nachträglich tilgen, wem käme das Verdienst zu, aus ihm gelernt zu haben? Der Gelehrte ließ den Einwand gelten, bestand jedoch darauf, die Druckfehler in der Neuauflage stillschweigend zu berichtigen.
+Допустим, всякое заблуждение можно было бы задним числом стереть. Кому тогда можно было бы поставить в заслугу извлечённый из него урок? Учёный признал возражение справедливым, но настоял на том, чтобы в новом издании опечатки исправили без огласки.
+Gesetzt den Fall=допустим|Irrtum=заблуждение|nachträglich=задним числом|tilgen=стереть|Verdienst=заслуга|Gelehrte=учёный|Einwand=возражение|Druckfehler=опечатки|stillschweigend=без огласки|berichtigen=исправить
+Как учёный поступил с опечатками?|Он велел исправить их без огласки, несмотря на довод о пользе ошибок.

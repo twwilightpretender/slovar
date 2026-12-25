@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths: ['src/**','desktop/**','tools/**','index.html','package*.json','vite.config.ts','.github/workflows/desktop-checks.yml']
+    paths: ['src/**','sync/**','desktop/**','tools/**','index.html','package*.json','vite.config.ts','.github/workflows/desktop-checks.yml']
   push:
     branches: [main, codex/platinum-desktop-preview]
 permissions:
@@ -39,6 +39,8 @@ jobs:
       - run: npm ci --prefix desktop
       - run: npm run build:desktop
       - run: npm run test:desktop
+      - run: node tools/editions/check.mjs
+      - run: node --test sync/lab.test.mjs
       - run: node desktop/test/native.cjs
         env:
           PLATINUM_NATIVE_VOICE_TEST: ${{ inputs.check_voice && '1' || '0' }}

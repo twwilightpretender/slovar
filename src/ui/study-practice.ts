@@ -1,3 +1,4 @@
+import {checkQuote,type QuoteGap} from '../core/practice-quote';
 import {listeningControls,playCard,stopCardVoice,type Listening} from './study-listening';
 import {pairContext} from './pair-context';
 import {readingLocation,reviewCard,schedule,type Direction,type Flashcard,type Rating} from '../core/flashcards';
@@ -18,6 +19,8 @@ export interface PracticeOptions {
  listening?:Listening;
 }
 interface Actions {
+ gap?:QuoteGap;
+ self?:(again:boolean)=>void;
  grade?:(rating:Rating)=>void;
  step?:(delta:number)=>void;
  next?:()=>void;
@@ -87,7 +90,7 @@ function speaker(text:string,code:string,notice:Actions['notice']){
 }
 
 export function practiceCard(card:Flashcard,source:string,language:string,options:PracticeOptions,actions:Actions,initiallyRevealed:boolean){
- const {grade,step,next,undo}=actions,reverse=options.direction==='reverse';
+ const {grade,step,next,undo,gap:quote,self}=actions,reverse=options.direction==='reverse';
  const panel=el('section','','pd-practice');
  const pair=readingLocation(card.sourceId)?.pair;
  const grammar=isGrammar(card),gap=!pair&&(reverse||grammar)?clozeFor(card,uiEnglish()):null;
@@ -98,20 +101,21 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
  }
  const {meaning,example}=pair?{meaning:card.back,example:''}:answerParts(card.back);
  const question=reverse?meaning:card.front,answer=reverse?card.front:meaning;
- const listening=!reverse&&options.listening?.enabled?options.listening:undefined;
+ if(quote)panel.classList.add('pd-quote-gap');
+ const listening=!quote&&!reverse&&options.listening?.enabled?options.listening:undefined;
  const fill=card.front.includes('___');
  const spoken=fill?(gap?.prompt??card.front).split(' · ')[0].replaceAll('___',()=>gap?.answer??meaning):grammar?meaning:card.front;
  const listen=listening?listeningControls(listening,spoken,language,!grammar&&!fill,()=>{
   typed.value='';flip(false);
  }):undefined;
- const writing=()=>options.typed||!!listen;
+ const writing=()=>options.typed||!!listen||!!quote;
  const face=button('',()=>flip(!revealed),'pd-flash-face');
  const byline=el('span','','pd-card-source-line'),img=el('img','','pd-cover');
  img.alt='';img.src=savedCardCover(card);byline.append(img,el('span',source));
  const word=el('strong','','pd-flash-word');
  word.dir='auto';
  const hint=el('span',gap?.hint,'pd-cloze-hint');
- const answerText=el('span',answer,'pd-flash-answer');
+ const answerText=el('span',quote?.answer??answer,'pd-flash-answer');
  answerText.dir='auto';
  const prompt=el('small');
  const solution=el('div','','pd-solution');
@@ -132,15 +136,16 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
  function flip(on:boolean){
   revealed=on;
   const cloze=reverse&&!options.article?null:gap;
-  const clue=cloze?.prompt??question;
+  const clue=quote?.prompt??cloze?.prompt??question;
   word.textContent=clue;word.classList.toggle('pd-long',clue.length>50);
-  typed.placeholder=cloze?say('Заполни пропуск','Fill the blank'):say('Твой ответ','Your answer');
+  typed.placeholder=quote?say('Как в цитате','As in the text'):cloze?say('Заполни пропуск','Fill the blank'):say('Твой ответ','Your answer');
   if(listen){
    listen.task.disabled=on||grammar||fill;
    typed.placeholder=listen.translate()?say('Введи значение','Type the meaning'):say('Напиши, что слышишь','Type what you hear');
   }
   typed.setAttribute('aria-label',typed.placeholder);
-  if(listen&&!on)face.replaceChildren(listen.wave,el('span',typed.placeholder,'pd-hearing-title'));
+  if(quote&&!on)face.replaceChildren(word);
+  else if(listen&&!on)face.replaceChildren(listen.wave,el('span',typed.placeholder,'pd-hearing-title'));
   else{
    face.replaceChildren(byline,word);
    if(cloze?.hint&&cloze.hint!==source)face.append(hint);
@@ -154,15 +159,19 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
    const note=grammarNote(card,uiEnglish());
    solution.setAttribute('role','status');
    if(writing()&&typed.value.trim()){
-    const full=listen&&!listen.translate()?checkDictation(typed.value,spoken):checkAnswer(typed.value,reverse?answer:card.back,question);
-    const result=!listen&&cloze&&full==='different'?checkAnswer(typed.value,cloze.answer,question):full;
+    const full=quote?checkQuote(typed.value,quote.answer):listen&&!listen.translate()?checkDictation(typed.value,spoken):checkAnswer(typed.value,reverse?answer:card.back,question);
+    const result=!quote&&!listen&&cloze&&full==='different'?checkAnswer(typed.value,cloze.answer,question):full;
     const feedback=el('p','','pd-check');
     feedback.dataset.result=result;
     feedback.append(el('strong',result==='correct'?say('Верно','Correct'):result==='close'?say('Почти','Almost'):say('Сравни с ответом','Compare your answer')),el('span',typed.value));
     solution.append(feedback);
    }
+   if(quote){
+    if(!fill&&meaning!==quote.original)solution.append(el('p',card.front+' · '+meaning,'pd-grammar-note'));
+    if(!pair)solution.append(el('p',quote.original,'pd-card-example'));
+   }
    if(pair)solution.append(pairContext(pair,card.sourceName,reverse));
-   if(example&&example!==note)solution.append(el('p',example,'pd-card-example'));
+   if(!quote&&example&&example!==note)solution.append(el('p',example,'pd-card-example'));
    if(note)solution.append(el('p',note,'pd-grammar-note'));
    if(grade){
     const ratings=el('div','','pd-card-ratings'+(options.advanced?'':' pd-simple-ratings'));
@@ -182,10 +191,15 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
     auxiliary.append(button(options.advanced?tr('Простые оценки'):tr('Расширенные оценки'),()=>{
      options.advanced=!options.advanced;savePlatinumPreference('pd-rating',options.advanced?'1':'0');flip(true);
     },'pd-rating-mode'));
+   }else if(self){
+    const repeat=button(say('Ещё раз','Try again'),()=>self(true));
+    const ok=button(say('Вспомнил','Got it'),()=>self(false));
+    repeat.dataset.self='repeat';ok.dataset.self='remembered';
+    controls.append(repeat,ok);
    }else if(next)controls.append(button(say('Дальше · без оценки','Next · ungraded'),next,'pd-card-primary'));
   }else{
    changeMode.textContent=options.typed?say('Без ввода','Skip typing'):say('Ввести ответ','Type answer');
-   if(!listen)auxiliary.append(changeMode);
+   if(!quote&&!listen)auxiliary.append(changeMode);
    if(reverse&&gap){
     const article=button(options.article?say('Всё слово','Whole word'):say('Артикль','Article'),()=>{
      options.article=!options.article;typed.value='';flip(false);
@@ -203,15 +217,15 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   if(actions.listen&&(!on||listen)){
    auxiliary.append(button(listen?say('С текстом','With text'):say('На слух','By ear'),actions.listen,'pd-hearing-toggle'));
   }
-  if(!listen&&pair){
+  if(!listen&&(!quote||on)&&pair){
    const sides=[[card.front,language],[meaning,pair.other.language]];
    if(reverse)sides.reverse();
    for(const [text,code] of sides.slice(0,on?2:1)){
     const play=speaker(text,code,actions.notice);
     if(play){play.textContent+=' · '+code.toUpperCase();auxiliary.append(play);}
    }
-  }else if(!listen&&(!reverse&&!cloze||on)){
-   const play=speaker(spoken,language,actions.notice);
+  }else if(!listen&&(!quote||on)&&(!reverse&&!cloze||on)){
+   const play=speaker(quote?.original??spoken,language,actions.notice);
    if(play&&(on||!grammar&&!fill))auxiliary.append(play);
   }
   if(step){

@@ -7,7 +7,10 @@ import {
 import {FSRS6Model,FSRS6_DEFAULT_WEIGHTS,FSRS6_MODEL_BOUNDS} from 'ts-fsrs/models/fsrs-6';
 import type {ArticlePart} from './protocol';
 // Card records are independent of dictionary HTML and existing profile keys.
-export const CARD_KEY='flashcards-v1',CARD_LIMIT=1000,CARD_BYTES=512*1024;
+// Desktop holds up to 1000 cards from Readers alone. Keep room for
+// personal decks and subsequent review history without changing web quotas.
+const desktop=import.meta.env?.MODE==='desktop';
+export const CARD_KEY='flashcards-v1',CARD_LIMIT=desktop?4000:1000,CARD_BYTES=desktop?2*1024*1024:512*1024;
 export type Rating='again'|'hard'|'good'|'easy';
 // Reserve an internal source namespace so both v1 profile stores can keep
 // personal cards alongside dictionary references without a schema migration.

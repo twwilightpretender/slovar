@@ -1,3 +1,6 @@
+import {focusPlan,focusKey,saveFocus,startFocus,type FocusRound} from '../core/practice-focus';
+import {quoteGap} from '../core/practice-quote';
+import {focusButtons,focusName} from './study-focus';
 import {advance,authoredLesson,canReverse,dueBatch,lessonCards,lessons,milestones,newToday,sessionFor,type Lesson} from '../core/study';
 import {type Checkpoint,decodeCheckpoint,encodeCheckpoint} from '../core/study-resume';
 import {type Flashcard,type Rating,manualLanguage,readingLocation,readingSource,manualLanguages,progressKey,reviewCard,schedule,studyStats,toProgress} from '../core/flashcards';
@@ -16,6 +19,8 @@ import {browse,deckPicker,report,type Filter} from './study-report';
 import {studyPack} from './study-pack';
 import {readingPatterns} from '../core/reading-patterns';
 
+type Round=Checkpoint|FocusRound;
+function focused(p:Round|undefined):p is FocusRound{return !!p&&'focus' in p;}
 type Page='today'|'sets'|'browse'|'report';
 interface Services {
  notice:(text:string)=>void;
@@ -33,12 +38,13 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  let page:Page='today',filter:Filter='all',deck='';
  let cards=new Map<string,Flashcard>(),drafts=new Map<string,Flashcard>();
  let savedRound:Checkpoint|undefined;
- let active:Checkpoint|undefined;
+ let active:Round|undefined;
+ const focusSeen=new Set<string>();
  let preview=false,fragment=false;
- let previous:{before?:Flashcard;after:Flashcard;checkpoint:Checkpoint}|undefined;
+ let previous:{before?:Flashcard;after?:Flashcard;checkpoint:Round}|undefined;
  let badges:ReturnType<typeof milestones>=[];
  const all=()=>[...cards.values()];
- const available=()=>all().filter(c=>options.direction==='forward'||canReverse(c));
+ const available=()=>options.direction==='forward'?all():all().filter(canReverse);
  const lessonOf=(p?:Checkpoint)=>p?.lessonCode?lessons.find(l=>l.code===p.lessonCode):undefined;
  const nextAt=(rows:Flashcard[],now:number)=>{
   let min=Infinity;
@@ -50,8 +56,14 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  };
  function checkpoint(){
   if(!active||preview)return;
-  savedRound=active.round.queue.length?active:undefined;
   try{
+   if(focused(active)){
+    const key=focusKey(active.focus,active.direction);
+    if(active.round.queue.length)preferenceSet(key,saveFocus(active,cards));
+    else preferenceRemove(key);
+    return;
+   }
+   savedRound=active.round.queue.length?active:undefined;
    if(savedRound)preferenceSet(resumeKey,encodeCheckpoint(savedRound,Date.now()));
    else preferenceRemove(resumeKey);
   }catch{notice(say('Не удалось сохранить место в занятии.','Could not save your place.'));}
@@ -59,8 +71,16 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  function lessonBatch(item:Lesson,now:number,left=catalog.limit-newToday(cards.values(),now)){
   return dueBatch(lessonCards(item,now).map(c=>cards.get(c.id)??c),now,5,left,options.direction);
  }
- function resume(p:Checkpoint,practice=false){
+ function launchFocus(p:FocusRound){
+  focusSeen.clear();
+  resume(p);
+ }
+ function resume(p:Round,practice=false){
   stopSpeech();previous=undefined;active=p;preview=practice;options.direction=p.direction;
+  if(focused(p)){
+   for(const id of p.round.queue)focusSeen.add(id);
+   for(const id of p.round.missed)focusSeen.add(id);
+  }
   const lesson=lessonOf(p);
   drafts=new Map(lesson?lessonCards(lesson,Date.now()).map(c=>[c.id,c]):[]);
   checkpoint();showQuestion();
@@ -87,8 +107,9 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  function refresh(target:Page='today'){
   try{
    cards=new Map(readFlashcards().map(c=>[c.id,c]));
-   badges=milestones(all());
-   savedRound=decodeCheckpoint(preferenceGet(resumeKey),all(),Date.now());
+   const rows=all();
+   badges=milestones(rows);
+   savedRound=decodeCheckpoint(preferenceGet(resumeKey),rows,Date.now());
    if(savedRound?.direction==='reverse'&&!catalogAvailable())savedRound=undefined;
    if(savedRound&&target==='today')options.direction=savedRound.direction;
   }catch{
@@ -99,7 +120,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  }
  function navigate(target:Page){
   delete view.dataset.fragment;
-  stopSpeech();active=undefined;preview=false;fragment=false;previous=undefined;drafts.clear();page=target;
+  stopSpeech();active=undefined;focusSeen.clear();preview=false;fragment=false;previous=undefined;drafts.clear();page=target;
   view.replaceChildren();view.scrollTop=0;
   top();
   const tabs=el('nav','','pd-study-nav');
@@ -149,6 +170,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    view.append(deckPicker(rows,deck,name=>{deck=name;navigate(page);view.querySelector('summary')?.focus();}));
    const selected=rows.filter(c=>!deck||c.deck===deck);
    if(page==='browse'){
+    view.append(focusButtons(selected,cards,direction,deck,launchFocus));
     // A partially studied catalogue topic only has its reviewed cards in
     // storage. Its exam is unlocked on the shelf once all slots are present.
     if(deck&&selected.every(c=>!authoredLesson(c))&&examReady(selected,direction))view.append(examButton(selected,deck));
@@ -208,7 +230,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
     const b=button('',()=>{deck='';if(key==='report')navigate('report');else{filter=key;navigate('browse');}});
     b.append(el('strong',String(value)),el('small',name));summary.append(b);
    }
-   view.append(summary);
+   view.append(summary,focusButtons(rows,cards,options.direction,'',launchFocus));
   }
   const header=el('div','','pd-set-title');
   header.append(el('h2',say('Первые слова','First words')),button(say('Все наборы ›','All sets ›'),()=>navigate('sets')));
@@ -225,6 +247,17 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   info.append(el('small',say('Новые из наборов · ','New from sets · ')+dailyProgress(introduced,catalog.limit)),createProgressButton(uiEnglish()));
   view.append(header,sets,info,el('p',tr('Введи слово и перевод через «Добавить слово» или выдели значение в словаре и нажми «В карточку».'),'pd-muted'));
  }
+ function advanceRound(p:Round,id:string,miss:boolean,hard=false){
+  const round=advance(p.round,id,miss,hard);
+  if(focused(p)&&miss&&round.total===1)return {...round,replay:true,queue:[id]};
+  return round;
+ }
+ function selfCheck(card:Flashcard,miss:boolean){
+  if(!focused(active)||active.round.replay)return;
+  previous={checkpoint:active};
+  active={...active,early:active.early+1,index:0,round:advanceRound(active,card.id,miss)};
+  checkpoint();showQuestion();
+ }
  function grade(card:Flashcard,rating:Rating){
   if(!active||preview||active.round.replay)return;
   try{
@@ -236,8 +269,9 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    const after=reviewCard(card,rating,now,active.direction);
    if(!before)after.createdAt=now;
    if(progressKey(after.id))after.stats=toProgress(after)[5];
-   const round=advance(active.round,card.id,rating==='again',rating==='hard');
+   const round=advanceRound(active,card.id,rating==='again',rating==='hard');
    writeFlashcard(after,before??null);cards.set(card.id,after);
+   if(focused(active)&&savedRound?.direction===active.direction&&savedRound.round.queue.includes(card.id))savedRound=undefined;
    previous={before,after,checkpoint:active};
    active={...active,round,index:0};checkpoint();
    const prior=badges;badges=milestones(all());
@@ -250,10 +284,13 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   if(!previous)return;
   try{
    const {after,before}=previous;
-   if(before){writeFlashcard(before,after);cards.set(before.id,before);}
-   else{deleteFlashcard(after.id,after);cards.delete(after.id);}
+   if(after){
+    if(before){writeFlashcard(before,after);cards.set(before.id,before);}
+    else{deleteFlashcard(after.id,after);cards.delete(after.id);}
+    if(focused(previous.checkpoint))savedRound=decodeCheckpoint(preferenceGet(resumeKey),all(),Date.now());
+   }
    active=previous.checkpoint;previous=undefined;badges=milestones(all());checkpoint();
-   notice(say('Оценка отменена','Rating undone'));showQuestion(true);
+   notice(after?say('Оценка отменена','Rating undone'):say('Ответ отменён','Answer undone'));showQuestion(true);
   }catch(e){notice(String(e));}
  }
  function showQuestion(revealed=false){
@@ -265,7 +302,12 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   const card=cards.get(id)??drafts.get(id);
   if(!card){refresh();return;}
   const progress=el('div','','pd-card-progress');
+  const focus=focused(active)?active:undefined;
+  const early=focus&&!round.replay&&schedule(card,active.direction).due>focus.started;
+  const gap=focus?.focus==='quotes'?quoteGap(card):undefined;
+  if(focus?.focus==='quotes'&&!gap){refresh();return;}
   const text=preview?say('Без оценки','Ungraded'):round.replay?say('Ошибки · без оценки','Misses · ungraded'):
+   focus?focusName(focus.focus)+(early?say(' · без оценки',' · ungraded'):''):
    options.direction==='forward'&&listening?.enabled?say('На слух','By ear'):
    authoredLesson(card)?.kind?say('Заполни пропуск','Fill the blank'):
    options.direction==='reverse'?say('Значение → слово','Meaning → word'):say('Слово → значение','Word → meaning');
@@ -282,15 +324,16 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    active={...active,index:0,round:advance(round,card.id,false)};checkpoint();showQuestion();
   };
   const language=manualLanguage(card.sourceId)||sourceLanguage(card.sourceId);
-  const {panel,focus}=practiceCard(card,lesson?.title||card.sourceName,language,options,{
-   listen:listening&&options.direction==='forward'?()=>{listening.enabled=!listening.enabled;showQuestion();}:undefined,
+  const {panel,focus:focusInput}=practiceCard(card,lesson?.title||card.sourceName,language,options,{
+   gap,self:early?miss=>selfCheck(card,miss):undefined,
+   listen:!gap&&listening&&options.direction==='forward'?()=>{listening.enabled=!listening.enabled;showQuestion();}:undefined,
    step:round.queue.length>1?step:undefined,
-   grade:preview||round.replay?undefined:r=>grade(card,r),
+   grade:preview||round.replay||early?undefined:r=>grade(card,r),
    next:preview||round.replay?advancePreview:undefined,undo,notice,
   },revealed);
   view.append(progress,panel);
-  if(cards.has(card.id)&&!round.replay)view.append(cardFooter(card));
-  focus();
+  if(cards.has(card.id)&&!round.replay&&!gap)view.append(cardFooter(card));
+  focusInput();
  }
  function cardFooter(card:Flashcard){
   const footer=el('div','','pd-card-footer');
@@ -320,20 +363,25 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   }));
   return footer;
  }
- function finished(p:Checkpoint){
-  if(!preview&&!p.round.replay)window.dispatchEvent(new Event('pd-session-complete'));
+ function finished(p:Round){
+  if(!preview&&!p.round.replay&&(!focused(p)||p.early<p.round.total))window.dispatchEvent(new Event('pd-session-complete'));
   const now=Date.now(),lesson=lessonOf(p),rows=available().filter(c=>!p.deck||p.deck===c.deck);
-  const batch=lesson?lessonBatch(lesson,now):dueBatch(rows,now,5,5,p.direction);
+  const batch=focused(p)?focusPlan(rows,p.focus,p.direction,now,focusSeen).batch:
+   lesson?lessonBatch(lesson,now):dueBatch(rows,now,5,5,p.direction);
   const next=nextAt(rows,now);
   const result=el('section','','pd-finished'),h=el('h2',say('Занятие завершено','Session complete'));
   h.tabIndex=-1;
   const hard=p.round.hard??0;
   result.append(lesson?lessonBook(lesson):book(3),h,el('p',say('Уверенно · ','Confident · ')+(p.round.total-p.round.missed.length-hard)+' / '+p.round.total,'pd-round-score'));
+  if(focused(p)){
+   result.append(el('p',focusName(p.focus)+' · '+say('С оценкой ','Rated ')+(p.round.total-p.early)+
+    say(' · Без оценки ',' · Ungraded ')+p.early));
+  }
   if(hard)result.append(el('p',tr('Трудно')+' · '+hard));
   if(next)result.append(el('p',say('Следующее повторение · ','Next review · ')+next));
-  if(batch.length)result.append(button(say('Дальше · ','Next · ')+batch.length,()=>start(batch,lesson),'pd-card-primary'));
+  if(batch.length)result.append(button(say('Дальше · ','Next · ')+batch.length,()=>focused(p)?resume(startFocus(batch,p.focus,p.direction,Date.now(),p.deck)):start(batch,lesson),'pd-card-primary'));
   const full=lesson?lessonSet(lesson):p.deck&&rows.every(c=>!authoredLesson(c))?rows:[];
-  if(examReady(full,p.direction))result.append(examButton(full,lesson?.title||p.deck!));
+  if(!focused(p)&&examReady(full,p.direction))result.append(examButton(full,lesson?.title||p.deck!));
   if(lesson&&catalog.limit<=newToday(cards.values(),now))result.append(el('p',say('Лимит новых на сегодня исчерпан.','Daily new card limit reached.')));
   result.append(button(say('Сегодня','Today'),()=>navigate('today')),button(say('Выбрать набор','Choose a set'),()=>navigate('sets')));
   result.append(createProgressButton(uiEnglish()));

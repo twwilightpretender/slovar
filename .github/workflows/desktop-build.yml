@@ -1,0 +1,68 @@
+name: Desktop preview packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, codex/platinum-desktop-preview]
+    paths:
+      - desktop/**
+      - src/**
+      - public/**
+      - tools/desktop-*
+      - index.html
+      - package*.json
+      - tsconfig*.json
+      - vite.config.ts
+      - .github/workflows/desktop-build.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    name: Unsigned ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [win32-x64, darwin-arm64, darwin-x64]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/pack-tools/package-lock.json
+      - name: Install build dependencies
+        run: |
+          npm ci
+          npm ci --ignore-scripts --prefix desktop/pack-tools
+      - name: Select and verify dictionary bundle
+        id: starter
+        env:
+          PLATINUM_START_URL: ${{ vars.PLATINUM_START_URL }}
+        run: bash desktop/pack-tools/ci-starter.sh
+      - run: npm run build:desktop
+      - run: npm run test:desktop
+      - name: Build, unpack and verify the preview
+        env:
+          TARGET: ${{ matrix.target }}
+          EDITION: ${{ steps.starter.outputs.edition }}
+        run: bash desktop/pack-tools/ci-package.sh
+      - name: Keep verified packages for seven days
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Platinum-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
+          path: ${{ runner.temp }}/preview
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0

@@ -1,0 +1,27 @@
+<!-- The embroidered band and its three removable awards. -->
+<g aria-hidden="true" class="pd-runner">
+ <path fill="#412538" d="M34 59h61v7H34zm74 0h27v7h-27z"/>
+ <path fill="var(--pd-fabric)" d="M35 60h59v5H35zm74 0h25v5h-25z"/>
+ <path fill="var(--pd-thread)" d="M36 60h57v1H36zm73 0h24v1h-24zm-73 4h57v1H36zm73 0h24v1h-24zm-73 2h1v3h-1zm3 0h1v2h-1zm3 0h1v3h-1zm45 0h1v3h-1zm3 0h1v2h-1zm3 0h1v3h-1zm33 0h1v3h-1zm3 0h1v2h-1zm3 0h1v3h-1z"/>
+ <path fill="#ffeeba" d="M37 62h2v1h-2zm19 0h2v1h-2zm4 0h2v1h-2zm26 0h2v1h-2zm4 0h2v1h-2zm37 0h2v1h-2zm4 0h2v1h-2z"/>
+</g>
+<g data-prize="seal">
+ <path fill="#572535" d="M42 60h2v-2h6v2h2v2h2v4h-2v3h-2v1h-6v-2h-2v-2h-1v-4h1z"/>
+ <path fill="#ed8533" d="M43 61h2v-2h4v2h2v2h2v2h-2v3h-2v1h-4v-2h-2v-2h-1v-2h1z"/>
+ <path fill="#ffdb6c" d="M44 61h6v1h1v4h-2v2h-3v-2h-2z"/>
+ <path fill="#fff4b1" d="M45 61h2v1h-2zm-1 1h1v2h-1z"/>
+ <path fill="#ba462b" d="M46 63h3v2h-3z"/>
+</g>
+<g data-prize="key">
+ <path fill="#3c2231" d="M65 61h2v-2h7v2h2v1h10v6h-4v-2h-1v2h-4v-3h-2v2h-2v2h-6v-2h-2z"/>
+ <path fill="#d6812d" d="M66 62h2v-2h5v1h2v2h10v4h-2v-2h-3v2h-2v-3h-4v2h-2v2h-4v-2h-2z"/>
+ <path fill="#ffdd6e" d="M67 62h2v-2h3v1h2v2h11v1H73v2h-2v1h-2v-2h-2z"/>
+ <path fill="#432639" d="M69 62h3v3h-3z"/>
+ <path fill="#fff7c1" d="M68 61h3v1h-3zm8 2h4v1h-4z"/>
+</g>
+<g data-prize="moon">
+ <path fill="#342541" d="M112 62h2v-2h2v-2h5v3h-2v3h2v2h4v3h-2v1h-2v1h-5v-1h-2v-2h-2z"/>
+ <path fill="#dc9039" d="M113 63h2v-2h2v-2h3v1h-2v5h2v2h4v1h-2v1h-2v1h-4v-1h-1v-2h-2z"/>
+ <path fill="#ffe980" d="M114 63h2v-2h1v4h2v2h3v1h-6v-2h-2z"/>
+ <path fill="#fff7d5" d="M115 63h1v2h-1zm7-2h1v-1h1v1h1v1h-1v1h-1v-1h-1z"/>
+</g>

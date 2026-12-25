@@ -5,6 +5,7 @@ import {studyTransfer} from './study-transfer';
 import {button,el,meter} from './study-elements';
 import {sprite} from './platinum-sprites';
 import {createRoom} from './room';
+import {calendarPanel,progressSummary,type ProgressSummary} from './platinum-progress-calendar';
 import './platinum-progress.css';
 
 const palette=['#a74432','#17676b','#7b4a75','#384c84','#487052','#924c32','#88434b','#485387','#1d6668','#824576','#456141','#8c472d'];
@@ -28,7 +29,10 @@ const rooms=[[0,'Дуб','Oak'],[3,'Кедр','Cedar'],[7,'Сумерки','Twil
 const sceneKey='pd-study-room';
 const getScene=()=>{try{return Number(preferenceGet(sceneKey));}catch{return 0;}};
 
-const volumes=(notes:number|null)=>studyCollection(readFlashcards(),notes,!catalogAvailable());
+function volumes(notes:number|null){
+ const cards=readFlashcards();
+ return {collection:studyCollection(cards,notes,!catalogAvailable()),summary:progressSummary(cards)};
+}
 function availableScene(scene:number,total:number){
  return rooms[scene]&&rooms[scene][0]<=total?scene:0;
 }
@@ -36,18 +40,18 @@ const studyChanged=(e:StorageEvent)=>isStudyStorageKey(e.key)||e.key===sceneKey;
 
 export function launcherRoom(dialog:HTMLDialogElement,english:()=>boolean){
  const room=createRoom(dialog);
- let collection:Volume[]=[];
+ let collection:Volume[]=[],summary:ProgressSummary|undefined;
  let revision=0;
  function render(){
   const total=collection.filter(collected).length;
-  room.update(collection,availableScene(getScene(),total),english());
+  room.update(collection,availableScene(getScene(),total),english(),summary?.counts);
  }
  async function refresh(){
   if(!flashcardsAvailable())return;
   const ticket=++revision;
   const notes=await countNotes().catch(()=>null);
   if(ticket!==revision||!dialog.open)return;
-  try{collection=volumes(notes);}catch{collection=[];}
+  try{({collection,summary}=volumes(notes));}catch{collection=[];summary=undefined;}
   render();
  }
  window.addEventListener('storage',e=>{if(dialog.open&&studyChanged(e))void refresh();});
@@ -69,7 +73,10 @@ function openCollection(english:boolean,onClose?:()=>void){
  detail.setAttribute('aria-live','polite');detail.setAttribute('aria-atomic','true');
  const hint=el('p',say('Каждая книга добавляет предмет в кабинет. За 3, 7 и 12 книг откроются новые цвета дерева.',
   'Each book adds an item to your study. Unlock wood colours at 3, 7 and 12 books.'),'pd-shelf-hint');
- dialog.append(head,room.view,level,body,detail,scenes,hint);
+ dialog.append(head,room.view);
+ const calendar=calendarPanel(dialog,english,room.prizeIcon);
+ dialog.append(level,body,detail,scenes,hint);
+ let summary:ProgressSummary;
  let selected=-1,notes:number|null=null,scene=getScene(),collection:Volume[]=[];
  function select(index:number){
   selected=index;
@@ -85,14 +92,19 @@ function openCollection(english:boolean,onClose?:()=>void){
  }
  function updateRoom(){
   const current=availableScene(scene,collection.filter(collected).length);
-  room.update(collection,current,english);
+  room.update(collection,current,english,summary.counts);
   dialog.dataset.scene=String(current);
   for(const [i,b] of [...scenes.children].entries())b.setAttribute('aria-pressed',String(i===current));
  }
  function draw(){
-  try{collection=volumes(notes);}
+  const toggle=dialog.querySelector<HTMLButtonElement>('.pd-calendar-toggle')!;
+  try{
+   ({collection,summary}=volumes(notes));
+   toggle.hidden=false;calendar(summary);
+  }
   catch{
    level.textContent=say('Не удалось прочитать данные карточек.','Could not read your study data.');
+   toggle.hidden=true;dialog.removeAttribute('data-calendar');dialog.querySelector<HTMLElement>('#pd-calendar')!.hidden=true;
    room.update([],0,english);body.replaceChildren();detail.replaceChildren();scenes.replaceChildren();return;
   }
   const total=collection.filter(collected).length;
@@ -103,7 +115,10 @@ function openCollection(english:boolean,onClose?:()=>void){
   for(const [i,v] of collection.entries()){
    let book=body.children[i] as HTMLButtonElement|undefined;
    if(!book){
-    book=button('',()=>select(i),'pd-volume');
+    book=button('',()=>{
+     window.dispatchEvent(new Event('pd-room-paper'));
+     select(i);
+    },'pd-volume');
     const cover=el('span');
     cover.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" fill-rule="evenodd" d="'+stamps[i]+'"/></svg>';
     cover.style.setProperty('--binding',palette[i]);

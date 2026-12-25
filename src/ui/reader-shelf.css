@@ -52,7 +52,7 @@
   box-shadow:0 3px 5px #4b372541,0 -1px 5px #6540161c;
 }
 #reader-shelf .shelf-go {display:flex;align-items:flex-end;justify-content:center;height:var(--height);width:100%;margin:0;border:0;padding:0;background:none}
-#reader-shelf .bound-cover {
+:is(#reader-shelf,#pd-discover) .bound-cover {
   display:block;position:relative;height:100%;aspect-ratio:.716;
   border-radius:4px 5px 4px 3px;border:1px solid #0004;
   background:
@@ -63,29 +63,29 @@
   box-shadow:-2px 2px 0 #1b141526,1px 7px 10px #42301c4a,0 -1px 2px #15171934 inset;
   color:var(--foil);text-align:center;transition:transform .16s ease;
 }
-#reader-shelf .shelf-go:is(:hover,:focus-visible) .bound-cover {transform:translateY(-5px)}
-@media(prefers-reduced-motion:reduce){#reader-shelf .bound-cover{transition:none}}
-#reader-shelf .bound-frame {
+:is(#reader-shelf,#pd-discover) .shelf-go:is(:hover,:focus-visible) .bound-cover {transform:translateY(-5px)}
+@media(prefers-reduced-motion:reduce){:is(#reader-shelf,#pd-discover) .bound-cover{transition:none}}
+:is(#reader-shelf,#pd-discover) .bound-frame {
   position:absolute;inset:5% 6% 5% 10%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   border:1px solid color-mix(in srgb,var(--foil) 77%,transparent);padding:10px 6px 6px;
   outline:1px solid color-mix(in srgb,var(--foil) 39%,transparent);outline-offset:2px;
 }
-#reader-shelf .bound-frame::before,#reader-shelf .bound-frame::after {
+:is(#reader-shelf,#pd-discover) .bound-frame::before,:is(#reader-shelf,#pd-discover) .bound-frame::after {
   content:"◆";position:absolute;left:calc(50% - 8px);width:16px;top:-6px;background:var(--cloth);font:10px/12px Georgia;
 }
-#reader-shelf .bound-frame::after {top:auto;bottom:-6px}
-#reader-shelf .bound-frame>span:first-child {
+:is(#reader-shelf,#pd-discover) .bound-frame::after {top:auto;bottom:-6px}
+:is(#reader-shelf,#pd-discover) .bound-frame>span:first-child {
   font:500 10px/1.34 system-ui,sans-serif;letter-spacing:.065em;text-transform:uppercase;text-wrap:balance;
   overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
-#reader-shelf .bound-frame strong {
+:is(#reader-shelf,#pd-discover) .bound-frame strong {
   display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;
   color:#fff3ce;text-shadow:0 1px 2px #20150060;
   font:500 var(--title-size)/1.15 Georgia,serif;overflow:hidden;overflow-wrap:anywhere;max-width:100%;
   text-wrap:balance;
 }
-#reader-shelf .bound-frame>span:last-child {width:75%;max-width:87px;height:37%;flex:none;display:flex;align-items:center;justify-content:center}
-#reader-shelf .bound-frame svg {width:100%;height:100%;overflow:visible}
+:is(#reader-shelf,#pd-discover) .bound-frame>span:last-child {width:75%;max-width:87px;height:37%;flex:none;display:flex;align-items:center;justify-content:center}
+:is(#reader-shelf,#pd-discover) .bound-frame svg {width:100%;height:100%;overflow:visible}
 #reader-shelf .shelf-caption {width:calc(var(--height)*.716);max-width:96%;margin-top:22px}
 #reader-shelf .shelf-meta,#reader-shelf .shelf-actions {display:flex;align-items:center;gap:4px;color:var(--quiet);font:500 12px/1.4 system-ui,sans-serif}
 #reader-shelf .shelf-meta {justify-content:space-between;font-size:11px;font-weight:650;letter-spacing:.025em}

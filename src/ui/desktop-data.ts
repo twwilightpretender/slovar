@@ -83,7 +83,7 @@ export function desktopData(reload:()=>void,starter:()=>void){
     schedule();
   }
   const clients=row('desktop-update-auto',say('Обновлять интерфейс автоматически','Automatic interface updates'),
-    say('При запуске проверять подписанные версии на GitHub. Нужен интернет.','Check GitHub at startup for signed updates. Requires internet.'));
+    say('При запуске и каждые 8 часов. С GitHub загружается только подписанный интерфейс.','Check GitHub at startup and every 8 hours for signed interface updates.'));
   const check=row('desktop-update-check',say('Версия приложения','App version'),'Platinum Dict');
   check.action.textContent=say('Проверить','Check');
   function updates(info:UpdateInfo|null){

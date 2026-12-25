@@ -4,8 +4,9 @@
 const path=require('node:path');
 const fs=require('node:fs/promises');
 const {createHash,randomUUID,verify}=require('node:crypto');
-const {gunzip}=require('node:zlib');
-const unpack=require('node:util').promisify(gunzip);
+const {createGunzip}=require('node:zlib');
+const {createReadStream,createWriteStream}=require('node:fs');
+const {pipeline}=require('node:stream/promises');
 const releaseKey=require('./release-key.cjs');
 const version=/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -32,10 +33,30 @@ function manifest(bytes,key,engine){
   check(names.has('index.html')&&size<=maximum&&total<=256*1024*1024);
   return {...m,size};
 }
+// Stage large updates on disk, never concatenate an entire client in RAM.
+// Both the signed archive size and each expanded size are enforced in flight.
+async function checkedWrite(input,file,size,checksum){
+  const hash=createHash('sha256');
+  let length=0;
+  await pipeline(input,async function*(chunks){
+    for await(const data of chunks){
+      length+=data.length;check(length<=size);
+      hash.update(data);
+      yield data;
+    }
+  },createWriteStream(file,{flags:'wx',mode:0o600}));
+  check(length===size&&hash.digest('hex')===checksum);
+}
+async function fileHash(file){
+  const hash=createHash('sha256');
+  for await(const data of createReadStream(file))hash.update(data);
+  return hash.digest('hex');
+}
 async function download(url,limit){
   const res=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(90000),credentials:'omit'});
   if(!res.ok)throw Error('HTTP '+res.status);
   check(Number(res.headers.get('content-length'))<=limit);
+  if(url.endsWith('.pdu'))return res.body;
   const parts=[];
   let size=0;
   for await(const chunk of res.body){
@@ -64,7 +85,7 @@ function updates(profile,engine,bundled,{key=releaseKey,get=download}={}){
     check(m.version===v);
     for(const [name,size,,digest] of m.files){
       const f=path.join(base,name);
-      check(path.relative(f,await fs.realpath(f))===''&&(await fs.stat(f)).size===size&&hash(await fs.readFile(f))===digest);
+      check(path.relative(f,await fs.realpath(f))===''&&(await fs.stat(f)).size===size&&await fileHash(f)===digest);
     }
     const names=(await fs.readdir(base,{recursive:true,withFileTypes:true}));
     check(!names.some(e=>e.isSymbolicLink())&&names.filter(e=>e.isFile()).length===m.files.length);
@@ -105,20 +126,21 @@ function updates(profile,engine,bundled,{key=releaseKey,get=download}={}){
       const data=await get(url+'manifest.json',512*1024);
       const m=manifest(data,key,engine);
       if(rank(m.version)<=rank(state.pending||current))return {...info(),busy:false};
-      const pack=await get(url+m.version+'.pdu',m.size);
-      check(pack.length===m.size&&hash(pack)===m.sha256);
       await fs.mkdir(root,{recursive:true});
       const tmp=await fs.mkdtemp(path.join(root,'.pending-'));
       try{
+        const pack=await get(url+m.version+'.pdu',m.size);
+        const file=path.join(tmp,'client.pdu');
+        await checkedWrite(Buffer.isBuffer(pack)?[pack]:pack,file,m.size,m.sha256);
         let at=0;
         for(const [name,size,length,digest] of m.files){
-          const bytes=await unpack(pack.subarray(at,at+length),{maxOutputLength:Math.max(1,size)});
-          check(bytes.length===size&&hash(bytes)===digest);
           const target=path.join(tmp,'dist',name);
           await fs.mkdir(path.dirname(target),{recursive:true});
-          await fs.writeFile(target,bytes,{flag:'wx'});
+          await pipeline(createReadStream(file,{start:at,end:at+length-1}),createGunzip(),
+            async stream=>checkedWrite(stream,target,size,digest));
           at+=length;
         }
+        await fs.unlink(file);
         await fs.writeFile(path.join(tmp,'manifest.json'),data);
         try{await fs.rename(tmp,path.join(root,m.version));}
         catch(error){if(!['EEXIST','ENOTEMPTY','EPERM'].includes(error.code))throw error;await validate(m.version);}

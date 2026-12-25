@@ -16,12 +16,12 @@ def run(pw,profile):
         photo('welcome')
         page.click('#desktop-editions')
         page.wait_for_selector('#pd-editions[open] .pt-edition')
-        expect(page.locator('.pt-edition')).to_have_count(30)
+        expect(page.locator('.pt-edition')).to_have_count(100)
         photo('editions')
         for lang in ['de','fr','en']:
             page.click(f'#pd-editions [data-code={lang}]')
-            expect(page.locator('.pt-edition')).to_have_count(10)
-        page.locator('#pd-editions input').fill('shadow')
+            expect(page.locator('.pt-edition')).to_have_count(34 if lang=='en' else 33)
+        page.locator('#pd-editions input').fill('The Dog and the Shadow')
         expect(page.locator('.pt-edition')).to_have_count(1)
         page.click('.pt-quiz summary')
         page.click('.pt-quiz button')
@@ -51,7 +51,7 @@ def run(pw,profile):
         cards="JSON.parse(localStorage.getItem('flashcards-v1'))"
         rows=page.evaluate(cards)
         assert len(rows)==10 and sum(card['reviews'] for card in rows)==1
-        print('PASS 30 books, 3 languages, quiz, read, open again without duplication and review')
+        print('PASS 100 texts, 3 languages, quiz, read, open again without duplication and review')
     with launch(pw,profile) as (page,_,_):
         page.wait_for_selector('#pd-launcher[open]')
         page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")

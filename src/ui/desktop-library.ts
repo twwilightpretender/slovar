@@ -1,3 +1,5 @@
+import {lockedCopies} from './desktop-locked';
+import {desktopStart,genreLabel,readingMinutes} from './desktop-start';
 import type {Source} from '../core/protocol';
 import type {attachReader} from './reader';
 import {label as t} from './reader-appearance';
@@ -14,6 +16,9 @@ interface Actions {
   language:(id:string)=>string;
   startDeck?:(name:string)=>void;
   leave:()=>void;
+  lookup:(text:string)=>Promise<{heading:string;source:string;text:string}[]|null>;
+  reviewOne?:(id:string)=>void;
+  showEntry:(text:string)=>void;
 }
 function el<K extends keyof HTMLElementTagNameMap>(tag:K,text='',cls=''){
   return Object.assign(document.createElement(tag),{textContent:text,className:cls});
@@ -30,7 +35,7 @@ function panel(id:string,title:string){
 }
 export function libraryTools(actions:Actions){
   function message(e:unknown){alert(e instanceof Error?e.message:String(e));}
-  const hub=panel('pd-editions',t('30 книг с уроками','30 books with lessons'));
+  const hub=panel('pd-editions',t('100 текстов с уроками','100 texts with lessons'));
   const vault=panel('pd-vault',t('Заметки для Obsidian','Notes for Obsidian'));
   const audit=panel('pd-inspect',t('Повторы и целостность данных','Duplicates and data integrity'));
   function handle(name:string,run:(event:Event)=>Promise<void>){
@@ -45,12 +50,12 @@ export function libraryTools(actions:Actions){
     const reader=await getReader();
     actions.leave();await reader.openShelf(view);
   }
-  let filter='',language='',current='';
+  let filter='',language='',current='',genre='',level='';
   async function showBooks(id?:string){
     const {editions}=await import('../editions');
     if(hub.open)return;
     const valid=id&&editions.some(item=>item.id===id);
-    if(valid){filter='';language='';current=id;}
+    if(valid){genre=level=filter=language='';current=id;}
     const tabs=el('div','','pt-languages'),search=el('input'),layout=el('div','','pt-layout');
     search.type='search';search.placeholder=t('Название или автор','Title or author');search.maxLength=100;
     search.setAttribute('aria-label',search.placeholder);search.value=filter;
@@ -60,12 +65,25 @@ export function libraryTools(actions:Actions){
       const lang=btn(label);lang.dataset.code=code;choices.set(code,lang);
       lang.onclick=()=>{language=code;paint();};tabs.append(lang);
     }
-    tabs.append(search);layout.append(list,page);
+    const levels=el('select'),genres=el('select');
+    levels.id='edition-level';genres.id='edition-theme';
+    levels.add(new Option(t('Все уровни','All levels'),''));
+    for(const l of ['A1','A2','B1','B2','C1','C2'])levels.add(new Option('≈ '+l,l));
+    genres.add(new Option(t('Все темы','All themes'),''));
+    for(const g of new Set(editions.map(e=>e.theme)))if(g)genres.add(new Option(genreLabel(g),g));
+    levels.setAttribute('aria-label',t('Примерный уровень','Approximate level'));
+    genres.setAttribute('aria-label',t('Тема','Theme'));
+    levels.value=level;genres.value=genre;
+    levels.onchange=()=>{level=levels.value;paint();};
+    genres.onchange=()=>{genre=genres.value;paint();};
+    tabs.append(levels,genres,search);layout.append(list,page);
     const local=new Map<string,number>();
     try{for(const card of readStudy(localStorage))local.set(card.deck,(local.get(card.deck)??0)+1);}catch{/* Reading remains available. */}
     function details(book:typeof editions[number]){
       current=book.id;
       const title=el('h3',book.title),credit=el('p',book.author+'  ·  '+book.year,'pt-credit');
+      const meta=el('div','','pt-tags');
+      for(const token of ['≈ '+book.level,genreLabel(book.theme),readingMinutes(book.text,book.level)+t(' мин',' min')])meta.append(el('span',token));
       const lead=el('p',book.text.slice(0,320).trim()+(book.text.length>320?'…':''),'pt-lead');
       title.lang=lead.lang=book.language;
       const line=el('div','','pt-buttons');
@@ -89,17 +107,21 @@ export function libraryTools(actions:Actions){
       answer.hidden=true;
       reveal.onclick=()=>{answer.hidden=false;reveal.hidden=true;};
       quiz.append(el('p',book.question),el('p',t('Найдите в тексте','Find in the text')+' «'+book.focus+'».'),reveal,answer);
-      page.replaceChildren(credit,title,lead,line,intro,note,quiz,glossary,rights);
-      open.onclick=async()=>{
-        open.disabled=lesson.disabled=true;
+      const parallel=btn(t('С переводом','With translation'));
+      parallel.id='edition-pair';
+      if(book.translation)line.insertBefore(parallel,lesson);
+      page.replaceChildren(credit,title,meta,lead,line,intro,note,quiz,glossary,rights);
+      open.onclick=()=>read(false);parallel.onclick=()=>read(true);
+      async function read(paired:boolean){
+        open.disabled=lesson.disabled=parallel.disabled=true;
         try{
           const reader=await getReader();
           if(!hub.open||current!==book.id)return;
-          if(await reader.openEdition(book)){hub.close();actions.leave();}
+          if(await reader.openEdition(book,paired)){hub.close();actions.leave();}
           else note.textContent=t('Не удалось открыть текст. Проверьте свободное место и сохранение текущей книги.',
             'Could not open text. Check storage and whether the current book has been saved.');
         }catch(e){note.textContent=String(e);}
-        finally{open.disabled=lesson.disabled=false;}
+        finally{open.disabled=lesson.disabled=parallel.disabled=false;}
       };
       lesson.onclick=()=>{
         if(!actions.startDeck)return;
@@ -120,14 +142,14 @@ export function libraryTools(actions:Actions){
       for(const [id,b] of choices)b.setAttribute('aria-pressed',String(id===language));
       const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
       const needle=normalize(filter.trim());
-      const shown=editions.filter(b=>(!language||b.language===language)&&normalize(b.title+' '+b.author).includes(needle));
+      const shown=editions.filter(b=>(!language||b.language===language)&&(!genre||b.theme===genre)&&(!level||b.level===level)&&normalize(b.title+' '+b.author).includes(needle));
       list.replaceChildren();page.replaceChildren();
       for(const book of shown){
         const row=btn('','pt-edition');row.dataset.id=book.id;row.dataset.lang=book.language;
         const body=el('span'),cover=el('span',book.language.toUpperCase(),'pt-bookcode');
         const exists=local.has(book.lesson.title);
         const title=el('strong',book.title);title.lang=book.language;
-        body.append(title,el('small',book.author+(exists?t(' · Есть набор',' · Deck added'):'')));
+        body.append(title,el('small',(book.level??'')+' · '+book.author+(exists?t(' · Есть набор',' · Deck added'):'')));
         row.append(cover,body);row.onclick=()=>details(book);list.append(row);
       }
       if(shown.length)details(shown.find(b=>b.id===current)??shown[0]);
@@ -194,5 +216,7 @@ export function libraryTools(actions:Actions){
   handle('platinum-editions',e=>showBooks((e as CustomEvent).detail?.id));
   handle('platinum-shelf',()=>showShelf('books'));
   handle('platinum-obsidian',obsidian);
-  return {editions:()=>showBooks(),shelves:()=>showShelf('books'),readingStats:()=>showShelf('stats'),inspect,obsidian};
+  const home=desktopStart({panel,showBooks,getReader,showShelf,...actions});
+  const locked=lockedCopies(panel('pd-locked',t('Копия с паролем','Password-protected backup')),async()=>!!(await getReader()).snapshot());
+  return {...home,locked,editions:()=>showBooks(),shelves:()=>showShelf('books'),readingStats:()=>showShelf('stats'),inspect,obsidian};
 }

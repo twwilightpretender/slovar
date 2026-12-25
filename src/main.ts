@@ -900,6 +900,18 @@ async function start() {
   if(desktopMode){
     const {desktopClient}=await import('./ui/desktop-client');
     desktop=desktopClient({ingest,
+      async lookup(word){
+        if(!ready||!sources.length)return null;
+        const snapshot=sources;
+        const parts=await article(word,normalMask(),false,24);
+        return snapshot!==sources?null:parts.flatMap(p=>p.entries.map(e=>({
+          source:dictName(p.dict),heading:e.h,text:articleText(e.html).slice(0,320)
+        }))).slice(0,24);
+      },
+      showEntry(text){
+        document.querySelector<HTMLButtonElement>('#pd-launcher [data-pd-action=search]')?.click();
+        q.value=text;void show(text);
+      },
       reader:async()=>readerStarting,
       dictionaries:()=>ready?sources.filter((_,i)=>status[i]?.s==='ready'):[],
       language:id=>{
@@ -912,7 +924,7 @@ async function start() {
       return reader?reader.openDocument(id,offset,quote):false;
     },noFolder:dropScreen,restore:()=>{
       if(ready&&recent.length&&workspace.dataset.reader!=='reading')void show(recent[0]);
-    },startDeck:flashcards?.startDeck,openFile:async file=>{
+    },reviewOne:flashcards?.reviewOne,startDeck:flashcards?.startDeck,openFile:async file=>{
       const reader=await readerStarting;
       if(reader)await reader.openFile(file);
     }});

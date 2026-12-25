@@ -311,6 +311,10 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
  }
  return {
   attach,view,startDeck:workspace.startDeck,
+  reviewOne(id:string){
+    const row=get().find(c=>c.id===id);
+    if(row){hideNotice();workspace.practiceFragment([row]);}
+  },
   practiceFragment(scope:Fragment){
    if(!flashcardsAvailable())return false;
    const rows=fragmentCards(get(),scope,manualLanguages).sort((a,b)=>a.reviews-b.reviews||a.due-b.due).slice(0,10);

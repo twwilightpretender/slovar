@@ -115,3 +115,21 @@ test('a damaged newest snapshot never suppresses repair or evicts the last good 
   assert.equal(checked.invalid,1);
   assert.equal(await fs.readFile(corrupt,'utf8'),snapshot(999));
 });
+test('streamed client handles arbitrary chunk boundaries, offline retry and interrupted staging',async t=>{
+  const {create,base,channel}=await fixture(t);
+  const bytes=channel.bytes;
+  const engine=create();
+  await engine.boot();
+  const updatesDir=join(base,'..','Client Updates',version);
+  channel.bytes=(async function*(){yield bytes.subarray(0,8);throw Error('offline');})();
+  await assert.rejects(engine.run(),/offline/);
+  assert.equal(engine.info().busy,false);
+  assert.equal((await fs.readdir(updatesDir)).some(x=>x.startsWith('.pending-')),false);
+  assert.equal(await create().boot(),base);
+  channel.bytes=(async function*(){
+    for(let i=0;i<bytes.length;i+=7)yield bytes.subarray(i,i+7);
+  })();
+  assert.equal((await engine.run()).pending,next(1));
+  assert.notEqual(await create().boot(),base);
+  assert.deepEqual((await fs.readdir(join(updatesDir,next(1)))).sort(),['dist','manifest.json']);
+});

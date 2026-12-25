@@ -1,11 +1,17 @@
-import {actionSeconds,nextHabit,nextMood,restSeconds,type Mood,type CatAction} from './cat-behavior';
+import {actionSeconds,befriend,readFriendship,trustLevel,surprise,nextHabit,nextMood,restSeconds,type Mood,type CatAction} from './cat-behavior';
 import {walkCat} from './room-walk';
 import {readerStorage} from './reader-storage';
+import {localDate} from './platinum-progress-model';
+import {changeLayer,roomMix,type Mix} from './room-ambience';
+import {platinumPreference} from '../private/profile-storage';
 import scenes from './cat-scenes.svg?raw';
 import './room-cat.css';
 import './cat-scenes.css';
 
-const nameKey='pd-cat-name';
+const nameKey='pd-cat-name',bondKey='pd-cat-friendship-v1';
+function bond(){
+ try{return readFriendship(readerStorage.getItem(bondKey));}catch{return readFriendship(null);}
+}
 const cleanName=(text:string)=>text.trim().replace(/\s+/gu,' ').slice(0,24);
 const button=(className:string)=>{
  const b=document.createElement('button');
@@ -21,7 +27,12 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
  open.setAttribute('aria-haspopup','dialog');
  const toy=button('pd-play-book');
  const lamp=button('pd-play-lamp');
- lamp.onclick=()=>run('magic');
+ let lampAt=-Infinity;
+ lamp.onclick=()=>{
+  const now=performance.now();
+  if(now-lampAt<1200){lampAt=-Infinity;run('comet');}
+  else{lampAt=now;run('magic');}
+ };
  view.append(open,toy,lamp);
  const panel=document.createElement('dialog');
  panel.id='pd-cat-dialog';
@@ -33,7 +44,60 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
  const form=document.createElement('form'),input=document.createElement('input'),save=button('pd-cat-save');
  input.maxLength=24;input.autocomplete='off';save.type='submit';form.append(input,save);
  const controls=document.createElement('div'),hint=document.createElement('small');
- panel.append(head,form,controls,hint);
+ let friendship=bond();
+ const trust=document.createElement('section'),status=document.createElement('strong');
+ trust.className='pd-cat-trust';
+ const hearts=document.createElement('span'),friendHint=document.createElement('p');
+ trust.append(status,hearts,friendHint);
+ function showTrust(){
+  const level=trustLevel(friendship.points);
+  view.dataset.trust=String(level);
+  const label=[
+   say('Присматривается','Getting acquainted'),say('Узнаёт тебя','Recognises you'),
+   say('Доверяет тебе','Trusts you'),say('Лучшие друзья','Best friends'),
+  ][level];
+  const count=friendship.points;
+  status.textContent=label;
+  hearts.textContent=count+' / 10';
+  friendHint.textContent=level===3?say('Кот встречает тебя и мнёт лапками книгу.','The cat greets you and kneads the book.'):
+   say('Погладь, покорми и поиграй. Каждый способ сближает вас раз в день.',
+    'Pet, feed and play. Each gesture builds trust once per day.');
+ }
+ function remember(action:CatAction|'pet'){
+  const stored=bond();
+  if(stored.points>=friendship.points)friendship=stored;
+  const next=befriend(friendship,action,localDate(new Date()));
+  if(next!==friendship){
+   friendship=next;
+   try{readerStorage.setItem(bondKey,JSON.stringify(next));}catch{/* Session only. */}
+   showTrust();
+  }
+ }
+ const sounds=document.createElement('details'),summary=document.createElement('summary'),layers=document.createElement('section');
+ sounds.className='pd-cat-sounds';
+ const info=document.createElement('p');
+ const switches=new Map<keyof Mix,HTMLButtonElement>();
+ for(const key of ['rain','fire','paper','music'] as const){
+  const b=button('pd-sound-layer');
+  b.dataset.layer=key;
+  b.onclick=()=>{changeLayer(key);mixer();};
+  switches.set(key,b);layers.append(b);
+ }
+ function mixer(){
+  const labels={rain:say('Дождь','Rain'),fire:say('Камин','Fireplace'),paper:say('Страницы','Pages'),music:say('Музыка','Music')};
+  summary.textContent=say('Звуки кабинета','Study sounds');
+  info.textContent=platinumPreference('pd-sound','0')==='1'?
+   say('Дождь и огонь звучат в меню. Листай коллекцию или потяни за закладку, чтобы услышать шелест.',
+    'Rain and fire play in the menu. Browse your collection or tug the bookmark to hear a page turn.'):
+   say('Чтобы услышать выбранные звуки, включи «Звук» в главном меню.',
+    'Turn on Sound in the main menu to hear the selected effects.');
+  for(const [key,b] of switches){
+   b.textContent=labels[key];
+   b.setAttribute('aria-pressed',String(roomMix()[key]));
+  }
+ }
+ sounds.append(summary,layers,info);
+ panel.append(head,form,trust,sounds,controls,hint);
  document.body.append(panel);
  const actions=[
   ['scratch','Почесать за ушком','Scratch an ear'],['feed','Покормить','Feed'],
@@ -52,10 +116,10 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   return b;
  });
  function update(en:boolean){
-  english=en;
+  english=en;showTrust();mixer();
   const label=name||say('Кот','Cat');
   open.querySelector('.pd-window-plaque span')!.textContent=label;
-  open.title=name?label+' · '+say('Поиграть с котом','Play with the cat'):say('Поиграть с котом','Play with the cat');
+  open.title=(name?label+' · ':'')+say('Поиграть с котом и настроить звуки','Play with the cat and adjust sounds');
   open.setAttribute('aria-label',open.title);
   lamp.title=say('Коснуться фонаря','Touch the lantern');lamp.setAttribute('aria-label',lamp.title);
   toy.title=say('Потянуть за закладку','Tug the bookmark');
@@ -70,7 +134,12 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
    'The name stays on this device. Touch an ear or the tail. Tug the bookmark. The lantern hides a secret.');
   actions.forEach(([,ru,en],i)=>{commands[i].textContent=say(ru,en);});
  }
- open.onclick=()=>{input.value=name;panel.showModal();};
+ open.onclick=()=>{
+  input.value=name;
+  const saved=bond();
+  if(saved.points>friendship.points)friendship=saved;
+  showTrust();mixer();panel.showModal();panel.scrollTop=0;
+ };
  panel.onclick=e=>{if(e.target===panel){
   const r=panel.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
@@ -88,7 +157,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
    b.title=active?'':say('Для прогулок нужна анимация','Enable motion for walks');
   }
  }
- return {update,motion,panel,toy};
+ return {update,motion,panel,toy,remember,level:()=>trustLevel(friendship.points)};
 }
 
 // Only the launcher has a wandering cat. The shelf keeps its original pet target.
@@ -127,11 +196,15 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   }
   timer=window.setTimeout(()=>{
    if(!available())return;
-   run(nextHabit(mood,view.dataset.weather==='snow',view.hasAttribute('data-storm'),recent),false);
+   run(surprise(night(),controls.level(),recent)??nextHabit(mood,view.dataset.weather==='snow',view.hasAttribute('data-storm'),recent),false);
   },restSeconds(mood,first)*1000);
  }
  function run(act:CatAction,called=true){
   if(!available())return;
+  const previous=view.dataset.act;
+  if(called&&(act==='feed'||act==='scratch'||act==='play'||act==='catch'||act==='yarn'))controls.remember(act);
+  if(called&&act==='play'&&previous!==act)window.dispatchEvent(new Event('pd-room-paper'));
+  if(called&&act==='play'&&previous==='magic')act='letter';
   reset();clearPet();taps=0;
   if(act==='dream')view.dataset.dream=['mouse','tome','fish'][Math.floor(Math.random()*3)];
   recent.unshift(act);recent.length=Math.min(2,recent.length);
@@ -143,13 +216,14 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
    stopWalk=walkCat(view,dialog,act==='arch',called,()=>rest());
    return;
   }
-  if(['scratch','feed','welcome'].includes(act)){
+  if(['scratch','feed','welcome','knead'].includes(act)){
    mood='content';moodUntil=performance.now()+75000;purr();
   }
   if(act==='dream'){mood='sleepy';moodUntil=performance.now()+60000;}
   if(['play','yarn','catch'].includes(act)){mood='playful';moodUntil=performance.now()+60000;}
   timer=window.setTimeout(()=>rest(),1000*(enabled?duration:1.55));
  }
+ let greeted=false;
  function sync(visible:boolean){
   const motion=dialog.dataset.motion==='on'&&!reduced.matches;
   // A library refresh may redraw the menu in the middle of a gesture.
@@ -161,7 +235,9 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   if(!active&&controls.panel.open)controls.panel.close();
   if(welcome&&available()){
    welcome=false;
-   run('welcome');
+   run(controls.level()>=2&&enabled?'knead':'welcome',false);
+  }else if(!greeted&&enabled&&available()&&controls.level()===3){
+   greeted=true;run('knead',false);
   }else rest(true);
  }
  function touch(event:MouseEvent){
@@ -170,6 +246,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   const x=(event.clientX-b.left)*168/b.width,y=(event.clientY-b.top)*72/b.height;
   if(event.detail&&x>=45&&x<63&&y>=38){run('tail');return true;}
   if(event.detail&&x>=65&&x<86&&y>=24&&y<=32){run('scratch');return true;}
+  controls.remember('pet');
   const now=performance.now();
   if(!taps||now-firstTap>1300){firstTap=now;taps=0;}
   if(++taps===3){run('treasure');return true;}
@@ -196,6 +273,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
  toy.onpointerdown=e=>{
   if(!available()||!enabled||!e.isPrimary||e.button!==0)return;
   run('play');
+  if(view.dataset.act==='letter')return;
   clearTimeout(timer);
   dragging=e.pointerId;
   toy.setPointerCapture(e.pointerId);
