@@ -51,6 +51,7 @@ def exercise(page):
     open_cat.click()
     menu.locator('[data-command=feather]').click()
     expect(slider).to_be_visible()
+    expect(slider).to_be_focused()
     action.press('Enter')
     expect(game.locator('b')).to_have_text('0 / 3')
     expect(slider).to_be_enabled()

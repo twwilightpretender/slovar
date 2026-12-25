@@ -62,7 +62,7 @@
  min-width:0;min-height:35px;padding:6px 12px;font:inherit;color:inherit;line-height:1.28;
  border:1px solid var(--hair);border-radius:2px;box-shadow:none;background:var(--paper);cursor:pointer
 }
-#pd-studio button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+#pd-studio button:is([aria-pressed=true],[aria-selected=true]){border-color:var(--accent);background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
 #pd-studio button:enabled:hover{border-color:var(--accent);background:var(--accent-soft)}
 #pd-studio :is(button,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #pd-studio button:disabled{opacity:1;color:var(--muted);cursor:default}
@@ -124,6 +124,38 @@
  .std-message:not(:empty){order:-1;flex:0 0 100%}
  #pd-studio .std-sections button{font-size:15px}
  .std-fabrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #pd-studio button{min-height:40px}
+ #pd-studio .std-coats button{gap:6px;padding-block:10px}
+ .std-coats svg{width:44px;height:40px}
+ #pd-studio .std-options button{scroll-margin-block:14px 80px}
+ #pd-studio .std-sections{position:sticky;top:0;padding:5px 0;background:var(--paper);z-index:1}
+}
+@media(max-width:540px){
+ :root[data-platinum] #pd-launcher .pd-launch-extras button.pd-studio-button{padding-inline:5px;gap:6px;font-size:14px}
+ #pd-launcher .pd-launch-main:has(.pd-study-corner){padding-block:6px;gap:8px}
+ #pd-studio .std-left,#pd-studio .std-right{padding:8px 10px}
+ #pd-studio .std-left{padding-bottom:2px}
+ #pd-studio .std-score{margin-top:8px}
+ #pd-studio .std-caption{margin-bottom:6px}
+ #pd-studio .std-score progress{margin-top:3px}
+ #pd-studio .std-score summary{margin:5px 0}
+ #pd-studio h2{font-size:21px}
+ #pd-studio h3{margin:8px 0 5px}
+ .std-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:370px){
+ #pd-studio .std-options button{font-size:12px}
+ #pd-studio footer button{font-size:12px;padding:4px}
+ #pd-studio footer .std-message:empty{display:none}
+ #pd-studio .std-coats button{padding-inline:0}
+}
+@media(max-width:540px) and (min-height:811px) and (max-height:900px){
+ #pd-launcher .pd-launch-main:has(.pd-study-corner) .pd-menu{
+  grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,390px);
+  .pd-game{flex-direction:column;justify-content:center;gap:4px;padding:6px 2px;font-size:14px}
+  .pd-game::after{display:none}
+  button:last-child:nth-child(odd){flex-direction:row;gap:8px}
+ }
 }
 @media(max-height:530px) and (min-width:781px){.std-content{max-height:310px}}
 @media(min-width:541px) and (max-height:610px){

@@ -41,6 +41,15 @@
  &[data-game=brush] .pd-cat-sleepy,&[data-reaction=done] .pd-cat-sleepy{display:none}
  &[data-game=brush][data-reaction=hit] .pd-cat-head{transform:translate(1px,-1px)}
 }
+@media(min-width:541px) and (max-height:500px){
+ #pd-cat-play[open]{
+  display:grid;width:min(800px,calc(100vw - 24px));padding:10px;
+  grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:4px 12px;
+  header{grid-column:1/-1;margin-bottom:4px}
+  .cp-stage{grid-column:1;grid-row:2 / 6}
+  .cp-hint,input,footer,.cp-feedback{grid-column:2;margin-block:2px}
+ }
+}
 .cp-firefly{display:none}
 @media(prefers-reduced-motion:no-preference){
  #pd-cat-play[data-motion][data-reaction=hit]{

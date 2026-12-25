@@ -18,7 +18,7 @@ export function walkCat(view:HTMLElement,dialog:HTMLDialogElement,archOnly:boole
  const body=stage.querySelector('svg')!;
  const head=view.querySelector('.pd-cat-head')!;
  body.querySelector('.pd-striding-head')!.append(head.cloneNode(true));
- if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_ROOM==='1')paintCoat(stage,coatId(view.dataset.coat));
+ if(view.dataset.coat)paintCoat(stage,coatId(view.dataset.coat));
  const spine=body.querySelector('.pd-striding-body')!;
  const legs=Array.from(body.querySelectorAll<SVGGElement>('[data-leg]'));
  const tail=body.querySelector('.pd-raised-tail')!;

@@ -1,7 +1,9 @@
-import {studyCorner,studioEnabled} from './room-studio';
-import {finishes as rooms,woodKey as sceneKey,availableFinish as availableScene} from '../core/room-record';
+import {studyCorner} from './room-studio';
+import {studioEnabled} from './room-mode';
+import {readerStorage,isProfileStorageEvent,isReaderStorageEvent} from './reader-storage';
+import {finishes as rooms,woodKey as sceneKey,designKey,recordKey,availableFinish as availableScene} from '../core/room-record';
 import {collected,studyCollection,type Volume} from '../core/study-collection';
-import {catalogAvailable,flashcardsAvailable,isStudyStorageKey,platinumPreference,preferenceGet,preferenceSet,readFlashcards} from '../private/profile-storage';
+import {catalogAvailable,flashcardsAvailable,isStudyStorageKey,platinumPreference,readFlashcards} from '../private/profile-storage';
 import {countNotes} from './reader-research-store';
 import {studyTransfer} from './study-transfer';
 import {button,el,meter} from './study-elements';
@@ -27,27 +29,31 @@ const stamps=[
  'M0 0h3v10H0zm4 1h3v9H4zm4 0h2v2h1v4h1v3h-2V8H9V4H8zM0 11h12v1H0z',
  'M5 0h2v2h2v1h2v1h1v1H0V4h1V3h2V2h2zM1 6h2v4H1zm4 0h2v4H5zm4 0h2v4H9zM0 11h12v1H0z',
 ];
-const getScene=()=>{try{return Number(preferenceGet(sceneKey));}catch{return 0;}};
+const getScene=()=>{
+ if(!flashcardsAvailable())return 0;
+ try{return Number(readerStorage.getItem(sceneKey));}catch{return 0;}
+};
 
 function volumes(notes:number|null){
  const cards=readFlashcards();
  return {collection:studyCollection(cards,notes,!catalogAvailable()),summary:progressSummary(cards)};
 }
-const studyChanged=(e:StorageEvent)=>isStudyStorageKey(e.key)||e.key===sceneKey;
+const studyChanged=({key}:StorageEvent)=>isStudyStorageKey(key)||isProfileStorageEvent(key,sceneKey,designKey,recordKey)||
+ (isReaderStorageEvent(key)&&key?.includes('reader-known-v1:'));
 
 export function launcherRoom(dialog:HTMLDialogElement,english:()=>boolean){
  const room=createRoom(dialog);
  let collection:Volume[]=[],summary:ProgressSummary|undefined;
  let revision=0;
- const studio=studioEnabled?studyCorner(dialog,room.view,()=>{
+ const studio=studioEnabled()?studyCorner(dialog,room.view,()=>{
   const earned=collection.filter(collected).length;
   return {english:english(),scene:availableScene(getScene(),earned),earned,ornaments:room.ornaments(collection,english())};
  },render):undefined;
  function render(){
   const total=collection.filter(collected).length;
   const scene=availableScene(getScene(),total);
-  room.update(collection,scene,english(),summary?.counts);
-  studio?.update(english(),summary?.counts[1],scene);
+  const en=english(),design=room.update(collection,scene,en,summary?.counts);
+  if(design)studio?.update(en,summary?.counts[1],scene,design);
  }
  async function refresh(){
   if(!flashcardsAvailable())return;
@@ -147,7 +153,7 @@ function openCollection(english:boolean,onClose?:()=>void){
    if(!b){
     b=button('',()=>{
      scene=i;updateRoom();
-     try{preferenceSet(sceneKey,String(i));}catch{/* The shelf still works without storage. */}
+     try{readerStorage.setItem(sceneKey,String(i));}catch{/* The shelf still works without storage. */}
     });
     scenes.append(b);
    }

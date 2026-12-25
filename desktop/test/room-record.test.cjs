@@ -116,3 +116,120 @@ test('profile copies preserve the design and peak, skip unrelated data and undo 
  const reset=profileSettings({getItem:k=>k===designKey?'{"coat":"unknown"}':k===recordKey?'1e5':null});
  assert.deepEqual(new Map(reset),new Map([[designKey,JSON.stringify(readDesign(null))],[recordKey,'0']]));
 });
+
+test('record retries a quota failure, avoids duplicate writes and respects a replacement profile',async()=>{
+ const {trackLibrary,recordKey}=await room;
+ let stored=null,blocked=true,writes=0;
+ const read=trackLibrary({
+  getItem(key){assert.equal(key,recordKey);return stored;},
+  setItem(key,value){assert.equal(key,recordKey);writes++;if(blocked)throw Error('quota');stored=value;}
+ });
+ assert.equal(read(1050).books,25);
+ assert.equal(stored,null);
+ blocked=false;
+ assert.equal(read(1).books,25);
+ assert.equal(stored,'1050');
+ assert.equal(read(1050).books,25);
+ assert.equal(writes,2);
+ stored='5';
+ assert.equal(read(0).books,2);
+ stored=null;
+ assert.equal(read(0).books,0);
+ assert.equal(writes,2);
+});
+
+test('studio save rolls back both a new and an existing design if its wood finish cannot be written',async()=>{
+ const {designKey,woodKey,saveDesign,readDesign}=await room;
+ for(const initial of [[],[[designKey,'{"coat":"ginger"}'],[woodKey,'0']]]){
+  const values=new Map(initial);
+  const store={getItem:k=>values.get(k)??null,removeItem:k=>values.delete(k),
+   setItem(k,v){if(k===woodKey)throw Error('quota');values.set(k,v);}};
+  assert.throws(()=>saveDesign(store,readDesign('{"coat":"calico"}'),1),/quota/);
+  assert.deepEqual([...values],initial);
+ }
+});
+
+// Compile the real Vite guards and reader storage with independent profile
+// lifetimes, sharing the same browser origin. No server or UI is required.
+async function roomClient(mode,flag){
+ const {rolldown}=await import('rolldown');
+ const bundle=await rolldown({cwd:join(__dirname,'../..'),input:'test-room',
+  transform:{define:{'import.meta.env':JSON.stringify({MODE:mode,VITE_PLATINUM_ROOM:flag})}},
+  plugins:[{
+   name:'room-profile',
+   resolveId(id){
+    if(id==='test-room'||id==='../private/profile-storage')return '\0'+id;
+   },
+   load(id){
+    if(id==='\0test-room')return [
+     "export * from './src/ui/room-mode.ts'","export * from './src/ui/reader-storage.ts'",
+     "export * from '../private/profile-storage'"
+    ].join(';');
+    if(id==='\0../private/profile-storage')return `
+     let name='',cards=false;
+     export function signIn(id,allowed){name=id;cards=allowed;}
+     export function authenticatedProfileIdentity(){return name;}
+     export function flashcardsAvailable(){return cards;}
+    `;
+   }
+  }]});
+ try{
+  const {output}=await bundle.generate({format:'esm'});
+  return await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64')+'#'+crypto.randomUUID());
+ }finally{await bundle.close();}
+}
+
+test('studio is opt-out on public Platinum and desktop, but requires a signed-in study profile on the unified site',async()=>{
+ for(const mode of ['production','development','desktop']){
+  assert.equal((await roomClient(mode)).studioEnabled(),true);
+  assert.equal((await roomClient(mode,'0')).studioEnabled(),false);
+ }
+ for(const mode of ['private','test']){
+  const client=await roomClient(mode,'1');
+  client.signIn('person',true);
+  assert.equal(client.studioEnabled(),false);
+ }
+ const privateClient=await roomClient('private-unified');
+ assert.equal(privateClient.studioEnabled(),false);
+ privateClient.signIn('',true);
+ assert.equal(privateClient.studioEnabled(),false);
+ privateClient.signIn('person',false);
+ assert.equal(privateClient.studioEnabled(),false);
+ privateClient.signIn('person',true);
+ assert.equal(privateClient.studioEnabled(),true);
+ const disabled=await roomClient('private-unified','0');
+ disabled.signIn('person',true);
+ assert.equal(disabled.studioEnabled(),false);
+});
+
+test('studio appearance and high score stay with their account and preserve public keys',async t=>{
+ const {readDesign,saveDesign,trackLibrary,designKey,recordKey,woodKey}=await room;
+ const data=new Map(),original=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+  getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)
+ }});
+ t.after(()=>{if(original)Object.defineProperty(globalThis,'localStorage',original);else delete globalThis.localStorage;});
+ const pub=await roomClient('production'),a=await roomClient('private-unified'),b=await roomClient('private-unified');
+ saveDesign(pub.readerStorage,readDesign('{"coat":"calico"}'),2);
+ trackLibrary(pub.readerStorage)(5);
+ assert.equal(data.get(woodKey),'2');
+ assert.equal(data.get(recordKey),'5');
+ assert.throws(()=>a.readerStorage.getItem(designKey),/profile unavailable/);
+ a.configureReaderStorage('a:b');b.configureReaderStorage('a');
+ assert.equal(a.readerStorage.getItem(designKey),null);
+ saveDesign(a.readerStorage,readDesign('{"coat":"silver"}'),3);
+ trackLibrary(a.readerStorage)(1050);
+ for(const key of [designKey,woodKey,recordKey]){
+  assert.equal(b.readerStorage.getItem(key),null);
+  const name='reader-private-v1:a%3Ab:'+key;
+  assert.equal(a.isProfileStorageEvent(name,key),true);
+  assert.equal(b.isProfileStorageEvent(name,key),false);
+  assert.equal(pub.isProfileStorageEvent(name,key),false);
+ }
+ assert.equal(trackLibrary(b.readerStorage)(0).books,0);
+ assert.equal(trackLibrary(a.readerStorage)(0).books,25);
+ assert.equal(trackLibrary(pub.readerStorage)(0).books,2);
+ assert.equal(readDesign(pub.readerStorage.getItem(designKey)).coat,'calico');
+ assert.equal(readDesign(a.readerStorage.getItem(designKey)).coat,'silver');
+ assert.throws(()=>a.configureReaderStorage('a'),/Reload/);
+});

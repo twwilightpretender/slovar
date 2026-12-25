@@ -1,5 +1,6 @@
 import {actionSeconds,befriend,readFriendship,trustLevel,surprise,nextHabit,nextMood,restSeconds,type Mood,type CatAction} from './cat-behavior';
 import {playtime} from './cat-play';
+import {studioEnabled} from './room-mode';
 import {catLife} from './room-cat-life';
 import {walkCat} from './room-walk';
 import {readerStorage} from './reader-storage';
@@ -10,17 +11,16 @@ import scenes from './cat-scenes.svg?raw';
 import './room-cat.css';
 import './cat-scenes.css';
 
-const furnished=import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_ROOM==='1';
-const preview=furnished||import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1';
 const nameKey='pd-cat-name',bondKey='pd-cat-friendship-v1';
 function bond(){
  try{return readFriendship(readerStorage.getItem(bondKey));}catch{return readFriendship(null);}
 }
-const cleanName=(text:string)=>{
+const cleanName=(text:string,preview:boolean)=>{
  const plain=text.trim().replace(/\s+/gu,' ');
  if(!preview)return plain.slice(0,24);
  // Preserve emoji and combining accents at the visible character limit.
  const safe=plain.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/gu,'').trim();
+ if(!Intl.Segmenter)return Array.from(safe).slice(0,24).join('');
  let count=0;
  for(const {index} of new Intl.Segmenter().segment(safe)){
   if(++count>24)return safe.slice(0,index);
@@ -33,8 +33,10 @@ const button=(className:string)=>{
 };
 
 function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=>void,purr:()=>void){
+ const furnished=studioEnabled();
+ const preview=furnished||import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1';
  let name='',english=false;
- try{name=cleanName(readerStorage.getItem(nameKey)??'');}catch{/* No local storage. */}
+ try{name=cleanName(readerStorage.getItem(nameKey)??'',preview);}catch{/* No local storage. */}
  const say=(ru:string,en:string)=>english?en:ru;
  const open=button('pd-cat-choice');
  open.innerHTML='<span class="pd-window-plaque"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges"><path d="M4 1h3v5H4zm5 0h3v5H9zM0 5h3v4H0zm13 0h3v4h-3zM6 7h4v2h2v2h2v3h-2v1H9v-1H7v1H4v-1H2v-3h2V9h2z"/></svg><span></span></span>';
@@ -168,7 +170,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
  }};
  form.onsubmit=e=>{
-  e.preventDefault();name=cleanName(input.value);
+  e.preventDefault();name=cleanName(input.value,preview);
   try{
    if(name)readerStorage.setItem(nameKey,name);else readerStorage.removeItem(nameKey);
   }catch{/* The nickname can still be used until the tab closes. */}
@@ -197,7 +199,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
  let dragging:number|undefined;
  const night=()=>view.dataset.phase==='night';
  const available=()=>active&&dialog.open&&!document.hidden&&!controls.panel.open&&!controls.games?.panel.open&&
-  (!furnished||!document.querySelector('#pd-studio[open]'));
+  (!controls.games||!document.querySelector('#pd-studio[open]'));
  function lookAway(){
   cancelAnimationFrame(frame);frame=0;
   clearTimeout(glance);
@@ -259,8 +261,11 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   active=visible;taps=0;
   enabled=motion;
   controls.motion(enabled);
-  if(!active){controls.life?.leave();controls.games?.panel.close();}
-  if(!active&&controls.panel.open)controls.panel.close();
+  if(!active)controls.life?.leave();
+  // Backgrounding a phone tab must not discard an unfinished game or name.
+  if(!active&&(!dialog.open||!document.hidden)){
+   controls.games?.panel.close();controls.panel.close();
+  }
   if(welcome&&available()){
    welcome=false;
    run(controls.level()>=2&&enabled?'knead':'welcome',false);

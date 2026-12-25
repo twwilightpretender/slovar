@@ -43,6 +43,10 @@ export const readerStorage={
 };
 // The lock spans all generations, even during activation.
 export const readerResourceName=(name:string)=>(name==='slovar-reader-session-v1'?scope():readerPrefix())+name;
+// Account-scoped preferences (non-reader keys) survive reader generation changes.
+export function isProfileStorageEvent(key:string|null,...names:string[]){
+ return prefix!==undefined&&(key===null||names.some(name=>key===prefix+name));
+}
 export function isReaderStorageEvent(key:string|null){return prefix!==undefined&&(key===null||key.startsWith(prefix+'reader-'));}
 
 export function hasRestoredReader(){return localStorage.getItem(scope()+active)!==null;}

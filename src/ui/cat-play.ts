@@ -27,9 +27,13 @@ export function playtime(view:HTMLElement,menu:HTMLDialogElement,say:Localize,co
  const feather=get('feather'),cord=get('cord'),brush=get('brush');
  const hint=el('p','','cp-hint'),feedback=el('p','','cp-feedback');
  feedback.setAttribute('role','status');
+ hint.id='cp-hint';panel.setAttribute('aria-describedby',hint.id);
  const turn=button('',attempt,'cp-turn');
  turn.autofocus=true;
- const slow=button('',()=>{manual=!manual;beginTurn();},'cp-slow');
+ const slow=button('',()=>{
+  manual=!manual;beginTurn();
+  (manual?slider:turn).focus();
+ },'cp-slow');
  const footer=el('footer');
  footer.append(turn,slow);
  const slider=el('input');slider.type='range';slider.min='-10';slider.max='10';
@@ -39,12 +43,16 @@ export function playtime(view:HTMLElement,menu:HTMLDialogElement,say:Localize,co
 
  let kind:CatGame='feather',tally=0,enabled=false,manual=false,locked=false;
  let frame=0,timer=0,started=0,ready=false,drag:number|undefined;
+ let previousX=0,previousY=0;
  function stop(){
   cancelAnimationFrame(frame);clearTimeout(timer);
   drag=undefined;
  }
  function draw(position:number){
   const {x,y,ready:inside}=featherPoint(position);
+  // RAF often lands on the same pixel, especially near the ends of the arc.
+  if(x===previousX&&y===previousY&&panel.dataset.range)return;
+  previousX=x;previousY=y;
   feather.setAttribute('transform','translate('+x+' '+y+')');
   cord.setAttribute('d','M94 0L'+x+' '+(y-7));
   panel.style.setProperty('--cp-focus',Math.round((x-77)/16)+'px');
@@ -153,8 +161,10 @@ export function playtime(view:HTMLElement,menu:HTMLDialogElement,say:Localize,co
   // Reuse the dressed cat without duplicating any scene IDs or clip paths.
   get('cat').replaceChildren(view.querySelector('.pd-rest')!.cloneNode(true));
   get('paw').replaceChildren(view.querySelector('.pd-high-five')!.cloneNode(true));
+  beginTurn();
   if(!panel.open)panel.showModal();
-  beginTurn();panel.scrollTop=0;turn.focus();
+  panel.scrollTop=0;
+  (slider.hidden?turn:slider).focus({preventScroll:true});
  }
  view.querySelector('svg')!.insertAdjacentHTML('beforeend',`<g class="cp-firefly">
   <path fill="#fff65c" opacity=".27" d="M92 26h6v2h2v6h-2v2h-6v-2h-2v-6h2z"/>

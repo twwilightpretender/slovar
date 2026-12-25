@@ -61,3 +61,34 @@ export function wordCount(n:number,en:boolean){
  const unit=en?n===1?'word':'words':teens?'слов':last===1?'слово':last>=2&&last<=4?'слова':'слов';
  return value+' '+unit;
 }
+
+type RoomStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
+// Keep a failed write only for this launcher. A restored or cleared profile
+// must never be repopulated from a previous module-level record.
+export function trackLibrary(storage:Pick<RoomStorage,'getItem'|'setItem'>){
+ let pending=0;
+ return (words:number)=>{
+  let previous=0;
+  try{previous=readRecord(storage.getItem(recordKey));}catch{/* Storage blocked. */}
+  const library=libraryProgress(words,Math.max(previous,pending));
+  pending=0;
+  if(library.peak>previous){
+   try{storage.setItem(recordKey,String(library.peak));}
+   catch{pending=library.peak;}
+  }
+  return library;
+ };
+}
+
+// Appearance and the wood colour selected in My progress are one change.
+export function saveDesign(storage:RoomStorage,design:Design,scene:number){
+ const old=storage.getItem(designKey),next=JSON.stringify(design);
+ const wood=storage.getItem(woodKey);
+ if(old!==next)storage.setItem(designKey,next);
+ try{if(wood!==String(scene))storage.setItem(woodKey,String(scene));}
+ catch(error){
+  if(old===null)storage.removeItem(designKey);
+  else if(old!==next)storage.setItem(designKey,old);
+  throw error;
+ }
+}

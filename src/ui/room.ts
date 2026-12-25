@@ -7,7 +7,8 @@ import {launcherCat} from './room-cat';
 import seasons from './room-seasons.svg?raw';
 import medals from './room-prizes.svg?raw';
 import {prizes} from './platinum-progress-model';
-import {studioEnabled,decorateDesk,type Ornament} from './room-studio';
+import {studioEnabled} from './room-mode';
+import {decorateDesk,type Ornament} from './room-studio';
 import {gifts} from './room-cat-life';
 import './room.css';
 
@@ -63,7 +64,7 @@ export function createRoom(dialog:HTMLDialogElement){
 
  const lifetime=new AbortController();
  let clock:number|undefined,petTimer:number|undefined;
- const launcher=dialog.id==='pd-launcher';
+ const launcher=dialog.id==='pd-launcher',furnished=studioEnabled();
  const isVisible=()=>dialog.open&&!document.hidden&&view.isConnected&&
   !(launcher&&document.querySelector('#pd-collection[open],#settings[open],#pd-support[open],#pd-studio[open]'));
  const soundOn=()=>platinumPreference('pd-sound','0')==='1';
@@ -142,7 +143,7 @@ export function createRoom(dialog:HTMLDialogElement){
 
  function update(collection:Volume[],scene:number,english:boolean,counts:number[]=[]){
   view.dataset.scene=String(scene);
-  const description=studioEnabled?(english?'Study overlooking Moscow and the mountains. A cat rests beside the lantern.':
+  const description=furnished?(english?'Study overlooking Moscow and the mountains. A cat rests beside the lantern.':
     'Кабинет с видом на Москву и горы. У лампы отдыхает кот.'):english?'Study overlooking Moscow and the mountains. A ginger cat rests on books beside a lantern.':
     'Кабинет с видом на Москву и горы. У лампы отдыхает рыжий кот.';
   const catLabel=english?'Pet the cat':'Погладить кота';
@@ -161,15 +162,18 @@ export function createRoom(dialog:HTMLDialogElement){
    const earned=(counts[i]??0)>=prizes[i][1];
    g.style.display=earned?'':'none';
   });
-  view.toggleAttribute('data-ledge',[0,10].some(i=>collection[i]&&collected(collection[i])));
-  view.toggleAttribute('data-hourglass',!!collection[7]&&collected(collection[7]));
-  if(studioEnabled)decorateDesk(view);
+  const design=furnished?decorateDesk(view):undefined;
+  if(!furnished){
+   view.toggleAttribute('data-ledge',[0,10].some(i=>collection[i]&&collected(collection[i])));
+   view.toggleAttribute('data-hourglass',!!collection[7]&&collected(collection[7]));
+  }
   const visible=(g:SVGGElement)=>g.style.display!=='none'&&!g.hasAttribute('data-put-away');
   items.forEach((g,i)=>{if(visible(g))names.push(rewards[i][english?2:1]);});
   awards.forEach((g,i)=>{if(visible(g))names.push(prizes[i][english?5:4]);});
   drawing.setAttribute('aria-label',[description,names.join(', ')].join(' ').trim());
   updateWindow();
   if(!soundOn())stopPurr();
+  return design;
  }
  function preview(index:number,english:boolean){
   const [,ru,en,bounds]=rewards[index];
