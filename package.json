@@ -20,6 +20,8 @@
     "@tesseract.js-data/fra": "1.0.0",
     "@tesseract.js-data/rus": "1.0.0",
     "@types/node": "^26.6.5",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4",
     "tesseract.js": "7.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"

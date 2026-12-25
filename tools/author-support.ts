@@ -1,13 +1,15 @@
 import {readFileSync,statSync} from 'node:fs';
-import {createRequire} from 'node:module';
-import path from 'node:path';
+import jsQR from 'jsqr';
+import qrcode from 'qrcode-generator';
 
-// A configured build intentionally includes a public recipient link. No URL
-// overrides from the browser, user profile, query string or remote services.
-export function authorSupport(file:string|undefined){
- if(!file)return '';
- if(statSync(file).size>1024)throw Error('Use a plain text recipient link.');
- const raw=readFileSync(file,'utf8').trim();
+// The same public support address ships with the web and desktop launchers.
+// Only a build-time override can replace it. An explicit empty string opts out.
+const authorLink='https://c2c.cbrpay.ru/AS1I003K4D2AVFCS8108QGAILK56GNM1';
+
+export function authorSupport(file?:string){
+ if(file==='')return '';
+ if(file&&statSync(file).size>1024)throw Error('Use a plain text recipient link.');
+ const raw=file?readFileSync(file,'utf8').trim():authorLink;
  const invalid=()=>new Error('Expected one HTTPS payment link in a supported SBP format.');
  if(!/^https:\/\/[!-~]{1,950}$/.test(raw)||raw.includes('\\'))throw invalid();
  let url:URL;
@@ -17,9 +19,7 @@ export function authorSupport(file:string|undefined){
  if(!supported||url.href!==raw||url.username||url.password||url.port||
     !/^\/[^/]/.test(url.pathname)||/%(?:00|09|0a|0d)/i.test(raw))throw invalid();
 
- // Use the two existing build tools only when explicitly configured.
- const load=createRequire(path.resolve('sync/qr/package.json'));
- const qr=load('qrcode-generator')(0,'M');
+ const qr=qrcode(0,'M');
  qr.addData(raw,'Byte');qr.make();
  const count=qr.getModuleCount(),side=count+8,scale=6,width=side*scale;
  const rgba=new Uint8ClampedArray(width*width*4).fill(255);
@@ -32,7 +32,7 @@ export function authorSupport(file:string|undefined){
    rgba.fill(0,k,k+3);
   }
  }
- if(load('jsqr')(rgba,width,width)?.data!==raw)throw Error('Payment code failed its local round trip.');
+ if(jsQR(rgba,width,width)?.data!==raw)throw Error('Payment code failed its local round trip.');
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+side+' '+side+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+d+'"/></svg>';
  return JSON.stringify({url:raw,image:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')});
 }

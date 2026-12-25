@@ -35,10 +35,27 @@ def check(page):
             if dialog == 'pd-launcher':
                 assert box.evaluate('d => d.scrollHeight <= d.clientHeight + 1')
 
+    def check_coffee():
+        launcher = page.locator('#pd-launcher[open]')
+        coffee = launcher.locator('.pd-launch-main .ps-link')
+        assert launcher.locator('.ps-link').count() == 1
+        assert coffee.inner_text() == 'Автору на кофе'
+        assert coffee.evaluate('b => b.getBoundingClientRect().bottom <= innerHeight')
+        coffee.press('Enter')
+        support = page.locator('#pd-support[open]')
+        assert support.locator('.ps-note').inner_text() == 'Если словарь тебе нравится, то буду рад твоей поддержке!'
+        support.locator('img').evaluate('img => img.decode()')
+        assert support.locator('a').get_attribute('href') == support.locator('textarea').input_value()
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#pd-support', state='detached')
+        assert coffee.evaluate('b => document.activeElement === b')
+
     check_layout('pd-launcher')
+    check_coffee()
     assert visible_pieces('pd-launcher') == []
     page.click('#pd-launcher .pd-choice button')
     check_layout('pd-launcher')
+    check_coffee()
     page.click('#pd-launcher .pd-progress-button')
     check_layout('pd-collection')
     assert visible_pieces('pd-collection') == []

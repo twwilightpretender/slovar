@@ -152,6 +152,11 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    if(desktop)window.dispatchEvent(new CustomEvent('platinum-draw-shortcuts',{detail:{main,lang}}));
    dialog.dataset.screen=choose?'choice':'menu';
    dialog.lang=lang?'en':'ru';
+   const extras=document.createElement('div');extras.className='pd-launch-extras';
+   extras.append(createProgressButton(!!lang,room.refresh));
+   if(import.meta.env.PLATINUM_SUPPORT_JSON){
+     extras.append(supportButton(room.view,dialog,!!lang,desktop,import.meta.env.PLATINUM_SUPPORT_JSON));
+   }
    if(choose){
      const choices=document.createElement('div');choices.className='pd-choice';
      for(const [label,isMobile] of [[lang?'Desktop':'Компьютер',false],[lang?'Mobile':'Телефон',true]] as const){
@@ -169,7 +174,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
        };
        choices.append(b);
      }
-     main.append(choices);
+     main.append(choices,extras);
    }else{
      const menu=document.createElement('div');menu.className='pd-menu';const small=dialog.dataset.layout==='mobile'||innerWidth<=820;
      const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','cards','settings'];
@@ -187,10 +192,9 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
          menu.append(shelf);
        }
      }
-     main.append(menu);
+     main.append(menu,extras);
      const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};if(!desktop)main.append(back);
    }
-   main.append(createProgressButton(!!lang,room.refresh));
    const foot=document.createElement('div'),version=document.createTextNode(desktop?'Platinum Dict':'Platinum Dict · 1.0');
    foot.className='pd-preview-label';foot.append(version);
    if(desktop)void window.platinumDesktop?.updateInfo?.().then(info=>{
@@ -209,9 +213,6 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      draw();
    };
    foot.append(' · ',motionButton);
-   if(import.meta.env.PLATINUM_SUPPORT_JSON){
-     foot.append(' · ',supportButton(room.view,dialog,!!lang,desktop,import.meta.env.PLATINUM_SUPPORT_JSON));
-   }
    if((lang?'en':'ru')!==workspaceLanguage){
      const apply=pixelButton(lang?'Apply language':'Применить язык','pd-back');
      apply.title=lang?'Reload workspace with the chosen language':'Перезагрузить рабочее пространство с выбранным языком';
@@ -266,7 +267,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      }else if(corners[i])place(i,corners[i],48);
    });
    if(!wide&&!books.some(img=>img.style.getPropertyValue('--flight-visible')==='visible')){
-     // On a compact menu there can still be room beside the two short links
+     // On a compact menu there can still be room beside the actions
      // below the grid. Keep the whole flight, including rotation, clear of them.
      const menu=main.querySelector('.pd-menu')?.getBoundingClientRect();
      const links=items.filter(item=>menu&&item.top>=menu.bottom);

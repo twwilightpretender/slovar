@@ -12,10 +12,16 @@ function fixture(t){
   return path.join(dir,'platinum-support.txt');
 }
 
-test('support stays disabled by default and rejects unrelated or ambiguous addresses',async t=>{
+test('the default launcher has a C2C coffee code and builds can explicitly opt out',async()=>{
   const {authorSupport}=await import('../../tools/author-support.ts');
-  assert.equal(authorSupport(undefined),'');
+  const {url,image}=JSON.parse(authorSupport());
+  assert.ok(/^https:\/\/c2c\.cbrpay\.ru\/[A-Z0-9]{32}$/.test(url));
+  assert.ok(image.startsWith('data:image/svg+xml;base64,'));
   assert.equal(authorSupport(''),'');
+});
+
+test('support rejects unrelated or ambiguous addresses',async t=>{
+  const {authorSupport}=await import('../../tools/author-support.ts');
   const file=fixture(t);
   for(const value of [
     '', 'https://qr.nspk.ru/', 'http://qr.nspk.ru/example',
@@ -34,20 +40,14 @@ test('support stays disabled by default and rejects unrelated or ambiguous addre
   }
 });
 
-const qrModules=path.resolve(__dirname,'../../sync/qr/node_modules');
-const available=['jsqr','qrcode-generator'].every(pkg=>fs.existsSync(path.join(qrModules,pkg)));
-test('a C2C transfer code round-trips with its exact recipient identifier',{
-  skip:available?false:'Requires npm ci --prefix sync/qr --ignore-scripts'
-},async t=>{
+test('a C2C transfer code round-trips with its exact recipient identifier',async t=>{
   const {authorSupport}=await import('../../tools/author-support.ts');
   const file=fixture(t);
   const url=c2c.replace('ONLY','0123');
   fs.writeFileSync(file,url+'\n');
   assert.equal(JSON.parse(authorSupport(file)).url,url);
 });
-test('configured builds round-trip a test link with its original query intact',{
-  skip:available?false:'Requires npm ci --prefix sync/qr --ignore-scripts'
-},async t=>{
+test('configured builds round-trip a test link with its original query intact',async t=>{
   const {authorSupport}=await import('../../tools/author-support.ts');
   const url='https://qr.nspk.ru/EXAMPLE-DO-NOT-PAY?type=00&cur=RUB&note=a%2Bb';
   const file=fixture(t);
