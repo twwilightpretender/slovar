@@ -13,6 +13,7 @@ import './desktop-welcome.css';
 
 interface Actions {
  openFolder:()=>void|Promise<void>;
+ starter:()=>Promise<void>;
  startDeck:(deck:string)=>void;
 }
 
@@ -84,6 +85,14 @@ export function installDesktopWelcome(actions:Actions){
   right.append(heading,
    option('desktop-example','reader',say('Попробовать на примере','Try a sample'),
     say('Первая карточка из рассказа. Словари не нужны.','A short story and your first card. No dictionaries required.'),story),
+   option('desktop-starter','search',say('Подключить 8 словарей','Get 8 free dictionaries'),
+    say('Переводы и определения. Без интернета.','Translations and definitions. Works offline.'),async()=>{
+      const control=right.querySelector<HTMLButtonElement>('#desktop-starter')!;
+      control.disabled=true;
+      error.textContent=say('Устанавливаем словари…','Installing dictionaries…');
+      try{await actions.starter();if(!dialog.open)remember();}
+      finally{control.disabled=false;error.textContent='';}
+    }),
    option('desktop-folder','library',say('Открыть свою папку','Open your folder'),
     say('Подключите словари с компьютера.','Connect dictionaries on this computer.'),async()=>{
      // The desktop client closes the welcome only after a folder is chosen.

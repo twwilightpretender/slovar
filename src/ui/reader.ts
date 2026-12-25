@@ -79,6 +79,27 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     if(expanded&&!document.fullscreenElement)setExpanded(false);
   });
   quick.append(openFile,formats,caption,expandButton,styleButton,smaller,larger);editor.before(quick);
+  let ocr:HTMLButtonElement|undefined;
+  if(import.meta.env.MODE==='desktop'){
+    const button=quickButton(label('Распознать','Recognize'));
+    ocr=button;button.id='reader-ocr';
+    button.title=label('Распознать текст отсканированных страниц PDF','Recognize text in scanned PDF pages');
+    caption.after(button);
+    button.onclick=async()=>{
+      const doc=currentDocument(),book=doc.book;
+      if(busy||book?.format!=='pdf')return;
+      button.disabled=true;
+      try{
+        if(!originalMode)setPdfMode(true);
+        const {showOcr}=await import('./reader-ocr');
+        await pendingPdf;
+        if(!opened||busy||doc.id!==library.active)return;
+        const pdf=pdfViewer?.source(book.id);
+        if(!pdf)throw Error(label('Для распознавания нужен оригинал PDF.','The original PDF is required for recognition.'));
+        await showOcr({pdf,book,language:language(),create:addDocument});
+      }catch(e){showError(String(e));}finally{button.disabled=false;}
+    };
+  }
   function updateQuick(){
     const empty=editing&&!editor.value&&!currentDocument().book;
     quick.hidden=busy||(!empty&&editing);
@@ -90,6 +111,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     expandButton.setAttribute('aria-pressed',String(expanded));
     expandButton.textContent=expanded?'↙':'⛶';
     const doc=currentDocument();
+    if(ocr)ocr.hidden=doc.book?.format!=='pdf';
     caption.textContent=caption.title=doc.book?.title??doc.title;
     smaller.disabled=size.valueAsNumber<=Number(size.min);
     larger.disabled=size.valueAsNumber>=Number(size.max);
@@ -122,6 +144,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}},
     createCard?(draft,added)=>{clearTimeout(lookupTimer);trackPosition();createCard(draft,added);}:undefined,review,()=>pdfViewer?.markup);
   const mobile=attachMobileReader(panel,research.bar);
+  const tabs=import.meta.env.MODE==='desktop'
+    ?(await import('./reader-desktop-tabs')).attachDesktopTabs(panel,()=>library,switchDocument,()=>get('import').click())
+    :undefined;
   research.grammar.view('reading');
   const languages=document.createElement('div');languages.className='reader-tools reader-languages';
   const languageLabel=document.createElement('h3');languageLabel.className='reader-menu-label';
@@ -274,6 +299,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   }
   function setBusy(value:boolean){
     busy=value;
+    tabs?.busy(value);
     updateQuick();
     for(const id of ['document','add','delete','rename','biblio','import','clear','edit','export','file','all-books','book-tools'])
       get<HTMLButtonElement>(id).disabled=value;
@@ -354,6 +380,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
         return false;
       }
       readerStorage.setItem(key, editor.value);
+      if(library.active==='legacy'&&!savedText&&editor.value)tabs?.refresh();
       savedText = editor.value;
       dirty = false;
       textError = '';
@@ -445,6 +472,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     void syncPdf();research.refresh();
   }
   function renderDocuments() {
+    if(libraryReadable)tabs?.refresh();
     updateQuick();
     const groups=new Map<string,HTMLOptGroupElement>();
     documents.replaceChildren();
@@ -740,21 +768,22 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function newDocument(title: string): ReaderDocument {
     return { id: crypto.randomUUID(), title };
   }
-  function addDocument(title: string, text = '') {
-    if (busy||!flushDocument()) return;
+  function addDocument(title: string, text = '',lang=language()) {
+    if (busy||!flushDocument()) return false;
     const doc = newDocument(title);
     try {
       if (text) readerStorage.setItem(textKey(doc.id), text);
     } catch {
       showError(tr('Не удалось сохранить новый текст. Проверьте свободное место в хранилище браузера.'));
-      return;
+      return false;
     }
     if (!saveLibrary({ active: doc.id, documents: [...library.documents, doc] })) {
       if (text) removeDocumentFiles(doc.id);
-      return;
+      return false;
     }
-    showDocument({ text, state: { editing: !text,...flags(language()) } });
+    showDocument({ text, state: { editing: !text,...flags(lang) } });
     (editing ? editor : get('title')).focus({preventScroll:true});
+    return true;
   }
   async function switchDocument(id:string):Promise<boolean>{
     documents.value=library.active;

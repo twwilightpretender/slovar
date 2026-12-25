@@ -1,0 +1,59 @@
+#reader-desktop-tabs {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-width:0;
+  margin-top:7px;
+  grid-column:1/-1;
+}
+#reader-desktop-tabs [role=tablist] {
+  display:flex;
+  gap:5px;
+  min-width:0;
+  overflow:auto hidden;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line) transparent;
+}
+#reader-desktop-tabs [role=presentation], #reader-tab-open {
+  display:flex;
+  flex:none;
+  align-items:center;
+  border:1px solid var(--line);
+  border-radius:var(--rs);
+  background:var(--panel);
+}
+#reader-desktop-tabs [role=presentation]:has([aria-selected=true]) {
+  color:var(--accent);
+  background:var(--accent-soft);
+  border-color:var(--accent);
+}
+#reader-desktop-tabs button {
+  appearance:none;
+  color:inherit;
+  font:500 13px/1.35 system-ui,sans-serif;
+  white-space:nowrap;
+  cursor:pointer;
+  height:30px;
+}
+#reader-desktop-tabs [role=presentation] button {
+  border:none;
+  background:transparent;
+}
+#reader-desktop-tabs [role=tab] {
+  max-width:min(23ch,35vw);
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-align:left;
+  padding:0 10px;
+}
+#reader-desktop-tabs [role=tab]:not(:only-child) {padding-right:3px}
+#reader-desktop-tabs [role=tab]+button,#reader-tab-open {
+  justify-content:center;
+  width:29px;
+  font-size:18px;
+  padding:0;
+}
+#reader-desktop-tabs button:hover {background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#reader-desktop-tabs button:focus-visible {outline:2px solid currentColor;outline-offset:-3px}
+#reader-desktop-tabs[inert] {opacity:.65}

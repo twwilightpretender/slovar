@@ -150,3 +150,13 @@
  #desktop-welcome .dw-option .dw-icon svg{width:22px;height:22px}
  #desktop-welcome .dw-arrow{display:none}
 }
+#desktop-dict-change{display:block;white-space:normal;width:100%;margin:8px 0;font-size:14px;line-height:1.35}
+#desktop-dict-change[hidden]{display:none}
+#desktop-data button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+#desktop-welcome[data-screen=home] .dw-right{gap:14px}
+#desktop-welcome[data-screen=home] .dw-option{min-height:74px;padding:12px 14px}
+@media(min-width:740px) and (max-height:680px){
+ #desktop-welcome[data-screen=home] .dw-right{padding-block:26px 18px;gap:10px}
+ #desktop-welcome[data-screen=home] .dw-option{min-height:64px;padding:8px 10px}
+ #desktop-welcome[data-screen=home] h1{margin-bottom:2px}
+}

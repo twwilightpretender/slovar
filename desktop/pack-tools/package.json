@@ -1,0 +1,9 @@
+{
+  "name": "platinum-package-tools",
+  "private": true,
+  "type": "module",
+  "description": "Windows packaging dependencies, never shipped with the app",
+  "dependencies": {
+    "resedit": "3.1.1"
+  }
+}

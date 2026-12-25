@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,7 +67,15 @@ function offlineShell(desktop=false): Plugin {
       fs.copyFileSync(path.resolve('node_modules/pdfjs-dist/LICENSE'),path.join(output,'assets/pdf-support/LICENSE'));
       if(desktop){
         fs.rmSync(path.join(output,'sw.js'),{force:true});
+        execFileSync(process.execPath,['tools/desktop-ocr.mjs',output]);
+        const pack=path.resolve('desktop/packs/Platinum-Start-8.zip');
+        if(fs.existsSync(pack)){
+          if(createHash('sha256').update(fs.readFileSync(pack)).digest('hex')!=='308b9e6624eaea0a3116dd9db215ddd2aed00969e19883912638b611f62ee865')
+            throw Error('Unexpected Platinum-Start-8.zip');
+          fs.copyFileSync(pack,path.join(output,'Platinum-Start-8.zip'));
+        }
         fs.copyFileSync(path.resolve('desktop/help.html'),path.join(output,'help.html'));
+        if(fs.existsSync('desktop/quick.html'))fs.copyFileSync('desktop/quick.html',path.join(output,'quick.html'));
         return;
       }
       const shell = ['index.html', 'manifest.webmanifest', 'help.html', 'icon.svg',

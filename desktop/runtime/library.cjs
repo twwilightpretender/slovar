@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const {constants} = require('node:fs');
 const {Readable} = require('node:stream');
 const path = require('node:path');
+const {observe}=require('./session.cjs');
 const {randomUUID} = require('node:crypto');
 
 // Never accept a path from the renderer. Only the native file chooser, a file
@@ -26,7 +27,7 @@ function grant(file,relative,st,table) {
   return {token,path:relative,name:path.basename(file),size:st.size,lastModified:Math.trunc(st.mtimeMs)};
 }
 async function scan(folder,previous) {
-  const table=new Map(), files=[];
+  const table=new Map(), files=[], directories=[];
   const root=await fs.realpath(folder);
   const st=await fs.stat(root);
   if(!st.isDirectory())throw unavailable();
@@ -36,6 +37,7 @@ async function scan(folder,previous) {
   async function visit(dir) {
     await direct(dir);
     const entries=await fs.readdir(dir,{withFileTypes:true});
+    directories.push(dir);
     for(const entry of entries){
       const name=entry.name;
       if(name.startsWith('.') || entry.isSymbolicLink() || name.includes('\\'))continue;
@@ -54,9 +56,29 @@ async function scan(folder,previous) {
   }
   await visit(root);
   if(!files.some(row=>mainFile.test(row.name)))throw Error('В этой папке не найдено словарей.');
-  return {table,root,device:identity(st),info:{name:path.basename(root)||'Словари',files,skipped}};
+  return {table,root,directories,device:identity(st),info:{name:path.basename(root)||'Словари',files,skipped}};
 }
-function library(profile) {
+function library(profile,notify) {
+  let stop=()=>{},generation=0;
+  let previousNames=new Map();
+  let activeRoot='';
+  function watch(next){
+    stop();
+    const id=++generation;
+    previousNames=new Map(next.info.files.map(f=>[f.path,f.size+'|'+f.lastModified]));
+    activeRoot=next.root;
+    if(!notify)return;
+    const updated=async()=>{
+      try{
+        const check=await scan(next.root,next);
+        if(id!==generation)return;
+        if(check.info.files.length!==previousNames.size||check.info.files.some(f=>previousNames.get(f.path)!==f.size+'|'+f.lastModified))notify();
+        // Catch files subsequently copied into a newly created empty subdirectory.
+        stop();stop=observe(check.directories,updated);
+      }catch{if(id===generation)notify();}
+    };
+    stop=observe(next.directories,updated);
+  }
   const bookmark=path.join(profile,'dictionary-folder.json');
   let active=new Map();
   const books=new Map();
@@ -69,7 +91,7 @@ function library(profile) {
         await fs.rename(temp,bookmark);
       }finally{await fs.unlink(temp).catch(()=>{});}
     }
-    active=next.table;
+    active=next.table;watch(next);
     return next.info;
   }
   async function resume(){
@@ -81,7 +103,7 @@ function library(profile) {
   }
   async function forget(){
     await fs.unlink(bookmark).catch(error=>{if(error.code!=='ENOENT')throw error;});
-    active.clear();
+    active.clear();stop();generation++;activeRoot='';
   }
   async function book(input){
     if(!isBook(input)||!path.isAbsolute(input))throw unavailable();
@@ -119,6 +141,6 @@ function library(profile) {
     } catch {return new Response(null,{status:409});}
     finally{await file?.close().catch(()=>{});}
   }
-  return {select,resume,forget,book,read};
+  return {select,resume,forget,book,read,current:()=>activeRoot,close:()=>{generation++;stop();}};
 }
 module.exports={library,isBook,allowed};

@@ -147,5 +147,8 @@ export function createPdfOriginal(host:HTMLElement,lookup:(word:string,offset?:n
       page.cleanup();changed();
     }catch(e){if(request===serial){status.textContent=tr('Не удалось показать PDF: ')+(e instanceof Error?e.message:String(e));host.replaceChildren(status);changed();}}
   }
-  return {show,close,clear,markup,setPaper(value:Paper){paper=value;paint?.(value);},selection:()=>selectionFor(),range:(a:number,b:number)=>rangeFor(a,b),ready:()=>!!surface&&!!host.querySelector('canvas'),visible:()=>!host.hidden,visibleOffset:()=>visibleOffset()};
+  // The desktop OCR dialog shares the open document, but renders its own
+  // image so the user's theme, annotations and screen zoom cannot affect it.
+  const source=(id:string)=>id===sourceId?pdf:undefined;
+  return {show,close,clear,markup,source,setPaper(value:Paper){paper=value;paint?.(value);},selection:()=>selectionFor(),range:(a:number,b:number)=>rangeFor(a,b),ready:()=>!!surface&&!!host.querySelector('canvas'),visible:()=>!host.hidden,visibleOffset:()=>visibleOffset()};
 }

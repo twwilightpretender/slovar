@@ -1,3 +1,4 @@
+import {desktopData} from './desktop-data';
 import {folderEntries,readBook} from '../storage/desktop-files';
 import type {Entry} from '../storage/folder';
 import {installDesktopWelcome} from './desktop-welcome';
@@ -6,6 +7,7 @@ import {uiEnglish} from './locale';
 interface Actions {
   ingest:(entries:Entry[],label:string)=>Promise<void>;
   noFolder:()=>void;
+  restore:()=>void;
   openFile:(file:File)=>Promise<void>;
   startDeck?: (deck:string)=>void;
 }
@@ -13,7 +15,7 @@ export function desktopClient(actions:Actions){
   const api=window.platinumDesktop!;
   const say=(ru:string,en:string)=>uiEnglish()?en:ru;
   const launcher=document.querySelector<HTMLDialogElement>('#pd-launcher');
-  const welcome=actions.startDeck?installDesktopWelcome({openFolder:pick,startDeck:actions.startDeck}):undefined;
+  const welcome=actions.startDeck?installDesktopWelcome({openFolder:()=>pick(),starter:()=>pick('starter'),startDeck:actions.startDeck}):undefined;
   const leave=()=>{
     welcome?.close();
     for(const id of ['settings','pd-card-workspace','library-dialog']){
@@ -32,11 +34,14 @@ export function desktopClient(actions:Actions){
     }
   }
   function failed(error:unknown){alert(error instanceof Error?error.message:String(error));}
-  async function pick(resume=false){
-    const folder=await (resume?api.resumeFolder():api.openFolder());
-    if(!folder){if(resume)actions.noFolder();return;}
-    if(!resume)leave();
+  const data=desktopData(()=>enqueue(()=>pick('refresh')),()=>enqueue(()=>pick('starter')));
+  async function pick(mode:'open'|'resume'|'starter'|'refresh'='open'){
+    const folder=await (mode==='starter'?api.starter():mode==='open'?api.openFolder():api.resumeFolder());
+    if(!folder){if(mode==='resume')actions.noFolder();return;}
+    if(mode==='open'||mode==='starter')leave();
+    data.changed(false);data.connected(!!folder.starter);
     await actions.ingest(folderEntries(folder),folder.name);
+    if((mode==='resume'||mode==='refresh')&&data.restore())actions.restore();
     if(folder.skipped)alert(say('Пропущено недоступных файлов или папок','Skipped inaccessible files or folders')+' — '+folder.skipped);
   }
   let pending=Promise.resolve();
@@ -47,9 +52,14 @@ export function desktopClient(actions:Actions){
     return actions.openFile(file);
   }
   async function init(){
-    await pick(true).catch(error=>{actions.noFolder();failed(error);});
+    await pick('resume').catch(error=>{actions.noFolder();failed(error);});
     const count=await api.listen(action=>enqueue(async()=>{
+      if(action==='updated')return data.status();
+      if(action==='changed')return data.changed(true);
+      if(action==='backup')return data.save();
+      if(action==='backups')return data.open();
       await finishEdits();
+      if(action==='starter'||action==='refresh')return pick(action);
       if(action==='welcome')return welcome?.open();
       if(action==='folder')return pick();
       if(action==='forget'){

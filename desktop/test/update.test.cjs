@@ -1,0 +1,97 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const {generateKeyPairSync}=require('node:crypto');
+const {tmpdir}=require('node:os');
+const {join}=require('node:path');
+const {updates}=require('../runtime/updates.cjs');
+const {version}=require('../package.json');
+const {bundle}=require('../sign-client.cjs');
+const {backups}=require('../runtime/backups.cjs');
+const {windowState}=require('../runtime/session.cjs');
+
+async function work(t){
+  const dir=await fs.mkdtemp(join(tmpdir(),'platinum-update-'));
+  t.after(()=>fs.rm(dir,{force:true,recursive:true}));
+  return dir;
+}
+async function fixture(t){
+  const profile=await work(t),base=join(profile,'original');
+  const {publicKey:key,privateKey}=generateKeyPairSync('ed25519');
+  await fs.mkdir(base);
+  await fs.writeFile(join(base,'index.html'),'<script>local()</script>');
+  await fs.writeFile(join(base,'main.js'),'document.body.dataset.ready="1";');
+  const releases=v=>bundle(base,v,privateKey);
+  const channel=releases('0.3.1');
+  const get=async url=>{
+    assert.ok(url.startsWith('https://twwilightpretender.github.io/slovar/desktop/updates/'+version+'/'));
+    return url.endsWith('manifest.json')?channel.meta:channel.bytes;
+  };
+  const create=()=>updates(profile,version,base,{key,get});
+  return {create,base,channel,releases};
+}
+test('signed update downloads on demand and is activated only after renderer startup',async t=>{
+  const {create,base,channel,releases}=await fixture(t);
+  let u=create();
+  assert.equal(await u.boot(),base);
+  assert.equal(u.info().auto,false);
+  await u.toggle();
+  assert.equal((await u.run()).pending,'0.3.1');
+  assert.equal(u.info().version,version);
+  u=create();
+  const client=await u.boot();
+  assert.notEqual(client,base);
+  assert.equal(u.info().auto,true);
+  await u.acknowledge();
+  Object.assign(channel,releases('0.3.2'));
+  assert.equal((await u.run()).pending,'0.3.2');
+  const trial=create();
+  assert.notEqual(await trial.boot(),client);
+  // Simulate an interrupted launch before acknowledgment.
+  const recovered=create();
+  assert.equal(await recovered.boot(),client);
+  assert.equal(recovered.info().version,'0.3.1');
+  Object.assign(channel,releases('0.3.0'));
+  assert.equal((await recovered.run()).pending,null);
+  await fs.writeFile(join(client,'main.js'),'unexpected change');
+  assert.equal(await create().boot(),base);
+});
+test('unsigned, truncated or modified release data never replaces the bundled client',async t=>{
+  const {create,base,channel,releases}=await fixture(t);
+  const u=create();
+  await u.boot();
+  channel.meta=Buffer.from(JSON.stringify({...JSON.parse(channel.meta),signature:'wrong'}));
+  await assert.rejects(u.run());
+  Object.assign(channel,releases('0.3.1'));
+  channel.bytes[0]^=1;
+  await assert.rejects(u.run());
+  channel.bytes=channel.bytes.subarray(1);
+  await assert.rejects(u.run());
+  assert.equal(await create().boot(),base);
+  assert.equal(u.info().pending,null);
+});
+test('automatic backups preserve a last good copy, avoid duplicates and rotate only owned files',async t=>{
+  const dir=await work(t),copies=backups(dir);
+  const snapshot=(n)=>JSON.stringify({format:'platinum-study',version:1,createdAt:Date.now(),cards:[{id:'one',reviews:n}]});
+  await copies.latest();
+  await fs.writeFile(join(copies.dir,'manual.json'),'mine');
+  await copies.save(snapshot(1));
+  await copies.save(snapshot(1));
+  assert.equal((await fs.readdir(copies.dir)).length,2);
+  for(let i=2;i<=5;i++){
+    await new Promise(resolve=>setTimeout(resolve,5));
+    await copies.save(snapshot(i));
+  }
+  await assert.rejects(copies.save('invalid'));
+  await copies.save(JSON.stringify({format:'platinum-study',version:1,cards:[]}));
+  const kept=(await fs.readdir(copies.dir)).filter(n=>n.startsWith('Platinum-')).sort();
+  assert.equal(kept.length,2);
+  assert.deepEqual(await Promise.all(kept.map(async n=>JSON.parse(await fs.readFile(join(copies.dir,n))).cards[0].reviews)),[4,5]);
+  assert.equal(await fs.readFile(join(copies.dir,'manual.json'),'utf8'),'mine');
+});
+test('workspace clamps saved window to the remaining monitor',async t=>{
+  const p=await work(t),screen={getDisplayMatching:()=>({workArea:{x:-100,y:0,width:1024,height:768}})};
+  windowState(p,screen).save({getNormalBounds:()=>({x:4000,y:-800,width:1500,height:1000}),isMaximized:()=>true});
+  assert.deepEqual(windowState(p,screen).state,{x:-100,y:0,width:1024,height:768,maximized:true});
+});

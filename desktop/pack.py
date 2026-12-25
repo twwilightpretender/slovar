@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build local Electron test archives. See PACKAGING.md. No npm dependencies."""
+"""Build local Electron preview archives and installers. See PACKAGING.md."""
 import argparse
 import hashlib
 import json
@@ -107,7 +107,12 @@ def icns(png):
     return struct.pack('>4sI4sI', b'icns', len(png) + 16, b'ic09', len(png) + 8) + png
 
 
-def archive(source, destination, target, version, app):
+def sign_windows(path):
+    subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-File',
+                    ROOT / 'pack-tools/sign-win.ps1', path], check=True)
+
+
+def archive(source, destination, target, version, app, sign=False):
     windows = target == 'win32-x64'
     root = NAME + ('/' if windows else '.app/')
     resources = root + ('resources/' if windows else 'Contents/Resources/')
@@ -133,7 +138,19 @@ def archive(source, destination, target, version, app):
             info.create_system = entry.create_system
             info.external_attr = entry.external_attr
             info.compress_type = entry.compress_type
-            if name == 'Electron.app/Contents/Info.plist':
+            if windows and name == 'electron.exe':
+                # Rebrand only the PE icon and version resources, before any publisher signing.
+                with tempfile.TemporaryDirectory() as d:
+                    executable = Path(d) / 'Platinum Dict.exe'
+                    with src.open(entry) as inp, executable.open('wb') as dest:
+                        shutil.copyfileobj(inp, dest, length=1024 * 1024)
+                    subprocess.run(['node', ROOT / 'pack-tools/brand.mjs', executable,
+                                    ROOT / 'icons/platinum.ico', version], check=True)
+                    if sign:
+                        sign_windows(executable)
+                    with executable.open('rb') as inp, out.open(info, 'w') as dest:
+                        shutil.copyfileobj(inp, dest, length=1024 * 1024)
+            elif name == 'Electron.app/Contents/Info.plist':
                 out.writestr(info, mac_info(src.read(entry), version))
             elif name == 'Electron.app/Contents/Resources/electron.icns':
                 out.writestr(info, icns(app['dist/app-icon-512.png']))
@@ -160,7 +177,7 @@ def archive(source, destination, target, version, app):
                 raise ValueError(f'Changed data for {name}')
 
 
-def installer(portable, destination, version):
+def installer(portable, destination, version, sign=False):
     """Compile NSIS without elevation. Validate every packaged file with 7-Zip."""
     with tempfile.TemporaryDirectory() as d:
         work = Path(d)
@@ -172,18 +189,54 @@ def installer(portable, destination, version):
         for rel in files:
             if re.search(r'[\x00-\x1f"$:*?<>|\\]', rel.as_posix()):
                 raise ValueError(f'Unsafe NSIS filename: {rel}')
-        # An uninstall only removes known app files. Leave unrelated user files intact.
-        commands = [f'Delete "$INSTDIR\\{path}"' for path in files]
-        commands.extend(f'RMDir "$INSTDIR\\{path}"' for path in folders)
-        (work / 'remove.nsh').write_text('\n'.join(commands).replace('/', '\\') + '\n', encoding='utf-8')
+        # Generate the transaction from our own package, never from an existing install.
+        # Move the old EXE first so a locked copy blocks updates before any support files change.
+        exe = Path('Platinum Dict.exe')
+        managed = [exe, *(f for f in files if f != exe), Path('Uninstall.exe')]
+        install = ['ClearErrors', 'CreateDirectory "$Previous"', 'CreateDirectory "$INSTDIR"', 'IfErrors discard']
+        for folder in reversed(folders):
+            install += [f'CreateDirectory "$Previous/{folder}"',
+                        f'CreateDirectory "$INSTDIR/{folder}"', 'IfErrors discard']
+        for rel in managed:
+            install += [f'IfFileExists "$INSTDIR/{rel}" 0 +3',
+                        f'Rename "$INSTDIR/{rel}" "$Previous/{rel}"', 'IfErrors rollback']
+        for rel in [*managed[1:], exe]:
+            install += [f'Rename "$Stage/{rel}" "$INSTDIR/{rel}"', 'IfErrors rollback']
+        install.append('StrCmp $Existing "0.1.0" 0 legacy_done')
+        old = (ROOT / 'pack-tools/0.1.0-assets.txt').read_text(encoding='ascii').splitlines()
+        for asset in old:
+            if not re.fullmatch(r'[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+', asset):
+                raise ValueError(f'Unexpected legacy asset: {asset}')
+            rel = Path('resources/app/dist/assets') / asset
+            if rel not in files:
+                install.append(f'Delete "$INSTDIR/{rel}"')
+        install.append('legacy_done:')
+        rollback = ['ClearErrors']
+        for rel in managed:
+            rollback += [f'IfFileExists "$Stage/{rel}" +2 0', f'Delete "$INSTDIR/{rel}"']
+        for rel in reversed(managed):
+            rollback += [f'IfFileExists "$Previous/{rel}" 0 +2',
+                         f'Rename "$Previous/{rel}" "$INSTDIR/{rel}"']
+        rollback.append('IfErrors failed')
+        remove = [f'Delete "$INSTDIR/{rel}"' for rel in files if rel != exe]
+        remove.extend(f'RMDir "$INSTDIR/{path}"' for path in folders)
+        for script, commands in [('install', install), ('rollback', rollback), ('remove', remove)]:
+            (work / f'{script}.nsh').write_text('\n'.join(commands).replace('/', '\\') + '\n', encoding='utf-8')
         shutil.copyfile(ROOT / 'pack-win.nsi', work / 'setup.nsi')
-        subprocess.run(['makensis', '-V2', '-WX', f'-DVERSION={version}', 'setup.nsi'], cwd=work, check=True)
+        params = ['makensis', '-V2', '-WX', f'-DVERSION={version}']
+        if sign:
+            shutil.copyfile(ROOT / 'pack-tools/sign-win.ps1', work / 'sign-win.ps1')
+            params.append('-DSIGN_WINDOWS')
+        subprocess.run([*params, 'setup.nsi'], cwd=work, check=True)
         setup = work / 'PlatinumDictWizard.exe'
         subprocess.run([shutil.which('7z') or '7z', 'x', '-tNsis', '-bd', '-oextracted', 'PlatinumDictWizard.exe'], cwd=work, check=True,
                        stdout=subprocess.DEVNULL)
+        [entrypoint] = (work / 'extracted').rglob(exe.name)
         for path in files:
-            if sha256(work / 'extracted' / path) != sha256(base / path):
+            if sha256(entrypoint.parent / path) != sha256(base / path):
                 raise ValueError(f'Installer payload mismatch: {path}')
+        if sign:
+            sign_windows(setup)
         shutil.copyfile(setup, destination)
 
 
@@ -193,7 +246,18 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--cache', type=Path, default=Path.home() / '.cache' / 'platinum-electron')
     parser.add_argument('--installer', action='store_true', help='Add per-user Windows setup (NSIS and 7z)')
+    parser.add_argument('--dmg', action='store_true', help='Add compressed Mac installation images')
+    parser.add_argument('--sign-windows', action='store_true', help='Use a Windows SDK signing identity on Windows')
     args = parser.parse_args()
+    if args.sign_windows and (os.name != 'nt' or args.target != ['win32-x64'] or not shutil.which('signtool.exe')):
+        parser.error('--sign-windows requires native Windows, the Windows SDK and --target win32-x64')
+    if args.dmg:
+        from pack_dmg import dmg
+        for program in ('mkfs.hfsplus', 'fsck.hfsplus', 'hfsplus', 'dmg', '7z'):
+            if not shutil.which(program):
+                parser.error(f'--dmg requires {program} · see desktop/PACKAGING.md')
+    if 'win32-x64' in (args.target or RUNTIMES) and not (ROOT / 'pack-tools/node_modules/resedit').is_dir():
+        parser.error('Run npm ci --ignore-scripts --prefix desktop/pack-tools first')
     if args.installer and not all(shutil.which(cmd) for cmd in ('makensis', '7z')):
         parser.error('--installer requires makensis and 7z with NSIS support')
     version, app = client()
@@ -205,12 +269,16 @@ def main():
         print(f'Building {stem} with Electron {ELECTRON}', flush=True)
         with tempfile.TemporaryDirectory(dir=args.out) as temp:
             path = Path(temp) / (stem + '.zip')
-            archive(source, path, target, version, app)
+            archive(source, path, target, version, app, args.sign_windows)
             products = [path]
             if target == 'win32-x64' and args.installer:
                 setup = Path(temp) / (stem + '-Installer.exe')
-                installer(path, setup, version)
+                installer(path, setup, version, args.sign_windows)
                 products.append(setup)
+            if target.startswith('darwin-') and args.dmg:
+                disk = Path(temp) / (stem + '.dmg')
+                dmg(path, disk)
+                products.append(disk)
             for product in products:
                 print(f'{sha256(product)}  {product.name}', flush=True)
                 os.replace(product, args.out / product.name)

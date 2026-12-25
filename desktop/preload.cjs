@@ -3,10 +3,21 @@ const {contextBridge,ipcRenderer}=require('electron');
 const invoke=name=>()=>ipcRenderer.invoke('platinum:'+name);
 contextBridge.exposeInMainWorld('platinumDesktop',{
   openFolder:invoke('folder'),resumeFolder:invoke('resume'),forgetFolder:invoke('forget'),
+  starter:invoke('starter'),showStarter:invoke('show-starter'),
+  backup:json=>ipcRenderer.invoke('platinum:backup',json),
+  backupInfo:invoke('backup-info'),backups:invoke('backups'),
+  updateInfo:invoke('update-info'),updateToggle:invoke('update-toggle'),updateCheck:invoke('update-check'),
   openBook:invoke('open'),nextBook:invoke('next'),
   savePdf:(name,bytes)=>ipcRenderer.invoke('platinum:save-pdf',name,bytes),
   listen(callback){
     ipcRenderer.on('platinum:command',(_event,item)=>callback(item.action));
     return ipcRenderer.invoke('platinum:start');
   }
+});
+contextBridge.exposeInMainWorld('platinumQuick',{
+  state:()=>ipcRenderer.invoke('quick:state'),
+  configure:patch=>ipcRenderer.invoke('quick:configure',patch),
+  open:()=>ipcRenderer.invoke('quick:open'),
+  listen:fn=>{ipcRenderer.on('quick:lookup',(_event,id,word)=>fn(id,word));},
+  reply:(id,entries)=>ipcRenderer.send('quick:reply',id,entries)
 });

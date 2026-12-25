@@ -15,7 +15,12 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/fra": "1.0.0",
+    "@tesseract.js-data/rus": "1.0.0",
     "@types/node": "^26.6.5",
+    "tesseract.js": "7.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.3.4"
   },

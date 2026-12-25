@@ -2,9 +2,18 @@ import type {Source} from '../core/protocol';
 import type {Entry} from './folder';
 
 interface Grant {token:string;path:string;name:string;lastModified:number;size:number}
-interface Folder {name:string;files:Grant[];skipped:number}
-type Action='folder'|'forget'|'welcome'|'book'|'import';
+interface Folder {name:string;starter?:boolean;files:Grant[];skipped:number}
+type Action='folder'|'forget'|'welcome'|'book'|'import'|'starter'|'changed'|'refresh'|'backup'|'backups'|'updated';
+export interface UpdateInfo {version:string;pending:string|null;auto:boolean;busy:boolean}
 interface Desktop {
+  starter():Promise<Folder|null>;
+  showStarter():Promise<void>;
+  updateInfo():Promise<UpdateInfo>;
+  updateToggle():Promise<UpdateInfo>;
+  updateCheck():Promise<UpdateInfo|null>;
+  backup(json:string):Promise<number|null|false>;
+  backupInfo():Promise<number|null>;
+  backups():Promise<string>;
   openFolder():Promise<Folder|null>;
   resumeFolder():Promise<Folder|null>;
   forgetFolder():Promise<boolean>;

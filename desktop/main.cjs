@@ -1,13 +1,21 @@
 'use strict';
-const {app, BrowserWindow, Menu, dialog, ipcMain, session, net} = require('electron');
+const {app, BrowserWindow, Menu, dialog, ipcMain, session, net, screen, shell} = require('electron');
 const path = require('node:path');
 const {library,isBook} = require('./runtime/library.cjs');
 const {route,home,isMain} = require('./runtime/protocol.cjs');
 const {savePdf}=require('./runtime/save.cjs');
+const {backups}=require('./runtime/backups.cjs');
+const {windowState}=require('./runtime/session.cjs');
+const {installStarter}=require('./runtime/starter.cjs');
+const {updates}=require('./runtime/updates.cjs');
+const version=require('./package.json').version;
 const mac=process.platform==='darwin';
+// Prefer a smaller JS heap during multi-dictionary indexing.
+app.commandLine.appendSwitch('js-flags','--optimize-for-size');
 app.setName('Platinum Dict');
 app.setAppUserModelId('org.platinumdict.desktop');
-const assets=path.join(__dirname,'dist');
+let assets=path.join(__dirname,'dist');
+let updater,started=false,autoChecked=false;
 let window, help, sessionFiles;
 let listening=false;
 const startup=[];
@@ -39,6 +47,7 @@ function allowed(event){
   if(!window||window.isDestroyed()||event.sender!==window.webContents||
      !sender||sender!==window.webContents.mainFrame||!isMain(sender.url))throw Error('Unavailable');
 }
+const quick=require('./runtime/quick.cjs').installQuick({getWindow:()=>window,allowed});
 function report(error){
   const text=error.code ? 'Проверьте доступ к файлу или папке и подключите её заново.' : error.message;
   dialog.showMessageBox(window,{type:'warning',message:'Platinum Dict',detail:text}).catch(()=>{});
@@ -51,14 +60,54 @@ function handle(name,callback){
   });
 }
 function wireFiles(){
+  const profile=app.getPath('userData');
+  const copies=backups(profile);
+  handle('update-info',()=>updater.info());
+  handle('update-toggle',()=>updater.toggle());
+  handle('update-check',async()=>{
+    try{return await updater.run();}
+    catch{return null;}
+  });
+  handle('backup-info',()=>copies.latest());
+  handle('backups',async()=>{await copies.latest();return shell.openPath(copies.dir);});
+  ipcMain.handle('platinum:backup',async(event,json)=>{
+    allowed(event);
+    try{await copies.save(json);return await copies.latest();}
+    catch{return false;}
+  });
+  const starterPath=path.join(profile,'Dictionaries','Platinum-Start');
+  const labelOrigin=info=>info?{...info,starter:sessionFiles.current()===starterPath}:null;
   let scanning=false;
+  handle('starter',async()=>{
+    if(scanning)return null;
+    scanning=true;
+    try{
+      const current=sessionFiles.current();
+      if(current&&current!==starterPath){
+        const {response}=await dialog.showMessageBox(window,{type:'question',message:'Переключиться на восемь бесплатных словарей?',
+          detail:'Текущая папка останется на диске. Подключить её снова можно в меню «Файл».',
+          buttons:['Отмена','Подключить'],cancelId:0,defaultId:1});
+        if(response!==1)return null;
+      }
+      const root=await installStarter(profile,path.join(__dirname,'dist'),async()=>{
+        const result=await dialog.showOpenDialog(window,{title:'Выберите Platinum-Start-8.zip',properties:['openFile'],
+          filters:[{name:'Platinum-Start',extensions:['zip']}]});
+        return result.canceled?null:result.filePaths[0];
+      });
+      return root?labelOrigin(await sessionFiles.select(root)):null;
+    }finally{scanning=false;}
+  });
+  handle('show-starter',async()=>{
+    const directory=path.join(profile,'Dictionaries','Platinum-Start');
+    if(sessionFiles.current()===directory)return shell.openPath(directory);
+  });
   async function folder(resume){
     if(scanning)return null;
     scanning=true;
     try{
-      if(resume)return await sessionFiles.resume();
+      if(resume)return labelOrigin(await sessionFiles.resume());
       const choice=await dialog.showOpenDialog(window,{title:'Папка со словарями',properties:['openDirectory']});
-      if(!choice.canceled&&choice.filePaths[0])return await sessionFiles.select(choice.filePaths[0]);
+      if(!choice.canceled&&choice.filePaths[0])return labelOrigin(await sessionFiles.select(choice.filePaths[0]));
     }finally{scanning=false;}
     return null;
   }
@@ -87,7 +136,14 @@ function wireFiles(){
     if(choice.canceled||!choice.filePaths[0])return null;
     return sessionFiles.book(choice.filePaths[0]);
   });
-  handle('start',()=>{
+  handle('start',async()=>{
+    await updater.acknowledge().catch(()=>{});
+    if(!autoChecked&&updater.info().auto){
+      autoChecked=true;
+      void updater.run().then(info=>{
+        if(info.pending)dispatch({action:'updated'});
+      }).catch(()=>{/* Remain fully functional when offline. */});
+    }
     listening=true;
     const commands=startup.splice(0);
     for(const item of commands)dispatch(item);
@@ -117,28 +173,40 @@ function menu(){
     {label:'Файл',submenu:[
       {label:'Открыть книгу…',accelerator:'CmdOrCtrl+O',click:()=>command('book')},
       {label:'Подключить папку словарей…',accelerator:'CmdOrCtrl+Shift+O',click:()=>command('folder')},
+      {label:'Восемь бесплатных словарей',click:()=>command('starter')},
+      {label:'Обновить список словарей',accelerator:'CmdOrCtrl+Shift+R',click:()=>command('refresh')},
       {label:'Отключить папку…',click:()=>command('forget')},
       {type:'separator'},{role:mac?'close':'quit',label:mac?'Закрыть окно':'Выйти'}
     ]},
     {label:'Правка',submenu:['undo','redo','cut','copy','paste','selectAll'].map((role,i)=>({role,label:['Отменить','Повторить','Вырезать','Копировать','Вставить','Выделить всё'][i]}))},
-    {label:'Вид',submenu:[{role:'zoomIn',label:'Крупнее'},{role:'zoomOut',label:'Мельче'},{role:'resetZoom',label:'Исходный размер'},{role:'togglefullscreen',label:'Во весь экран'}]},
+    {label:'Вид',submenu:[
+      {label:'Мини-словарь',accelerator:'CmdOrCtrl+Shift+K',click:quick.open},
+      {type:'separator'},{role:'zoomIn',label:'Крупнее'},{role:'zoomOut',label:'Мельче'},{role:'resetZoom',label:'Исходный размер'},{role:'togglefullscreen',label:'Во весь экран'}]},
+    {label:'Данные',submenu:[
+      {label:'Создать копию прогресса',click:()=>command('backup')},
+      {label:'Показать резервные копии',click:()=>command('backups')},
+      {label:'Перенести данные',click:()=>command('welcome')}
+    ]},
     {label:'Справка',submenu:[
       {label:'Знакомство и перенос данных',click:()=>command('welcome')},
       {label:'Руководство',accelerator:'F1',click:helpWindow},
-      {label:'О программе',click:()=>dialog.showMessageBox({message:'Platinum Dict '+app.getVersion(),detail:'Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.'})}
+      {label:'О программе',click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:'Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.'})}
     ]}
   ]));
 }
 function create(){
   listening=false;
+  const placement=windowState(app.getPath('userData'),screen);
+  const {maximized,...bounds}=placement.state;
   const win=new BrowserWindow({
-    title:'Platinum Dict',width:1280,height:860,minWidth:760,minHeight:560,show:false,
+    title:'Platinum Dict',...bounds,minWidth:760,minHeight:560,show:false,
     backgroundColor:'#1d1b25',icon:path.join(assets,'app-icon-512.png'),
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,
       webviewTag:false,preload:path.join(__dirname,'preload.cjs')}
   });
   window=win;
-  win.once('ready-to-show',show);
+  win.once('ready-to-show',()=>{if(maximized)win.maximize();show();});
+  win.on('close',()=>placement.save(win));
   win.on('closed',()=>{listening=false;window=null;if(help&&!help.isDestroyed())help.close();});
   const contents=win.webContents;
   contents.on('will-navigate',e=>{if(!isMain(e.url))e.preventDefault();});
@@ -154,14 +222,19 @@ function create(){
 
 if (!app.requestSingleInstanceLock())app.quit();
 else{
-  app.on('open-file',(e,file)=>{e.preventDefault();openPath(file);if(app.isReady()&&!window)create();});
-  app.on('second-instance',(_event,argv,cwd)=>{if(!window&&app.isReady())create();fromArgs(argv,cwd);show();});
-  app.on('activate',()=>{if(!window&&app.isReady())create();else show();});
+  app.on('open-file',(e,file)=>{e.preventDefault();openPath(file);if(started&&!window)create();});
+  app.on('second-instance',(_event,argv,cwd)=>{if(!window&&started)create();fromArgs(argv,cwd);show();});
+  app.on('activate',()=>{if(!window&&started)create();else show();});
   app.on('window-all-closed',()=>{if(!mac)app.quit();});
   fromArgs(process.argv,process.cwd());
-  app.whenReady().then(()=>{
+  app.whenReady().then(async()=>{
+    updater=updates(app.getPath('userData'),version,assets);
+    assets=await updater.boot();
     const ses=session.defaultSession;
-    sessionFiles=library(app.getPath('userData'));
+    sessionFiles=library(app.getPath('userData'),()=>{
+      if(window&&!window.isDestroyed()&&listening)dispatch({action:'changed'});
+    });
+    app.once('will-quit',()=>sessionFiles.close());
     // A standard origin keeps IndexedDB, Web Locks and Cache Storage working.
     // The entire HTTPS handler resolves bundled files only. It never uses DNS.
     ses.protocol.handle('https',route(assets,sessionFiles,url=>net.fetch(url)));
@@ -175,6 +248,6 @@ else{
       if(!/\.(txt|json|slovar-archive|csv|zip|html|tsv|md)$/i.test(name)){event.preventDefault();return;}
       item.setSaveDialogOptions({title:'Сохранить копию',defaultPath:path.join(app.getPath('documents'),name)});
     });
-    wireFiles();menu();create();
+    wireFiles();menu();started=true;create();
   }).catch(error=>{console.error(error);app.quit();});
 }

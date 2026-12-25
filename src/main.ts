@@ -897,10 +897,20 @@ async function start() {
   q.placeholder = platinumPreview?tr('Сначала выберите папку со словарями'):uiEnglish()?'Choose a folder…':'Выберите папку…';
   if(desktopMode){
     const {desktopClient}=await import('./ui/desktop-client');
-    desktop=desktopClient({ingest,noFolder:dropScreen,startDeck:flashcards?.startDeck,openFile:async file=>{
+    desktop=desktopClient({ingest,noFolder:dropScreen,restore:()=>{
+      if(ready&&recent.length&&workspace.dataset.reader!=='reading')void show(recent[0]);
+    },startDeck:flashcards?.startDeck,openFile:async file=>{
       const reader=await readerStarting;
       if(reader)await reader.openFile(file);
     }});
+    (await import('./ui/desktop-quick')).installDesktopQuick(async word=>{
+      if(!ready||!sources.length)return null;
+      const snapshot=sources;
+      const parts=await article(word,normalMask(),false,8);
+      return snapshot!==sources?null:parts.flatMap(p=>p.entries.map(e=>({
+        source:dictName(p.dict),heading:e.h,text:articleText(e.html)
+      })));
+    });
     await desktop.init();
     return;
   }

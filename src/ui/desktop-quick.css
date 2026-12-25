@@ -1,0 +1,5 @@
+#desktop-quick .srow[hidden],#desktop-quick [role=status]:empty{display:none}
+#desktop-quick .srow>span{min-width:0}
+#desktop-quick [aria-pressed]{min-width:72px;justify-content:center}
+#desktop-quick [aria-pressed=true]{color:var(--text);background:var(--accent-soft);border-color:var(--accent)}
+#desktop-quick [role=status]{font-size:.875rem;line-height:1.45;margin:8px 0 0;color:var(--text)}

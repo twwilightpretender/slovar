@@ -118,6 +118,8 @@ function commit(store:Store,updates:Update[]){
   for(const u of written.reverse())if(store.getItem(u.key)===u.after)put(u.key,u.before);
   throw error;
  }
+ if(import.meta.env?.MODE==='desktop'&&written.length&&store===window.localStorage)
+   window.dispatchEvent(new Event('platinum-study-saved'));
 }
 export class StudyConflict extends Error {}
 export function ensureSameCard(existing:Flashcard|undefined,expected:Flashcard|null|undefined){

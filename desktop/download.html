@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base href="./">
+<title>Скачать Platinum Dict 0.3.0 для Windows и macOS</title>
+<meta name="description" content="Platinum Dict для компьютера. Читайте книги, распознавайте текст в PDF и повторяйте слова по карточкам без интернета.">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAABFUlEQVR42mMUU5JhoCVgYWBgkNZUpIXRT6/fh1rAwMDw5sEz6pr+8/tPhA/QhKgfRFgB48//xJvyn52RZAt6AjWJt6Bk/XVc1rDgd/6KY7f15ITxm37p0VtygggOZI1MCFmwkxwLVhy7DWc/PneGbOuZcElEWKlGWKkii4SnRJORipiIV7pyzlLaWkCeV1hoZzQJkUxJKJEQyeQBJgYaA5pbQFocUNMHwygO8BREBGUHQST3zZpIjCl2/tlkFhVHj56klQ8gQFxSglYWnHn5h4GBYVpHHwMDQ7SnOAMDw9LtL8mo91nwqGb8+R9iTTSSldRMpv/ZGSGoYPkzZC5WRGkyhdhBvg9o1KxjYGBgpHXrmuY5GQD77WTtaoIVuAAAAABJRU5ErkJggg==">
+<style>
+:root {
+  color-scheme:light dark;
+  --bg:#edf1f5;--dot:#d2dbe3;--paper:#fcfaf5;--ink:#252d35;--muted:#4e6170;
+  --line:#c2cdd5;--cloth:#364f61;--link:#325a73;--dark:#233e51;--wash:#dae5ec;
+  --gold:#a95822;--gold-bg:#fff1d9;--focus:#bc5b1c;
+  --serif:Georgia,"Times New Roman",serif;
+}
+@media(prefers-color-scheme:dark) {
+  :root{
+    --bg:#18222c;--dot:#283845;--paper:#222e38;--ink:#f7ecdb;--muted:#c0ccd3;
+    --line:#4b6170;--cloth:#526e80;--link:#a7d7e8;--dark:#172c3c;--wash:#364d5d;
+    --gold:#ffd08c;--gold-bg:#503723;--focus:#ffb658;
+  }
+}
+* {box-sizing:border-box}
+body {
+  min-height:100vh;min-height:100svh;display:grid;align-items:center;margin:0;
+  padding:clamp(22px,6vw,78px) clamp(14px,5vw,65px);
+  background:radial-gradient(var(--dot) 1px,transparent 1.15px) center top / 18px 18px var(--bg);
+  color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+main {max-width:1070px;width:100%;margin:auto}
+a {color:var(--link);font-weight:600;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover {text-decoration-thickness:2px}
+a:focus-visible {outline:3px solid var(--focus);outline-offset:4px}
+p,h1,h2,h3 {margin:0}
+header,footer,.brand,.version,.files,.package,.notes,.manual {display:flex;align-items:center}
+header,footer {justify-content:space-between;gap:14px;flex-wrap:wrap}
+header {margin:0 3px 22px}
+.brand {gap:11px;font:700 21px/1 var(--serif);letter-spacing:-.03em}
+.brand img {border-radius:3px;image-rendering:pixelated}
+.version {font-weight:650;font-size:14px;gap:11px}
+.version b {background:var(--gold-bg);color:var(--gold);padding:4px 10px;font-size:12px;letter-spacing:.015em}
+.version span {font:600 16px/1 ui-monospace,monospace}
+.book {
+  display:grid;grid-template-columns:45fr 55fr;padding:6px 6px 10px;
+  background:var(--cloth);border-radius:8px;
+  box-shadow:0 3px 0 var(--dark),0 8px 0 #1e32412b,0 20px 46px #1c344217;
+}
+.sheet {
+  position:relative;display:flex;flex-direction:column;justify-content:center;min-width:0;
+  background:var(--paper);box-shadow:0 2px var(--line),0 4px var(--paper),0 6px var(--line);
+  padding:clamp(40px,5vw,62px) clamp(28px,4vw,48px);
+}
+.cover {
+  border-radius:4px 18px 18px 4px;align-items:center;text-align:center;
+  background:linear-gradient(to left,#15233222,transparent 26px),var(--paper);
+}
+.cover h1 {font:500 clamp(41px,5.25vw,68px)/1.07 var(--serif);letter-spacing:-.055em}
+.cover p {max-width:31ch;margin:17px auto 23px;color:var(--muted);font:clamp(19px,1.8vw,22px)/1.44 var(--serif)}
+.cover a {font-size:14px}
+.cat {width:clamp(156px,18vw,220px);height:auto;margin:0 0 17px}
+.cat .pd-alert,.cat .pd-cat-hearts,.cat:hover .pd-cat-sleepy {display:none}
+.cat:hover :is(.pd-alert,.pd-cat-hearts) {display:inline}
+.downloads {
+  border-radius:18px 4px 4px 18px;background:linear-gradient(to right,#15233229,transparent 26px),var(--paper);
+}
+.downloads::before {
+  content:"";position:absolute;top:-6px;left:34px;width:24px;height:40px;
+  background:linear-gradient(90deg,#af5a27 0 2px,#e6a14e 2px 5px,#d28a3b 5px 21px,#af5a27 21px);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 77%,0 100%);
+}
+h2 {font:500 clamp(29px,3.2vw,40px)/1.14 var(--serif);letter-spacing:-.036em;margin-bottom:19px}
+.files {gap:12px;padding:20px 0;border-top:1px solid var(--line)}
+.files h3 {font-size:17px;font-weight:650;line-height:1.28}
+.files p,.hint,.notes {color:var(--muted);font-size:14px}
+.files p {margin-top:4px}
+.package {gap:15px;margin-left:auto}
+.package a {font-size:14px;text-decoration:none}
+.package a:last-child {text-decoration:underline;text-underline-offset:4px}
+.package a:last-child:hover {text-decoration-thickness:2px}
+.package .main {
+  display:flex;gap:8px;align-items:center;justify-content:center;width:92px;
+  min-height:43px;background:#3a596e;color:white;border:1px solid #264052;
+  border-radius:3px;box-shadow:0 3px #1a3447;
+}
+.package .main::before {
+  content:"";width:13px;height:14px;background:currentColor;
+  clip-path:polygon(42% 0,58% 0,58% 45%,85% 45%,50% 78%,15% 45%,42% 45%,42% 0,0 0,0 84%,100% 84%,100% 100%,0 100%,0 0);
+}
+.package .main:hover {background:#294759}
+.package .main:active {transform:translateY(2px);box-shadow:0 1px #1a3447}
+.hint {border-top:1px solid var(--line);padding-top:17px;line-height:1.55}
+.notes {align-items:baseline;gap:14px;margin:32px 4px 22px;line-height:1.58}
+.notes strong {color:var(--ink)}
+.notes::before {content:"!";flex:none;background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold);width:22px;text-align:center;font-weight:700}
+footer {padding:17px 4px 0;border-top:1px solid var(--line);font-size:14px}
+.manual {gap:18px;flex-wrap:wrap}
+footer span {color:var(--muted)}
+@media(min-width:755px) and (max-height:915px){
+  body {padding-block:20px}
+  .sheet {padding-block:44px 34px}
+  .cat {max-width:198px}
+  .files {padding-block:17px}
+}
+@media(max-width:910px){
+  .sheet {padding-inline:26px}
+  .book {grid-template-columns:41fr 59fr}
+  .cover p {font-size:18px}
+  .files h3 {font-size:16px}
+}
+@media(max-width:754px){
+  body {padding-top:20px}
+  main {max-width:540px}
+  header {margin-bottom:16px}
+  .book {grid-template-columns:minmax(0,1fr)}
+  .sheet {padding:25px clamp(17px,5vw,32px);border-radius:4px;background:var(--paper)}
+  .cover {box-shadow:none;padding-block:12px 24px}
+  .cover h1 {font-size:42px}
+  .cover p {margin-block:10px 12px}
+  .cat {width:125px;margin-bottom:6px}
+  .downloads {border-top:1px dashed var(--line)}
+  .downloads::before {height:29px;left:auto;right:24px;top:-1px;width:19px}
+  .files {padding-block:16px}
+  .notes {margin-top:26px}
+  .manual {gap:9px 15px}
+  .brand {font-size:18px;gap:8px}
+  .brand img {width:29px;height:29px}
+  .version {gap:6px}
+  .version b {font-size:11px;padding:4px 7px}
+  .version span {font-size:14px}
+}
+@media(max-width:414px){
+  .brand {font-size:17px}
+  .version b {display:none}
+  .version span::before {content:"Тест · ";font:600 13px system-ui;color:var(--gold)}
+  .files {gap:7px}
+  .package {gap:11px}
+  .package .main {width:75px}
+  .files h3 {font-size:15px}
+  .files p {font-size:13px}
+}
+@media(max-width:364px){
+  .files {align-items:flex-start;flex-direction:column;gap:12px}
+  .package {margin:0;width:100%;gap:24px}
+  .package .main {width:61%}
+  h2 {font-size:26px}
+  .downloads::before {right:14px}
+  .notes {gap:10px}
+}
+@media(forced-colors:active){
+  .sheet,.package .main {border:1px solid}
+  .package .main::before {display:none}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><img width="34" height="34" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAABFUlEQVR42mMUU5JhoCVgYWBgkNZUpIXRT6/fh1rAwMDw5sEz6pr+8/tPhA/QhKgfRFgB48//xJvyn52RZAt6AjWJt6Bk/XVc1rDgd/6KY7f15ITxm37p0VtygggOZI1MCFmwkxwLVhy7DWc/PneGbOuZcElEWKlGWKkii4SnRJORipiIV7pyzlLaWkCeV1hoZzQJkUxJKJEQyeQBJgYaA5pbQFocUNMHwygO8BREBGUHQST3zZpIjCl2/tlkFhVHj56klQ8gQFxSglYWnHn5h4GBYVpHHwMDQ7SnOAMDw9LtL8mo91nwqGb8+R9iTTSSldRMpv/ZGSGoYPkzZC5WRGkyhdhBvg9o1KxjYGBgpHXrmuY5GQD77WTtaoIVuAAAAABJRU5ErkJggg==">Platinum Dict</div>
+  <div class="version"><b>Тестовая версия</b><span>0.3.0</span></div>
+</header>
+<div class="book">
+  <section class="sheet cover" aria-labelledby="product">
+    <svg class="cat" xmlns="http://www.w3.org/2000/svg" viewBox="38 18 64 44" shape-rendering="crispEdges" aria-hidden="true">
+ <!-- The ginger cat sleeps on two dictionaries -->
+ <path fill="#302036" d="M43 59v-7h2v-7h45v7h-2v7z"/>
+ <path fill="#317777" d="M46 46h43v5H46z"/><path fill="#65b7a3" d="M46 46h40v1H46z"/>
+ <path fill="#a93849" d="M44 53h43v5H44z"/><path fill="#e97856" d="M44 53h41v1H44z"/>
+ <path fill="#f3ce88" d="M67 47h20v3H67zm-2 7h20v3H65zm-16-8h2v5h-2zm12 0h2v5h-2zm-14 7h2v5h-2zm12 0h2v5h-2z"/>
+ <path fill="#fff1b7" d="M67 47h20v2H67zm-2 7h20v1H65z"/>
+ <path fill="#b8744c" d="M72 49h10v1H72zm-4 7h7v1h-7z"/>
+ <g class="pd-rest">
+ <g class="pd-hind">
+ <path fill="#3c2231" d="M47 44v-5h1v-3h2v-2h3v-2h5v-1h9v1h5v13H49v-1z"/>
+ <path fill="#d86635" d="M48 43v-4h1v-3h2v-2h3v-1h5v-1h8v1h4v11H49v-1z"/>
+ <path fill="#ffad47" d="M49 40v-3h2v-2h3v-2h5v-1h7v1h4v5h-4v2h-5v1h-8v-1z"/>
+ <path fill="#ffd479" d="M51 36v-2h3v-1h5v-1h7v1h-7v1h-4v1h-3v1z"/>
+ <path fill="#b44a30" d="M55 34h2v3h-2zm5-2h2v4h-2zm5 1h2v3h-2z"/>
+ </g>
+ <g class="pd-tail">
+  <path fill="#3b2330" d="M46 38h1v3h4v1h8v-2h5v1h1v3h-2v1H48v-1h-2z"/>
+  <path fill="#ef8537" d="M47 39h1v3h5v1h6v-2h4v3H49v-1h-2z"/>
+  <path fill="#ffdc8c" d="M59 42h1v-1h4v2h-5z"/>
+  <path fill="#a83c2c" d="M51 42h2v2h-2zm5 0h1v2h-1z"/>
+ </g>
+ <path fill="#d86635" d="M67 36h12v7h-3v1h-9z"/>
+ <g class="pd-cat-head">
+  <g class="pd-nap">
+   <g class="pd-cat-ear pd-cat-ear-left">
+    <path fill="#3c2031" d="M66 36V25h2v1h2v2h2v2h2v6z"/>
+    <path fill="#e47535" d="M67 34v-7h1v1h2v2h2v4z"/>
+    <path fill="#f6a278" d="M68 29h1v1h1v2h-2z"/>
+   </g>
+   <g class="pd-cat-ear pd-cat-ear-right">
+    <path fill="#3c2031" d="M78 35v-5h1v-2h2v-2h2v-1h2v10z"/>
+    <path fill="#e47535" d="M79 34v-3h1v-2h1v-1h2v-1h1v7z"/>
+    <path fill="#f6a278" d="M81 31h1v-2h1v3h-2z"/>
+   </g>
+   <path fill="#3c2031" d="M66 35h1v-3h2v-1h2v-1h10v1h2v2h2v2h1v5h-1v2h-2v2h-3v1H69v-2h-2v-2h-1z"/>
+   <path fill="#e47535" d="M67 35h1v-2h2v-1h2v-1h8v1h2v2h2v2h1v4h-2v2h-3v1H70v-1h-2v-3h-1z"/>
+   <path fill="#ffb24c" d="M68 39v-5h2v-1h11v1h2v2h1v3h-3v2H71v-2z"/>
+   <path fill="#a63c30" d="M71 32h2v2h-2zm4-1h1v4h-1zm3 1h2v2h-2z"/>
+   <path fill="#ffe1a0" d="M70 41v-1h3v-1h5v1h3v2h-1v1h-9v-1h-1z"/>
+   <path class="pd-cat-sleepy" fill="#422332" d="M69 36h4v2h-3v-1h-1zm9 0h4v1h-1v1h-3z"/>
+   <g class="pd-alert">
+    <path fill="#321e2d" d="M69 35h4v4h-4zM78 35h4v4h-4z"/>
+    <path fill="#b9ce7a" d="M69 36h4v2h-4zM78 36h4v2h-4z"/>
+    <g class="pd-pupils">
+     <path fill="#321e2d" d="M70 35h2v4h-2zM79 35h2v4h-2z"/>
+     <path fill="#fff9dc" d="M70 35h1v1h-1zM79 35h1v1h-1z"/>
+    </g>
+   </g>
+   <path fill="#79353a" d="M75 39h2v1h-2zm-1 2h1v1h-1zm2 0h2v1h-2z"/>
+   <path fill="#f07847" d="M68 39h3v1h-3zm12 0h3v1h-3z"/>
+   <path fill="#ffcd6d" d="M64 39h3v1h-3zm20 0h4v1h-4z"/>
+  </g>
+ </g>
+ <g class="pd-cat-hearts">
+  <path fill="#ac4a51" d="M87 23h1v-1h3v1h1v-1h3v1h1v4h-1v1h-1v1h-1v1h-3v-1h-1v-1h-1v-1h-1z"/>
+  <path fill="#ff9b94" d="M88 23h3v1h1v-1h3v4h-1v1h-1v1h-3v-1h-1v-1h-1z"/>
+  <path fill="#ffe1c1" d="M89 24h1v2h-1zm11-1h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/>
+ </g>
+ <g class="pd-paws">
+ <path fill="#452335" d="M62 43h2v-2h5v1h2v4h-9zm17 0h1v-1h5v1h1v3h-7z"/>
+ <path fill="#ffe0a2" d="M63 44h1v-2h4v1h2v2h-7zm17 0h1v-1h3v1h1v1h-5z"/>
+ </g>
+ </g>
+    </svg>
+    <h1 id="product">Platinum Dict</h1>
+    <p>Читайте книги, распознавайте сканы и повторяйте слова по карточкам без интернета.</p>
+    <a href="Platinum-Desktop-0.3.0.png">Посмотреть первый запуск →</a>
+  </section>
+  <section class="sheet downloads" aria-labelledby="system">
+    <h2 id="system">Выберите систему</h2>
+    <div class="files">
+      <div><h3>Windows x64</h3><p>Windows 10 и новее</p></div>
+      <div class="package">
+        <a class="main" href="Platinum-Dict-0.3.0-Windows-x64-Installer.exe" download aria-label="Скачать установщик Windows x64, EXE">EXE</a>
+        <a href="Platinum-Dict-0.3.0-Windows-x64.zip" download aria-label="Скачать Windows x64 без установки, ZIP">ZIP</a>
+      </div>
+    </div>
+    <div class="files">
+      <div><h3>Mac с чипом Apple</h3><p>Серия M · macOS 13 и новее</p></div>
+      <div class="package">
+        <a class="main" href="Platinum-Dict-0.3.0-macOS-arm64.dmg" download aria-label="Скачать Mac с чипом Apple, DMG">DMG</a>
+        <a href="Platinum-Dict-0.3.0-macOS-arm64.zip" download aria-label="Скачать Mac с чипом Apple, ZIP">ZIP</a>
+      </div>
+    </div>
+    <div class="files">
+      <div><h3>Mac с Intel</h3><p>macOS 13 и новее</p></div>
+      <div class="package">
+        <a class="main" href="Platinum-Dict-0.3.0-macOS-x64.dmg" download aria-label="Скачать Mac с Intel, DMG">DMG</a>
+        <a href="Platinum-Dict-0.3.0-macOS-x64.zip" download aria-label="Скачать Mac с Intel, ZIP">ZIP</a>
+      </div>
+    </div>
+    <p class="hint">На Mac откройте меню Apple → «Об этом Mac». Если в&nbsp;строке «Чип» указана серия M, выбирайте сборку для чипов Apple.</p>
+  </section>
+</div>
+<aside class="notes">
+  <p><strong>Сборки без подписи издателя.</strong> Проверка на реальных Windows и macOS ещё впереди. У программы пока нет нотариального подтверждения Apple. SmartScreen и Gatekeeper могут заблокировать запуск. Оставьте защиту системы включённой.</p>
+</aside>
+<footer>
+  <div class="manual">
+    <a href="Platinum-Desktop-0.3.0.md" download>Инструкция по установке</a>
+    <a href="Platinum-Dict-0.3.0-SHA256SUMS.txt">Контрольные суммы SHA-256</a>
+  </div>
+  <span>Platinum Dict · 0.3.0</span>
+</footer>
+</main>
+</body>
+</html>
