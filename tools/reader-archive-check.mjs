@@ -22,6 +22,17 @@ const encoded=await encodeArchive(fixture,[original]);
 const decoded=await decodeArchive(encoded);
 assert.deepEqual(decoded.manifest,fixture);
 assert.deepEqual(new Uint8Array(await decoded.pdfs[0].arrayBuffer()),new Uint8Array(await original.arrayBuffer()));
+// SLVRAR01 files predating word choices must remain readable. Only the exact
+// local keys produced by the reading tool can be transferred.
+const choices=structuredClone(fixture);
+choices.storage.push(['reader-known-v1:fr','["livre","élève"]'],['reader-skip-v1:de:dold26','["Welt"]']);
+assert.deepEqual((await decodeArchive(await encodeArchive(choices,[original]))).manifest,choices);
+for(const row of [
+  ['reader-known-v1:fr:extra','[]'],['reader-skip-v1:en:../../','[]'],['reader-known-v1:fr','["x","x"]'],
+  ['reader-known-v1:de','[""]'],['reader-skip-v1:de:abc','[2]'],['reader-known-v1:fr','{"word":"livre"}'],
+]){
+  assert.throws(()=>validateManifest({...fixture,storage:[...fixture.storage,row]}));
+}
 for(const mutate of [m=>m.version=2,m=>m.library.documents.push(m.library.documents[0]),m=>m.sections.pop(),
   m=>m.notes.push(m.notes[0]),m=>m.notes[0].end=0,m=>m.storage.push(['cloud-token','secret']),
   m=>m.storage.push(['reader-view-v1:'+id(4),'{"__proto__":{"polluted":true}}']),

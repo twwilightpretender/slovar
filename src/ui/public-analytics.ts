@@ -1,7 +1,7 @@
 import {createPublicAnalytics,CONSENT_KEY,ID_KEY,BASIC_KEY} from '../../analytics/public-analytics.mjs';
 import {uiEnglish} from './locale';
 
-const endpoint=import.meta.env.PROD&&import.meta.env.MODE!=='private-unified'&&import.meta.env.MODE!=='private'
+const endpoint=import.meta.env.PROD&&import.meta.env.MODE!=='desktop'&&import.meta.env.MODE!=='private-unified'&&import.meta.env.MODE!=='private'
   ? import.meta.env.VITE_PUBLIC_ANALYTICS_ENDPOINT : undefined;
 export const publicTelemetry=createPublicAnalytics({endpoint,defaultBasic:true});
 const text=(en:boolean,ru:string,eng:string)=>en?eng:ru;

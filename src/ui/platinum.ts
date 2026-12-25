@@ -119,7 +119,9 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    });
  }
  window.addEventListener('library-source-changed',refreshBindings);
- let choose=true;
+ const desktop=import.meta.env?.MODE==='desktop';
+ let choose=!desktop;
+ if(desktop)dialog.dataset.layout='desktop';
  const draw=()=>{
    flight.clear();const focusedIndex=[...dialog.querySelectorAll('button')].findIndex(b=>b===document.activeElement);
    const screen=dialog.dataset.screen;
@@ -171,10 +173,10 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','cards','settings'];
      if(openCoverage)order.splice(order.length-1,0,'coverage');
      for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
-     const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
+     const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};if(!desktop)main.append(back);
    }
    main.append(createProgressButton(!!lang,room.refresh));
-   const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0';foot.className='pd-preview-label';
+   const foot=document.createElement('div');foot.textContent=desktop?'Platinum Dict · 0.1.0':'Platinum Dict · 1.0';foot.className='pd-preview-label';
    const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
    launcherCovers(librarySources()).forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');field.append(img);});
    const enabled=motion&&!reducedMotion.matches;

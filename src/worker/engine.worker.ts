@@ -1,3 +1,4 @@
+import {attachFiles} from '../storage/desktop-files';
 import {lev} from './fuzzy-distance';
 import {inspectDictionary} from './diagnostics';
 import {gdosHeading} from '../core/gdos';
@@ -278,6 +279,7 @@ const robertIndexes=new Map<string,Promise<TableauIndex>>();
 const thematicIndexes = new Map<string, ReturnType<typeof buildThematicIndex>>();
 const dornseiffCatalogs=new Map<string,DornseiffCatalog|undefined>();
 async function load(id: number, sources: Source[]) {
+  if(import.meta.env?.MODE==='desktop')attachFiles(sources);
   const t0 = performance.now();
   const mine = ++loadSeq;
   thematicGeneration = undefined;

@@ -1,5 +1,5 @@
-// Public reader retains its existing storage names. Private reader separates the
-// local library by authenticated account, without sending books to the server.
+// Legacy profiles retain their original keys. The private site scopes all
+// generations, including the recovery journal and the session lock, by account.
 const privateMode=import.meta.env?.MODE==='private-unified';
 let prefix:string|undefined=privateMode?undefined:'';
 export function configureReaderStorage(identity:string){
@@ -10,11 +10,67 @@ export function configureReaderStorage(identity:string){
  prefix=next;
 }
 function scope(){if(prefix===undefined)throw Error('Reader profile unavailable');return prefix;}
+const active='reader-archive-active-v1',pending='reader-archive-pending-v1';
+const generationPrefix='reader-archive-data-v1:';
+const token=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+function generation(id:string){
+ if(!token.test(id))throw Error('Invalid reader profile');
+ return scope()+generationPrefix+id+':';
+}
+// Pin the tab to its original generation. The old reader's pagehide handler
+// must never replace a newly imported position during the final reload.
+let bound:string|undefined;
+function readerPrefix(){
+ if(bound===undefined){
+  const id=localStorage.getItem(scope()+active);
+  bound=id===null?scope():generation(id);
+ }
+ return bound;
+}
+const keyFor=(key:string)=>(key.startsWith('reader-')?readerPrefix():scope())+key;
 export const readerStorage={
- getItem:(key:string)=>localStorage.getItem(scope()+key),
- setItem:(key:string,value:string)=>localStorage.setItem(scope()+key,value),
- removeItem:(key:string)=>localStorage.removeItem(scope()+key),
- keys:()=>{const p=scope();return Object.keys(localStorage).filter(k=>k.startsWith(p)).map(k=>k.slice(p.length));}
+ getItem:(key:string)=>localStorage.getItem(keyFor(key)),
+ setItem:(key:string,value:string)=>localStorage.setItem(keyFor(key),value),
+ removeItem:(key:string)=>localStorage.removeItem(keyFor(key)),
+ keys:()=>{
+  const p=readerPrefix(),staged=scope()+generationPrefix;
+  return Object.keys(localStorage).filter(k=>k.startsWith(p)&&(p!==scope()||!k.startsWith(staged))).map(k=>k.slice(p.length));
+ }
 };
-export const readerResourceName=(name:string)=>scope()+name;
+// The lock spans all generations, even during activation.
+export const readerResourceName=(name:string)=>(name==='slovar-reader-session-v1'?scope():readerPrefix())+name;
 export function isReaderStorageEvent(key:string|null){return prefix!==undefined&&(key===null||key.startsWith(prefix+'reader-'));}
+
+export function hasRestoredReader(){return localStorage.getItem(scope()+active)!==null;}
+export function stageReaderProfile(){
+ const journal=scope()+pending;
+ if(hasRestoredReader()||localStorage.getItem(journal)!==null)throw Error('Reader profile unavailable');
+ const id=crypto.randomUUID(),base=generation(id);
+ localStorage.setItem(journal,id);
+ return {
+  base,
+  activate(){
+   if(hasRestoredReader()||localStorage.getItem(journal)!==id)throw Error('Reader profile changed');
+   // The only commit point. Failure before here leaves the old profile active.
+   localStorage.setItem(scope()+active,id);
+   try{localStorage.removeItem(journal);}catch{/* Startup finishes this step. */}
+  }
+ };
+}
+// Only called under the account's Web Lock. Never infer ownership by scanning
+// existing libraries, and never delete a generation whose activation succeeded.
+export async function recoverReaderProfile(databases:string[]){
+ const journal=scope()+pending,id=localStorage.getItem(journal);
+ if(id===null)return;
+ const base=generation(id);
+ if(localStorage.getItem(scope()+active)!==id){
+  for(const name of databases)await new Promise<void>((resolve,reject)=>{
+   const req=indexedDB.deleteDatabase(base+name);
+   req.onsuccess=()=>resolve();
+   req.onerror=()=>reject(req.error);
+   req.onblocked=()=>reject(Error('Reader profile is still open'));
+  });
+  for(const key of Object.keys(localStorage))if(key.startsWith(base))localStorage.removeItem(key);
+ }
+ if(localStorage.getItem(journal)===id)localStorage.removeItem(journal);
+}

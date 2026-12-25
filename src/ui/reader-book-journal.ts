@@ -2,6 +2,7 @@ import {tr} from './locale';
 import {readerStorage,readerResourceName} from './reader-storage';
 import {libraryKey,parseReaderLibrary} from './reader-files';
 import {removeJournalRecords} from './reader-book-store';
+import {recoverReaderArchive} from './reader-archive-database';
 
 const prefix='reader-book-operation-v1:';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -26,6 +27,7 @@ export function startReaderSession():Promise<void>{
   if(!navigator.locks)return Promise.reject(new Error(tr('Блокировка вкладок недоступна.')));
   return sessionStarting??=new Promise<void>((resolve,reject)=>{
     sessionRequest=navigator.locks.request(readerResourceName('slovar-reader-session-v1'),{mode:'shared'},async()=>{
+      await recoverReaderArchive();
       await new Promise<void>(release=>{releaseSession=release;sessionStarting=undefined;resolve();});
     });
     void sessionRequest.catch(reject);

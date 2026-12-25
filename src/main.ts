@@ -78,6 +78,8 @@ import {PrivateCatalogue} from './private/catalogue';
 import './ui/classic.css';
 
 const privateMode = import.meta.env.MODE === 'private-unified';
+const desktopMode=import.meta.env.MODE==='desktop';
+let desktop:ReturnType<typeof import('./ui/desktop-client').desktopClient>|undefined;
 const privateReader=privateMode&&platinumPreview&&!!authenticatedProfileIdentity();
 if(privateReader)configureReaderStorage(authenticatedProfileIdentity());
 const readerAvailable=!privateMode||privateReader;
@@ -893,6 +895,15 @@ async function start() {
     return;
   }
   q.placeholder = platinumPreview?tr('Сначала выберите папку со словарями'):uiEnglish()?'Choose a folder…':'Выберите папку…';
+  if(desktopMode){
+    const {desktopClient}=await import('./ui/desktop-client');
+    desktop=desktopClient({ingest,noFolder:dropScreen,startDeck:flashcards?.startDeck,openFile:async file=>{
+      const reader=await readerStarting;
+      if(reader)await reader.openFile(file);
+    }});
+    await desktop.init();
+    return;
+  }
   const cl = store.get(CLOUD_KEY);
   if (store.get('src') === 'cloud' && cloudSupported()) {
     if(cl&&await openCachedCloud(cl))return;
@@ -915,7 +926,7 @@ async function start() {
 
 function dropScreen() {
   out.innerHTML = `<div class="drop" id="drop"><h2>${tr('Подключите папку со словарями')}</h2>
-    <p>${tr('Словари не загружаются на сайт: страница читает их прямо с вашего компьютера.')}</p>
+    <p>${desktopMode?(uiEnglish()?'Dictionaries stay in the folder you choose.':'Словари остаются в выбранной папке.'):tr('Словари не загружаются на сайт: страница читает их прямо с вашего компьютера.')}</p>
     ${canPick() ? '<button class="btn" id="pick">'+tr('Выбрать папку…')+'</button>' : ''}
     <button class="btn ${canPick() ? 'alt' : ''}" id="pick2">${canPick() ? tr('Другой способ') : tr('Выбрать папку…')}</button>
     <p>${tr('Или перетащите папку со словарями сюда.')}</p>
@@ -928,7 +939,11 @@ function dropScreen() {
   appendHome();
   const pk = document.getElementById('pick');
   if (pk) pk.onclick = pick;
-  $('#cloudbtn').onclick = () => cloudScreen();
+  if(desktopMode){
+    $('#cloudbtn').parentElement?.remove();
+    document.getElementById('recover-cloud')?.parentElement?.remove();
+    $('#pick2').hidden=true;
+  }else $('#cloudbtn').onclick = () => cloudScreen();
   document.getElementById('recover-cloud')?.addEventListener('click',()=>void recoverCachedClouds().then(ok=>{if(!ok)cloudScreen(tr('Нет сохранённой библиотеки в этом хранилище.'));}));
   $('#pick2').onclick = () => $<HTMLInputElement>('#fallback').click();
   if (import.meta.env.DEV) {
@@ -938,6 +953,7 @@ function dropScreen() {
 }
 
 async function pick() {
+  if(desktopMode)return desktop?.pick();
   try {
     const h = await pickFolder();
     store.set('src', 'dir');
@@ -1131,7 +1147,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
 const mobileSwitch=document.createElement('button');
 mobileSwitch.className='chip pd-ui-label';mobileSwitch.textContent='Выбрать скачанные словари';mobileSwitch.hidden=true;
 mobileSwitch.onclick=()=>{closeDrawer();void openCachedCloud(activeCloudLink??store.get(CLOUD_KEY)).then(ok=>{if(!ok)cloudScreen('Нет сохранённой библиотеки.');});};
-$('#dictlist').before(mobileSwitch);
+if(!desktopMode)$('#dictlist').before(mobileSwitch);
 function cloudScreen(msg = '', busy = false) {
   mobileSwitch.disabled=busy;
   const saved = cloudDraft??store.get(CLOUD_KEY);
@@ -1933,6 +1949,13 @@ addEventListener('drop', async (e) => {
   if (!hasFiles(e)) return; // перетаскивание словарей внутри списка — не загрузка папки
   e.preventDefault();
   if (privateMode) return;
+  if(desktop){
+    const dt=e.dataTransfer!,file=dt.files[0];
+    if(dt.files.length===1&&file&&/\.(pdf|epub|txt)$/i.test(file.name)&&!dt.items[0]?.webkitGetAsEntry()?.isDirectory){
+      desktop.drop(file);return;
+    }
+    desktop.leave();
+  }
   activeDirectory=undefined;
   const entries = await fromDrop(e.dataTransfer!);
   store.set('src', 'dir');
@@ -1941,7 +1964,8 @@ addEventListener('drop', async (e) => {
 if (!privateMode) {
   $('#diag').onclick = showDiag;
   $('#folder').onclick = () => { if (canPick()) pick(); else dropScreen(); };
-  $('#cloud').onclick = () => cloudScreen();
+  if(desktopMode)$('#cloud').closest('.srow')?.remove();
+  else $('#cloud').onclick = () => cloudScreen();
 }
 
 /* ---------- ширина боковой панели ---------- */
@@ -2151,7 +2175,7 @@ $('#settingsbtn').onclick = () => {
 };
 $('#setclose').onclick = () => settings.close();
 settings.addEventListener('click', (e) => { if (e.target === settings) settings.close(); }); // щелчок по затемнённому фону
-for (const id of ['#folder', '#cloud', '#diag']) $(id).addEventListener('click', () => settings.close()); // они открывают свои экраны
+for (const id of ['#folder', '#cloud', '#diag']) $(id)?.addEventListener('click', () => settings.close()); // они открывают свои экраны
 $('#unifont').addEventListener('change', (e) => {
   uniFont = (e.target as HTMLInputElement).checked;
   store.set('unifont', uniFont ? '1' : '');
@@ -2179,7 +2203,7 @@ $('#storage-settings').onclick=()=>{settings.close();closeDrawer();storageManage
 $('#resetsizes').onclick = () => { setSide(SIDE.def); setMain(MAIN.def); };
 
 // служба кэширования только в собранной версии (в разработке мешает перезагрузке)
-if (!privateMode && import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!privateMode && !desktopMode && import.meta.env.PROD && 'serviceWorker' in navigator) {
   void import('./ui/pwa-updates').then(m=>m.registerPwaUpdates()).catch(()=>{});
 }
 
@@ -2198,7 +2222,7 @@ function applyLibraryChange(){
   for(const body of out.querySelectorAll<HTMLElement>('.card .body[data-dict]')){const i=Number(body.dataset.dict),b=body.closest('.card')?.querySelector('header b');if(b&&sources[i])b.textContent=dictName(i);}
   if(q.value.trim())void renderSug();else reshow();
 }
-const storageManager=privateMode?undefined:attachStorageManager({
+const storageManager=privateMode||desktopMode?undefined:attachStorageManager({
  activeLink:()=>activeCloudLink??'',
  local:()=>lastLabel&&!lastLabel.startsWith('☁ ')?{name:lastLabel,count:sources.length,bytes:lastEntries.reduce((n,e)=>n+e.file.size,0)}:undefined,
  name:(row,link)=>{
@@ -2217,7 +2241,7 @@ const storageManager=privateMode?undefined:attachStorageManager({
  },
  sync:link=>void openCloud(link)
 });
-if(privateMode)$('#storage-settings').closest('.srow')?.remove();
+if(privateMode||desktopMode)$('#storage-settings').closest('.srow')?.remove();
 else {
  const b=document.createElement('button');b.type='button';b.className='chip pd-ui-label';b.id='library-storage';b.textContent=tr('Хранилище');b.onclick=()=>{$<HTMLDialogElement>('#library-dialog').close();storageManager?.open();};
  $<HTMLElement>('#library-dialog .library-close').before(b);
@@ -2351,7 +2375,7 @@ async function openPrivateReader(id?:string){
    // A partially attached reader must not be initialized twice.
  }finally{trigger.disabled=!readerController;}
 }
-if(!privateMode)void initializeReader().catch(error=>console.error('Reader initialization failed',error));
+if(!privateMode)void (readerStarting=initializeReader()).catch(error=>console.error('Reader initialization failed',error));
 else if(privateReader)$('#reader-open').onclick=()=>void openPrivateReader();
 window.addEventListener('reader-home-changed',refreshHome);
 window.addEventListener('storage',e=>{if(isReaderStorageEvent(e.key))refreshHome();});
@@ -2461,8 +2485,8 @@ if(coverage&&coverageButton)coverageButton.onclick=()=>coverage.open(true);else 
 const coverageClassic=document.getElementById('coverage-open');
 if(coverage&&coverageClassic)coverageClassic.onclick=openStudyBook;else coverageClassic?.remove();
 renderRecent();
-installInterfaceSwitch(platinumPreview);
-if(!privateMode)installPublicAnalyticsSettings();
+if(!desktopMode)installInterfaceSwitch(platinumPreview);
+if(!privateMode&&!desktopMode)installPublicAnalyticsSettings();
 installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined,()=>sources);
 start();
 (window as unknown as { __dbg: object }).__dbg = { show, call, get state() { return { sources, status, enabled, ready, thematicGeneration }; } };

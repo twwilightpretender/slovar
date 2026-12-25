@@ -1,4 +1,5 @@
 import {readerResourceName} from './reader-storage';
+import {noteDatabase,createReaderStore} from './reader-archive-database';
 import type {ReaderDocument} from './reader-files';
 import type {PdfMark,ImportedMark} from './reader-pdf-mark';
 // Reader annotations are separate from dictionary caches and legacy reader text.
@@ -16,15 +17,12 @@ export function pdfNote(section:ReaderDocument,language:string,text:string,start
     start,end,quote,before:quote?text.slice(Math.max(0,start-32),start):'',after:quote?text.slice(end,end+32):'',
     comment,created:now,updated:now,pdf};
 }
-const DB='slovar-reader-research-v1', STORE='notes';
+const {name:DB,store:STORE}=noteDatabase;
 let connection:Promise<IDBDatabase>|undefined;
 function db(){
   return connection??=new Promise<IDBDatabase>((resolve,reject)=>{
     const req=indexedDB.open(readerResourceName(DB),1);
-    req.onupgradeneeded=()=>{
-      const store=req.result.createObjectStore(STORE,{keyPath:'id'});
-      store.createIndex('documentId','documentId');
-    };
+    req.onupgradeneeded=()=>createReaderStore(req.result,STORE);
     req.onerror=()=>{connection=undefined;reject(req.error);};
     req.onsuccess=()=>{
       const value=req.result;

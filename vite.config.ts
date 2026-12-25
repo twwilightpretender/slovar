@@ -52,7 +52,7 @@ function devDicts(): Plugin {
   };
 }
 
-function offlineShell(): Plugin {
+function offlineShell(desktop=false): Plugin {
   let output: string;
   return {
     name: 'offline-shell',
@@ -64,6 +64,11 @@ function offlineShell(): Plugin {
         fs.cpSync(path.resolve('node_modules/pdfjs-dist',folder),path.join(output,'assets/pdf-support',folder),{recursive:true});
       }
       fs.copyFileSync(path.resolve('node_modules/pdfjs-dist/LICENSE'),path.join(output,'assets/pdf-support/LICENSE'));
+      if(desktop){
+        fs.rmSync(path.join(output,'sw.js'),{force:true});
+        fs.copyFileSync(path.resolve('desktop/help.html'),path.join(output,'help.html'));
+        return;
+      }
       const shell = ['index.html', 'manifest.webmanifest', 'help.html', 'icon.svg',
         'app-icon-192.png', 'app-icon-512.png', 'app-icon-maskable-512.png', 'fonts/SourceSerif4-OFL.txt', 'licenses/caitun-speex-MIT.txt', 'licenses/libspeex-BSD.txt', 'licenses/ts-fsrs-MIT.txt', 'licenses/pdf-lib.txt',
         ...walkAssets(path.join(output, 'assets')).map(file => 'assets/'+file)];
@@ -119,10 +124,10 @@ function privateEntry(unified: boolean): Plugin {
 export default defineConfig(({mode}) => ({
   base: './', // сайт живёт в подпапке (имя.github.io/slovar/), абсолютные пути не годятся
   publicDir: ['private','private-unified'].includes(mode) ? false : 'public',
-  plugins: ['private','private-unified'].includes(mode) ? [privateEntry(mode === 'private-unified')] : [devDicts(), offlineShell()],
+  plugins: ['private','private-unified'].includes(mode) ? [privateEntry(mode === 'private-unified')] : [devDicts(), offlineShell(mode==='desktop')],
   worker: { format: 'es' },
   build: {
-    target: 'es2022', outDir: mode === 'private-unified' ? 'server/client/unified-dist' : mode === 'private' ? 'server/client/dist' : 'dist',
+    target: 'es2022', outDir: mode === 'desktop' ? 'desktop/dist' : mode === 'private-unified' ? 'server/client/unified-dist' : mode === 'private' ? 'server/client/dist' : 'dist',
     // Keep authored language data independently cacheable across UI releases.
     rolldownOptions: { output: { codeSplitting: { groups: [
       {name:'study-texts',test:/[/\\]core[/\\](?:lexicon[/\\]|reading-patterns\.ts$)/},

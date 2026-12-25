@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platinum Dict · Руководство</title>
+<style>
+:root{color-scheme:light dark;--paper:#f8f4e9;--ink:#252635;--soft:#665b51;--line:#d6c9b4;--accent:#833c2b;--gold:#dda84e;--note:#efe7d5;--link:#265661}
+@media(prefers-color-scheme:dark){:root{--paper:#211e2a;--ink:#f6ead5;--soft:#c9bda9;--line:#51485b;--accent:#ffaa85;--note:#302b3b;--link:#8dd3ca}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.53 Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
+header{background:#242131;color:#fff4db;border-bottom:4px solid var(--gold)}
+header>div,.layout{max-width:1070px;margin:auto;padding:26px clamp(18px,4vw,48px)}
+header>div{display:flex;align-items:center;gap:21px}
+svg{width:64px;flex:none;filter:drop-shadow(3px 4px #120e1c)}
+small,nav,h3,th,kbd,code,.back,footer{font-family:system-ui,sans-serif}
+small{display:block;color:#f5c377;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:bold}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3.8vw,40px);line-height:1.15;margin-top:5px}
+.layout{display:grid;grid-template-columns:184px minmax(0,1fr);gap:clamp(23px,4vw,57px);align-items:start}
+nav{position:sticky;top:14px;max-height:calc(100vh - 26px);overflow:auto;font-size:14px}
+nav strong{display:block;font:700 12px/1.6 monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+nav a{display:flex;align-items:baseline;gap:10px;padding:9px 2px;text-decoration:none;border-top:1px solid var(--line);font-weight:550}
+nav a span{font:13px monospace;color:var(--accent)}
+a{color:var(--link);text-underline-offset:3px}
+a:hover,a:focus-visible{color:var(--accent);text-decoration:underline}
+section{scroll-margin:20px;padding:0 0 25px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+h2{font-size:26px;line-height:1.18}
+h2 span{font:600 16px monospace;color:var(--accent);margin-right:10px}
+h3{font-size:16px;margin-top:18px}
+p,ol,ul,table,aside,details{margin-top:11px}
+ol,ul{padding-left:23px;margin-bottom:0}
+li+li{margin-top:7px}
+li::marker{font-weight:bold;color:var(--accent)}
+aside{padding:12px 15px;border-left:4px solid var(--gold);background:var(--note)}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{font-size:15px;vertical-align:top;padding:9px 7px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--soft)}
+kbd,code{font:14px ui-monospace,Consolas,monospace}
+kbd{display:inline-block;padding:0 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--note)}
+summary{cursor:pointer;color:var(--link);font-weight:bold}
+details p{margin:5px 0 16px}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;color:var(--soft);font-size:13px;padding-bottom:24px}
+@media(max-width:720px){.layout{display:block}nav{position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-bottom:23px}nav strong{grid-column:1/-1}nav a{font-size:13px;gap:5px}svg{width:42px}header>div{gap:14px}th,td{padding:6px 3px}kbd{font-size:12px}body{font-size:16px}}
+@media print{body{color:black;background:white}nav,footer{display:none}.layout{display:block}header{color:black;background:white}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body id="top">
+<header><div>
+<svg viewBox="0 0 24 22" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#d89a50" d="M0 4h3V2h7v1h4V2h7v2h3v16H14v2h-4v-2H0z"/>
+<path fill="#8a4637" d="M1 6h22v13H13v1h-2v-1H1z"/>
+<path fill="#ffefc2" d="M3 3h7v1h1v14H9v-1H3zm18 0h-7v1h-1v14h2v-1h6z"/>
+<path fill="#b68e64" d="M5 6h4v1H5zm0 3h4v1H5zm0 3h3v1H5zm10-6h4v1h-4zm0 3h4v1h-4z"/>
+<path fill="#2f746a" d="M16 12h3v9h-1v-1h-1v1h-1z"/>
+</svg>
+<div><small>Platinum Dict · Для компьютера</small><h1>Руководство читателя</h1></div>
+</div></header>
+<div class="layout">
+<nav aria-label="Содержание"><strong>Содержание</strong>
+<a href="#start"><span>01</span>Первый запуск</a>
+<a href="#transfer"><span>02</span>Перенос с сайта</a>
+<a href="#dict"><span>03</span>Словари</a>
+<a href="#books"><span>04</span>Чтение</a>
+<a href="#pdf"><span>05</span>Пометки PDF</a>
+<a href="#cards"><span>06</span>Карточки</a>
+<a href="#keys"><span>07</span>Клавиши</a>
+<a href="#faq"><span>08</span>Если есть вопрос</a>
+</nav>
+<main>
+<section id="start">
+<h2><span>01</span>Первая карточка за минуту</h2>
+<p>Выберите <b>«Попробовать на примере»</b>. В рассказе <i lang="en">A winter gift</i> нажмите на <i lang="en">feather</i>. Рядом появятся перевод «перо, пёрышко» и предложение, в котором воробей оставил подарок.</p>
+<p>Нажмите <b>«Создать карточку»</b>, при желании поправьте ответ и выберите <b>«Сохранить и учить»</b>. Рассказ работает без словарей и оставляет читалку пустой для переноса книг.</p>
+<aside>Если книги уже есть на сайте, сначала <a href="#transfer">перенесите библиотеку</a>. Для импорта архива нужна пустая читалка.</aside>
+<p>Вернуться к стартовому экрану можно через <b>Справка → Знакомство и перенос данных</b>.</p>
+</section>
+<section id="transfer">
+<h2><span>02</span>Как перенести данные с сайта</h2>
+<p>Подготовьте два файла на сайте. В программе откройте <b>Справка → Знакомство и перенос данных → Перенести с сайта</b>.</p>
+<h3>Карточки и прогресс · JSON</h3>
+<ol><li>На сайте откройте <b>Моя полка → Перенос карточек и прогресса → Скачать копию</b>.</li>
+<li>В программе нажмите <b>«Выбрать JSON»</b>. Сверьте число карточек и нажмите <b>«Добавить новые»</b>.</li></ol>
+<p>У новых карточек сохраняются сроки повторений. Для уже имеющихся остаются оценки из программы. Размер файла до 16 МиБ.</p>
+<h3>Книги и заметки · .slovar-archive</h3>
+<ol><li>На сайте в читалке откройте <b>⋯ → Личный исследовательский архив → Скачать архив</b>.</li>
+<li>В программе нажмите <b>«Выбрать архив читалки»</b>. Сверьте количество книг, разделов, PDF, текстов и заметок.</li>
+<li>Нажмите <b>«Восстановить и перезапустить»</b>. После перезапуска откройте книгу и проверьте последнюю страницу и закладки.</li></ol>
+<p>Архив до 1 ГиБ переносит тексты, оригиналы PDF, позиции и заметки. В новых архивах также сохраняются отметки «Знаю» и «Пропустить здесь». Объединение библиотек пока недоступно. Даже заметки удалённых книг могут занять профиль.</p>
+<aside><b>Храните обе копии в надёжном месте.</b> В них есть личные тексты и история занятий. Файлы не зашифрованы. Словари подключите отдельно. Для свежей резервной копии в программе используйте те же команды выгрузки.</aside>
+</section>
+<section id="dict">
+<h2><span>03</span>Свои словари</h2>
+<p>Распакуйте комплект в постоянную папку. Выберите <b>Файл → Подключить папку словарей…</b> и укажите папку целиком. Программа запомнит её и найдёт словари во вложенных папках. Если просто перетащить папку в окно, подключение действует только до конца сеанса.</p>
+<ul><li><b>MDict.</b> Храните <code>.mdx</code> рядом с файлами ресурсов <code>.mdd</code>.</li>
+<li><b>StarDict.</b> Для одного словаря нужны <code>.ifo</code>, <code>.idx</code> и <code>.dict</code> или <code>.dict.dz</code> с общим именем.</li>
+<li><b>Другие форматы.</b> Поддерживаются DSL, DSL.DZ, SLOB, BGL и GLS. Сохраняйте папки с картинками, звуками и стилями.</li></ul>
+<p>Дождитесь построения индекса, введите слово и выберите статью. Звёздочка ☆ добавляет источник в избранное. Если выдача слишком узкая, снимите фильтр «Только избранные» и проверьте область «Искать в».</p>
+<p>В профилях <b>Fr, De, En</b> можно проверить форму слова и спряжение без личных словарей. Например, у <i lang="en">understood</i> сравните прошедшее время и причастие.</p>
+<p>Команда <b>Файл → Отключить папку…</b> сохраняет исходные файлы, книги и прогресс занятий.</p>
+</section>
+<section id="books">
+<h2><span>04</span>Чтение и закладки</h2>
+<p>Откройте <b>Файл → Открыть книгу…</b>. Можно выбрать один файл до 100 МиБ.</p>
+<ul><li><b>TXT</b> в UTF-8 или UTF-16. Нажмите «Читать». Чтобы исправить текст, вернитесь к редактированию.</li>
+<li><b>EPUB</b> без DRM. Откройте меню «Книга» для оглавления, поиска и закладок. Стрелки ‹ › листают разделы.</li>
+<li><b>PDF</b> без пароля, до 2 000 страниц. Переключайтесь между оригиналом страницы и извлечённым текстом.</li></ul>
+<p>Нажмите слово, чтобы открыть словарную статью. Для фразы выделите несколько слов. Команда «Сохранить цитату» добавляет выделение в «Заметки», где можно оставить комментарий и вернуться к фрагменту.</p>
+<p>Кнопка <b>Aa</b> меняет оформление чтения. Чтобы увеличить всё окно вместе с меню, выберите <b>Вид → Крупнее</b>.</p>
+</section>
+<section id="pdf">
+<h2><span>05</span>Пометки в оригинале PDF</h2>
+<p>Выделите фразу мышью и нажмите маркер или подчёркивание. Кружок меняет цвет. Нажмите значок комментария, чтобы добавить текст к выделению. Для заметки на полях снимите выделение, включите комментарий и щёлкните в нужной точке страницы.</p>
+<p><b>«Сохранить PDF»</b> создаёт отдельную копию с пометками. Укажите новое имя файла. Если такой файл уже существует, программа остановит сохранение. Выберите другое имя или папку. Чтобы прочесть чужие исправления, откройте изменённую копию как новую книгу. Если просмотрщик скрывает русский комментарий, проверьте его в «Заметках» Platinum.</p>
+<p>На сканах без текстового слоя можно ставить точечные заметки. Распознавание текста пока недоступно. Сохранение пометок в подписанные и зашифрованные PDF ограничено.</p>
+</section>
+<section id="cards">
+<h2><span>06</span>Набор карточек из книги</h2>
+<ol><li>В читалке нажмите <b>«Анализировать книгу»</b>. Другой путь — <b>Карточки слов → Наборы → Слова из книги</b>.</li>
+<li>Выберите всю книгу или раздел, укажите английский, французский или немецкий язык и нажмите <b>«Слова для карточек»</b>.</li>
+<li>Исключите знакомые слова кнопкой «Знаю». «Пропустить здесь» действует только для этой выборки. Нажмите <b>«Создать набор»</b>, задайте название и число слов.</li>
+<li>На оборот можно добавить пример из книги, перевод и определение на языке оригинала. Примеры доступны сразу. Для словарных статей выберите до четырёх источников. Для перевода и определения нужны разные словари.</li>
+<li>В <b>«Предпросмотре»</b> проверьте смысл в контексте. Если статья не нашлась, впишите ответ или пропустите слово. Нажмите <b>«Создать и учить»</b>.</li></ol>
+<p>В списке остаются новые слова. При выборе количества учитываются и следующие страницы списка. В занятии сначала вспомните ответ, затем переверните карточку и оцените, насколько легко получилось. Оценка влияет на дату повтора.</p>
+</section>
+<section id="keys">
+<h2><span>07</span>Клавиши и меню</h2>
+<table><thead><tr><th>Команда</th><th>Windows</th><th>macOS</th></tr></thead>
+<tbody><tr><td>Открыть книгу</td><td><kbd>Ctrl</kbd> + <kbd>O</kbd></td><td><kbd>⌘</kbd> + <kbd>O</kbd></td></tr>
+<tr><td>Подключить папку</td><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td><kbd>⌘</kbd> + <kbd>⇧</kbd> + <kbd>O</kbd></td></tr>
+<tr><td>Руководство</td><td><kbd>F1</kbd></td><td><kbd>F1</kbd> или <kbd>fn</kbd> + <kbd>F1</kbd></td></tr></tbody></table>
+<p>В меню «Правка» есть отмена и повтор. В меню «Вид» можно вернуть исходный масштаб или перейти в полноэкранный режим.</p>
+</section>
+<section id="faq">
+<h2><span>08</span>Если есть вопрос</h2>
+<details><summary>Как добавить новый словарь?</summary><p>Поместите комплект рядом с остальными словарями и снова подключите папку. Если изменили путь или заменили файлы, выберите папку заново. Скрытые каталоги и символические ссылки пропускаются.</p></details>
+<details><summary>Почему книга открылась, а слов для карточек нет?</summary><p>Проверьте язык и выбранный раздел. На скане попробуйте выделить слово. Если это невозможно, для анализа понадобится версия с текстовым слоем. Уже сохранённые, знакомые и пропущенные слова исключаются из подборки.</p></details>
+<details><summary>Перенос прервался. Что проверить?</summary><p>Откройте программу снова и проверьте библиотеку. Если она пуста, убедитесь, что на диске есть свободное место, закройте другие окна читалки и повторите перенос из исходного архива. При ошибке проверки выгрузите свежую копию.</p></details>
+<details><summary>Где посмотреть номер сборки?</summary><p>Выберите «Справка → О программе». Это предварительная версия. Перед обновлением сохраните файлы книг и обе <a href="#transfer">резервные копии</a>.</p></details>
+</section>
+<footer><span>Platinum Dict · Локальная справка</span><a class="back" href="#top">Наверх ↑</a></footer>
+</main></div>
+</body></html>

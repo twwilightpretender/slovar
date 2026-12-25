@@ -1,0 +1,15 @@
+{
+  "name": "platinum-dict-desktop",
+  "productName": "Platinum Dict",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Platinum Dict — локальные словари, книги и занятия",
+  "author": "Platinum Dict",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

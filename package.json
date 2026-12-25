@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite --port 8742 --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
+    "build:desktop": "tsc --noEmit && vite build --mode desktop",
+    "desktop": "npm run build:desktop && npm --prefix desktop start",
+    "test:desktop": "node --test desktop/test/*.test.cjs",
     "build:pages": "node tools/release-build.mjs",
     "check:release": "node tools/release-check.mjs",
     "preview": "vite preview --port 8743 --host 127.0.0.1",

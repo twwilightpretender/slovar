@@ -9,7 +9,7 @@ const blocked={
   unsupported:()=>label('Безопасно записать разметку этого PDF не удалось.','The markup in this PDF could not be saved safely.'),
 };
 type SavePicker=(options:{suggestedName:string;types:{description:string;accept:Record<string,string[]>}[]})=>Promise<FileSystemFileHandle>;
-const choose=(window as Window & {showSaveFilePicker?:SavePicker}).showSaveFilePicker?.bind(window);
+const choose=import.meta.env?.MODE==='desktop'?undefined:(window as Window & {showSaveFilePicker?:SavePicker}).showSaveFilePicker?.bind(window);
 
 function prepare(request:SaveRequest){
   const worker=new Worker(new URL('./reader-pdf-writer.worker.ts',import.meta.url),{type:'module'});
@@ -92,6 +92,10 @@ export async function savePdf(source:Blob,pdf:PDFDocumentProxy,bookId:string,fil
   if(warnings.length&&!confirm([...warnings,label('Сохранить копию PDF?','Save a PDF copy?')].join('\n')))return;
   if(notes.some(n=>/\p{Script=Cyrillic}/u.test(n.comment)))cyrillic();
   const name=filename.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]/g,'-')+'-annotated.pdf';
+  if(import.meta.env?.MODE==='desktop'){
+    await window.platinumDesktop!.savePdf(name,new Uint8Array(await result.blob.arrayBuffer()));
+    return;
+  }
   if(pick&&!warnings.length){await saveToFile(name,result.blob,source);return;}
   const url=URL.createObjectURL(result.blob);
   Object.assign(document.createElement('a'),{href:url,download:name}).click();

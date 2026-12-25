@@ -870,7 +870,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   file.onchange = async () => {
     const selected = file.files?.[0];
     file.value = '';
-    if (!selected||busy) return;
+    if (selected&&!busy)await importFile(selected);
+  };
+  async function importFile(selected:File){
     const id = ++fileRequest;
     error.hidden = true;
     if(/\.(epub|pdf)$/i.test(selected.name)){await addBook(selected,id);return;}
@@ -886,7 +888,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     } catch {
       if (id === fileRequest && opened) showError(tr('Не удалось открыть файл. Выберите PDF, EPUB без DRM или TXT в UTF-8/UTF-16.'));
     }
-  };
+  }
   clear.onclick = () => {
     if (busy||currentDocument().book||!confirm(tr('Очистить сохранённый текст?'))) return;
     fileRequest++;
@@ -957,6 +959,11 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   if(openOnReady&&!opened)showReading();
   else updateHome(opened);
   return {
+    async openFile(selected:File){
+      if(busy)throw Error(tr('Дождитесь завершения импорта.'));
+      showReading();
+      await importFile(selected);
+    },
     coverageLibrary(){
       if(busy||!libraryReadable)return [];
       const seen=new Set<string>();

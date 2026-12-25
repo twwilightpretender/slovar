@@ -50,7 +50,7 @@ export async function loadHandle(): Promise<FileSystemDirectoryHandle | undefine
   } finally { d?.close(); }
 }
 
-export const canPick = () => 'showDirectoryPicker' in window;
+export const canPick = () => import.meta.env?.MODE==='desktop'||'showDirectoryPicker' in window;
 
 export async function pickFolder(): Promise<FileSystemDirectoryHandle> {
   return (window as unknown as { showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({

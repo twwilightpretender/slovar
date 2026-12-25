@@ -40,7 +40,9 @@ export interface ArchiveManifest {
   pdfs:Array<{bookId:string;size:number;type:string}>;
 }
 const localKey=/^(?:reader-(?:text|view)-v1(?::(?:legacy|[0-9a-f-]{36}))?|reader-preferences-v1|reader-(?:book-language-v1|pdf-mode|book-position-v1|bookmarks-v1):[0-9a-f-]{36})$/;
+const choiceKey=/^reader-(?:known-v1:(?:fr|de|en)|skip-v1:(?:fr|de|en):[a-z0-9]{1,7})$/;
 export function isArchiveStorageKey(key:string){
+  if(choiceKey.test(key))return true;
   if(!localKey.test(key))return false;
   const suffix=key.split(':')[1];
   return suffix===undefined||uuid.test(suffix);
@@ -95,7 +97,14 @@ export function validateManifest(value:unknown):ArchiveManifest{
     if(key.startsWith('reader-book-language-v1:')){if(!['fr','de','en','la','grc','none'].includes(raw))return fail();return v;}
     if(key.startsWith('reader-pdf-mode:')){if(!['text','original'].includes(raw))return fail();return v;}
     let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return fail();}safeTree(parsed);
-    if(key.startsWith('reader-bookmarks-v1:')){
+    if(choiceKey.test(key)){
+      const words=list(parsed);
+      for(const word of words){
+        string(word,256);
+        if(!word.trim()||/[\u0000-\u001f]/u.test(word))return fail();
+      }
+      unique(words);
+    }else if(key.startsWith('reader-bookmarks-v1:')){
       const marks=list(parsed).map(x=>{
         const mark=object(x,['id','documentId','offset','title','created']);
         if(typeof mark.id!=='string'||!uuid.test(mark.id)||!docId(mark.documentId))return fail();

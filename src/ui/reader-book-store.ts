@@ -1,13 +1,14 @@
 import {tr,uiEnglish} from './locale';
 import {readerResourceName} from './reader-storage';
+import {bookDatabase,createReaderStore} from './reader-archive-database';
 // Separate immutable book sections from legacy editable TXT and annotation storage.
-const DB='slovar-reader-books-v1', STORE='sections';
+const {name:DB,store:STORE}=bookDatabase;
 export interface StoredBookSection { id:string; bookId:string; text:string }
 let connection:Promise<IDBDatabase>|undefined;
 function db(){
   return connection??=new Promise<IDBDatabase>((resolve,reject)=>{
     const req=indexedDB.open(readerResourceName(DB),1);
-    req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id'});
+    req.onupgradeneeded=()=>createReaderStore(req.result,STORE);
     req.onerror=()=>{connection=undefined;reject(req.error);};
     req.onblocked=()=>{connection=undefined;reject(new Error(tr('Хранилище книг заблокировано другой вкладкой.')));};
     req.onsuccess=()=>{const value=req.result;value.onversionchange=()=>{value.close();connection=undefined;};resolve(value);};
@@ -79,6 +80,7 @@ export async function putPdfOriginal(bookId:string,blob:Blob){
   await writeBook(bookId,blob);
 }
 
+export const countBookRecords=()=>transaction('readonly',s=>{const req=s.count();return ()=>req.result;});
 export async function allBookRecords():Promise<BookRecord[]>{
   return transaction('readonly',s=>{const req=s.getAll();return ()=>req.result.map(decodeBookRecord);});
 }

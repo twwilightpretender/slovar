@@ -1,7 +1,7 @@
 import {archiveLimit,exportStudy,planStudyImport,StudyConflict} from '../core/study-storage';
 import {localDay} from '../core/flashcards';
 
-export function studyTransfer(english:boolean,onRestore:()=>void){
+export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=false){
  const say=(ru:string,en:string)=>english?en:ru;
  const section=document.createElement('details'),summary=document.createElement('summary');
  summary.textContent=say('Перенос карточек и прогресса','Move cards and progress');
@@ -17,7 +17,13 @@ export function studyTransfer(english:boolean,onRestore:()=>void){
  const cancel=button('Отмена','Cancel');
  const choose=document.createElement('input');choose.type='file';choose.accept='.json,application/json';choose.hidden=true;
  const actions=document.createElement('div'),preview=document.createElement('div');
- actions.append(save,read,choose);preview.append(confirm,cancel);preview.hidden=true;
+ if(importOnly){
+  section.open=true;
+  help.textContent=say('Выберите JSON с сайта. Добавятся только отсутствующие карточки. Текущие оценки сохранятся.',
+   'Choose the website’s JSON backup. Only missing cards will be added. Existing reviews are preserved.');
+  read.textContent=say('Выбрать JSON','Choose JSON');
+ }else actions.append(save);
+ actions.append(read,choose);preview.append(confirm,cancel);preview.hidden=true;
  section.append(summary,help,actions,status,preview);
  let revision=0;
  const reset=()=>{

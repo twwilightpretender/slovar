@@ -4,6 +4,7 @@ import {tr} from './locale';
 // Explicit URL switches remain useful for troubleshooting and old servers.
 // Otherwise the saved account/device choice wins; new users get Platinum.
 export function selectedPlatinum(){
+ if(import.meta.env?.MODE==='desktop')return true;
  const forced=new URLSearchParams(location.search).get('platinum');
  return forced==='1'||forced!=='0'&&platinumPreference('pd-interface','platinum')==='platinum';
 }
