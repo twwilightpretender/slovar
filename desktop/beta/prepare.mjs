@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 const room=process.env.VITE_PLATINUM_ROOM==='1';
 const profile=room?'Platinum Dict Preview':'Platinum Dict Beta';
 const appId=room?'org.platinumdict.desktop.preview':'org.platinumdict.desktop.beta';
-const label=room?'0.9.0 preview.1':'0.5.0 beta.2';
+const label=room?'0.9.1 preview.1':'0.5.0 beta.2';
 const output=resolve(process.argv[2]||'desktop/dist-beta');
 if(existsSync(output))throw Error('Choose a new, empty staging directory');
 const stage=join(output,'desktop');
@@ -39,15 +39,29 @@ if(app.isPackaged||(!process.env.PLATINUM_TEST_PROFILE&&!process.env.PLATINUM_NA
 }`).replace("app.setAppUserModelId('org.platinumdict.desktop')",`app.setAppUserModelId('${appId}')`)
 .replace("if(!/\\.(txt|json", "if(name!=='Platinum-Invite.png'&&!/\\.(txt|json")
 .replace("title:'Platinum Dict',...bounds",`title:'Platinum Dict · ${label}',...bounds`)
-.replace('function wireFiles(){',`function wireFiles(){
-  const link=require('./runtime/private-beta.cjs').session(path.join(app.getPath('userData'),'Sync'),Number(process.env.PLATINUM_BETA_PORT||50431),process.env.PLATINUM_SYNC_ORIGIN||'');
+.replace("win.on('closed',()=>{voice.stop();","win.on('closed',()=>{betaManager?.close();voice.stop();")
+.replace('function wireFiles(){',`let betaManager;
+function wireFiles(){
+  const link=betaManager=require('./runtime/private-beta.cjs').session(path.join(app.getPath('userData'),'Sync'),Number(process.env.PLATINUM_BETA_PORT||50431),process.env.PLATINUM_SYNC_ORIGIN||'',{
+    async chooseFolder(){
+      const result=await dialog.showOpenDialog(window,{title:language==='en'?'Choose a folder for the private server backup':'Папка для резервной копии сервера',properties:['openDirectory','createDirectory']});
+      return result.canceled?null:result.filePaths[0];
+    },
+    async confirmOrigin(endpoint){
+      const en=language==='en';
+      const result=await dialog.showMessageBox(window,{type:'question',message:en?'Connect to this private server?':'Подключиться к этому частному серверу?',
+        detail:endpoint+'\\n\\n'+(en?'Use only an address you trust. This server will receive the invitation code.':'Проверьте адрес. На этот сервер будет отправлен код приглашения.'),
+        buttons:en?['Cancel','Connect']:['Отмена','Подключиться'],defaultId:0,cancelId:0});
+      return result.response===1;
+    }
+  });
   ipcMain.handle('platinum:private-beta',async(event,action,data)=>{
     allowed(event);
     try{return {value:await link.call(action,data)};}
     catch{return {error:true};}
   });
   app.once('will-quit',()=>link.close());`);
-if(!shell.includes('Platinum-Invite.png')||!shell.includes('private-beta.cjs')||!shell.includes("app.setPath('sessionData'"))throw Error('Beta entry point changed');
+if(!shell.includes('betaManager?.close()')||!shell.includes('Platinum-Invite.png')||!shell.includes('private-beta.cjs')||!shell.includes("app.setPath('sessionData'"))throw Error('Beta entry point changed');
 write(join(stage,'main.cjs'),shell);
 write(join(stage,'preload.cjs'),load('desktop/preload.cjs')+`
 contextBridge.exposeInMainWorld('platinumBeta',{call:(action,data)=>ipcRenderer.invoke('platinum:private-beta',action,data)});

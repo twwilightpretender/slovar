@@ -30,3 +30,8 @@
 #pt-beta button:focus-visible,#pt-beta input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #pbs-open.pbs-auto::before{content:'↻ ';color:inherit}
 @media(max-width:480px){#pt-beta .pbs-body{padding:12px;gap:10px}#pt-beta .pbs-row>button{flex:auto}}
+#pt-beta summary{cursor:pointer;font-weight:600;line-height:1.55}
+#pt-beta details[open]>*+*,#pt-beta .pbs-item>*+*{display:block;margin-top:8px}
+#pt-beta code{display:block;padding:10px;background:#85929320;border-radius:6px;user-select:text;font:14px/1.45 monospace;overflow-wrap:anywhere}
+#pt-beta #pbs-host{align-self:flex-start}
+#pt-beta .pbs-status{overflow-wrap:anywhere}

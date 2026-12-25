@@ -41,6 +41,7 @@ export function device(file,{account,device,token,key,origin}){
   const seen=db.prepare('SELECT * FROM events WHERE op=?');
   const insert=db.prepare('INSERT INTO events(op,object,parent,payload,seq,conflict) VALUES(?,?,?,?,?,?)');
   const position=db.prepare('SELECT cursor FROM state');
+  const recent=db.prepare('SELECT * FROM events WHERE seq IS NOT NULL ORDER BY seq DESC LIMIT 2');
   function unpack(item){
     const row=frame(item),bytes=Buffer.from(row.payload,'base64');
     const decipher=createDecipheriv('aes-256-gcm',enc,bytes.subarray(0,12));
@@ -142,11 +143,13 @@ export function device(file,{account,device,token,key,origin}){
     check(validOrigin(url)&&(origin?url===origin:url.startsWith('http://127.0.0.1:')));
     if(busy)throw Error('Sync already running');
     busy=true;
+    let anchor;
     async function send(route,body){
       signal?.throwIfAborted();
       const deadline=AbortSignal.timeout(6000);
       const response=await transport(url+'/v1/'+route,{method:'POST',redirect:'error',credentials:'omit',
-        headers:{'content-type':'application/json',authorization:'Bearer '+token},
+        headers:{'content-type':'application/json',authorization:'Bearer '+token,
+          ...(anchor?{'x-platinum-checkpoint':anchor}:{})},
         body:JSON.stringify(body),signal:signal?AbortSignal.any([signal,deadline]):deadline});
       if(!response.ok)throw Error('Sync HTTP '+response.status);
       const data=await response.json();
@@ -154,6 +157,17 @@ export function device(file,{account,device,token,key,origin}){
       return data;
     }
     try{
+      // A server restored from an old snapshot can re-use sequence numbers.
+      // Compare a receipt before sending *any* local edits, even to old relays.
+      // The previous account-specific sequence need not be cursor - 1.
+      const [last,previous]=recent.all();
+      if(last){
+        if(last.seq!==position.get().cursor)throw Error('Sync HTTP 409');
+        anchor=last.seq+'-'+last.op;
+        const [remote]=await send('pull',{after:previous?.seq??0});
+        if(!remote||['seq','op','object','parent','payload','conflict'].some(k=>remote[k]!==last[k]))
+          throw Error('Sync HTTP 409');
+      }
       // Only a durably committed incoming page acknowledges the outbox.
       // Loss of the reply leaves the original ciphertext queued for retry.
       for(;;){
@@ -163,6 +177,8 @@ export function device(file,{account,device,token,key,origin}){
           const rows=await send('pull',{after:position.get().cursor});
           if(!rows.length)break;
           apply(rows);
+          const receipt=rows.at(-1);
+          anchor=receipt.seq+'-'+receipt.op;
           if(rows.length<8)break;
         }
         if(batch.length&&seen.get(batch[0].op).seq===null)throw Error('Missing receipt');

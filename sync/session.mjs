@@ -6,7 +6,8 @@ import {mkdirSync,existsSync,writeFileSync,readFileSync,renameSync} from 'node:f
 import {join} from 'node:path';
 import {device,validOrigin} from './device.mjs';
 import {groups,group} from './groups.mjs';
-import {check} from './relay.mjs';
+import {check,relay} from './relay.mjs';
+import {backupServer} from './server-snapshot.mjs';
 import {digest,randomToken} from './members.mjs';
 
 function seal(key,value,aad){
@@ -40,19 +41,39 @@ function failure(error){
   const retryable=error.name==='TimeoutError'||/^Sync HTTP (?:408|502|503|504)$/.test(error.message)||
     ['ECONNREFUSED','ECONNRESET','EPIPE','ETIMEDOUT','ENETUNREACH','EHOSTUNREACH',
       'EAI_AGAIN','ENOTFOUND','ENETDOWN','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code);
-  return {offline:true,retryable,revoked:error.message==='Sync HTTP 403'};
+  return {offline:true,retryable,...(error.message==='Sync HTTP 409'?{historyChanged:true}:{}),revoked:error.message==='Sync HTTP 403'};
 }
-export function session(dir,port=50431,origin=''){
+export function session(dir,port=50431,origin='',ui={}){
   check(Number.isInteger(port)&&port>=1024&&port<=65535);
   mkdirSync(dir,{mode:0o700,recursive:true});
-  const base=origin||'http://127.0.0.1:'+port;
+  const local='http://127.0.0.1:'+port;
+  let base=origin||local,host,closing;
+  const hostDir=join(dir,'host'),dbFile=join(hostDir,'relay.sqlite');
+  async function startHost(create,expectedOwner){
+    check(!host&&!origin&&base===local);
+    await closing;
+    if(create)mkdirSync(hostDir,{recursive:true,mode:0o700});
+    else check(existsSync(dbFile));
+    host=await relay(dbFile,[],{beta:true,port,expectedOwner});
+  }
+  async function activate(next){
+    if(next.custom){
+      check(!next.hosted&&(!origin||origin===next.origin)&&validOrigin(next.origin)&&next.origin.startsWith('https://'));
+      base=next.origin;
+    }
+    checkBinding(next);
+    if(next.hosted){
+      check(!next.custom&&(next.role==='owner'||next.role==='waiting'));
+      await startHost(false,next);
+    }
+  }
   check(validOrigin(base)&&(!origin||base.startsWith('https://')));
   function checkBinding(next){
     // Older accounts predate configurable endpoints and are loopback-only.
     check(next.origin?next.origin===base:!origin);
   }
   const file=join(dir,'account.dat');
-  let vaultKey,salt,user,store,retryController,recovery,busy=false;
+  let vaultKey,salt,user,store,retryController,recovery,flight,ending;
   const invitations=new Map();
   function save(next,backup=recovery){
     const tmp=file+'.'+randomToken();
@@ -62,7 +83,10 @@ export function session(dir,port=50431,origin=''){
   }
   function close(){
     retryController?.abort();
+    base=origin||local;
+    if(host){closing=host.close();host=null;}
     store?.close();store=null;user=null;recovery=null;vaultKey?.fill(0);vaultKey=null;invitations.clear();
+    return closing;
   }
   function connect(){
     if(user?.key&&!store)store=device(join(dir,'queue.sqlite'),{...user,origin:base,device:user.id,key:Buffer.from(user.key,'hex')});
@@ -76,19 +100,35 @@ export function session(dir,port=50431,origin=''){
   }
   function status(){
     return {linked:existsSync(file),unlocked:!!user,ready:!!store,role:user?.role,name:user?.name,
-      id:user?.id,code:user?.id.slice(-8),last:user?.last,port,origin,automatic:user?.automatic??null,
+      id:user?.id,code:user?.id.slice(-8),last:user?.last,port,origin:base===local?'':base,
+      hosted:!!host,canChooseServer:!!ui.confirmOrigin&&!origin,canBackup:!!host&&!!ui.chooseFolder,
+      automatic:user?.automatic??null,
       recovery:!!(user?recovery:existsSync(file)&&JSON.parse(readFileSync(file,'utf8')).backup)};
   }
-  async function enroll({code,password,name}){
+  async function enroll({code,password,name,endpoint},hosted=false){
     check(!user&&!existsSync(file));
+    check(typeof password==='string'&&password.length>=12&&password.length<=512&&
+      typeof name==='string'&&name.trim()&&name.length<=48&&!/[\x00-\x1f\x7f]/.test(name));
+    if(hosted){
+      check(!code&&!endpoint&&!origin);
+      await startHost(true);
+      const owner=host.bootstrap();
+      check(owner);
+      code='PL5-'+owner.secret;
+    }
     const match=/^PL5-([0-9a-f]{64})(?:-([0-9a-f]{64}))?$/.exec(code);
     check(match&&typeof name==='string'&&name.trim()&&name.length<=48);
+    if(endpoint){
+      check(!origin&&ui.confirmOrigin&&validOrigin(endpoint)&&endpoint.startsWith('https://'));
+      check(await ui.confirmOrigin(endpoint));
+      base=endpoint;
+    }
     const [,secret,wrap]=match;
     salt=randomToken();vaultKey=await derive(password,salt);
     const id=randomToken(),token=randomToken();
     // Generate the owner key before submitting the ticket. A lost HTTP reply
     // can be recovered using the token saved in the protected local vault.
-    const next={id,origin:base,name:name.trim(),token,wrap,role:'waiting',initial:wrap?undefined:randomToken()};
+    const next={id,origin:base,hosted,custom:!!endpoint,name:name.trim(),token,wrap,role:'waiting',initial:wrap?undefined:randomToken()};
     save(next);
     let response;
     try{response=await send('link',{id,tokenHash:digest(token),name:next.name},secret);}
@@ -135,15 +175,22 @@ export function session(dir,port=50431,origin=''){
   }
   async function run(action,data){
     if(action==='status')return status();
-    if(action==='lock'){close();return status();}
-    if(action==='enroll'){await enroll(data);return status();}
+    if(action==='lock'){await close();return status();}
+    if(action==='enroll'||action==='host'){
+      check(!user&&!existsSync(file));
+      try{await enroll(data,action==='host');return status();}
+      catch(error){
+        if(!user)await close();
+        throw error;
+      }
+    }
     if(action==='unlock'){
       check(!user);
       const encrypted=JSON.parse(readFileSync(file,'utf8'));
       const key=await derive(data.password,encrypted.salt);
       try{
         const next=open(key,encrypted.body,vaultLabel);
-        checkBinding(next);
+        await activate(next);
         salt=encrypted.salt;vaultKey=key;recovery=encrypted.backup;
         user=next;connect();return status();
       }catch(error){key.fill(0);close();throw error;}
@@ -154,7 +201,7 @@ export function session(dir,port=50431,origin=''){
       const key=Buffer.from(open(Buffer.from(data.code.slice(4),'hex'),encrypted.backup,recoveryLabel),'hex');
       try{
         const next=open(key,encrypted.body,vaultLabel);
-        checkBinding(next);
+        await activate(next);
         salt=randomToken();vaultKey=await derive(data.password,salt);
         // Replace the password and invalidate the code in one atomic rename.
         // Never start sending a recovered profile without renewed consent.
@@ -166,9 +213,41 @@ export function session(dir,port=50431,origin=''){
     check(user);
     if(action==='check'&&!store){await finish(await send('identity'));return status();}
     if(action==='cancel'&&!store){
-      renameSync(file,file+'.pending-'+randomToken());close();return status();
+      if(user.hosted){
+        // A lost owner enrolment reply can leave an owner in the local
+        // database. Keep the matching database and vault together.
+        await close();
+        renameSync(dir,dir+'.cancelled-'+randomToken());
+        mkdirSync(dir,{mode:0o700});
+      }else{
+        renameSync(file,file+'.pending-'+randomToken());await close();
+      }
+      return status();
     }
     check(store);
+    if(action==='backupServer'){
+      check(host&&user.hosted&&user.role==='owner'&&ui.chooseFolder);
+      const parent=await ui.chooseFolder();
+      if(!parent)return null;
+      const folder='Platinum-Sync-'+new Date().toISOString().replaceAll(':','-');
+      const {events,devices}=await backupServer(hostDir,join(parent,folder));
+      return {events,devices,folder};
+    }
+    if(action==='archive'){
+      // An old journal belongs to its original account. Re-enrolment always
+      // starts a clean queue, while the encrypted old one stays recoverable.
+      check(data.id===user.id&&!user.automatic&&data.confirm===true);
+      const count=store.queued();
+      check(data.pending===count&&(!count||data.keepOffline===true));
+      const confirmation=await derive(data.password,salt);
+      try{check(open(confirmation,JSON.parse(readFileSync(file,'utf8')).body,vaultLabel).id===user.id);}
+      finally{confirmation.fill(0);}
+      const suffix='.archived-'+Date.now()+'-'+randomToken().slice(0,8);
+      await close();
+      renameSync(dir,dir+suffix);
+      mkdirSync(dir,{mode:0o700});
+      return {folder:'Sync'+suffix};
+    }
     if(action==='recoveryCode'){
       const confirmation=await derive(data.password,salt);
       try{open(confirmation,JSON.parse(readFileSync(file,'utf8')).body,vaultLabel);}
@@ -221,7 +300,9 @@ export function session(dir,port=50431,origin=''){
         await store.exchange(base,{signal:controller.signal});
       }catch(error){
         if(controller.signal.aborted)return {stopped:true};
-        return {...failure(error),pending:store.queued()};
+        const issue=failure(error);
+        if((issue.revoked||issue.historyChanged)&&user.automatic)save({...user,automatic:null});
+        return {...issue,pending:store.queued()};
       }finally{retryController=null;}
       save({...user,last:Date.now()});
       return summary();
@@ -249,7 +330,7 @@ export function session(dir,port=50431,origin=''){
     }catch(e){
       if(controller.signal.aborted)return {stopped:true};
       const issue=failure(e);
-      if(issue.revoked&&user.automatic)save({...user,automatic:null});
+      if((issue.revoked||issue.historyChanged)&&user.automatic)save({...user,automatic:null});
       return {...result(),...issue};
     }finally{retryController=null;}
     save({...user,last:Date.now()});
@@ -269,10 +350,19 @@ export function session(dir,port=50431,origin=''){
     }
     return snapshot;
   }
-  return {close,async call(action,data={}){
+  function shutdown(){
+    if(ending)return ending;
+    if(!flight)return close();
+    retryController?.abort();
+    // Closing a Mac window can leave the process alive. An in-flight
+    // unlock must not restart the server after the window disappears.
+    ending=flight.then(close,close).finally(()=>{ending=null;});
+    return ending;
+  }
+  return {close:shutdown,async call(action,data={}){
     if(action==='stopRetry'){retryController?.abort();return;}
-    if(busy)throw Error('Busy');
-    busy=true;
-    try{return await run(action,data);}finally{busy=false;}
+    if(flight||ending)throw Error('Busy');
+    flight=run(action,data);
+    try{return await flight;}finally{flight=null;}
   }};
 }

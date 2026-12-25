@@ -20,8 +20,17 @@ export function frame(item){
   return {op,object,parent,payload};
 }
 const digest=v=>createHash('sha256').update(v).digest('hex');
-export async function relay(file,devices=[],{beta=false,port=0,now}={}){
+export async function relay(file,devices=[],{beta=false,port=0,now,expectedOwner}={}){
   const db=new DatabaseSync(file);
+  if(expectedOwner){
+    // Refuse the wrong snapshot before binding any port or updating it.
+    try{
+      db.exec('PRAGMA trusted_schema=OFF');
+      const owner=db.prepare("SELECT id,account,token FROM members WHERE role='owner'").get();
+      check(beta&&owner&&owner.id===expectedOwner.id&&owner.token===digest(expectedOwner.token)&&
+        (owner.account===expectedOwner.account||!expectedOwner.account&&expectedOwner.role==='waiting'));
+    }catch(error){db.close();throw error;}
+  }
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;
     CREATE TABLE IF NOT EXISTS changes(
       seq INTEGER PRIMARY KEY,account TEXT,device TEXT,op TEXT,object TEXT,parent TEXT,
@@ -31,6 +40,7 @@ export async function relay(file,devices=[],{beta=false,port=0,now}={}){
   const registry=new Map(devices.map(({account,device,token})=>[digest(token),{account,device}]));
   const directory=beta?members(db,now):null;
   const receipt=db.prepare('SELECT * FROM changes WHERE account=? AND op=?');
+  const confirmed=db.prepare('SELECT 1 FROM changes WHERE account=? AND seq=? AND op=?');
   const head=db.prepare('SELECT op FROM changes WHERE account=? AND object=? AND conflict=0 ORDER BY seq DESC LIMIT 1');
   const insert=db.prepare('INSERT INTO changes(account,device,op,object,parent,payload,conflict) VALUES(?,?,?,?,?,?,?)');
   const pull=db.prepare('SELECT seq,op,object,parent,payload,conflict FROM changes WHERE account=? AND seq>? ORDER BY seq LIMIT 8');
@@ -60,6 +70,14 @@ export async function relay(file,devices=[],{beta=false,port=0,now}={}){
       const data=JSON.parse(Buffer.concat(parts).toString('utf8')),who=identity();
       if(directory&&route)return send(200,directory.call(route,auth,data));
       if(!who)return send(403,{error:'access'});
+      // An upgraded client pins its last acknowledged operation on every
+      // request, including the first POST after a relay restart.
+      const anchor=req.headers['x-platinum-checkpoint'];
+      if(anchor!==undefined){
+        const m=/^([1-9][0-9]{0,15})-([a-f0-9]{64})$/.exec(anchor);
+        if(!m||!Number.isSafeInteger(Number(m[1]))||!confirmed.get(who.account,Number(m[1]),m[2]))
+          return send(409,{error:'cursor'});
+      }
       if(req.url==='/v1/push'){
         check(Array.isArray(data)&&data.length>0&&data.length<=8);
         return send(200,atomic(db,()=>data.map(row=>accept(who,row))));

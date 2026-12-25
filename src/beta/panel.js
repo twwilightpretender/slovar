@@ -72,7 +72,10 @@ export function installBeta(flush){
   const local=t('Отдельный тестовый профиль. Используйте учебные данные.',
     'Isolated test profile. Use sample data.');
   let stopRetry,outcome,stopAuto,feedback,lastInput=performance.now(),epoch=0;
+  const historyWarning=t('Сервер вернулся к старым данным или сменился. Обмен остановлен. Сохраните копию профиля и проверьте, что подключён сервер с последними изменениями.',
+    'The server history changed. Sync has stopped. Back up your profile and reconnect to the server with the latest changes.');
   const autoLabels={
+    history:historyWarning,
     waiting:t('Есть изменения. Они применятся в главном меню после паузы.','Changes will apply after a pause on the main menu.'),
     conflict:t('Нужно выбрать версию','Choose between edits'),
     offline:t('Нет связи. Изменения в очереди','Offline. Changes queued'),
@@ -108,7 +111,7 @@ export function installBeta(flush){
       canApply:idle,cancel:()=>call('stopRetry'),
       notify(msg){
         feedback=msg;
-        if(['revoked','blocked'].includes(msg.status))stopAuto=null;
+        if(['revoked','blocked','history'].includes(msg.status))stopAuto=null;
         mark();
       }
     });
@@ -150,7 +153,7 @@ export function installBeta(flush){
         row(button('stop',t('Остановить повтор','Stop retry'),()=>endRetry()),lock));
       return;
     }
-    const message=outcome.revoked?t('Устройство отключено владельцем.','The owner revoked this device.'):
+    const message=outcome.historyChanged?historyWarning:outcome.revoked?t('Устройство отключено владельцем.','The owner revoked this device.'):
       outcome.offline?t('Автоповтор остановлен. Проверьте подключение и очередь.','Retry stopped. Check the connection and queue.'):
       t('Очередь отправлена. Конфликтов · ','Queue sent. Conflicts · ')+outcome.conflicts;
     show(el('h3',message),help(t('Входящие не применены. Выберите категории и запустите обмен вручную, чтобы проверить изменения.',
@@ -195,6 +198,70 @@ export function installBeta(flush){
       'Password recovery needs the local access file. Back up your profile separately. A new code invalidates the old one.')),
       password.box,row(generate,home()));
   }
+  function hostForm(port){
+    const name=field('host-name',t('Имя компьютера','Computer name'));name.input.maxLength=48;
+    const pass=field('host-pass',t('Пароль этого компьютера · от 12 символов','Password for this computer · at least 12 characters'),'password');
+    const again=field('host-repeat',t('Повторите пароль','Repeat password'),'password');
+    pass.input.maxLength=again.input.maxLength=512;
+    const start=button('start-host',t('Создать сервер','Start server'),async()=>{
+      if(!name.input.value.trim()||pass.input.value.length<12||pass.input.value!==again.input.value){
+        status.textContent=t('Проверьте имя и оба пароля.','Check the name and both password fields.');return;
+      }
+      try{await call('host',{name:name.input.value.trim(),password:pass.input.value});}
+      catch{
+        status.textContent=t('Не удалось создать сервер. Проверьте, свободен ли порт ','Could not start the server. Check that the port is free · ')+port;
+        return;
+      }
+      await dashboard();
+    },true);
+    show(el('h3',t('Своя библиотека','Your private library')),
+      help(t('На этом компьютере будет храниться журнал обмена. Сервер работает, пока программа открыта и обмен разблокирован.',
+        'This computer will store the sync history. The server runs while the app is open and sync is unlocked.')),
+      help(t('Сервер доступен только на этом компьютере. Для подключения второго нужен SSH-туннель. Автообмен включается отдельно.',
+        'The server listens only on this computer. A second computer requires an SSH tunnel. Automatic sync is opt-in.')),
+      name.box,pass.box,again.box,row(start,home()));
+  }
+  async function connection(user){
+    const selected=user.origin||'127.0.0.1:'+user.port;
+    const block=el('div','','pbs-item');
+    block.append(el('strong',user.hosted?t('Сервер работает на этом компьютере','Server running on this computer'):t('Адрес сервера','Server address')),help(selected));
+    if(user.hosted){
+      const command='ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:50431:127.0.0.1:'+user.port+' user@host';
+      block.append(help(t('На втором компьютере подключитесь через SSH, заменив user@host именем пользователя и адресом этого компьютера. Проверьте отпечаток ключа хоста. Затем откройте «Устройства» и создайте приглашение.',
+        'On the second computer, use SSH with the username and address of this computer in place of user@host. Verify the host fingerprint. Then create an invitation in Devices.')),el('code',command));
+    }
+    const items=[block];
+    if(user.canBackup){
+      items.push(help(t('Копия сервера хранит журнал и список устройств. Держите её в закрытой папке. Отдельно сохраните учебный профиль с паролем через «Данные».',
+        'The server backup contains the log and device list. Choose a private folder. Save a separate encrypted study profile from Data.')),
+        button('save-server',t('Сохранить копию сервера…','Back up server…'),async()=>{
+          const copy=await call('backupServer');
+          if(copy)status.textContent=t('Папка · ','Folder · ')+copy.folder+t(' · Записей · ',' · Records · ')+copy.events;
+          else status.textContent=t('Сохранение отменено.','Backup cancelled.');
+        },true));
+    }
+    if(user.automatic)items.push(help(t('Чтобы сменить подключение, выключите автообмен.','Turn off automatic sync to change the connection.')));
+    else items.push(button('change-server',t('Сменить подключение…','Change connection…'),()=>archiveForm(user)));
+    show(...items,home());
+  }
+  async function archiveForm(user){
+    const {pending}=await call('summary');
+    const password=field('archive-password',t('Пароль этого устройства','Device password'),'password');
+    const consent=field('archive-pending',t('Оставить неотправленные изменения в архиве','Keep unsent changes in the archive'),'checkbox');
+    const save=button('confirm-archive',t('Сохранить в архив и отключиться','Archive and disconnect'),async()=>{
+      if(pending&&!consent.input.checked){status.textContent=t('Подтвердите сохранение очереди.','Confirm that the queue may be archived.');return;}
+      const info=await call('archive',{id:user.id,confirm:true,pending,keepOffline:consent.input.checked,password:password.input.value});
+      feedback=null;localStorage.removeItem('beta-options');mark();
+      await dashboard();
+      status.textContent=t('Подключение сохранено · ','Connection archived · ')+info.folder;
+    });
+    show(el('h3',t('Отключить это устройство?','Disconnect this device?')),
+      help(t('Карточки и книги останутся на компьютере. Старые настройки обмена и очередь будут в отдельной папке. Чтобы вернуть доступ к прежнему серверу, может понадобиться новое приглашение. Отзовите прежнее устройство у владельца.',
+        'Cards and books stay on this computer. The old connection and queue move to a separate folder. Reconnecting may require another invitation. Ask the owner to revoke the old device.')),
+      ...(user.hosted?[help(t('Встроенный сервер остановится вместе с обменом для других устройств. Его база останется в архиве. Сначала сохраните копию сервера.',
+        'The built-in server will stop for all devices and its database will move to the archive. Back up your server first.'))]:[]),
+      ...(pending?[help(t('Не отправлено · ','Unsent · ')+pending),consent.box]:[]),password.box,row(save,home()));
+  }
   async function dashboard(){
     if(stopRetry||outcome)return retryView();
     const user=await call('status');
@@ -207,6 +274,11 @@ export function installBeta(flush){
         },true);
         show(help(local),pass.box,row(unlock,...(user.recovery?[button('forgot',t('У меня есть код восстановления','Use recovery code'),recover)]:[])));return;
       }
+      const endpoint=field('endpoint',t('Адрес частного сервера HTTPS','Private HTTPS server URL'),'url');
+      endpoint.input.placeholder='https://sync.example.org';endpoint.input.spellcheck=false;
+      const more=el('details');more.append(el('summary',t('Подключиться по HTTPS','Connect over HTTPS')),
+        help(t('Только для своего сервера. Укажите адрес без пути. Программа запомнит адрес для этого подключения.',
+          'Only use a trusted server. Enter its address without a path. This connection will stay bound to it.')),endpoint.box);
       const code=field('code',t('Код владельца или приглашение','Owner code or invitation'));
       code.input.spellcheck=false;code.input.maxLength=150;
       const image=field('png',t('Или откройте изображение QR','Or open a QR image'),'file');
@@ -221,16 +293,22 @@ export function installBeta(flush){
         if(pass.input.value!==repeat.input.value||pass.input.value.length<12){
           status.textContent=t('Проверьте длину и совпадение паролей.','Check password length and confirmation.');return;
         }
-        await call('enroll',{name:name.input.value.trim(),password:pass.input.value,code:code.input.value.trim()});
+        const target=more.open?endpoint.input.value.trim().replace(/\/$/,''):'';
+        if(more.open&&!/^https:\/\//.test(target)){status.textContent=t('Укажите адрес HTTPS.','Enter an HTTPS address.');return;}
+        await call('enroll',{endpoint:target,name:name.input.value.trim(),password:pass.input.value,code:code.input.value.trim()});
         await dashboard();
       },true);
-      show(help(local),help(user.origin||t('Сначала запустите сервер. Локальный порт ','Start the server first. Local port ')+user.port+'.'),
+      show(help(local),...(!user.origin?[button('host',t('Создать сервер на этом компьютере','Host on this computer'),()=>hostForm(user.port),true)]:[]),
+        el('h3',t('Подключиться к серверу','Connect to a server')),
+        help(user.origin||t('Локальный сервер или SSH-туннель · порт ','Local server or SSH tunnel · port ')+user.port),
+        ...(user.canChooseServer?[more]:[]),
         code.box,image.box,name.box,pass.box,repeat.box,help(t('Пароль защищает ключ на этом устройстве. После подключения сохраните код восстановления.','This password protects the key on this device. Save a recovery code after pairing.')),enroll);
       return;
     }
     const identity=el('h3',user.name+' · '+user.code);
     if(!user.ready){
-      show(identity,help(t('Сверьте этот номер с владельцем. После подтверждения проверьте доступ до истечения приглашения.',
+      show(identity,help(user.hosted?t('Сервер уже создан на этом компьютере. Проверьте доступ, чтобы завершить подключение. При отмене сервер и настройки переместятся в архив.',
+        'The server was created on this computer. Check access to finish linking. Cancelling archives the server and settings together.'):t('Сверьте этот номер с владельцем. После подтверждения проверьте доступ до истечения приглашения.',
         'Compare this number with the owner. Check access after approval, before the invitation expires.')),
         row(button('check',t('Проверить доступ','Check approval'),async()=>{await call('check');await dashboard();},true),
         button('cancel',t('Отменить запрос','Cancel request'),async()=>{await call('cancel');await dashboard();})));
@@ -275,7 +353,8 @@ export function installBeta(flush){
     const lock=button('lock',t('Заблокировать','Lock'),async()=>{feedback=null;mark();await call('lock');await dashboard();});
     const mode=el('div',user.automatic?t('Автообмен включён','Automatic sync enabled'):t('Обмен вручную','Manual sync'),'pbs-mode');
     mode.classList.toggle('active',!!user.automatic);
-    show(row(identity,mode),help(local),help(user.last?t('Последний обмен · ','Last exchange · ')+format(user.last):t('Обмена ещё не было.','No exchange yet.')),
+    const server=button('connection',user.hosted?t('Мой сервер','My server'):t('Подключение','Connection'),()=>connection(user));
+    show(row(identity,mode),row(server,help(user.last?t('Последний обмен · ','Last exchange · ')+format(user.last):t('Обмена ещё не было.','No exchange yet.'))),
       ...boxes.map(b=>b.box),help(t('Книги и словари остаются здесь. Для заметок откройте то же издание на втором устройстве. Карточки могут содержать цитаты. Ранее поставленные в очередь изменения отправятся при следующем обмене.',
       'Books and dictionaries stay here. Open the same edition on both devices for notes. Cards may include quotations. Previously queued changes will be sent on the next exchange.')),
       row(sync,auto),row(devices,button('backup-code',t('Код восстановления','Recovery code'),issueCode),lock));
@@ -332,7 +411,7 @@ export function installBeta(flush){
   }
   async function review(original,data){
     if(data.offline){
-      show(help(data.revoked?t('Устройство отключено владельцем.','The owner revoked this device.'):
+      show(help(data.historyChanged?historyWarning:data.revoked?t('Устройство отключено владельцем.','The owner revoked this device.'):
       data.retryable?t('Сервер недоступен. Повторите обмен после подключения.','Server unavailable. Try again when connected.'):
       t('Обмен прерван. Проверьте данные и доступ к серверу.','Exchange interrupted. Check the data and server access.')),
       el('h3',t('В очереди · ','Queued · ')+data.pending),home());
@@ -371,7 +450,7 @@ export function installBeta(flush){
   }
   const launch=()=>{
     if(!dialog.open){
-      title.textContent=t('Синхронизация · 0.9','Sync · 0.9');close.setAttribute('aria-label',t('Закрыть','Close'));
+      title.textContent=t('Синхронизация · 0.9.1','Sync · 0.9.1');close.setAttribute('aria-label',t('Закрыть','Close'));
       ++epoch;
       dialog.showModal();
       run(async()=>{

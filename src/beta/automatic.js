@@ -20,7 +20,7 @@ export function automaticSync({events=window,selected,capture,exchange,plan,canA
     const remote=await exchange(snapshot.entries,selected);
     if(stopped||remote.stopped)return;
     if(remote.revoked||remote.blocked||remote.offline&&!remote.retryable){
-      update(remote.revoked?'revoked':'blocked');
+      update(remote.historyChanged?'history':remote.revoked?'revoked':'blocked');
       detach();return;
     }
     if(remote.offline){

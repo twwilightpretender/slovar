@@ -1,10 +1,10 @@
-# Platinum Dict Desktop 0.8.1
+# Platinum Dict Desktop 0.8.2
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
 [First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
 
-The 200 built-in texts include 2,000 cards. You can stop the search for examples in other books and keep the results already found. Automatic sync is available only in the separate 0.9 Preview, which uses a dedicated test profile and a private server.
+The 200 built-in texts include 2,000 cards. You can stop the search for examples in other books and keep the results already found. Automatic sync is available only in the separate 0.9.1 Preview. In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
 
 ## First session
 
