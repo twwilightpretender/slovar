@@ -57,7 +57,7 @@ export function createRoom(dialog:HTMLDialogElement){
  let clock:number|undefined,petTimer:number|undefined;
  const launcher=dialog.id==='pd-launcher';
  const isVisible=()=>dialog.open&&!document.hidden&&view.isConnected&&
-  !(launcher&&document.querySelector('#pd-collection[open],#settings[open]'));
+  !(launcher&&document.querySelector('#pd-collection[open],#settings[open],#pd-support[open]'));
  const soundOn=()=>platinumPreference('pd-sound','0')==='1';
  const clearPet=()=>{
   clearTimeout(petTimer);
@@ -118,7 +118,7 @@ export function createRoom(dialog:HTMLDialogElement){
   // showModal focuses the launcher before the observer sees its open attribute.
   // Only nested windows need this extra sync, or the greeting resets immediately.
   const overlay=(event:Event)=>{
-   if(!dialog.open||!(event.target instanceof Element)||!event.target.closest('#pd-collection,#settings'))return;
+   if(!dialog.open||!(event.target instanceof Element)||!event.target.closest('#pd-collection,#settings,#pd-support'))return;
    if(isVisible()!==view.hasAttribute('data-room-active'))syncVisibility();
   };
   document.addEventListener('focusin',overlay,{signal:lifetime.signal});

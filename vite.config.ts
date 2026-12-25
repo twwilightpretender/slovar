@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { authorSupport } from './tools/author-support.ts';
 import { profileLanguages } from './src/linguistics/languages';
 
 // Только для разработки: отдаёт папку со словарями браузеру, чтобы проверять
@@ -117,6 +118,7 @@ function privateEntry(unified: boolean): Plugin {
 }
 
 export default defineConfig(({mode}) => ({
+  define:{'import.meta.env.PLATINUM_SUPPORT_JSON': JSON.stringify(authorSupport(process.env.PLATINUM_SUPPORT_FILE))},
   base: './', // сайт живёт в подпапке (имя.github.io/slovar/), абсолютные пути не годятся
   publicDir: ['private','private-unified'].includes(mode) ? false : 'public',
   plugins: ['private','private-unified'].includes(mode) ? [privateEntry(mode === 'private-unified')] : [devDicts(), offlineShell()],

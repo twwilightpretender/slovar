@@ -5,7 +5,13 @@
 **Открыть:** https://twwilightpretender.github.io/slovar/  
 **Как пользоваться:** https://twwilightpretender.github.io/slovar/help.html
 
+## Настольное приложение
+
+[Тестовые сборки для Windows и macOS](https://github.com/twwilightpretender/slovar/releases) · [Исходники и документация](https://github.com/twwilightpretender/slovar/tree/codex/platinum-desktop-preview/desktop)
+
 ## Platinum Dict 1.0
+
+- Кнопка [«Автору на кофе»](docs/author-support.ru.md) в меню с котом открывает QR-код СБП. Поддержка добровольная.
 
 - Пиксельный интерфейс, десять палитр, светлая и тёмная темы. В настройках можно выбрать Classic с книжной типографикой, компактным поиском и навигацией между статьями. Для вечернего чтения в Classic попробуйте палитры «Графит» и «Ночь».
 - Библиотека словарей, рабочие наборы и переходы по источникам.

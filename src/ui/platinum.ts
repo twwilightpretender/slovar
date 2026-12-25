@@ -1,3 +1,4 @@
+import {supportButton} from './support';
 import {sprite} from './platinum-sprites';
 import {createProgressButton,launcherRoom} from './platinum-progress';
 import {tr} from './locale';
@@ -148,6 +149,11 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    main.append(room.view,logo,subtitle);
    dialog.dataset.screen=choose?'choice':'menu';
    dialog.lang=lang?'en':'ru';
+   const extras=document.createElement('div');extras.className='pd-launch-extras';
+   extras.append(createProgressButton(!!lang,room.refresh));
+   if(import.meta.env.PLATINUM_SUPPORT_JSON){
+     extras.append(supportButton(room.view,dialog,!!lang,false,import.meta.env.PLATINUM_SUPPORT_JSON));
+   }
    if(choose){
      const choices=document.createElement('div');choices.className='pd-choice';
      for(const [label,isMobile] of [[lang?'Desktop':'Компьютер',false],[lang?'Mobile':'Телефон',true]] as const){
@@ -165,15 +171,14 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
        };
        choices.append(b);
      }
-     main.append(choices);
+     main.append(choices,extras);
    }else{
      const menu=document.createElement('div');menu.className='pd-menu';const small=dialog.dataset.layout==='mobile'||innerWidth<=820;
      const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','cards','settings'];
      if(openCoverage)order.splice(order.length-1,0,'coverage');
-     for(const a of order)menu.append(item(a,'pd-game'));main.append(menu);
+     for(const a of order)menu.append(item(a,'pd-game'));main.append(menu,extras);
      const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};main.append(back);
    }
-   main.append(createProgressButton(!!lang,room.refresh));
    const foot=document.createElement('div');foot.textContent='Platinum Dict · 1.0';foot.className='pd-preview-label';
    const field=document.createElement('div');field.className='pd-books';field.setAttribute('aria-hidden','true');
    launcherCovers(librarySources()).forEach((c,i)=>{if(!c.url)return;const img=document.createElement('img');img.className='pd-book-float';img.src=c.url;img.alt='';img.style.setProperty('--r',[-12,13,9,-10,-7,10,6,-8,11][i]+'deg');field.append(img);});
