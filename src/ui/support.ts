@@ -1,4 +1,3 @@
-import pig from './support-pig.svg?raw';
 import styles from './support.css?inline';
 import {button,el} from './study-elements';
 
@@ -73,14 +72,6 @@ export function supportButton(room:HTMLElement,launcher:HTMLDialogElement,en:boo
   document.body.append(dialog);
   dialog.showModal();
  };
- let spot=room.querySelector<HTMLButtonElement>('.ps-pig');
- if(!spot){
-  room.querySelector('svg')!.insertAdjacentHTML('beforeend',pig);
-  spot=button('',open,'ps-pig');
-  room.append(spot);
- }
- spot.onclick=open;
- spot.title=title;spot.setAttribute('aria-label',title);spot.setAttribute('aria-haspopup','dialog');
  const link=button(title,open,'ps-link pd-ui-label');
  link.insertAdjacentHTML('afterbegin',cup);
  link.setAttribute('aria-haspopup','dialog');

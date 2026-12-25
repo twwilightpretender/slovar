@@ -1,7 +1,3 @@
-#pd-launcher .pd-desk .ps-pig{
- position:absolute;z-index:1;left:55%;width:15%;top:43%;height:39%;min-height:29px;
- border:0;background:none;box-shadow:none;padding:0;cursor:pointer;touch-action:manipulation
-}
 #pd-launcher .ps-link,#pd-support a{
  display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;
  padding:6px 15px 8px;cursor:pointer;color:#492635;background:#ffda8e;border:2px solid #995132;
@@ -52,9 +48,7 @@
 }
 @media (prefers-reduced-motion:no-preference){
  #pd-launcher[data-motion=on] .ps-link:is(:hover,:focus-visible) .ps-steam{animation:ps-steam 1.3s steps(4) infinite}
- #pd-launcher[data-motion=on] .ps-thanks .token{animation:ps-drop 1.15s steps(9) both}
  #pd-launcher[data-motion=on] .ps-thanks .pd-cat-hearts{display:inline;animation:ps-float 1.15s steps(6) both}
 }
-@keyframes ps-drop{0%,100%{transform:translate(10px,-10px)}42%,72%{transform:translate(10px,2px);opacity:0}}
 @keyframes ps-float{0%{opacity:0}22%,65%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
 @keyframes ps-steam{0%{opacity:0}25%,55%{opacity:1}100%{transform:translateY(-3px);opacity:0}}
