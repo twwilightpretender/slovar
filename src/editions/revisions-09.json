@@ -1,0 +1,114 @@
+[
+  {
+    "title": "La lune dans la cour",
+    "language": "fr",
+    "front": "même feuille",
+    "quote": "Ma petite sœur dessine le soleil et la lune sur la même feuille.",
+    "previous": "тот же лист",
+    "current": "один и тот же лист"
+  },
+  {
+    "title": "Aux heures de pointe",
+    "language": "fr",
+    "front": "étage",
+    "quote": "Au huitième étage, un voisin a sorti un banc sur le palier.",
+    "previous": "этаж",
+    "current": "этаж (huitième étage во Франции соответствует девятому этажу в России)"
+  },
+  {
+    "title": "Aux heures de pointe",
+    "language": "fr",
+    "front": "prénom",
+    "quote": "Le temps de reprendre mon souffle, j’ai appris le prénom de quatre personnes que je croisais depuis cinq ans.",
+    "previous": "личное имя",
+    "current": "имя (в отличие от фамилии)"
+  },
+  {
+    "title": "Le piège de la lampe",
+    "language": "fr",
+    "front": "laissait indifférentes",
+    "quote": "Que savions-nous des espèces que la lumière laissait indifférentes ?",
+    "previous": "оставлял равнодушными",
+    "current": "оставлял равнодушными, не привлекал"
+  },
+  {
+    "title": "Le cuir neuf",
+    "language": "fr",
+    "front": "cale",
+    "quote": "À mon retour, il a glissé une cale sous le talon droit.",
+    "previous": "клиновидная прокладка",
+    "current": "подкладка, клин"
+  },
+  {
+    "title": "Des fenêtres à louer",
+    "language": "fr",
+    "front": "premier étage",
+    "quote": "Le règlement interdisant toute enseigne sur la place, les commerçants ont loué les fenêtres du premier étage.",
+    "previous": "первый этаж над уровнем улицы",
+    "current": "второй этаж по российскому счёту, над rez-de-chaussée"
+  },
+  {
+    "title": "Le passeur",
+    "language": "fr",
+    "front": "eût rendu",
+    "quote": "Bien que le nouveau pont eût rendu la traversée gratuite, le passeur continuait à faire recette.",
+    "previous": "сделал, форма сослагательного наклонения",
+    "current": "сделал (plus-que-parfait du subjonctif глагола rendre)"
+  },
+  {
+    "title": "Le poids du retour",
+    "language": "fr",
+    "front": "pesât",
+    "quote": "Le douanier s’étonna que ma malle, réputée vide au départ, pesât encore moins au retour.",
+    "previous": "весил, форма сослагательного наклонения",
+    "current": "весил (imparfait du subjonctif глагола peser)"
+  },
+  {
+    "title": "Die große Pause",
+    "language": "de",
+    "front": "ganz allein",
+    "quote": "Zum ersten Mal höre ich ihre Stimme ganz allein.",
+    "previous": "совсем один",
+    "current": "отдельно, без других голосов"
+  },
+  {
+    "title": "Schichtwechsel",
+    "language": "de",
+    "front": "Kneipe",
+    "quote": "Die Apotheke schließt um acht, die Kneipe nebenan öffnet um acht.",
+    "previous": "кабачок",
+    "current": "бар, пивная"
+  },
+  {
+    "title": "Die letzte Schraube",
+    "language": "de",
+    "front": "winzige",
+    "quote": "Nach dem Zusammenbau der Uhr blieb eine winzige Schraube übrig.",
+    "previous": "крошечная",
+    "current": "крошечный (о винте)"
+  },
+  {
+    "title": "Der Umweg als Beweis",
+    "language": "de",
+    "front": "seit dem Vortag",
+    "quote": "Um diese Behauptung vor Ort zu widerlegen, musste der Bürgermeister, der seit dem Vortag auf der Insel festsaß, eigens ein Boot vom Festland kommen lassen.",
+    "previous": "со вчерашнего дня",
+    "current": "с предыдущего дня"
+  },
+  {
+    "title": "Ein Befund mit Vorbehalt",
+    "language": "de",
+    "front": "beiläufige",
+    "quote": "Der beiläufige Hinweis einer Anwohnerin, sämtliche Aufnahmegeräte seien auf dieselbe, seit Monaten nachgehende Kirchturmuhr eingestellt worden, zwang uns jedoch dazu, die Messungen zu wiederholen.",
+    "previous": "сделанное вскользь",
+    "current": "сделанное вскользь (о замечании)"
+  },
+  {
+    "title": "Die Naht im Segel",
+    "language": "de",
+    "front": "weithin",
+    "quote": "Der Kapitän bestand gleichwohl auf einer weithin sichtbaren roten Naht, damit auch der unerfahrenste Matrose auf Anhieb erkenne, welche Stelle bei aufkommendem Sturm im Auge zu behalten sei.",
+    "previous": "далеко вокруг",
+    "current": "издалека (в выражении weithin sichtbar)"
+  }
+]

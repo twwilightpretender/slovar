@@ -1,4 +1,5 @@
 import revisions from '../editions/revisions-043.json';
+import readerCorrections from '../editions/revisions-09.json';
 import {CARD_LIMIT,newCardId,manualLanguage,manualLanguages,manualSource,type ManualLanguage,type Flashcard} from './flashcards';
 import {archiveLimit,planStudyImport,readStudy} from './study-storage';
 
@@ -72,7 +73,7 @@ const key=({language,front,back}:Pick<Item,'front'|'back'>&{language:string})=>
 // Recognize only exact before/after pairs from a published Readers lesson.
 // Never overwrite an existing card, annotation, or review history.
 const corrections=new Map<string,Map<string,string>>();
-for(const {title,language,front,previous,current,quote} of revisions){
+for(const {title,language,front,previous,current,quote} of [...revisions,...readerCorrections]){
  const aliases=corrections.get(title)??new Map<string,string>();
  const pair=(meaning:string)=>key({language,front,back:meaning+'\n\n'+quote});
  aliases.set(pair(previous),pair(current));

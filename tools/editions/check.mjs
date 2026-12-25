@@ -189,3 +189,45 @@ m.planLesson(unrelated,{...example,title}).apply();
 assert.equal(m.planLesson(unrelated,{...amended,title}).added,revisions.filter(r=>r.title===example.title).length);
 console.log('PASS 2000 cloze answers, exact 0.4.2 lessons, '+revisions.length+
   ' revised glosses, imports in both directions, unchanged FSRS and distinct edits');
+
+// Preserve the 0.8.1 source fingerprints used by the shelf and automatic
+// sync. Recreate all 100 additional lesson exports, not just revised cards.
+assert.equal(digest(additions.map(e=>[e.id,e.title,e.source,e.text])),
+  'feecf8b831db9e66e6610a6d015528845c45fa9ab1cb5217ee83c205874d1cea');
+const additionalChanges=JSON.parse(readFileSync('src/editions/revisions-09.json','utf8'));
+const previousLessons=structuredClone(additions.map(e=>e.lesson));
+for(const {title,language,front,quote,previous,current} of additionalChanges){
+  const lesson=previousLessons.find(l=>l.title===title);
+  const old=lesson.cards.find(c=>c.front===front&&c.language===language);
+  assert.notEqual(current,previous);
+  assert.equal(old.back,current+'\n\n'+quote);
+  old.back=previous+'\n\n'+quote;
+}
+assert.equal(digest(previousLessons),'29d960425fce35a58df0bb6d6dcdff876a924cafe73358d8d821e12f29d1c44f');
+const affected=new Set(additionalChanges.map(c=>c.title));
+const priorProfile=new Store();
+for(const lesson of previousLessons.filter(l=>affected.has(l.title))){
+  assert.equal(m.planLesson(store,lesson).added,0);
+  browser.planLesson(priorProfile,lesson).apply();
+}
+const upgradedCard=m.readStudy(priorProfile).find(c=>c.deck===additionalChanges[0].title&&c.front===additionalChanges[0].front);
+const grade=m.reviewCard(upgradedCard,'good',Date.now());
+m.updateStudy(priorProfile,upgradedCard.id,grade,upgradedCard);
+const beforeUpgrade=[...priorProfile];
+for(const {lesson} of additions.filter(e=>affected.has(e.title))){
+  const plan=browser.planLesson(priorProfile,lesson);
+  assert.equal(plan.added,0,lesson.title);
+  assert.equal(plan.skipped,10);
+  plan.apply();
+}
+assert.deepEqual([...priorProfile],beforeUpgrade);
+const personal=structuredClone(additions.find(e=>e.title===upgradedCard.deck).lesson);
+personal.cards.find(c=>c.front===upgradedCard.front).back+=' (личная помета)';
+const unique=browser.planLesson(priorProfile,personal);
+assert.equal(unique.added,1);
+unique.apply();
+const saved=m.readStudy(priorProfile);
+assert.equal(saved.find(c=>c.id===upgradedCard.id).reviews,1);
+assert.ok(saved.some(c=>c.back.endsWith('(личная помета)')));
+console.log('PASS exact 0.8.1 originals and lesson exports, '+additionalChanges.length+
+  ' revised glosses, prior reviews and personal notes preserved');
