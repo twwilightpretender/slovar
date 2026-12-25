@@ -42,7 +42,7 @@ export function dataSection(section:string, render:(element:HTMLElement)=>Promis
 function source(url:string, label:string) {
   return '<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
 }
-export async function showGovernment(element:HTMLElement, lemma:string, pos:string) {
+export async function showGovernment(element:HTMLElement, lemma:string, pos:string, initialH?:boolean) {
   const rows=await government(lemma,pos);
   if (!rows) {
     element.textContent=tr('Обновите французский пакет, чтобы открыть управление.');
@@ -57,7 +57,8 @@ export async function showGovernment(element:HTMLElement, lemma:string, pos:stri
     const title=(frame.lightVerb ? frame.lightVerb+' ' : frame.middle ? 'se · ' : '')+head;
     const complements=frame.slots.filter(slot=>slot.role!=='Suj');
     const subject=frame.slots.filter(slot=>slot.role==='Suj');
-    const pattern=complements.map(slot=>practicalSlot(slot,frame.lightVerb ? frame.lightVerb+' '+head : head,pos==='Verbe' || !!frame.lightVerb)).map(slot=>
+    const verb=frame.lightVerb ? frame.lightVerb+' '+head : head;
+    const pattern=complements.map(slot=>practicalSlot(slot,verb,pos==='Verbe' || !!frame.lightVerb,verb===lemma?initialH:undefined)).map(slot=>
       '<li><b>'+esc(slot.role)+'</b>'+ (slot.choices.length ? slot.choices.map(([example,explanation])=>
         '<div class="fr-pattern"><span lang="fr">'+esc(example)+'</span><small>'+esc(explanation)+'</small></div>').join('') :
         '<small>'+tr('Специальная конструкция — см. подробности.')+'</small>')+'</li>').join('');

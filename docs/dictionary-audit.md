@@ -13,3 +13,17 @@ The audit uses the app's file grouping, readers, search normalization, and dicti
 - **Compatibility and failures.** Grouped formats without a public reader, such as BGL, are counted as unsupported. Sources with a reader that fails to open are counted separately. File and sidecar checks still run for sources that cannot be opened.
 
 The terminal shows aggregate counts. The local JSON adds counts by library-relative source ID. It contains no headword or article text, reader error messages, or absolute paths. The audit reads the library and creates only the specified report, using exclusive creation to protect existing files. A completed audit returns exit code 0 even when it reports findings. A scan or report error returns exit code 1.
+
+## Compare layouts in a local browser
+
+Use a built public site, Python 3.10+, the Playwright Python package and Chromium. Set `SLOVAR_BROWSER` to the Chromium executable if it is outside `/usr/bin/chromium`. Keep the library outside the build. Choose a new output directory outside both.
+
+```sh
+python3 tools/article-layout-check.py "<library-directory>" "<output-directory>" --dist dist --expected 8 --samples 9
+```
+
+Set `--expected` to the number of sources in the folder. The browser opens the whole folder in four temporary profiles, one at a time. For large libraries use smaller batches with their own expected counts. The tool serves the build on loopback and blocks external browser requests. Use only a trusted build and files you have permission to open.
+
+For each dictionary the default sample is the first, middle and last visible record in the English-locale browse index. Larger samples use evenly spaced positions. Lookups use the source and record ID so homonyms stay distinct. The tool compares book, original and compact presentation in Classic and Platinum at 390 and 1366 pixels. It checks for a visible article, changes in text and selected markup, short title wrapping and horizontal overflow of the header, card body and page. A failed check, a page error or a source-count mismatch gives a nonzero exit code.
+
+`layouts.json` contains source indices, offsets, record IDs and metrics. Add `--names` for filenames or `--screenshots` for captures of the visible viewport. Keep these files private. The comparison cannot verify unselected records, translation quality, media playback, pixel-level fidelity or whether the importer already dropped content. Inspect the original files alongside the rendered examples for those checks.

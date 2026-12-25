@@ -1,6 +1,7 @@
 import {chapterIndex,growth,type Chapter} from './chapter-plan';
 import {coverageSpelling,tokenizeCoverage,MAX_COVERAGE_TYPES,type CoverageWord,type CoverageSection} from './coverage';
-import {manualLanguage,type Flashcard} from './flashcards';
+import {localDay,manualLanguage,type Flashcard} from './flashcards';
+import {quoteGap} from './practice-quote';
 import {readingContext} from './reading-card';
 import {rankReading,studyKey} from './reading-picks';
 import {isGrammar} from './study';
@@ -15,7 +16,8 @@ export interface CourseChapter extends Metrics{
  id:string;title:string;docId:string;offset:number;excerpt:string;text:string;parts:Part[];words:CourseWord[];
 }
 export interface Course extends Metrics{
- chapters:CourseChapter[];goal:number;recent:number;days:number|null;partial:boolean;
+ chapters:CourseChapter[];goal:number;days:number|null;partial:boolean;
+ recent:number;last14:number;activeDays:number;undated:number;
 }
 type ReadText=(doc:ReaderDocument)=>Promise<string>;
 type Term={key:string;index:number;count:number;known:boolean};
@@ -28,15 +30,32 @@ function knowledge(lang:string,marks:Iterable<string>,cards:readonly Flashcard[]
  const article=lang==='fr'?/^(?:un|une|le|la|les) /:lang==='de'?/^(?:der|die|das|ein|eine) /:/^(?:to|a|an|the) /;
  const keyOf=(s:string)=>studyKey(coverageSpelling(s).replace(article,''),lang);
  for(const mark of marks)known.add(keyOf(mark));
- const history=[];
+ const cutoff=localDay(today.getTime());
+ const history=[],forms=new Set<string>();
  for(const card of cards){
-  if(!card.stats||manualLanguage(card.sourceId)!==lang||isGrammar(card))continue;
-  const key=keyOf(card.front);
+  const stats=card.stats;
+  if(!stats||stats.remembered<2||manualLanguage(card.sourceId)!==lang||isGrammar(card))continue;
+  // Imports and clock changes can put reviews in the future. They cannot
+  // count as vocabulary already learned on the date of the forecast.
+  let recalled=stats.remembered;
+  for(const [date,ok] of stats.days)if(date>cutoff)recalled-=ok;
+  if(recalled<2)continue;
+  const front=card.front.includes('___')?quoteGap(card)?.answer:card.front;
+  if(!front)continue;
+  const key=keyOf(front);
   if(!key||key.length>48||!/^\p{L}[\p{L}\p{M}'-]*$/u.test(key))continue;
-  if(card.stats.remembered>=2&&card.stats.last!=='again')known.add(key);
-  history.push({key,stats:card.stats});
+  if(stats.last!=='again')known.add(key);
+  history.push({key,stats});
+  forms.add(key);
  }
- return {known,recent:growth(history,today).recent};
+ // Rate and target must count the same kinds of terms. Applying the book
+ // filter once per distinct form excludes stop words and OCR noise.
+ const words=Array.from(forms,word=>({word,count:1,sections:new Map<number,number>(),contexts:[]}));
+ const vocabulary=new Set(rankReading({words,tokens:words.length,sectionTokens:[words.length]},lang).map(w=>w.word));
+ const trend=growth(history.filter(row=>vocabulary.has(row.key)),today);
+ const daily=[...trend.days.values()];
+ const last14=daily.slice(-14).reduce((sum,n)=>sum+n,0);
+ return {known,recent:trend.recent,last14,activeDays:daily.filter(Boolean).length,undated:trend.unplaced};
 }
 
 // Only persist the lesson fingerprint, never its text. Changing an earlier
@@ -159,7 +178,7 @@ export async function buildCourse(
 ):Promise<Course>{
  signal?.throwIfAborted();
  if(!docs.length||!['en','fr','de'].includes(lang)||![90,95,98].includes(goal))throw Error('Invalid course');
- const {known,recent}=knowledge(lang,marks,cards,today);
+ const {known,...pace}=knowledge(lang,marks,cards,today);
  const plain=docs[0].book?'':await read(docs[0]);
  signal?.throwIfAborted();
  const blocks=chapterIndex(docs,docs[0].id,plain,0).chapters;
@@ -230,8 +249,8 @@ export async function buildCourse(
   }
  }
  const score=metrics(terms,goal);
- const days=!score.total?null:score.needed===0?0:recent?Math.ceil(score.needed*28/recent):null;
- return {...score,goal,recent,days,partial,chapters};
+ const days=!score.total?null:score.needed===0?0:pace.recent?Math.ceil(score.needed*28/pace.recent):null;
+ return {...score,...pace,goal,days,partial,chapters};
 }
 
 // openBookCards expects chapter-relative contexts. excerpt() subtracts

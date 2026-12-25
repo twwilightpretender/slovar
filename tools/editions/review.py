@@ -13,8 +13,11 @@ def compare(previous):
         raise ValueError('Expected the original 0.4.2 catalogue, commit 6a8199c')
     old = json.loads(previous.read_bytes())
     new = json.loads((root / 'catalogue.json').read_bytes())
-    if len(new) != 100:
-        raise ValueError('100 works expected')
+    # 0.8.1 appends another 100 works after the original release.
+    # Only the first 100 have 0.4.2 counterparts.
+    if len(new) not in (100,200):
+        raise ValueError('Expected the original catalogue or its 0.8.1 extension')
+    new = new[:100]
     rows, revisions, changes = [], [], []
     labels = {'translation': 'перевод', 'question': 'вопрос', 'answer': 'ответ', 'focus': 'выражение'}
     totals = dict.fromkeys(labels, 0)

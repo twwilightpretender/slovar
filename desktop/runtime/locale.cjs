@@ -29,7 +29,7 @@ const english={
   'Найти везде…':'Find everywhere…',
   'Стартовый экран…':'Start screen…',
   'Мои книги':'My books',
-  '100 текстов с уроками':'100 texts with lessons',
+  '200 текстов с уроками':'200 texts with lessons',
   'Статистика чтения':'Reading stats',
   'Найти во всех книгах…':'Search all books…',
   'Прочитать вслух…':'Read aloud…',

@@ -23,7 +23,8 @@ interface Actions {
   showEntry:(text:string)=>void;
   reviewOne?:(id:string)=>void;
 }
-const names:Record<string,string>={'Басни':'Fables','Природа':'Nature','Готика':'Gothic','Детективы':'Mystery','Философия':'Philosophy','Сказки':'Fairy tales','Поэзия':'Poetry'};
+const names:Record<string,string>={'Басни':'Fables','Природа':'Nature','Готика':'Gothic','Детективы':'Mystery','Философия':'Philosophy','Сказки':'Fairy tales','Поэзия':'Poetry',
+  'Город':'City life','Путешествия':'Travel','Наука':'Science','Искусство':'Art','Мастерская':'Crafts'};
 export const genreLabel=(theme:string)=>t(theme,names[theme]??theme);
 const levels=['A1','A2','B1','B2','C1','C2'];
 export function readingMinutes(text:string,level:string){
@@ -76,7 +77,7 @@ export function desktopStart(a:Actions){
   const duration=choice('discover-time',t('Время','Time'),[1,2,5,10,20].map(n=>[String(n),n+t(' мин',' min')]),rec.time??'5');
   const formats=el('div','','pj-filters'),grid=el('div','','pj-grid');
   const summary=el('p','','pj-caption'),more=el('button',t('Ещё варианты','Other suggestions'));
-  const all=el('button',t('Все 100 текстов','All 100 texts'),'pt-primary'),buttons=el('div','','pt-buttons');
+  const all=el('button',t('Все 200 текстов','All 200 texts'),'pt-primary'),buttons=el('div','','pt-buttons');
   const body=el('div','','pt-body');
   formats.append(languages.wrap,level.wrap,duration.wrap);
   buttons.append(all,more);body.append(formats,summary,grid,buttons);

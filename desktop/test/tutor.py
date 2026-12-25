@@ -114,13 +114,15 @@ def exercise(page):
 
 
 def library(page):
-    # Populate only this temporary profile. Importing two works in the same
-    # language must offer the other book, not another sentence from the first.
+    # Force a match beyond the old 20-book and 1.8 million character limits.
+    # This profile is discarded when the test ends.
     first = page.evaluate("""() => {
         const rows = [
             ['River journey','The river was cold. A small boat crossed the river. They watched the river.'],
             ['Two streams','🌙 Both rivers lead to the sea.'],
-            ['French book','The river flows here too.']
+            ['French book','The river flows here too.'],
+            ...Array.from({length:24},(_,i)=>['Snow '+i,'A trip in the snow. '.repeat(4100)]),
+            ['Into the valley','🌌 They found the river at night.']
         ];
         const documents = rows.map(([title,text],i)=>{
             const id = crypto.randomUUID();
@@ -137,16 +139,33 @@ def library(page):
     tutor.locator('#tutor-book').select_option(first)
     tutor.locator('#tutor-start').click()
     tutor.locator('#tutor-choices').get_by_text('river', exact=True).click()
-    tutor.locator('#tutor-examples').click()
+    # Stop on the first streamed hit, before the next section read resolves.
+    # Drive a real button without depending on the machine's scanning speed.
+    search = tutor.locator('#tutor-examples')
+    search.evaluate('''button => {
+        const panel=document.querySelector('.tt-examples');
+        const observer=new MutationObserver(()=>{
+            if(!panel.querySelector('blockquote')||!panel.querySelector('progress'))return;
+            observer.disconnect();
+            button.click();
+        });
+        observer.observe(panel,{childList:true});
+    }''')
+    search.click()
     other = tutor.locator('.tt-examples blockquote')
+    expect(search).to_have_text(re.compile(r'^(?:Повторить поиск|Search again)$'))
     expect(other).to_have_count(1)
     expect(other.locator('mark')).to_have_text('rivers')
     expect(other.locator('button')).to_have_text('Two streams')
+    search.click()
+    expect(other).to_have_count(2)
+    expect(other.last.locator('button')).to_have_text('Into the valley')
+    expect(tutor.locator('.tt-examples progress')).to_have_count(0)
     capture(tutor, 'Example')
     tutor.locator('#tutor-known').click()
     expect(tutor.locator('#tutor-known')).to_be_disabled()
     assert page.evaluate("JSON.parse(localStorage['reader-known-v1:en'])") == ['river']
-    other.locator('button').click()
+    other.first.locator('button').click()
     expect(page.locator('#reader-page')).to_contain_text('Both rivers lead to the sea.')
 
 
@@ -160,4 +179,4 @@ with sync_playwright() as pw, TemporaryDirectory() as name:
         expect(page.locator('#pd-tutor[open]')).to_be_visible()
         assert data(page) == saved
         library(page)
-    print('PASS 0.8 fresh profile, 5-minute lesson, retry, chapter, exam, restart and book examples')
+    print('PASS 0.8.1 fresh profile, 5-minute lesson, retry, chapter, exam, restart and book examples')

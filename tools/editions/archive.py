@@ -91,8 +91,8 @@ def archive(destination, mobile=None):
         files[translation] = item['translation']
         files[lesson] = json.dumps(dict(format='platinum-lesson', version=1, **item['lesson']),
                                    ensure_ascii=False, indent=2)
-    if len(files) != 302:
-        raise ValueError('Expected exactly 100 books, translations and lessons')
+    if len(files) != 602:
+        raise ValueError('Expected exactly 200 books, translations and lessons')
     with ZipFile(destination, 'w') as z:
         for name, value in files.items():
             item=ZipInfo(name)

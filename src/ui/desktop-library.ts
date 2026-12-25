@@ -35,7 +35,7 @@ function panel(id:string,title:string){
 }
 export function libraryTools(actions:Actions){
   function message(e:unknown){alert(e instanceof Error?e.message:String(e));}
-  const hub=panel('pd-editions',t('100 текстов с уроками','100 texts with lessons'));
+  const hub=panel('pd-editions',t('200 текстов с уроками','200 texts with lessons'));
   const vault=panel('pd-vault',t('Заметки для Obsidian','Notes for Obsidian'));
   const audit=panel('pd-inspect',t('Повторы и целостность данных','Duplicates and data integrity'));
   function handle(name:string,run:(event:Event)=>Promise<void>){

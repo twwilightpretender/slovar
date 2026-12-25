@@ -9,11 +9,12 @@ let source=fs.readFileSync(path.join(__dirname,'download.html'),'utf8');
 if(!source.includes('Platinum-Dict-'+version+'-Windows-x64-Installer.exe'))throw Error('Refresh package links for '+version);
 if(base==='--published'){
   // Published tags move independently from the desktop preview branch.
-  const published=version,tag='desktop-'+version;
+  const published='0.8.0',tag='desktop-'+published;
   const repo='https://github.com/twwilightpretender/slovar';
   const assets=repo+'/releases/download/'+tag+'/';
   const docs=repo+'/blob/'+tag+'/desktop/';
   source=source.replaceAll(version,published)
+    .replace('Внутри 200 текстов и 2&nbsp;000 карточек','Внутри 100 текстов и 1&nbsp;000 карточек')
     .replace(/href="Platinum-Desktop-[^"]+\.png".*?<\/a>/,'href="https://twwilightpretender.github.io/slovar/">Открыть веб-версию →</a>')
     .replace(/<section class="extras"[\s\S]*?<\/section>/,`<section class="extras" aria-label="Другие версии">
  <article><small>01 · БРАУЗЕР</small><h3>Читать онлайн</h3><p>На телефоне откройте книгу на сайте. Прогресс хранится в вашем браузере.</p>

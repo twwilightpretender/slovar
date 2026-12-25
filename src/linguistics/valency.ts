@@ -1,3 +1,5 @@
+import { elision } from './elision.ts';
+
 export type LefffRow = [id: string, paradigm: string, voice: string, features: string];
 export const lefffSource = 'https://gitlab.inria.fr/almanach/alexina/lefff/-/package_files/2569/download';
 export const lefffPOS: Readonly<Record<string, string>> = {Verbe:'v', 'Nom commun':'nc', 'Adjectif qualificatif':'adj'};
@@ -41,7 +43,7 @@ const types: Readonly<Record<string,string>> = {
 };
 // The short patterns are pedagogical templates, not attested sentences or
 // semantic restrictions. All source flags remain in the technical details.
-export function practicalSlot(slot: ReturnType<typeof predicate>['slots'][number], head: string, verbal: boolean) {
+export function practicalSlot(slot: ReturnType<typeof predicate>['slots'][number], head: string, verbal: boolean, initialH?: boolean) {
   const roleNames: Record<string,string> = {
     Obj:'Прямое дополнение', Objà:'Дополнение с предлогом или местоимением',
     Objde:'Дополнение с предлогом или местоимением', Obl:'Дополнительная конструкция',
@@ -50,32 +52,40 @@ export function practicalSlot(slot: ReturnType<typeof predicate>['slots'][number
   };
   const noun='quelqu’un / quelque chose';
   const after = (suffix:string) => head+' '+suffix;
-  const before = (prefix:string) => verbal ? prefix+' '+head : prefix;
-  // A slash cannot be expanded mechanically before a vowel (l’écouter,
-  // les écouter). Don't infer whether initial h permits elision.
-  const object = !verbal || /^h/i.test(head) ? 'le / la / l’ / les' :
-    /^[aeiouœæ]/iu.test(head.normalize('NFD')) ? 'l’'+head+' / les '+head : before('le / la / les');
+  // Lefff can already include se in the lemma. It precedes le/la/les, y
+  // and en. The object pronoun still elides against the following verb.
+  const stem = verbal ? head.replace(/^(?:se +|s['’])(?=\p{L})/iu,'') : head;
+  const pronominal = stem !== head;
+  const elide = pronominal ? /^s['’]/i.test(head) : elision(stem,stem,initialH);
+  const uncertain = !verbal || elide===undefined;
+  const object = uncertain ? 'le / la / l’ / les' :
+    elide ? 'l’'+stem+' / les '+stem : 'le / la / les '+stem;
+  const withSe = elide ? 'se l’'+stem+' / se les '+stem : 'se le / se la / se les '+stem;
+  const reflexive = pronominal ? head.replace(/^s'/u,'s’') :
+    uncertain ? 'se / s’ · '+stem : (elide?'s’':'se ')+stem;
+  const adverb = (prefix:'y'|'en') => verbal ?
+    (pronominal?'s’':'')+prefix+' '+stem : prefix;
   const forms: Record<string,[string,string]> = {
     sn:[after(noun),'существительное или группа слов с существительным'],
     sinf:[after('+ infinitif'),'другой глагол в инфинитиве'],
     scompl:[after('+ proposition'),'придаточное предложение'],
     qcompl:[after('+ question indirecte'),'косвенный вопрос'],
     sa:[after('+ adjectif'),'прилагательное или группа прилагательного'],
-    cla:[object,'прямое дополнение заменяется местоимением (le, la, l’, les)'],
-    cld:[before('lui / leur'),'косвенное дополнение заменяется местоимением (lui, leur)'],
-    cll:[before('y'),'местоимение со значением места'],
-    clg:[before('en'),'местоименная замена дополнения'],
-    en:[before('en'),'дополнение заменяется местоимением en'],
-    y:[before('y'),'дополнение или место заменяется местоимением y'],
-    seréc:[before('se / s’ +'),'взаимное действие: друг друга'],
-    seréfl:[before('se / s’ +'),'возвратное действие: себя'],
-    serefl:[before('se / s’ +'),'возвратное действие: себя'],
+    cla:[pronominal ? withSe : object,'прямое дополнение заменяется местоимением (le, la, l’, les)'],
+    cld:[verbal&&!pronominal?'lui / leur '+head:'lui / leur','косвенное дополнение заменяется местоимением (lui, leur)'],
+    cll:[adverb('y'),'местоимение со значением места'],
+    clg:[adverb('en'),'местоименная замена дополнения'],
+    en:[adverb('en'),'дополнение заменяется местоимением en'],
+    y:[adverb('y'),'дополнение или место заменяется местоимением y'],
+    seréc:[reflexive,'взаимное действие: друг друга'],
+    seréfl:[reflexive,'возвратное действие: себя'],
+    serefl:[reflexive,'возвратное действие: себя'],
     loc:[after('+ lieu'),'место или направление'],
     tps:[after('+ temps'),'указание времени'],
   };
   const choices = slot.forms.flatMap(code => {
     const form=code.split('__',1)[0].replace(/^\(|\)$/g,'');
-    if (forms[form]) return [forms[form]];
+    if (Object.hasOwn(forms,form)) return [forms[form]];
     const match=form.match(/^(.+)-(sn|sinf|scompl|qcompl|sa)$/);
     if (!match) return [];
     const prep=match[1].replaceAll('_',' ');

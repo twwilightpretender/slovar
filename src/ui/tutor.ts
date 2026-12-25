@@ -183,10 +183,22 @@ export async function openTutor(launcher:HTMLDialogElement,en:boolean,visit:Visi
      course.needed?t('Пока мало данных для прогноза','More study history needed'):'';
     const stats=panel(score,meter(course.known,course.total,t('Охват','Coverage')),el('b',hint));
     if(time)stats.append(el('span',time));
+    if(course.days&&!course.last14)stats.append(note(t(
+     'За последние две недели новых слов нет. Прогноз опирается на прежний темп.',
+     'No new words in the last two weeks. The estimate uses your earlier pace.')));
+    else if(course.days&&course.activeDays===1)stats.append(note(t(
+     'Новые слова зафиксированы лишь в один день. Срок пока очень приблизительный.',
+     'New words were recorded on just one day. This estimate may change substantially.')));
     const details=el('details');
     details.append(el('summary',t('Как считаем','How this works')),
-     note(t('Доля вхождений знакомых слов с учётом повторов, без служебных слов. Прогноз предполагает, что ты продолжишь учить нужные слова в темпе последних 28 дней. Новых слов по карточкам за это время · ',
-       'Known word occurrences, including repeats and excluding function words. This assumes the last 28 days’ pace applies to words needed here. New words from cards over that time · ')+course.recent));
+     note(t('Считаем вхождения знакомых слов с повторами, без служебных слов. Срок предполагает, что ты учишь самые частые слова этой книги в темпе последних 28 дней, включая перерывы.',
+       'Known word occurrences include repeats and exclude function words. This assumes you study the most frequent words in this book at the pace of the last 28 days, including breaks.')),
+     note(t('Слов со вторым успешным ответом за 28 дней · ','Words reaching a second successful recall in 28 days · ')+course.recent+
+      t('. Дней с такими словами · ','. Days with these words · ')+course.activeDays));
+    if(course.recent)details.append(note(t('За последние 14 дней · ','Last 14 days · ')+course.last14+
+     t('. За предыдущие 14 дней · ','. Previous 14 days · ')+(course.recent-course.last14)));
+    if(course.undated)details.append(note(t('Без точной даты, исключено из темпа · ',
+     'Words without reliable dates, excluded from this rate · ')+course.undated));
     stats.append(details);
     if(course.partial)stats.append(note(t('Оценка по доступной части книги.','Estimate based on the available part of the book.')));
     const select=el('select');select.id='tutor-chapter';
@@ -263,6 +275,53 @@ export async function openTutor(launcher:HTMLDialogElement,en:boolean,visit:Visi
   },true));
   if(choice())row.append(button(t('В читалке со словарём','Read with dictionary'),()=>void go(c.docId,c.offset)));
   content.append(row);renderPage(content);text.focus();
+ }
+ function exampleButton(task:Task,extras:HTMLElement){
+  const label=t('Примеры из книг','Book examples');
+  let active:AbortController|undefined;
+  const examples=control('tutor-examples',label,async()=>{
+   if(active){active.abort();return;}
+   const owner=work.signal,search=new AbortController();
+   active=search;
+   const stop=()=>search.abort();
+   owner.addEventListener('abort',stop,{once:true});
+   const info=note(t('Ищу в книгах…','Searching your books…'));
+   info.setAttribute('role','status');
+   const bar=meter(0,1,t('Поиск примеров','Example search'));
+   extras.replaceChildren(info,bar);
+   examples.textContent=t('Остановить поиск','Stop search');
+   let rendered=0,skipped=0;
+   try{
+    await findExamples(task.item,data.language,sourceBook(task,data.book),search.signal,p=>{
+     skipped=p.skipped;
+     const part=p.section-1+p.fraction;
+     bar.value=(p.book-1+part/p.sections)/p.books;
+     info.textContent=t('Книга ','Book ')+p.book+' / '+p.books+
+      (p.sections>1?t(' · раздел ',' · section ')+p.section+' / '+p.sections:'');
+     for(const hit of p.hits.slice(rendered)){
+      const quote=el('blockquote');
+      quote.append(hit.before,el('mark',hit.match),hit.after,
+       button(hit.title,()=>void go(hit.docId,hit.offset,hit.match)));
+      extras.append(quote);
+      rendered++;
+     }
+    });
+    if(owner.aborted)return;
+    const message=search.signal.aborted?t('Поиск остановлен.','Search stopped.'):
+     rendered?t('Найдено примеров · ','Examples found · ')+rendered:
+     t('В проверенных текстах других примеров нет.','No more examples in the texts checked.');
+    info.textContent=message+(skipped?t(' Пропущено разделов без доступного текста · ',
+     ' Sections with no readable text skipped · ')+skipped:'');
+    if(!search.signal.aborted&&!skipped)examples.disabled=true;
+   }catch{info.textContent=t('Не удалось проверить книги.','Could not check the books.');}
+   finally{
+    owner.removeEventListener('abort',stop);
+    active=undefined;
+    bar.remove();
+    examples.textContent=examples.disabled?label:t('Повторить поиск','Search again');
+   }
+  });
+  return examples;
  }
  function run(initial:Task[],kind:'practice'|'misses'|'exam'){
   const queue=initial.slice(),missed=new Set<Task>(),rated=new Set<string>(),attempts=new Map<string,number>();
@@ -348,26 +407,7 @@ export async function openTutor(launcher:HTMLDialogElement,en:boolean,visit:Visi
     }
     result.append(feedback,actions,extras);
     next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'});
-    if(books.length){
-     const examples=control('tutor-examples',t('Примеры из книг','Book examples'),async()=>{
-      examples.disabled=true;extras.setAttribute('aria-busy','true');
-      extras.replaceChildren(note(t('Ищу в книгах…','Searching your books…')));
-      try{
-       const hits=await findExamples(item,data.language,sourceBook(task,data.book),work.signal);
-       if(rev!==revision)return;
-       extras.replaceChildren();
-       if(!hits.length)extras.append(note(t('В проверенных текстах других примеров нет.','No more examples in the texts checked.')));
-       for(const hit of hits){
-        const quote=el('blockquote');
-        quote.append(hit.before,el('mark',hit.match),hit.after,
-         button(hit.title,()=>void go(hit.docId,hit.offset,hit.match)));
-        extras.append(quote);
-       }
-      }catch{extras.replaceChildren(note(t('Не удалось проверить книги.','Could not check the books.')));}
-      finally{extras.removeAttribute('aria-busy');}
-     });
-     actions.append(examples);
-    }
+    if(books.length)actions.append(exampleButton(task,extras));
    }
    renderPage(area);
    (input.isConnected?input:form.querySelector('button'))?.focus({preventScroll:true});

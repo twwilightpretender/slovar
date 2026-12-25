@@ -111,7 +111,7 @@ export function attachShelf(reader:ShelfReader){
     ['en','English'],['fr','Français'],['de','Deutsch']
   ])filter.add(new Option(name,key));
   const add=button(t('+ Файл','+ File'),'reader-shelf-add');
-  const starter=button(t('100 текстов с уроками','100 texts with lessons'),'reader-shelf-editions');
+  const starter=button(t('200 текстов с уроками','200 texts with lessons'),'reader-shelf-editions');
   add.onclick=()=>{box.close();reader.importFile();};
   function editions(id?:string){
     box.close();
@@ -251,7 +251,7 @@ export function attachShelf(reader:ShelfReader){
       const blank=el('div','','shelf-empty');
       blank.append(el('strong',!entries.length?t('Здесь будут ваши книги','Your shelf is ready'):t('Книги не найдены','No matches')));
       if(entries.length)blank.append(el('p',t('Измените запрос или выберите другую полку.','Try another search or shelf.')));
-      else blank.append(el('p',t('Начните с «100 текстов с уроками» или откройте свой TXT, EPUB или PDF.','Start with “100 texts with lessons” or open a TXT, EPUB or PDF.')));
+      else blank.append(el('p',t('Начните с «200 текстов с уроками» или откройте свой TXT, EPUB или PDF.','Start with “200 texts with lessons” or open a TXT, EPUB or PDF.')));
       stack.append(blank);return;
     }
     page=Math.min(page,Math.floor((list.length-1)/perPage));

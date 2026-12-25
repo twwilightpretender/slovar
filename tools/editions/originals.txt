@@ -417,3 +417,603 @@ Gesetzt den Fall, es ließe sich jeder Irrtum nachträglich tilgen, wem käme da
 Допустим, всякое заблуждение можно было бы задним числом стереть. Кому тогда зачтётся, что он на этой ошибке чему-то научился? Учёный признал возражение справедливым, но настоял на том, чтобы в новом издании опечатки исправили без огласки.
 Gesetzt den Fall=допустим|Irrtum=заблуждение|nachträglich=задним числом|tilgen=стереть|Verdienst=заслуга|Gelehrte=учёный|Einwand=возражение|Druckfehler=опечатки|stillschweigend=без огласки|berichtigen=исправить
 Как учёный поступил с опечатками?|Он велел исправить их без огласки, несмотря на довод о пользе ошибок.|stillschweigend
+
+en-35 A1 Город A Table for Two
+At noon Ben buys two rolls. He sits by the fountain. A pigeon lands on the bench. Ben puts one roll in his bag. His sister is late again.
+В полдень Бен покупает две булочки. Он садится у фонтана. На скамейку опускается голубь. Бен кладёт одну булочку в сумку. Сестра опять опаздывает.
+At noon=в полдень|buys=покупает|rolls=булочки|sits=садится|fountain=фонтан|pigeon=голубь|lands=приземляется|bench=скамейка|bag=сумка|is late=опаздывает
+Для кого Бен, скорее всего, купил вторую булочку?|Для сестры, которую он ждёт у фонтана.|is late
+
+en-36 A1 Путешествия The Last Stop
+We ride a bus to the sea. At the last stop I take off my shoes. The driver laughs. There are still six streets between us and the beach.
+Мы едем на автобусе к морю. На конечной я снимаю обувь. Водитель смеётся. До пляжа нам ещё шесть улиц.
+ride=едем на транспорте|sea=море|last stop=конечная остановка|take off=снимаю|shoes=обувь|driver=водитель|laughs=смеётся|still=ещё|streets=улицы|beach=пляж
+Почему пассажир слишком рано разулся?|От конечной остановки ещё довольно далеко до пляжа.|last stop
+
+en-37 A1 Наука Four Beans
+I put four beans on wet paper in a jar. I draw them every day. On Friday one bean has a tiny white tail. Mum calls it a root.
+Я кладу четыре фасолины на мокрую бумагу в банке. Каждый день их рисую. В пятницу у одной фасолины появляется крошечный белый хвостик. Мама называет его корешком.
+beans=фасолины|wet=мокрая|paper=бумага|jar=банка|draw=рисую|every day=каждый день|On Friday=в пятницу|tiny=крошечный|white tail=белый хвостик|root=корешок
+Что нового появится на рисунке в пятницу?|У одной фасолины будет виден корешок.|root
+
+en-38 A1 Искусство A Very Long Cat
+Sam paints a cat on a wall. The wall is too short for the tail. He opens the gate and paints three black rings on it. Now the tail can move.
+Сэм рисует красками кота на стене. Стена слишком коротка для хвоста. Он открывает калитку и рисует на ней три чёрных кольца. Теперь хвост может двигаться.
+paints=рисует красками|cat=кот|wall=стена|too short=слишком короткая|tail=хвост|opens=открывает|gate=калитка|black=чёрные|rings=кольца|move=двигаться
+Как у нарисованного кота двигается хвост?|Хвост нарисован на калитке, которая открывается и закрывается.|gate
+
+en-39 A1 Мастерская Bread at Five
+Our baker gets up at five. She makes six small loaves and one big loaf. Who eats the big one? All twelve of us at the fire station.
+Наш пекарь встаёт в пять. Она печёт шесть маленьких буханок и одну большую. Кто съедает большую? Все двенадцать человек из нашей пожарной части.
+baker=пекарь|gets up=встаёт|at five=в пять|makes=готовит|small=маленькие|loaves=буханки|big=большая|eats=ест|twelve=двенадцать|fire station=пожарная часть
+Для кого пекут большую буханку?|Для двенадцати человек из пожарной части.|fire station
+
+en-40 A2 Город Saturday Rent
+Every Saturday we borrow a garden from the hotel next door. We grow mint on the roof. In return, the cook gets the first cup of mint tea and all the news from our street.
+Каждую субботу мы пользуемся садом соседней гостиницы. На крыше мы выращиваем мяту. Взамен повару достаётся первая чашка мятного чая и все новости нашей улицы.
+borrow=берём во временное пользование|garden=сад|next door=по соседству|grow=выращиваем|mint=мята|roof=крыша|In return=взамен|cook=повар|cup of mint tea=чашка мятного чая|news=новости
+Чем соседи расплачиваются за пользование садом?|Они угощают повара чаем и делятся новостями.|In return
+
+en-41 A2 Путешествия The Sleeping Lake
+We walked uphill for an hour to see a famous lake. A white cloud covered everything. Dad bought a postcard at the café and held it up. For once the whole family agreed on the view.
+Мы час поднимались в гору, чтобы увидеть знаменитое озеро. Белое облако закрыло всё вокруг. Папа купил в кафе открытку и поднял её перед нами. На этот раз вся семья сошлась во мнении о виде.
+walked=шли пешком|uphill=в гору|for an hour=целый час|famous=знаменитое|covered=закрыло|postcard=открытка|held it up=поднял её перед собой|For once=хоть на этот раз|agreed=сошлись во мнении|view=вид
+Где семья увидела озеро?|На открытке, поскольку облако скрыло само озеро.|postcard
+
+en-42 A2 Наука Two Lunch Boxes
+The ice in my metal lunch box melted first. Before lunch my friend wrapped hers in a thick towel. We used the same boxes and the same amount of ice. Next time I will pack a towel too.
+Лёд в моей металлической коробке для завтрака растаял первым. Перед обедом подруга обернула свою коробку толстым полотенцем. Коробки были одинаковые, льда мы взяли поровну. В следующий раз я тоже возьму полотенце.
+ice=лёд|metal=металлическая|lunch box=коробка для завтрака|melted=растаял|wrapped=обернула|thick=толстое|towel=полотенце|the same=одинаковые|amount=количество|pack=возьму с собой
+Чем различались условия для двух порций льда?|Одну из одинаковых коробок обернули полотенцем.|wrapped
+
+en-43 A2 Искусство The Silent Part
+Our class play needs rain. The teacher gives me a bag of dry peas. I shake it behind the curtain until the princess opens her umbrella. Then I stop. Even a storm needs a rest.
+Для нашего школьного спектакля нужен дождь. Учитель даёт мне пакет сухого гороха. Я трясу его за занавесом, пока принцесса не раскроет зонтик. Потом останавливаюсь. Даже буре нужен отдых.
+play=спектакль|needs=требуется|rain=дождь|dry peas=сухой горох|shake=трясу|behind=за|curtain=занавес|umbrella=зонтик|storm=буря|rest=отдых
+Что служит сигналом к концу дождя?|Принцесса раскрывает зонтик, и шум гороха стихает.|umbrella
+
+en-44 A2 Мастерская A Pocket Inside
+My first dress had a pocket on the wrong side. I wanted to take it off, but my aunt slipped a note into it. Now I sew a secret pocket inside every coat I make.
+На первом платье, которое я сшила, карман оказался с изнанки. Я хотела его отпороть, но тётя сунула туда записку. Теперь я пришиваю потайной карман к подкладке каждого пальто.
+dress=платье|pocket=карман|wrong side=изнанка|take it off=убрать его|aunt=тётя|slipped=незаметно сунула|note=записка|sew=пришиваю|secret=потайной|coat=пальто
+Как тётя подсказала новое назначение кармана?|Она спрятала в нём записку.|slipped
+
+en-45 B1 Город After the Flood
+When the river reached our doorstep, the librarian wheeled a trolley of books into the bakery upstairs. By the time the water went down, two bakers had joined the reading club and she had learnt to make sourdough.
+Когда река добралась до нашего порога, библиотекарь вкатила тележку с книгами в пекарню этажом выше. К тому времени, как вода спала, два пекаря вступили в читательский клуб, а она научилась печь хлеб на закваске.
+reached=добралась до|doorstep=порог|librarian=библиотекарь|wheeled=вкатила|trolley=тележка|bakery=пекарня|upstairs=этажом выше|went down=спала|joined=вступили в|sourdough=хлеб на закваске
+Чему библиотекарь успела научиться за время наводнения?|В пекарне она освоила выпечку хлеба на закваске.|sourdough
+
+en-46 B1 Путешествия Platform Four
+My ticket said platform four, but the station only had two tracks. A porter pointed across the square. There, behind the fruit stalls, another station bore exactly the same name. The town had grown around both.
+В билете значилась четвёртая платформа, но на станции было всего два пути. Носильщик указал на другую сторону площади. Там, за фруктовыми рядами, стоял ещё один вокзал с точно таким же названием. Город вырос вокруг обоих.
+ticket=билет|platform=платформа|tracks=железнодорожные пути|porter=носильщик|pointed=указал|across the square=на другую сторону площади|fruit stalls=фруктовые прилавки|exactly=в точности|name=название|had grown=вырос к тому времени
+Почему название на вокзале не помогло найти платформу?|На площади два одноимённых вокзала с разными платформами.|name
+
+en-47 B1 Наука A Map of the Wind
+We tied strips of ribbon to the school fence. At the top of the hill they all streamed east. Near the corner shop two of them pointed back at us. Our map needed more than one arrow.
+Мы привязали полоски ленты к школьной ограде. На вершине холма все они развевались на восток. Возле магазинчика на углу две ленты указывали прямо на нас. Одной стрелки для нашей карты оказалось мало.
+tied=привязали|strips=полоски|ribbon=лента|fence=ограда|hill=холм|streamed=развевались|east=на восток|corner shop=магазинчик на углу|map=карта|arrow=стрелка
+Почему на карте понадобилось несколько стрелок?|В разных местах ленты показывали разное направление ветра.|arrow
+
+en-48 B1 Искусство The Price of a Portrait
+At the fair I offered quick portraits for a coin. A girl paid me with a drawing of my own face. She had caught the way I bite my lip when I concentrate. I closed early and went looking for a frame.
+На ярмарке я предлагал быстрые портреты за монетку. Девочка расплатилась со мной рисунком, на котором изобразила меня самого. Она уловила, как я прикусываю губу, когда сосредоточен. Я рано свернул работу и отправился искать рамку.
+fair=ярмарка|offered=предлагал|portraits=портреты|coin=монета|paid=заплатила|drawing=рисунок|had caught=уловила|bite my lip=прикусываю губу|concentrate=сосредотачиваюсь|frame=рамка
+Какая деталь сделала портрет узнаваемым для художника?|Девочка заметила, как он прикусывает губу за работой.|bite my lip
+
+en-49 B1 Мастерская Spare Parts
+A bicycle arrived in pieces, each screw sealed in its own envelope. The owner had numbered the envelopes in pencil. On the last one he had written a question. Could we teach him to put it back together?
+Велосипед привезли по частям, каждый винтик был запечатан в отдельном конверте. Хозяин пронумеровал конверты карандашом. На последнем он написал вопрос. Не могли бы мы научить его снова собирать велосипед?
+in pieces=в разобранном виде|screw=винт|sealed=запечатан|its own=свой отдельный|owner=владелец|numbered=пронумеровал|in pencil=карандашом|last one=последний конверт|teach=научить|put it back together=собрать его заново
+О какой услуге просит владелец велосипеда?|Он хочет сам научиться собирать велосипед из деталей.|put it back together
+
+en-50 B1 Город A Garden on Wheels
+The council lent us a vacant lot until building work began. We grew tomatoes in old shopping carts. When the trucks finally arrived, a dozen neighbours pushed the entire harvest down the street to a schoolyard.
+Муниципалитет разрешил нам пользоваться пустырём до начала стройки. Мы выращивали помидоры в старых магазинных тележках. Когда наконец приехали грузовики, дюжина соседей покатила весь урожай по улице в школьный двор.
+council=муниципалитет|lent=предоставил на время|vacant lot=пустырь|building work=строительные работы|shopping carts=магазинные тележки|trucks=грузовики|a dozen=дюжина|pushed=толкая, покатили|entire harvest=весь урожай|schoolyard=школьный двор
+Как соседям удалось быстро перевезти огород?|Помидоры с самого начала росли в тележках на колёсах.|shopping carts
+
+en-51 B2 Путешествия A Cabin Facing West
+We had paid extra for a cabin facing west so that we could watch the sunset in private. Halfway through dinner the ferry turned round to pick up a stranded sailor. The cheapest seats on board had the finest view.
+Мы доплатили за каюту с окнами на запад, чтобы полюбоваться закатом вдвоём. Посреди ужина паром развернулся, чтобы подобрать моряка, терпевшего бедствие. Лучший вид открылся с самых дешёвых мест на борту.
+paid extra=доплатили|cabin=каюта|facing west=выходящая на запад|sunset=закат|in private=без посторонних|Halfway through=в середине|turned round=развернулся|pick up=подобрать|stranded sailor=моряк, терпящий бедствие|on board=на борту
+Почему доплата за вид на закат оказалась напрасной?|Паром развернулся ради спасения моряка, и закат стал виден с другой стороны.|turned round
+
+en-52 B2 Наука The Uncounted Bees
+Our survey showed a sharp decline in visitors to the lavender. Before blaming the cold, we checked the observation sheets. The new volunteer had drawn a little star for each bumblebee. Our spreadsheet had counted only numbers.
+Наше исследование показало резкое сокращение числа насекомых, прилетавших на лаванду. Прежде чем винить холода, мы проверили листы наблюдений. Новый доброволец отмечал каждого шмеля маленькой звёздочкой. Электронная таблица учитывала только числа.
+survey=исследование|sharp decline=резкое сокращение|visitors=посетители, здесь насекомые|lavender=лаванда|blaming=винить|observation sheets=листы наблюдений|volunteer=доброволец|for each=за каждого|bumblebee=шмель|spreadsheet=электронная таблица
+Почему пока рано говорить об уменьшении числа шмелей?|Программа пропустила наблюдения, отмеченные звёздочками.|spreadsheet
+
+en-53 B2 Искусство Under the Varnish
+While cleaning the portrait, a conservator uncovered a second hand beneath the varnish. It rested on the sitter’s shoulder. The museum had called the picture Solitude for nearly a century. The label is now blank.
+Очищая портрет, реставратор обнаружила под лаком ещё одну руку. Она лежала на плече модели. Почти целое столетие в музее называли картину «Одиночество». Теперь на табличке пусто.
+conservator=реставратор|uncovered=обнаружила|beneath=под|varnish=лак|rested=лежала|sitter’s shoulder=плечо модели|shoulder=плечо|nearly=почти|label=табличка|blank=без надписи
+Почему прежнее название картины вызвало сомнения?|Рука на плече модели указывает на присутствие ещё одного человека.|shoulder
+
+en-54 B2 Мастерская A Question of Balance
+The apprentice could carve a spoon as thin as a leaf. Yet every sample slid into the soup. His master gave him a bowl and a blunt knife. By supper he had learnt to leave more wood in the handle.
+Подмастерье умел вырезать ложку тонкую, как лист. И всё же каждый образец соскальзывал в суп. Мастер дал ему миску и тупой нож. К ужину юноша научился оставлять в ручке больше дерева.
+apprentice=подмастерье|carve=вырезать из дерева|spoon=ложка|as thin as=такая же тонкая, как|sample=образец|slid=соскальзывал|bowl=миска|blunt=тупой|supper=ужин|handle=ручка ложки
+Как подмастерье изменил конструкцию ложки?|Он оставил ручку более массивной, чтобы изменить равновесие ложки.|handle
+
+en-55 B2 Город Open All Night
+A laundrette near the hospital never locks its doors. At three in the morning the machines are usually idle, yet every chair is taken. Families waiting for news have discovered that the owner keeps a kettle boiling.
+Прачечная самообслуживания рядом с больницей никогда не закрывается. В три часа ночи машины обычно простаивают, а все стулья заняты. Семьи, ожидающие новостей, узнали, что у хозяина всегда наготове горячий чайник.
+laundrette=прачечная самообслуживания|near=рядом с|locks=запирает|machines=стиральные машины|idle=неработающие в данный момент|every chair is taken=все стулья заняты|waiting for=ожидающие|have discovered=узнали|keeps=поддерживает|kettle=чайник
+Почему прачечная полна даже при выключенных машинах?|Родственники пациентов приходят туда ждать новостей за горячим чаем.|waiting for
+
+en-56 B2 Путешествия The Wrong Shore
+On arriving at the island, I realised that my suitcase had stayed on the mainland. The boatman promised to fetch it at dawn. Meanwhile the innkeeper found me a shirt embroidered with the name of a rival inn.
+Добравшись до острова, я понял, что мой чемодан остался на материке. Лодочник пообещал привезти его на рассвете. Тем временем хозяин гостиницы нашёл мне рубашку с вышитым названием гостиницы конкурента.
+On arriving=по прибытии|realised=понял|suitcase=чемодан|mainland=материк|boatman=лодочник|fetch=съездить и привезти|at dawn=на рассвете|Meanwhile=тем временем|innkeeper=хозяин гостиницы|embroidered=с вышивкой
+Почему путешественнику понадобилась чужая рубашка?|Его багаж остался на материке до следующего утра.|mainland
+
+en-57 B1 Наука The Distant Hammer
+At the other end of the field a worker struck a metal post. We saw his hammer rise again before we heard the first blow. Walking towards him, we watched the gap between sight and sound grow shorter.
+На другом конце поля рабочий ударил по металлическому столбу. Мы увидели, как молоток снова поднялся, прежде чем услышали первый удар. Подходя ближе, мы замечали, как сокращается промежуток между тем, что мы видим и слышим.
+other end=противоположный конец|field=поле|struck=ударил по|post=столб|hammer=молоток|rise=подняться|blow=удар|towards him=по направлению к нему|gap=промежуток|grow shorter=становиться короче
+Как менялась задержка звука при приближении к рабочему?|Между видимым ударом и звуком проходило всё меньше времени.|gap
+
+en-58 C1 Искусство The Understudy
+A sudden loss of voice thrust an understudy into the spotlight. She delivered every line flawlessly, including a whispered reminder intended for the leading man. Within a week the audience had come to expect that small kindness from the queen.
+Из-за внезапной потери голоса у актрисы в центре внимания оказалась дублёрша. Она безупречно произнесла все реплики, включая подсказку шёпотом для исполнителя главной роли. Через неделю зрители уже ждали от королевы этого маленького проявления доброты.
+loss of voice=потеря голоса|thrust=внезапно выдвинула|understudy=дублёрша|spotlight=центр внимания|delivered=произнесла|line=реплика|flawlessly=безупречно|whispered reminder=подсказка шёпотом|leading man=исполнитель главной мужской роли|had come to expect=уже привыкли ожидать
+Как служебная подсказка превратилась в часть роли?|Зрители приняли её за добрый поступок королевы и стали каждый раз его ждать.|whispered reminder
+
+en-59 C1 Мастерская Against the Grain
+The joiner rejected a flawless plank in favour of one riddled with knots. Each knot, she explained, would mark a village on the raised map commissioned by the school. A winding streak of resin had already settled the course of the river.
+Столяр предпочла безупречной доске ту, что была вся в сучках. Каждый сучок, объяснила она, обозначит деревню на рельефной карте, которую заказала школа. Извилистая полоска смолы уже определила русло реки.
+joiner=столяр|flawless=без изъянов|plank=доска|in favour of=в пользу|riddled with=испещрённая|knots=сучки|raised map=рельефная карта|commissioned=заказанная|streak of resin=полоска смолы|course of the river=русло реки
+Как столяр использует природный рисунок дерева?|Сучки станут деревнями, а линия смолы задаст направление реки.|knots
+
+en-60 C1 Город A Public Shortcut
+For decades commuters had cut through the hotel lobby. When a new manager barred the passage, the florist at the entrance lost half her trade. She offered to pay for a strip of carpet, precisely as wide as the vanished stream of feet.
+Десятилетиями горожане по пути на работу срезали дорогу через вестибюль гостиницы. Когда новый управляющий перекрыл проход, цветочница у входа лишилась половины выручки. Она предложила оплатить ковровую дорожку шириной ровно с исчезнувший поток пешеходов.
+For decades=десятилетиями|commuters=люди, ездящие на работу|cut through=срезали путь через|lobby=вестибюль|barred=перекрыл|passage=проход|florist=цветочница|trade=выручка от торговли|strip of carpet=ковровая дорожка|vanished=исчезнувший
+Зачем цветочнице предлагать гостинице ковровую дорожку?|Она надеется вернуть проходивших через вестибюль покупателей.|trade
+
+en-61 C1 Путешествия An Unreliable Guide
+The guidebook dismissed the village as a scattering of sheds. Stranded there by a landslide, we found a violin school, a thriving press and the very printer whose name appeared in small type beneath that dismissive paragraph.
+Путеводитель отмахнулся от деревни, назвав её горсткой сараев. Застряв там из-за оползня, мы обнаружили школу скрипичной игры, процветающее издательство и того самого печатника, чьё имя стояло мелким шрифтом под пренебрежительным абзацем.
+guidebook=путеводитель|dismissed=пренебрежительно охарактеризовал|a scattering of=немного разбросанных тут и там|sheds=сараи|Stranded=вынужденно задержавшись|landslide=оползень|thriving=процветающее|press=издательство|small type=мелкий шрифт|dismissive=пренебрежительный
+В чём ирония встречи с печатником?|Его имя напечатано под абзацем, отрицающим, что в деревне есть что-то интересное.|small type
+
+en-62 C1 Наука A Misleading Average
+The average temperature of the pond scarcely varied throughout the trial. A closer look at the readings revealed that the shallow end had warmed by precisely as much as the shaded end had cooled. Our single reassuring figure concealed two quite different habitats.
+Средняя температура пруда почти не менялась на протяжении опыта. При внимательном изучении показаний выяснилось, что вода на мелководье нагрелась ровно настолько, насколько остыла в затенённой части. За одной успокоительной цифрой скрывались две совершенно разные среды обитания.
+average temperature=средняя температура|scarcely=едва ли|throughout=на протяжении|trial=опыт|readings=показания приборов|shallow end=мелководная часть|shaded=затенённый|reassuring=успокоительный|concealed=скрывала|habitats=среды обитания
+Почему средняя температура почти не менялась?|Одинаковые по величине потепление и охлаждение в разных частях пруда компенсировали друг друга.|average temperature
+
+en-63 C1 Искусство Catalogue of Absences
+Having been denied permission to photograph the collection, the critic sketched the visitors instead. The set of a jaw, a hand arrested halfway to a pocket, a child on tiptoe. The curator identified every painting from its effect on a stranger.
+Не получив разрешения фотографировать коллекцию, критик принялся зарисовывать посетителей. Сжатая челюсть, рука, застывшая на полпути к карману, ребёнок на цыпочках. Куратор узнал каждую картину по тому, как она подействовала на незнакомого человека.
+denied permission=получив отказ в разрешении|critic=критик|sketched=делал наброски|instead=вместо этого|jaw=челюсть|arrested=застывшая|halfway=на полпути|on tiptoe=на цыпочках|curator=куратор|identified=опознал
+Что помогло куратору узнать картины, которых не было на рисунках?|Позы и выражения лиц смотревших на них посетителей.|identified
+
+en-64 C1 Мастерская A Bell for Snow
+The foundry received an unusual order from a mountain parish. Its bell had to carry through a blizzard without startling the cattle in the adjoining yard. The founder spent a winter listening at successive bends in the road before he ventured to cast it.
+Из горного прихода в литейную мастерскую поступил необычный заказ. Звон колокола должен был пробиваться сквозь метель и при этом не пугать скот в соседнем дворе. Литейщик целую зиму прислушивался к звукам на каждом повороте дороги, прежде чем решился отлить колокол.
+foundry=литейная мастерская|parish=церковный приход|carry=быть слышным вдали|blizzard=метель|startling=пугая неожиданным звуком|cattle=скот|adjoining=соседний|founder=литейщик|bends=повороты|cast=отлить из металла
+Какие два условия было трудно совместить?|Колокол должно быть слышно в метель, но вблизи он не должен пугать скот.|carry
+
+en-65 C2 Город The Unofficial Address
+The lane had been duly renamed, the enamel plaques affixed and the municipal registers amended. Yet an ambulance dispatched to the new address had to be waved down by the very greengrocer whose defunct stall, until that morning, had served as the district’s sole unambiguous landmark.
+Переулок переименовали по всем правилам, эмалевые таблички прикрепили, городские реестры исправили. И всё же скорую, отправленную по новому адресу, пришлось останавливать взмахом руки тому самому зеленщику, чей уже закрытый ларёк до этого утра служил единственным безошибочным ориентиром во всём районе.
+lane=переулок|duly=в установленном порядке|plaques=таблички|affixed=прикреплены|amended=исправлены|dispatched=направленная|waved down=остановлена взмахом руки|greengrocer=торговец овощами|defunct=прекративший работу|landmark=ориентир
+Почему зеленщик оказался полезен после закрытия ларька?|Он помог бригаде найти место, которое местные привыкли определять по его ларьку.|landmark
+
+en-66 C2 Путешествия Customs Declaration
+Asked to declare anything of value, my grandmother produced a handful of soil wrapped in a crumbling railway timetable. The official, constrained by quarantine regulations, confiscated the soil. He then spent the better part of an hour painstakingly reassembling the timetable with transparent tape.
+Когда бабушку попросили предъявить все ценности, она достала горсть земли, завёрнутую в рассыпающееся расписание поездов. Чиновник, связанный карантинными правилами, изъял землю. Затем он потратил почти час, кропотливо склеивая расписание прозрачной лентой.
+declare=задекларировать|produced=достала и предъявила|handful=горсть|soil=земля, почва|crumbling=рассыпающееся|railway timetable=расписание поездов|constrained by=связанный требованиями|confiscated=изъял|the better part of=бо́льшую часть|painstakingly=кропотливо
+Как чиновник проявил участие, соблюдая правила?|Он изъял землю, но аккуратно восстановил памятное расписание.|painstakingly
+
+en-67 C2 Наука The Wrong Silence
+What the astronomers had provisionally construed as a lull in solar activity coincided, to the minute, with the caretaker’s rounds. To spare his neighbours the incessant hum, he had taken to switching off the amplifier whenever he swept the stairwell.
+То, что астрономы предварительно сочли затишьем в солнечной активности, с точностью до минуты совпадало с обходами смотрителя. Чтобы избавить соседей от непрестанного гула, он повадился выключать усилитель всякий раз, когда подметал лестничную клетку.
+provisionally=предварительно|construed as=истолковали как|lull=затишье|coincided=совпадало|rounds=обходы|spare=избавить от|incessant hum=непрестанный гул|had taken to=взял за привычку|amplifier=усилитель|stairwell=лестничная клетка
+Что заставляет сомневаться в астрономическом объяснении пауз?|Они в точности совпадали с отключением усилителя во время уборки.|amplifier
+
+fr-34 A1 Город Le pain du dimanche
+Le dimanche, la boulangerie ferme à midi. À midi dix, Léa arrive en courant. Son père attend sur le trottoir avec une baguette sous chaque bras.
+По воскресеньям булочная закрывается в полдень. В десять минут первого прибегает Леа. Её отец ждёт на тротуаре с багетом под каждой мышкой.
+Le dimanche=по воскресеньям|boulangerie=булочная|ferme=закрывается|à midi=в полдень|en courant=бегом|attend=ждёт|trottoir=тротуар|baguette=багет|sous=под|chaque bras=каждая рука
+Кто успел купить хлеб до закрытия булочной?|Отец Леа, который уже ждёт её с двумя багетами.|baguette
+
+fr-35 A1 Путешествия Deux billets pour le port
+Je demande deux billets pour le port. Le chauffeur regarde autour de lui. Où est mon ami ? Une petite tête sort de mon sac. Mon chien voyage gratuitement.
+Я прошу два билета до порта. Водитель оглядывается. Где мой друг? Из сумки высовывается маленькая голова. Моя собака едет бесплатно.
+demande=прошу|billets=билеты|port=порт|chauffeur=водитель|autour de lui=вокруг себя|ami=друг|tête=голова|sort=высовывается|voyage=путешествует|gratuitement=бесплатно
+Для кого пассажир просил второй билет?|Для своей собаки, которая едет бесплатно.|gratuitement
+
+fr-36 A1 Наука La lune dans la cour
+Le matin, je vois la lune dans le ciel bleu. À la récréation, elle est encore là. Ma petite sœur dessine le soleil et la lune sur la même feuille.
+Утром я вижу луну в голубом небе. На перемене она всё ещё там. Моя маленькая сестра рисует солнце и луну на одном листе.
+Le matin=утром|vois=вижу|lune=луна|sœur=сестра|ciel bleu=голубое небо|récréation=школьная перемена|encore là=всё ещё там|dessine=рисует|soleil=солнце|même feuille=тот же лист
+Почему на рисунке рядом с солнцем появилась луна?|Утром луна была видна на дневном небе.|encore là
+
+fr-37 A1 Искусство Le bonhomme de papa
+Je fais un bonhomme de neige avec ma mère. Nous avons deux boutons pour les yeux, mais pas de carotte. Papa arrive. Il prête sa pipe et son écharpe au bonhomme.
+Мы с мамой лепим снеговика. Для глаз у нас две пуговицы, а морковки нет. Приходит папа. Он одалживает снеговику свою трубку и шарф.
+fais=делаю|bonhomme de neige=снеговик|mère=мама|boutons=пуговицы|yeux=глаза|carotte=морковь|arrive=приходит|prête=одалживает|pipe=курительная трубка|écharpe=шарф
+Что снеговику одолжил папа?|Свою трубку и шарф.|prête
+
+fr-38 A1 Мастерская Cinq doigts
+Mamie tricote des gants pour moi. Je pose ma main sur une feuille. Elle dessine six doigts et me regarde. Je ris et je prends la gomme.
+Бабушка вяжет мне перчатки. Я кладу ладонь на лист бумаги. Она рисует шесть пальцев и смотрит на меня. Я смеюсь и беру ластик.
+Mamie=бабушка|tricote=вяжет на спицах|gants=перчатки|pose=кладу|main=рука, кисть|feuille=лист бумаги|doigts=пальцы|regarde=смотрит|ris=смеюсь|gomme=ластик
+Зачем ребёнок берёт ластик?|Чтобы стереть лишний палец на рисунке.|gomme
+
+fr-39 A2 Город Les voisins du dessus
+Chaque soir, notre plafond tremble pendant dix minutes. Hier, je suis monté chez les voisins. Ils préparent une danse pour leur mariage. Ce soir, je monte avec mes chaussures de danse.
+Каждый вечер наш потолок дрожит десять минут. Вчера я поднялся к соседям. Они готовят танец к своей свадьбе. Сегодня вечером я поднимусь к ним с танцевальными туфлями.
+Chaque soir=каждый вечер|plafond=потолок|tremble=дрожит|pendant=в течение|Hier=вчера|je suis monté=я поднялся|voisins=соседи|préparent=готовят|mariage=свадьба|chaussures de danse=танцевальные туфли
+Что собирается делать рассказчик у соседей сегодня вечером?|Судя по туфлям, он хочет присоединиться к репетиции танца.|chaussures de danse
+
+fr-40 A2 Путешествия La valise rouge
+À la gare, deux femmes prennent la même valise rouge. Elles ouvrent la poche de devant. Un petit garçon y trouve sa brosse à dents et crie de joie. Sa mère garde la valise.
+На вокзале две женщины берутся за один и тот же красный чемодан. Они открывают передний карман. Мальчик находит там свою зубную щётку и радостно кричит. Чемодан остаётся у его мамы.
+gare=вокзал|femmes=женщины|prennent=берут|même=один и тот же|valise=чемодан|ouvrent=открывают|poche de devant=передний карман|brosse à dents=зубная щётка|crie de joie=кричит от радости|garde=оставляет себе
+Как удалось узнать владелицу чемодана?|Её сын нашёл в переднем кармане свою зубную щётку.|brosse à dents
+
+fr-41 A2 Наука À la recherche du nord
+Nous posons une boussole sur la table. Quand mon frère approche son petit train électrique, l’aiguille tourne. Il éloigne le train et le nord revient à sa place.
+Мы кладём компас на стол. Когда брат подносит к нему свой игрушечный электропоезд, стрелка поворачивается. Он отодвигает поезд, и север возвращается на своё место.
+posons=кладём|boussole=компас|table=стол|approche=приближает|train électrique=электропоезд|aiguille=стрелка прибора|tourne=поворачивается|éloigne=отодвигает|nord=север|revient=возвращается
+Когда стрелка снова показывает прежнее направление?|Когда мальчик отодвигает поезд от компаса.|éloigne
+
+fr-42 A2 Искусство Le cadre vide
+Au musée, un cadre vide est accroché devant une fenêtre. À travers le verre, je vois un jardinier qui taille les roses. Il part déjeuner. Mon tableau vient de changer.
+В музее перед окном висит пустая рама. Сквозь стекло я вижу садовника, который подрезает розы. Он уходит обедать. Моя картина только что изменилась.
+cadre=рама|vide=пустая|est accroché=подвешен|fenêtre=окно|À travers=сквозь|verre=стекло|jardinier=садовник|taille=подрезает|déjeuner=обедать|vient de changer=только что изменилась
+Почему картина меняется без участия художника?|Сквозь раму виден настоящий сад, и садовник уходит обедать.|À travers
+
+fr-43 A2 Мастерская Une assiette pour demain
+Le potier me laisse essayer son tour. Je veux faire un bol, mais la terre s’étale entre mes mains. Tant mieux ! Demain, je mangerai ma tarte dans une assiette neuve.
+Гончар разрешает мне покрутить круг. Я хочу сделать пиалу, но глина расползается между ладонями. Тем лучше! Завтра я буду есть пирог из новой тарелки.
+potier=гончар|laisse=позволяет|tour=гончарный круг|bol=пиала|terre=глина|s’étale=расползается|mains=руки|tarte=пирог|assiette=тарелка|neuve=новая
+Что получилось вместо пиалы и почему?|Получилась плоская тарелка, потому что глина расползлась в руках.|s’étale
+
+fr-44 A2 Город La petite bibliothèque
+Quelqu’un a installé une boîte à livres sous notre abribus. Ce matin, le bus est arrivé en avance. Pour la première fois de ma vie, je l’ai laissé partir. Il me restait deux pages.
+Кто-то поставил под навесом нашей остановки ящик для обмена книгами. Сегодня утром автобус пришёл раньше времени. Впервые в жизни я позволил ему уехать. Мне оставалось две страницы.
+Quelqu’un=кто-то|a installé=установил|boîte à livres=ящик для обмена книгами|abribus=крытая автобусная остановка|Ce matin=сегодня утром|en avance=раньше времени|Pour la première fois=впервые|partir=уехать|Il me restait=мне оставалось|pages=страницы
+Почему читатель пропустил автобус?|Он хотел дочитать последние две страницы.|Il me restait
+
+fr-45 B1 Путешествия Le village des fontaines
+Notre carte indiquait une source au bout du chemin. Nous y avons trouvé onze robinets alignés contre un mur. Une vieille dame remplissait des bouteilles au dernier. Selon elle, l’eau avait un goût différent à chaque robinet.
+На нашей карте в конце тропы был обозначен родник. Там мы увидели одиннадцать кранов в ряд у стены. У последнего пожилая женщина наполняла бутылки. По её словам, вода из каждого крана отличалась на вкус.
+carte=карта|indiquait=указывала|source=родник|au bout du chemin=в конце тропы|robinets=водопроводные краны|alignés=выстроенные в ряд|remplissait=наполняла|bouteilles=бутылки|Selon elle=по её словам|goût=вкус
+Что нам известно о различии воды из кранов?|Женщина утверждает, что вкус разный, но путешественники это не проверяли.|Selon elle
+
+fr-46 B1 Наука Deux tasses de thé
+En versant du thé dans deux tasses, Nora remarque que l’une sonne plus grave que l’autre. Elle les vide et recommence avec la même quantité d’eau. Le son reste différent. Une fissure se cache sous l’anse.
+Разливая чай в две чашки, Нора замечает, что одна звучит ниже другой. Она выливает чай и повторяет опыт с одинаковым количеством воды. Звук по-прежнему разный. Под ручкой прячется трещина.
+En versant=наливая|tasses=чашки|remarque=замечает|sonne=звучит|plus grave=ниже по тону|les vide=опустошает их|recommence=начинает заново|quantité=количество|fissure=трещина|anse=ручка чашки
+Как Нора исключила влияние разного объёма жидкости?|Она повторила опыт, налив в чашки поровну воды.|quantité
+
+fr-47 B1 Искусство Un rôle sur mesure
+La couturière du théâtre connaît la pièce par cœur. Elle a raccourci la manche droite du comédien pour qu’il puisse regarder sa montre au bon moment. Le soir de la première, il a oublié sa montre chez lui.
+Театральная портниха знает пьесу наизусть. Она укоротила актёру правый рукав, чтобы он мог в нужный момент взглянуть на часы. В вечер премьеры он забыл часы дома.
+couturière=портниха|pièce=пьеса|par cœur=наизусть|a raccourci=укоротила|manche droite=правый рукав|comédien=актёр|pour qu’il puisse=чтобы он мог|montre=наручные часы|première=премьера|chez lui=у себя дома
+Почему переделка костюма не пригодилась на премьере?|Часы, ради которых укоротили рукав, остались дома.|manche droite
+
+fr-48 B1 Мастерская Le parapluie de voyage
+Mon grand-père réparait des parapluies. Au lieu de jeter les morceaux de toile, il en faisait de petits sacs étanches. Lors de ma première traversée en bateau, mes vêtements ont pris l’eau. Mes lettres sont restées sèches.
+Мой дедушка чинил зонты. Вместо того чтобы выбрасывать обрезки ткани, он шил из них небольшие непромокаемые мешочки. Во время моего первого морского путешествия одежда промокла. Письма остались сухими.
+réparait=чинил|parapluies=зонты|Au lieu de=вместо того чтобы|jeter=выбрасывать|morceaux de toile=обрезки ткани|étanches=непромокаемые|première traversée=первое путешествие по воде|vêtements=одежда|ont pris l’eau=промокли|sèches=сухие
+Что, вероятнее всего, уберегло письма от воды?|Мешочек, который дедушка сшил из ткани старого зонта.|étanches
+
+fr-49 B1 Город Aux heures de pointe
+Une panne a bloqué les deux ascenseurs de notre tour. Au huitième étage, un voisin a sorti un banc sur le palier. Le temps de reprendre mon souffle, j’ai appris le prénom de quatre personnes que je croisais depuis cinq ans.
+Из-за поломки остановились оба лифта в нашей высотке. На восьмом этаже сосед вынес скамью на лестничную площадку. Пока я переводил дух, я узнал имена четверых людей, с которыми встречался уже пять лет.
+panne=поломка|a bloqué=остановила|ascenseurs=лифты|notre tour=наша высотка|étage=этаж|banc=скамья|palier=лестничная площадка|reprendre mon souffle=перевести дух|prénom=личное имя|croisais=встречал мимоходом
+Что изменилось в отношениях с соседями из-за поломки?|Во время передышки рассказчик наконец узнал их имена.|reprendre mon souffle
+
+fr-50 B1 Путешествия Le tarif des habitués
+À bord du petit bateau qui relie les îles, la traversée coûte trois euros. Les habitués paient deux euros de plus. Ils ont choisi ce tarif eux-mêmes pour que les enfants puissent aller gratuitement au collège sur l’île voisine.
+На маленьком судне, курсирующем между островами, проезд стоит три евро. Постоянные пассажиры платят на два евро больше. Они сами выбрали такой тариф, чтобы дети бесплатно ездили в школу на соседний остров.
+À bord=на борту|relie=соединяет|îles=острова|coûte=стоит|habitués=постоянные пассажиры|de plus=сверх этого|ont choisi=выбрали|eux-mêmes=сами|collège=средняя школа во Франции|voisine=соседняя
+Сколько платит постоянный пассажир и для чего нужна доплата?|Он платит пять евро, чтобы дети могли ездить в школу бесплатно.|de plus
+
+fr-51 B2 Наука Le piège de la lampe
+Pour mesurer la diversité des papillons de nuit, nous avions suspendu un drap blanc près d’une lampe. Notre collègue a posé une question embarrassante. Que savions-nous des espèces que la lumière laissait indifférentes ?
+Чтобы оценить разнообразие ночных бабочек, мы развесили белую простыню у лампы. Коллега задал неудобный вопрос. Что мы знали о видах, которых свет оставлял равнодушными?
+mesurer=измерить|diversité=разнообразие|papillons de nuit=ночные бабочки|avions suspendu=предварительно повесили|drap=простыня|près d’une lampe=возле лампы|a posé une question=задал вопрос|embarrassante=ставящая в тупик|espèces=биологические виды|laissait indifférentes=оставлял равнодушными
+Какое ограничение есть у способа наблюдения с лампой?|Такое наблюдение может пропустить виды, которых свет не привлекает.|laissait indifférentes
+
+fr-52 B2 Искусство La couleur du silence
+Une visiteuse aveugle m’a demandé de lui décrire le bleu du tableau. J’ai commencé par évoquer la mer, puis le ciel. Elle m’a interrompu. Était-ce le bleu qui vous accueille ou celui qui vous tient à distance ?
+Незрячая посетительница попросила меня описать синий цвет картины. Я начал с моря, потом перешёл к небу. Она меня перебила. Этот синий принимает вас или держит на расстоянии?
+visiteuse=посетительница|aveugle=незрячая|décrire=описать|bleu=синий цвет|tableau=картина|mer=море|puis=затем|interrompu=перебила|accueille=приветливо встречает|tient à distance=держит на расстоянии
+Какое описание синего хочет услышать посетительница?|Её интересует ощущение близости или отчуждения, которое создаёт цвет.|tient à distance
+
+fr-53 B2 Мастерская Une place dans la marge
+Le relieur hésitait à rogner les pages inégales du vieux dictionnaire. Tout au bord, une main inconnue avait ajouté des mots que l’ouvrage ignorait. Pour les conserver, il a fabriqué une couverture plus large.
+Переплётчик не решался подровнять неровные страницы старого словаря. У самого края чья-то рука приписала слова, которых в словаре не было. Чтобы сохранить их, он изготовил обложку пошире.
+relieur=переплётчик|hésitait à=не решался|rogner=обрезать края|inégales=неровные|Tout au bord=у самого края|inconnue=неизвестная|avait ajouté=ранее приписала|ouvrage=издание|conserver=сохранить|couverture=обложка
+Чем рисковал переплётчик при обрезке страниц?|Он мог срезать слова, добавленные от руки на полях.|rogner
+
+fr-54 B2 Город Une halte imprévue
+Pendant les travaux, l’arrêt de bus a été déplacé devant une maison de retraite. Les résidents ont pris l’habitude de saluer les voyageurs. À la fin du chantier, les deux groupes ont signé la même pétition.
+На время ремонта автобусную остановку перенесли к дому престарелых. Его жители привыкли приветствовать пассажиров. По окончании работ обе группы подписали одну и ту же петицию.
+Pendant les travaux=на время работ|travaux=ремонтные работы|arrêt de bus=автобусная остановка|a été déplacé=был перенесён|maison de retraite=дом престарелых|résidents=жильцы|ont pris l’habitude de=взяли за привычку|saluer=приветствовать|chantier=стройка|ont signé=подписали
+О чём, вероятно, просили в общей петиции?|Оставить остановку на новом месте, чтобы встречи продолжались.|ont pris l’habitude de
+
+fr-55 B2 Путешествия Sans escale
+Nous avions réservé un vol sans escale. Le brouillard nous a obligés à atterrir à Lyon, à deux rues de chez mon frère, que je n’avais pas vu depuis dix ans. Il m’a fallu six heures de retard pour lui consacrer un après-midi.
+Мы забронировали беспосадочный рейс. Туман вынудил нас приземлиться в Лионе, в двух кварталах от дома моего брата, которого я не видел десять лет. Понадобилась шестичасовая задержка, чтобы я посвятил ему вторую половину дня.
+avions réservé=заранее забронировали|vol=авиарейс|sans escale=без промежуточной посадки|brouillard=туман|atterrir=приземлиться|à deux rues=в двух кварталах|depuis dix ans=уже десять лет|Il m’a fallu=мне понадобилось|retard=задержка|consacrer=посвятить
+Как задержка помогла восстановить семейную связь?|Благодаря вынужденной посадке рассказчик увидел брата после десяти лет разлуки.|retard
+
+fr-56 B2 Наука Le journal de la serre
+En comparant nos relevés, nous avons constaté que la serre refroidissait chaque mardi à dix heures. La minuterie du chauffage semblait pourtant en parfait état. C’est à cette heure précise que le photographe ouvrait le toit pour éviter les reflets.
+Сопоставив записи, мы обнаружили, что каждый вторник в десять часов в теплице холодает. Между тем таймер отопления казался совершенно исправным. Именно в этот час фотограф открывал крышу, чтобы избежать бликов.
+relevés=записи измерений|avons constaté=обнаружили|serre=теплица|refroidissait=остывала|minuterie=таймер|chauffage=отопление|pourtant=между тем|en parfait état=в полной исправности|toit=крыша|reflets=блики
+Какое действие могло вызвать регулярное охлаждение теплицы?|Каждый вторник фотограф открывал крышу во время съёмки.|toit
+
+fr-57 B2 Искусство Le bruit des pas
+Pour doubler les pas d’un géant, le bruiteur avait prévu deux lourdes bottes. La réalisatrice les a écartées. Son géant traversait une chambre d’enfant et craignait de réveiller le bébé. Deux éponges ont suffi.
+Чтобы озвучить шаги великана, специалист по шумам приготовил два тяжёлых сапога. Режиссёр их отставила. Её великан шёл через детскую и боялся разбудить малыша. Хватило двух губок.
+doubler=озвучить|pas=шаги|bruiteur=специалист по шумовым эффектам|avait prévu=заранее приготовил|bottes=сапоги|réalisatrice=женщина-режиссёр|craignait de=боялся|réveiller=разбудить|éponges=губки|ont suffi=оказались достаточными
+Почему губки подошли для озвучивания лучше сапог?|По сюжету великану надо было ступать очень тихо.|éponges
+
+fr-58 B2 Мастерская Le cuir neuf
+Le cordonnier a refusé de remplacer la semelle gauche. Il a d’abord voulu me voir marcher le long du quai. À mon retour, il a glissé une cale sous le talon droit. Je me tenais enfin droit.
+Сапожник отказался менять подошву левого ботинка. Сперва он захотел посмотреть, как я пройдусь по набережной. Когда я вернулся, он подложил прокладку под правый каблук. Наконец я стоял прямо.
+cordonnier=сапожник|a refusé de=отказался|remplacer=заменить|semelle=подошва|gauche=левая|le long du quai=вдоль набережной|À mon retour=когда я вернулся|cale=клиновидная прокладка|talon droit=правый каблук|Je me tenais=я держался, стоял
+Что сделал мастер после наблюдения за походкой клиента?|Он подложил прокладку под правый каблук.|cale
+
+fr-59 C1 Город Des fenêtres à louer
+Le règlement interdisant toute enseigne sur la place, les commerçants ont loué les fenêtres du premier étage. Une miche y signalait le boulanger, une mèche de cheveux le coiffeur. Seul le marchand de glaces devait renouveler sa réclame toutes les dix minutes.
+Поскольку правила запрещали любые вывески на площади, торговцы арендовали окна второго этажа. Каравай обозначал пекаря, прядь волос — парикмахера. Только продавцу мороженого приходилось обновлять рекламу каждые десять минут.
+règlement=правила|interdisant=запрещающий|enseigne=вывеска|commerçants=торговцы|premier étage=первый этаж над уровнем улицы|miche=каравай|signalait=указывал на|mèche de cheveux=прядь волос|renouveler=обновлять|réclame=реклама
+Почему реклама мороженого требовала постоянного обновления?|Выставленное в окне мороженое таяло.|renouveler
+
+fr-60 C1 Путешествия Le passeur
+Bien que le nouveau pont eût rendu la traversée gratuite, le passeur continuait à faire recette. Sur la rive opposée, personne ne s’expliquait cette fidélité. Pour ma part, je lui devais les seules nouvelles que je recevais encore de mon village natal.
+Хотя благодаря новому мосту переправа стала бесплатной, лодочник по-прежнему хорошо зарабатывал. На другом берегу никто не мог объяснить такую преданность. Что до меня, то только от него я ещё получал вести из родной деревни.
+Bien que=хотя|eût rendu=сделал, форма сослагательного наклонения|traversée=переправа|passeur=лодочник-перевозчик|faire recette=приносить доход, иметь успех|rive opposée=противоположный берег|fidélité=верность|Pour ma part=что касается меня|je lui devais=я был ему обязан|village natal=родная деревня
+За что рассказчик ценил встречи с лодочником?|Лодочник был его единственным источником вестей из родных мест.|je lui devais
+
+fr-61 C1 Наука La date des vendanges
+En dépouillant les registres du domaine, la climatologue a relevé une série de vendanges remarquablement tardives. Or le propriétaire de l’époque, féru de vins doux, exigeait qu’on laissât mûrir le raisin bien au-delà des usages locaux.
+Изучая записи поместья, климатолог заметила череду необыкновенно поздних сборов винограда. Между тем тогдашний владелец, страстный любитель сладких вин, требовал оставлять виноград зреть гораздо дольше, чем было принято в округе.
+En dépouillant=систематически изучая|registres=журналы записей|domaine=поместье|a relevé=отметила|vendanges=сбор винограда|tardives=поздние|féru de=страстный любитель|exigeait=требовал|mûrir=дозревать|usages locaux=местные обычаи
+Почему по датам сбора нельзя сразу судить о похолодании?|Поздний сбор мог быть связан со вкусами владельца и способом приготовления вина.|vendanges
+
+fr-62 C1 Искусство Une loge pour deux
+À peine le rideau levé, le vieil homme s’assoupissait. Sa fille, qui lui offrait chaque année le même abonnement, savait qu’il avait passé trente ans dans les coulisses à guetter le moindre incident. Désormais, il pouvait enfin dormir au théâtre.
+Едва поднимался занавес, старик засыпал. Дочь, каждый год дарившая ему один и тот же абонемент, знала, что он тридцать лет провёл за кулисами, настороженно следя за каждой неполадкой. Теперь он наконец мог поспать в театре.
+À peine=едва|rideau=занавес|s’assoupissait=задрёмывал|offrait=дарила|abonnement=абонемент|coulisses=кулисы|guetter=пристально высматривать|moindre=малейший|incident=происшествие|Désormais=отныне
+Почему дочь продолжала дарить отцу абонемент, хотя он спал на спектакле?|Она знала, что после многих лет напряжённой работы в театре он наконец может там отдохнуть.|guetter
+
+fr-63 C1 Мастерская Les lettres de plomb
+Le typographe avait épuisé sa réserve de lettres minuscules. Plutôt que de retarder le tirage, il pria le poète de raccourcir son élégie. Le lendemain, celui-ci rapporta un quatrain et réclama un espace blanc de deux pages.
+Наборщик израсходовал весь запас строчных литер. Чтобы не задерживать печать, он попросил поэта сократить элегию. Назавтра тот принёс четверостишие и потребовал оставить две страницы пустого пространства.
+typographe=наборщик|avait épuisé=исчерпал|lettres minuscules=строчные буквы|retarder=задерживать|tirage=печать тиража|pria=попросил|raccourcir=сократить|élégie=элегия|quatrain=четверостишие|réclama=потребовал
+Как поэт сэкономил литеры и сохранил размах произведения?|Он сократил стихотворение до четверостишия, окружив его двумя пустыми страницами.|quatrain
+
+fr-64 C2 Город Une adresse provisoire
+À force de proroger le bail du marché provisoire, la municipalité avait fini par oublier ce qu’elle comptait bâtir à sa place. L’archiviste exhuma le projet initial. Il s’agissait de doter le quartier d’un marché couvert.
+Столько раз продлевая аренду участка под временный рынок, муниципалитет в конце концов забыл, что собирался построить на его месте. Архивист откопал первоначальный проект. Район предполагалось обеспечить крытым рынком.
+À force de=в результате многократных действий|proroger=продлевать срок|bail=договор аренды|provisoire=временный|municipalité=муниципалитет|comptait=намеревался|bâtir=строить|exhuma=разыскал в архиве|doter=снабдить|marché couvert=крытый рынок
+Что обнаружил архивист в первоначальном проекте?|Сам рынок на этом месте и был запланирован, только под крышей.|marché couvert
+
+fr-65 C2 Путешествия Le poids du retour
+Le douanier s’étonna que ma malle, réputée vide au départ, pesât encore moins au retour. J’avais, chemin faisant, distribué aux enfants du pays les planchettes de cèdre dont mon père avait doublé les parois de la malle.
+Таможенник удивился, что мой сундук, считавшийся пустым при отъезде, на обратном пути стал ещё легче. По дороге я раздал местным детям кедровые дощечки, которыми отец обшил его стенки изнутри.
+douanier=таможенник|s’étonna=удивился|malle=дорожный сундук|réputée=считавшаяся|au départ=при отъезде|pesât=весил, форма сослагательного наклонения|chemin faisant=по дороге|planchettes=тонкие дощечки|cèdre=кедр|parois=стенки
+Как пустой сундук мог потерять часть веса?|Рассказчик вынул дощечки внутренней обшивки и раздал их детям.|planchettes
+
+fr-66 C2 Искусство La part du copiste
+Le manuscrit ne comportait aucune indication de tempo. Le copiste, soucieux de ménager le poignet du chef, y avait inscrit une lenteur de son cru. Deux siècles durant, on loua la gravité que le compositeur avait su conférer à cette danse.
+В рукописи не было ни единого указания темпа. Переписчик, желая поберечь запястье дирижёра, от себя предписал медленное исполнение. Два столетия восхваляли торжественность, которой композитор сумел наделить этот танец.
+manuscrit=рукопись|ne comportait aucune=не содержала ни одной|copiste=переписчик|soucieux de=озабоченный тем, чтобы|ménager=поберечь|poignet=запястье|chef=дирижёр|de son cru=собственного изобретения|on loua=восхваляли|conférer=придать
+Кому слушатели обязаны медленным темпом танца?|Переписчику, который хотел облегчить работу дирижёра.|de son cru
+
+fr-67 C2 Мастерская La couture apparente
+À rebours des consignes du conservateur, la restauratrice avait laissé courir un fil d’or le long de la déchirure. À qui lui reprochait cette entorse aux usages, elle montrait le revers de la tenture, constellé de reprises tout aussi voyantes, vieilles de trois siècles.
+Вопреки указаниям хранителя реставратор пустила золотую нить вдоль разрыва. Тем, кто упрекал её в отступлении от правил, она показывала изнанку стенного ковра, усеянную столь же заметными штопками трёхвековой давности.
+À rebours des=вопреки|consignes=указания|fil d’or=золотая нить|déchirure=разрыв ткани|reprochait=ставил в вину|entorse aux usages=отступление от принятых правил|revers=изнанка|tenture=декоративная ткань для стены|constellé=усеянный|reprises=заштопанные участки
+Какой аргумент в защиту заметного шва даёт сама ткань?|На её изнанке сохранились столь же броские следы ремонта трёхсотлетней давности.|reprises
+
+de-34 A1 Наука Das Fenster im Winter
+Draußen ist es kalt. Ich male mit dem Finger eine Sonne auf die Scheibe. Mein Bruder öffnet das Fenster. Nach zehn Minuten ist das Glas trocken und die Sonne ist weg.
+На улице холодно. Я рисую пальцем солнце на оконном стекле. Брат открывает окно. Через десять минут стекло высыхает, и солнце исчезает.
+Draußen=на улице|kalt=холодно|male=рисую|Finger=палец|Sonne=солнце|Scheibe=оконное стекло|öffnet=открывает|Nach zehn Minuten=через десять минут|trocken=сухое|ist weg=исчезло
+Когда пропал рисунок солнца?|Когда после проветривания стекло высохло.|trocken
+
+de-35 A1 Искусство Das blaue Pferd
+Im Kindergarten male ich ein blaues Pferd. Anna sucht den braunen Stift. Der liegt vor mir auf dem Tisch. Mein Pferd schwimmt heute im Meer.
+В детском саду я рисую синюю лошадь. Анна ищет коричневый карандаш. Он лежит передо мной на столе. Моя лошадь сегодня плавает в море.
+Kindergarten=детский сад|blaues=синяя|Pferd=лошадь|sucht=ищет|braunen=коричневый|Stift=карандаш|liegt=лежит|vor mir=передо мной|schwimmt=плавает|Meer=море
+Правда ли, что ребёнку не хватило коричневого карандаша?|Нет, карандаш лежит перед ним. Синий цвет связан с морем.|vor mir
+
+de-36 A1 Мастерская Eine kleine Tür
+Papa baut ein Haus für den Hund. Die Tür ist zu klein. Unsere Katze geht hinein und schläft sofort ein. Papa holt noch mehr Holz.
+Папа строит домик для собаки. Дверь слишком мала. Наша кошка заходит внутрь и тут же засыпает. Папа приносит ещё досок.
+baut=строит|Haus=домик|Hund=собака|Tür=дверь|zu klein=слишком маленькая|Katze=кошка|hinein=внутрь|sofort=сразу|holt=приносит|Holz=древесина
+Кому достался первый домик?|Кошке, которая смогла войти в маленькую дверь.|zu klein
+
+de-37 A1 Город Nachbarn im Bus
+Jeden Morgen sitze ich im Bus neben einer Frau mit Hut. Heute ist ihr Platz leer. Auf dem Heimweg sehe ich den Hut auf unserem Balkon. Wir haben Besuch.
+Каждое утро в автобусе я сижу рядом с женщиной в шляпе. Сегодня её место пустует. По дороге домой я вижу шляпу на нашем балконе. У нас гости.
+Jeden Morgen=каждое утро|sitze=сижу|neben=рядом с|Frau=женщина|Hut=шляпа|ihr Platz=её место|leer=пустое|Auf dem Heimweg=по дороге домой|Balkon=балкон|Besuch=гости
+По чему можно догадаться, кто пришёл в гости?|На балконе видна знакомая шляпа попутчицы.|Hut
+
+de-38 A1 Путешествия Eine Nacht im Zelt
+Mein erstes Zelt steht im Garten. Um neun bringe ich mein Kissen und eine Lampe. Um zehn regnet es. Um elf schlafe ich in meinem Bett.
+Моя первая палатка стоит в саду. В девять я приношу подушку и лампу. В десять начинается дождь. В одиннадцать я сплю в своей кровати.
+erstes=первое|Zelt=палатка|steht=стоит|Garten=сад|Um neun=в девять часов|bringe=приношу|Kissen=подушка|Lampe=лампа|regnet es=идёт дождь|Bett=кровать
+Чем закончилась первая попытка переночевать в палатке?|После начала дождя рассказчик вернулся спать в свою кровать.|Bett
+
+de-39 A2 Наука Der Schattenstab
+Im Hof steckt ein langer Stock im Boden. Jede Stunde zeichnet Nina den Schatten mit Kreide nach. Am Mittag ist die Linie kurz. Am Abend reicht der Schatten bis zur Haustür.
+Во дворе в землю воткнута длинная палка. Каждый час Нина обводит её тень мелом. В полдень линия короткая. Вечером тень дотягивается до входной двери.
+Hof=двор|steckt=торчит|Stock=палка|Boden=земля, почва|Jede Stunde=каждый час|Schatten=тень|Kreide=мел|Am Mittag=в полдень|kurz=короткая|reicht=дотягивается
+Как изменилась длина тени с полудня до вечера?|Сначала тень была короткой, а вечером доставала до двери.|Schatten
+
+de-40 A2 Искусство Die große Pause
+Im Schulchor singt meine Schwester ganz leise. Beim Konzert fällt plötzlich das Licht aus. Jemand singt im Dunkeln weiter. Zum ersten Mal höre ich ihre Stimme ganz allein.
+В школьном хоре моя сестра поёт очень тихо. На концерте вдруг гаснет свет. Кто-то продолжает петь в темноте. Впервые я слышу голос сестры отдельно от остальных.
+Schulchor=школьный хор|singt=поёт|leise=тихо|Konzert=концерт|plötzlich=вдруг|Licht=свет|im Dunkeln=в темноте|Zum ersten Mal=впервые|Stimme=голос|ganz allein=совсем один
+Почему голос сестры вдруг стал слышен так ясно?|После отключения света она одна продолжила петь.|ganz allein
+
+de-41 A2 Мастерская Der krumme Nagel
+Ich möchte ein Regal für meine Bücher bauen. Der erste Nagel ist schon krumm. Mein Onkel zieht ihn heraus und gibt mir ein Stück Seife. Mit etwas Seife gleitet der nächste Nagel leichter ins Holz.
+Я хочу смастерить полку для книг. Первый гвоздь уже согнулся. Дядя вытаскивает его и даёт мне кусок мыла. С небольшим количеством мыла следующий гвоздь легче входит в дерево.
+Regal=полка|bauen=смастерить|Nagel=гвоздь|krumm=кривой|Onkel=дядя|heraus=наружу|ein Stück=кусок, одна штука|Seife=мыло|gleitet=скользит|leichter=легче
+Что изменилось благодаря совету дяди?|Смазанному мылом гвоздю стало легче войти в дерево.|Seife
+
+de-42 A2 Город Der grüne Punkt
+Im Waschsalon stehen acht gleiche Körbe. An einem klebt ein grüner Punkt. Nur in diesem Korb liegen einzelne Socken. Jeden Freitag darf man dort nach der zweiten Socke suchen.
+В прачечной стоят восемь одинаковых корзин. На одну наклеен зелёный кружок. Только в этой корзине лежат непарные носки. Каждую пятницу там можно поискать второй носок.
+Waschsalon=прачечная самообслуживания|gleiche=одинаковые|Körbe=корзины|klebt=приклеен|grüner Punkt=зелёный кружок|einzelne=отдельные, без пары|Socken=носки|Jeden Freitag=каждую пятницу|darf man=можно, разрешается|suchen=искать
+Куда заглянуть в пятницу, если потерялся носок?|В корзину с зелёным кружком, куда складывают носки без пары.|grüner Punkt
+
+de-43 A2 Путешествия Das Schild am See
+Am See steht ein Schild mit einem großen Fisch. Mein Vater packt die Angel aus. Ich lese den kleinen Satz unter dem Bild laut vor. Das nächste Fischrestaurant ist nur hundert Meter entfernt.
+У озера стоит указатель с большой рыбой. Отец достаёт удочку. Я вслух читаю мелкую надпись под картинкой. До ближайшего рыбного ресторана всего сто метров.
+Am See=у озера|Schild=указатель|Fisch=рыба|Vater=отец|Angel=удочка|Satz=предложение|unter dem Bild=под картинкой|laut=вслух|Fischrestaurant=рыбный ресторан|entfernt=на расстоянии
+Что, вероятно, неправильно понял отец?|Он мог принять рекламу ресторана за указатель места для рыбалки.|Schild
+
+de-44 A2 Наука Der tiefe Ton
+Wir füllen drei Flaschen mit verschieden viel Wasser. Dann blasen wir über die Öffnungen. Aus der fast leeren Flasche kommt der tiefste Ton. Meine Freundin spielt mit den drei Tönen eine kleine Melodie.
+Мы наливаем в три бутылки разное количество воды. Потом дуем поперёк горлышек. Почти пустая бутылка издаёт самый низкий звук. Подруга играет на этих трёх звуках короткую мелодию.
+füllen=наполняем|Flaschen=бутылки|verschieden viel=разное количество|Wasser=вода|blasen=дуем|Öffnungen=отверстия|fast=почти|leeren=пустой|tiefste Ton=самый низкий звук|Melodie=мелодия
+Какая бутылка звучала ниже остальных, когда дули над горлышком?|Та, в которой почти не было воды.|tiefste Ton
+
+de-45 B1 Искусство Das halbe Publikum
+Bei der Probe im Park saßen nur zwei Spaziergänger auf der Bank. Als der eine aufstand, spielte die Geigerin einfach weiter. Er hatte ihr vor dem ersten Stück versprochen, am Kiosk für alle Eis zu holen.
+На репетиции в парке на скамейке сидели всего два прохожих. Когда один из них встал, скрипачка спокойно продолжила играть. Перед первой пьесой он обещал ей сходить в киоск за мороженым для всех.
+Probe=репетиция|Spaziergänger=гуляющие люди|Bank=скамейка|aufstand=встал|Geigerin=скрипачка|spielte die Geigerin einfach weiter=скрипачка спокойно продолжила играть|Stück=музыкальная пьеса|versprochen=обещал|Kiosk=киоск|Eis=мороженое
+Почему скрипачку не встревожил уход половины публики?|Она знала, что один из двух слушателей собирался за мороженым.|versprochen
+
+de-46 B1 Мастерская Der Duft des Holzes
+Meine Mutter erkennt jede Holzart am Geruch. Als wir ihre Werkstatt ausräumten, hielt sie mir ein Stück Birnbaumholz unter die Nase. Plötzlich war ich wieder sechs Jahre alt und schaute ihr beim Schnitzen zu.
+Мама узнаёт каждую породу дерева по запаху. Когда мы освобождали её мастерскую, она поднесла мне к носу кусочек грушевого дерева. Вдруг мне снова было шесть лет, и я смотрел, как она вырезает из дерева.
+erkennt=узнаёт|Holzart=порода древесины|am Geruch=по запаху|Werkstatt=мастерская|ausräumten=освобождали от вещей|hielt=поднесла, держала|Birnbaumholz=древесина груши|unter die Nase=под нос|wieder=снова|beim Schnitzen=за резьбой по дереву
+Что вернуло рассказчика в детство?|Запах кусочка грушевого дерева из маминой мастерской.|Birnbaumholz
+
+de-47 B1 Город Schichtwechsel
+Die Apotheke schließt um acht, die Kneipe nebenan öffnet um acht. Jeden Abend übergibt die Apothekerin dem Wirt einen Schlüssel. Er gehört zum einzigen öffentlichen Fahrradkeller der Straße.
+Аптека закрывается в восемь, а кабачок по соседству открывается в восемь. Каждый вечер аптекарша передаёт хозяину заведения ключ. Он от единственного на улице общедоступного велосипедного подвала.
+Apotheke=аптека|schließt=закрывается|Kneipe=кабачок|nebenan=по соседству|übergibt=передаёт|Wirt=хозяин заведения|Schlüssel=ключ|einzigen=единственный|öffentlichen=общедоступный|Fahrradkeller=подвал для велосипедов
+В чём практический смысл передачи ключа ровно в восемь?|После закрытия аптеки за ключом от подвала можно обратиться в соседний кабачок.|übergibt
+
+de-48 B1 Путешествия Am falschen Ende
+Der Wanderführer empfahl, am Wasserfall zu beginnen. Wir gingen den Weg in der anderen Richtung. So konnten wir nach dem steilen Aufstieg die Füße ins kalte Wasser halten, während die anderen schon wieder in ihre Schuhe schlüpften.
+Путеводитель советовал начинать маршрут у водопада. Мы пошли в обратную сторону. Так после крутого подъёма мы смогли опустить ноги в холодную воду, пока остальные уже снова надевали обувь.
+Wanderführer=путеводитель по пешеходным маршрутам|empfahl=советовал|Wasserfall=водопад|beginnen=начинать|Weg=путь|Richtung=направление|steilen Aufstieg=крутой подъём|Füße=ступни|während=в то время как|in ihre Schuhe schlüpften=быстро обувались
+Чем оказался хорош обратный маршрут?|У водопада удалось освежить ноги именно после трудного подъёма.|steilen Aufstieg
+
+de-49 B1 Наука Das langsame Rennen
+Für unser Schneckenrennen hatten wir eine gerade Bahn vorbereitet. Nach einer halben Stunde saßen alle Tiere dicht beieinander im Schatten eines Blattes. Wir verlegten das Ziel dorthin und erklärten das Rennen für beendet.
+Для наших улиточных бегов мы подготовили прямую дорожку. Через полчаса все участники сидели рядышком в тени листа. Мы перенесли туда финиш и объявили состязание оконченным.
+Schneckenrennen=улиточные бега|gerade=прямая|Bahn=беговая дорожка|vorbereitet=подготовили|Nach einer halben Stunde=через полчаса|dicht beieinander=вплотную друг к другу|im Schatten=в тени|verlegten=перенесли|Ziel=финиш|beendet=завершённый
+Почему организаторы изменили место финиша?|Все улитки собрались в тени одного листа, поэтому финиш перенесли туда.|verlegten
+
+de-50 B1 Искусство Ein Bild für den Flur
+Die Malerin sollte unseren schmalen Flur heller machen. Sie malte eine offene Tür mit Blick auf eine Wiese. Seitdem muss ich jeden neuen Gast daran erinnern, dass der Ausgang auf der anderen Seite liegt.
+Художнице поручили сделать наш узкий коридор светлее. Она нарисовала открытую дверь с видом на луг. С тех пор мне приходится напоминать каждому новому гостю, что выход с другой стороны.
+Malerin=художница|schmalen=узкий|Flur=коридор|heller machen=сделать светлее|mit Blick auf=с видом на|Wiese=луг|Seitdem=с тех пор|Gast=гость|daran erinnern=напоминать об этом|Ausgang=выход
+Что говорит о правдоподобии нарисованной двери?|Новых гостей приходится предупреждать, где настоящий выход.|Ausgang
+
+de-51 B2 Мастерская Die letzte Schraube
+Nach dem Zusammenbau der Uhr blieb eine winzige Schraube übrig. Vergeblich suchte der Lehrling im Gehäuse nach einer freien Stelle. Erst als er die Lupe absetzte, fiel ihm auf, dass ihr Griff wackelte.
+После сборки часов остался крошечный винт. Ученик тщетно искал в корпусе свободное место. Только отложив лупу, он заметил, что у неё шатается ручка.
+Zusammenbau=сборка|winzige=крошечная|Schraube=винт|Vergeblich=напрасно|Lehrling=ученик мастера|Gehäuse=корпус механизма|freien Stelle=свободное место|Lupe=лупа|Griff=ручка|wackelte=шаталась
+Откуда, вероятно, выпал лишний винт?|Из расшатавшейся ручки лупы.|wackelte
+
+de-52 B2 Город Ein Antrag auf Regen
+Um den neuen Platz feierlich zu eröffnen, hatte die Stadt einen sonnigen Tag gewählt. Die Anwohner baten um eine zweite Besichtigung bei Regen. Erst dann, meinten sie, lasse sich beurteilen, ob die neuen Abflüsse etwas taugten.
+Для торжественного открытия новой площади город выбрал солнечный день. Жители окрестных домов попросили провести повторный осмотр в дождь. Лишь тогда, по их мнению, можно будет судить, годятся ли на что-нибудь новые водостоки.
+Platz=площадь|feierlich=торжественно|eröffnen=открыть|gewählt=выбрал|Anwohner=местные жители|baten um=попросили о|Besichtigung=осмотр|beurteilen=оценить|Abflüsse=водостоки|etwas taugten=на что-нибудь годились
+Почему жителей не устроил осмотр площади в хорошую погоду?|Они хотят увидеть работу водостоков под дождём.|Abflüsse
+
+de-53 B2 Путешествия Der leichteste Koffer
+Auf der Rückfahrt bestand mein Großvater darauf, den schwersten Koffer zu tragen. Den leichten überließ er mir. Darin lagen die zerbrechlichen Tassen, und er wusste, dass ich im Gegensatz zu ihm jede Stufe der schmalen Treppe sehen konnte.
+На обратном пути дедушка настоял на том, чтобы нести самый тяжёлый чемодан. Лёгкий он оставил мне. В нём лежали хрупкие чашки, и дедушка знал, что я, в отличие от него, вижу каждую ступеньку узкой лестницы.
+Rückfahrt=обратный путь|bestand=настоял|schwersten=самый тяжёлый|tragen=нести|überließ=оставил в распоряжении|Darin=в нём|zerbrechlichen=хрупкие|im Gegensatz zu ihm=в отличие от него|Stufe=ступенька|Treppe=лестница
+Почему лёгкий чемодан доверили тому, кто лучше видит?|В нём были хрупкие чашки, которые могли разбиться при падении на лестнице.|zerbrechlichen
+
+de-54 B2 Наука Das Gedächtnis der Bäume
+Die schmalen Ringe des alten Baumstumpfs hielt ich für Spuren einer Dürre. Meine Tante zeigte mir ein Foto des Gartens aus jener Zeit. Eine riesige Scheune hatte dem jungen Baum jahrelang das Licht genommen.
+Узкие годичные кольца на старом пне я принял за следы засухи. Тётя показала мне фотографию сада тех лет. Огромный сарай годами заслонял молодому дереву свет.
+schmalen Ringe=узкие кольца|Baumstumpfs=пня|hielt ich für=я принял за|Spuren=следы|Dürre=засуха|aus jener Zeit=того времени|riesige=огромная|Scheune=сарай, амбар|jahrelang=на протяжении многих лет|das Licht genommen=лишил света
+Какую другую причину замедления роста подсказала фотография?|Из-за тени от сарая дереву могло не хватать света.|Scheune
+
+de-55 B2 Искусство Der falsche Applaus
+Noch bevor der Vorhang fiel, klatschte ein einzelner Zuschauer begeistert in die Hände. Der Schauspieler hielt inne. Auf der Bühne hatte er gerade einen Mann dargestellt, der vergeblich auf ein Lebenszeichen seines Bruders wartete. Nun wusste er, wie er weiterspielen sollte.
+Ещё до того, как опустился занавес, один зритель восторженно захлопал в ладоши. Актёр замер. На сцене он как раз изображал человека, тщетно ждущего весточки от брата. Теперь он знал, как продолжить игру.
+Vorhang=занавес|klatschte=захлопал|Zuschauer=зритель|begeistert=восторженно|Schauspieler=актёр|hielt inne=замер, сделал паузу|Bühne=сцена|dargestellt=изобразил|Lebenszeichen=весточка о себе|weiterspielen=продолжать играть
+Как актёр мог обыграть неожиданные хлопки?|Он мог принять их на сцене за долгожданный знак от брата.|Lebenszeichen
+
+de-56 B2 Мастерская Das Gewicht der Farbe
+Die Geigenbauerin wog das Instrument vor jedem neuen Anstrich. Als ihr Sohn nach dem Grund fragte, gab sie ihm zwei gleich große Bretter und einen Pinsel. Er lackierte nur eines davon. Eine Woche später klangen die beiden Bretter beim Klopfen deutlich verschieden.
+Скрипичный мастер взвешивала инструмент перед каждым новым слоем лака. Когда сын спросил зачем, она дала ему две одинаковые по размеру дощечки и кисть. Он покрыл лаком только одну. Через неделю при постукивании дощечки звучали заметно по-разному.
+Geigenbauerin=мастерица, изготавливающая скрипки|wog=взвешивала|Anstrich=слой покрытия|nach dem Grund=о причине|gleich große=одинакового размера|Bretter=доски|Pinsel=кисть|klangen=звучали|beim Klopfen=при постукивании|deutlich=отчётливо
+Какой результат опыта важен для скрипичного мастера?|Различие в звуке дощечек подсказывает, что покрытие влияет на звучание дерева.|klangen
+
+de-57 C1 Город Das geliehene Pflaster
+Als der Marktplatz neu gepflastert wurde, bat die Tanzschule um ein Dutzend der ausgedienten Steine. Auf dem glatten Parkett, erklärte die Leiterin, ließe sich der Tanz für das jährliche Straßenfest nur unzureichend einstudieren.
+Когда рыночную площадь мостили заново, школа танцев попросила дюжину отслуживших свой век камней. На гладком паркете, пояснила руководительница, толком отрепетировать танец для ежегодного уличного праздника не получится.
+Marktplatz=рыночная площадь|gepflastert wurde=мостили|bat=попросила|Dutzend=дюжина|ausgedienten=отслужившие свой срок|glatten=гладкий|Leiterin=руководительница|Straßenfest=уличный праздник|unzureichend=недостаточно хорошо|einstudieren=разучивать, репетировать
+Зачем школе танцев старая брусчатка?|Чтобы на репетиции приблизить покрытие пола к условиям уличного выступления.|einstudieren
+
+de-58 C1 Путешествия Eine Frage der Höhe
+Der Bergführer weigerte sich, uns die verbleibenden Höhenmeter zu nennen. Stattdessen wies er auf ein paar winzige Punkte am Hang gegenüber. Erst durch das Fernglas erkannte ich die roten Dächer des Dorfes, in dem wir gefrühstückt hatten.
+Проводник отказался сказать нам, сколько ещё метров высоты предстоит набрать. Вместо этого он указал на крошечные точки на противоположном склоне. Лишь в бинокль я разглядел красные крыши деревни, в которой мы завтракали.
+Bergführer=горный проводник|weigerte sich=отказался|verbleibenden=оставшиеся|Höhenmeter=метры перепада высоты|Stattdessen=вместо этого|wies=указал|Hang=склон|gegenüber=напротив|Fernglas=бинокль|gefrühstückt hatten=завтракали ранее
+Как проводник изменил представление группы о пути?|Он предложил взглянуть на уже пройденное расстояние вместо подсчёта оставшегося подъёма.|Stattdessen
+
+de-59 C1 Наука Ein lauter Messfehler
+Die Messreihe wies in regelmäßigen Abständen auffällige Spitzen auf. Erst nachdem wir die Uhr der Wetterstation mit dem Fahrplan abgeglichen hatten, wurde uns klar, welchen Einfluss der vorbeifahrende Güterzug auf unsere Windmessungen hatte.
+В ряду измерений через равные промежутки появлялись заметные пики. Лишь сверив часы метеостанции с расписанием, мы поняли, как влияет на измерение ветра проходящий мимо товарный поезд.
+Messreihe=серия измерений|in regelmäßigen Abständen=через равные промежутки|auffällige=бросающиеся в глаза|Spitzen=пики показаний|Wetterstation=метеостанция|Fahrplan=расписание транспорта|abgeglichen hatten=сопоставили|Einfluss=влияние|vorbeifahrende=проезжающий мимо|Güterzug=товарный поезд
+Какую связь удалось установить с помощью расписания?|Пики в показаниях приборов совпадали с прохождением товарного поезда.|Fahrplan
+
+de-60 C1 Искусство Das übermalte Ufer
+Vom ursprünglichen Gemälde war kaum mehr als ein schmaler Streifen Himmel übrig. Jahrzehntelang hatte der Maler den Flusslauf den tatsächlichen Veränderungen der Landschaft angepasst. Nun sollte die Stadt ausgerechnet dieses Bild als Beleg für den früheren Grenzverlauf erwerben.
+От первоначальной картины осталась разве что узкая полоска неба. Художник десятилетиями переписывал русло реки вслед за реальными изменениями ландшафта. И именно эту картину город теперь собирался приобрести как свидетельство прежнего положения границы.
+ursprünglichen=первоначальная|Gemälde=картина|Streifen=полоска|Jahrzehntelang=десятилетиями|Flusslauf=русло реки|tatsächlichen=реальные|angepasst=приспособил, привёл в соответствие|ausgerechnet=именно, как нарочно|Beleg=свидетельство|Grenzverlauf=линия границы
+Почему картина ненадёжна как исторический документ о реке?|Художник многократно изменял на ней русло, поэтому первоначальное изображение не сохранилось.|Flusslauf
+
+de-61 C1 Мастерская Eine Handbreit Spielraum
+Der Bühnenbildner bestand darauf, zwischen den beiden Kulissen eine Handbreit Platz zu lassen. Erst während der Generalprobe begriff ich, wozu der Spalt diente. Durch ihn konnte die Souffleuse dem jüngsten Darsteller unauffällig seine Stoffmaus reichen.
+Художник-постановщик настаивал, чтобы между двумя декорациями оставили зазор шириной с ладонь. Лишь на генеральной репетиции я понял, зачем нужна щель. Через неё суфлёр могла незаметно передать самому юному актёру его тряпичную мышку.
+Bühnenbildner=художник-постановщик|bestand darauf=настаивал на этом|Kulissen=театральные декорации|eine Handbreit=шириной в ладонь|Generalprobe=генеральная репетиция|Spalt=щель|Souffleuse=женщина-суфлёр|Darsteller=исполнитель роли|unauffällig=незаметно|reichen=подать
+Для чего понадобился промежуток между декорациями?|Через него можно было передать юному артисту игрушку незаметно для зрителей.|Spalt
+
+de-62 C1 Город Der Fluss im Keller
+Seit der Bach unter die Straße verlegt worden war, erinnerte nur noch ein Straßenname an seinen Lauf. Bei der Sanierung des Rathauses stieß man auf eine steinerne Treppe, deren unterste Stufe selbst im trockensten Sommer feucht blieb.
+С тех пор как ручей отвели под дорогу, о его русле напоминало лишь название улицы. При ремонте ратуши обнаружили каменную лестницу, нижняя ступенька которой оставалась влажной даже в самое засушливое лето.
+Bach=ручей|verlegt worden war=был ранее перенесён|erinnerte=напоминало|Lauf=течение, русло|Sanierung=капитальный ремонт|Rathauses=ратуши|stieß man auf=обнаружили|steinerne=каменная|unterste Stufe=самая нижняя ступенька|feucht=влажная
+Какую находку можно связать со старым ручьём?|Лестницу, одна из ступенек которой никогда не просыхала.|feucht
+
+de-63 C2 Путешествия Der Umweg als Beweis
+Laut Gutachten war die Insel bei Ebbe trockenen Fußes erreichbar. Um diese Behauptung vor Ort zu widerlegen, musste der Bürgermeister, der seit dem Vortag auf der Insel festsaß, eigens ein Boot vom Festland kommen lassen.
+Согласно экспертному заключению, в отлив до острова можно было добраться, не замочив ног. Чтобы на месте опровергнуть это утверждение, бургомистру, застрявшему на острове ещё накануне, пришлось специально вызвать с материка лодку.
+Laut Gutachten=согласно экспертному заключению|bei Ebbe=во время отлива|trockenen Fußes=не замочив ног|erreichbar=достижимый|Behauptung=утверждение|vor Ort=на месте|widerlegen=опровергнуть|seit dem Vortag=со вчерашнего дня|festsaß=застрял|Festland=материк
+Что в положении бургомистра заставляет усомниться в заключении?|Он застрял на острове со вчерашнего дня и вынужден вызвать лодку.|festsaß
+
+de-64 C2 Наука Ein Befund mit Vorbehalt
+Dass die an der Straße nistenden Vögel früher als im Vorjahr zu singen begannen, schien hinreichend belegt. Der beiläufige Hinweis einer Anwohnerin, sämtliche Aufnahmegeräte seien auf dieselbe, seit Monaten nachgehende Kirchturmuhr eingestellt worden, zwang uns jedoch dazu, die Messungen zu wiederholen.
+Казалось, уже достаточно доказано, что птицы, гнездящиеся у дороги, начинают петь раньше. Однако местная жительница вскользь заметила, что все записывающие устройства выставили по одним и тем же часам на церковной башне, которые уже несколько месяцев отставали. Измерения пришлось повторить.
+nistenden=гнездящиеся|hinreichend=в достаточной мере|belegt=подтверждено|beiläufige=сделанное вскользь|Hinweis=указание, замечание|Anwohnerin=местная жительница|sämtliche=все без исключения|Aufnahmegeräte=записывающие устройства|nachgehende=отстающие, о часах|die Messungen zu wiederholen=повторить измерения
+Почему понадобилось перепроверить время начала пения?|Часы, по которым настроили записывающие устройства, отставали.|nachgehende
+
+de-65 C2 Искусство Das fehlende Wort
+Der Übersetzerin war vorgeworfen worden, sie habe einen entscheidenden Ausdruck unterschlagen. Bei näherer Betrachtung erwies sich die vermeintliche Auslassung als getreue Wiedergabe einer Stelle, an der der Verfasser selbst das Papier so gründlich abgeschabt hatte, dass Licht hindurchfiel.
+Переводчицу упрекнули в том, что она пропустила ключевое выражение. При ближайшем рассмотрении мнимый пропуск оказался точной передачей места, где сам автор так тщательно выскоблил бумагу, что она просвечивала.
+Übersetzerin=переводчица|vorgeworfen worden=было поставлено в вину|entscheidenden Ausdruck=ключевое выражение|unterschlagen=намеренно опустила|Bei näherer Betrachtung=при ближайшем рассмотрении|vermeintliche=мнимый|Auslassung=пропуск|getreue Wiedergabe=точная передача|Verfasser=автор|abgeschabt=соскоблил
+Почему пропуск в переводе сочли оправданным?|Слова были стёрты уже в рукописи самим автором.|Auslassung
+
+de-66 C2 Мастерская Die Naht im Segel
+Dem Segelmacher war es ein Leichtes, den Riss spurlos auszubessern. Der Kapitän bestand gleichwohl auf einer weithin sichtbaren roten Naht, damit auch der unerfahrenste Matrose auf Anhieb erkenne, welche Stelle bei aufkommendem Sturm im Auge zu behalten sei.
+Парусному мастеру было совсем нетрудно незаметно заделать разрыв. Капитан всё же настоял на красном шве, видном издалека, чтобы даже самый неопытный матрос сразу понял, за каким местом нужно следить при надвигающейся буре.
+Segelmacher=парусный мастер|ein Leichtes=лёгкое дело|Riss=разрыв|spurlos=бесследно|auszubessern=заделать повреждение|gleichwohl=тем не менее|weithin=далеко вокруг|Naht=шов|auf Anhieb=сразу, с первого взгляда|im Auge zu behalten=держать в поле зрения
+Зачем капитану понадобился заметный красный шов?|Он показывает даже новичкам, за каким участком паруса нужно следить в бурю.|Naht

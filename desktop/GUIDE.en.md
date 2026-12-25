@@ -1,8 +1,10 @@
-# Platinum Dict Desktop 0.4.4
+# Platinum Dict Desktop 0.8.1
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
 [First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
+
+The 200 built-in texts include 2,000 cards. You can stop the search for examples in other books and keep the results already found. Automatic sync is available only in the separate 0.9 Preview, which uses a dedicated test profile and a private server.
 
 ## First session
 
@@ -19,11 +21,11 @@ This is a preview. The installers lack publisher signatures and Apple notarizati
 On your first launch, select **English** at the top of the welcome screen. Later, use **RU / EN → Apply language** in the main menu. The workspace reloads in English. Native app menus, dialogs and the offline guide follow this setting. System controls can use your computer’s language. Personal notes, dictionary entries and Russian learning material keep their original wording.
 
 1. Open **Reading → What to read today?**. Pick a language and a time budget. Pick an approximate A1–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
-2. Select a suggestion or open **Reading → 100 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 34 English, 33 French and 33 German readings.
+2. Select a suggestion or open **Reading → 200 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 67 English, 67 French and 66 German readings.
 3. Return to the lesson from **My books**. Try the comprehension question before revealing the answer. **Study words** adds missing cards from the ten-card lesson and opens a round of up to five. An unchanged lesson keeps your existing reviews when you open it again.
 4. Use **Reading → Resume reading** next time. With no saved book, it opens suggestions. **Reading → Start screen…** sets the view that opens on launch and lets you choose shortcuts for the main menu.
 
-The collection combines 30 historical works with 70 new educational miniatures. The latter cover folk tales, mysteries, Gothic fiction, philosophy and poetry. The new texts, Russian translations and exercises were prepared with AI assistance. Reading levels are estimates. Check **Source and rights** in each lesson or see the [collection notes](../src/editions/README.md).
+The collection combines 30 historical works with 170 new educational miniatures. The latter cover folk tales, mysteries, Gothic fiction, philosophy and poetry. The new texts, Russian translations and exercises were prepared with AI assistance. Reading levels are estimates. Check **Source and rights** in each lesson or see the [collection notes](../src/editions/README.md).
 
 ## Dictionaries and search
 

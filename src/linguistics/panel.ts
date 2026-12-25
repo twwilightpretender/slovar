@@ -534,7 +534,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
         card.querySelector('button')!.onclick=()=>openWord(lemma[0],word);
         if(conj)card.append(conj.container);
         if(governmentPOS.has(lemma[2])) {
-          const part=dataSection('government',element=>showGovernment(element,lemma[0],lemma[2]));
+          const part=dataSection('government',element=>showGovernment(element,lemma[0],lemma[2],conj?.initialH));
           loaders.set(part.element,part.load);
           card.append(part.element);
         }

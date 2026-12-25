@@ -1,3 +1,5 @@
+import { elision } from './elision.ts';
+export { elision };
 import type { Entry, LexicalEvidence } from './fr';
 import { lefffSource, nominalObject, predicate } from './valency';
 
@@ -44,13 +46,6 @@ const reflexives: Record<string, [role: 'subject' | 'direct' | 'indirect', sourc
   enfuir: ['subject','https://www.larousse.fr/dictionnaires/francais/s_enfuir/29498'],
 };
 
-export function elision(word: string, lemma: string, initialH?: boolean): boolean | undefined {
-  if (/^y(?:$|['’])/i.test(word)) return true;
-  if (/^[aeiouœæ]/i.test(word.normalize('NFD'))) return true;
-  if (!/^h/i.test(word)) return false;
-  const h: Record<string, boolean> = { habiller: true, habituer: true, honorer: true, haïr: false };
-  return initialH ?? h[lemma];
-}
 export function reflexiveLemma(lemma: string, initialH?: boolean) {
   const joins = elision(lemma, lemma, initialH);
   return (joins === undefined ? 'se / s’ · ' : joins ? 's’' : 'se ')+lemma;

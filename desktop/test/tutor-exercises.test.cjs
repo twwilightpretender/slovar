@@ -130,7 +130,7 @@ test('French elisions, German families, multiword cards, unknown languages and d
  assert.deepEqual(await findExamples(item('house'),'en'),[]);
 });
 
-test('sampling finds text near the end, never matches a truncated OCR token and aborts pending I/O',async()=>{
+test('full search finds text near the end, never matches a truncated OCR token and aborts pending I/O',async()=>{
  const {fixtures,findExamples}=await api;
  const text='a'.repeat(119996)+'bookstore '+'x'.repeat(800000)+' A book at the very end.';
  fixtures([book('long',text)]);
@@ -151,4 +151,75 @@ test('a linked flashcard excludes every chapter of its own work even outside a s
  fixtures([original,book('other','A high window looked onto the park.')]);
  const rows=await findExamples(a,'en');
  assert.deepEqual(rows.map(x=>x.title),['Book other']);
+});
+
+test('example search reaches unsampled pages beyond 20 books and the former character cap',async()=>{
+ const {fixtures,findExamples}=await api;
+ const reads=[];
+ const shelf=Array.from({length:25},(_,i)=>book('past-'+i,'Un grand sapin vert. '.repeat(4500),'fr'));
+ const volume=book('many-pages','','fr');
+ const text='La longue route. '.repeat(11000)+'🌷 Elle a vu une e\u0301toile. '+'Une autre rue. '.repeat(65000);
+ volume.docs=Array.from({length:30},(_,i)=>({id:'s'+i,async load(){
+  reads.push(i);
+  if(i===2)throw Error('Missing');
+  return i===23?text:'Le ciel est clair.';
+ }}));
+ const updates=[];
+ fixtures([...shelf,volume]);
+ const [result]=await findExamples(item('étoile'),'fr','',undefined,p=>updates.push(p));
+ assert.equal(result.docId,'s23');
+ assert.equal(result.offset,text.indexOf('e\u0301toile'));
+ assert.equal(text.slice(result.offset,result.offset+result.length),'e\u0301toile');
+ assert.equal(reads.length,24);
+ assert.equal(updates[0].book,1);
+ assert.equal(updates.at(-1).book,26);
+ assert.equal(updates.at(-1).section,24);
+ assert.equal(updates.at(-1).skipped,1);
+ assert.equal(updates.at(-1).hits.length,1);
+});
+
+test('a phrase across windows retains UTF-16 offsets but never joins separate pages',async()=>{
+ const {fixtures,findExamples}=await api;
+ const text=' '.repeat(32762)+'🌒 long \n walk down the beach.';
+ const volume=book('split','We took a long');
+ volume.docs.push({id:'other',text:'walk along the river.'});
+ fixtures([volume,book('continuous',text)]);
+ const hits=await findExamples(item('long walk'),'en');
+ assert.equal(hits.length,1);
+ assert.equal(hits[0].match,'long \n walk');
+ assert.equal(hits[0].offset,text.indexOf('long'));
+});
+
+test('stream completed hits before a slow read, cancelling in flight prevents late updates or more reads',async()=>{
+ const {fixtures,findExamples}=await api;
+ const controller=new AbortController();
+ let complete,start,unexpected=0;
+ const pending=new Promise(resolve=>{complete=resolve;});
+ const reading=new Promise(resolve=>{start=resolve;});
+ const slow=book('slow','');
+ slow.docs=[{id:'pending',load(){start();return pending;}},{id:'never',load(){unexpected++;return 'Another book.';}}];
+ const updates=[];
+ fixtures([book('fast','The book is on the table.'),slow]);
+ const result=findExamples(item('book'),'en','',controller.signal,p=>updates.push(p));
+ await reading;
+ const count=updates.length;
+ assert.equal(updates.at(-1).hits[0].docId,'doc-fast');
+ controller.abort();
+ assert.deepEqual(await result,[]);
+ complete('A book in a bag.');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(updates.length,count);
+ assert.equal(unexpected,0);
+});
+
+test('an active search yields to cancellation even in a long single TXT',async()=>{
+ const {fixtures,findExamples}=await api;
+ const controller=new AbortController();
+ fixtures([book('long','A hill. A blue lake. '.repeat(200000)+'A lantern is lit.')]);
+ const timer=setTimeout(()=>controller.abort(),0);
+ try{
+  const result=await findExamples(item('lantern'),'en','',controller.signal);
+  assert.ok(controller.signal.aborted);
+  assert.deepEqual(result,[]);
+ }finally{clearTimeout(timer);}
 });

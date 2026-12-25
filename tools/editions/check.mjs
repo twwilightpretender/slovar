@@ -5,17 +5,23 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {rolldown} from 'rolldown';
 
-const bundle=await rolldown({input:'fixture',plugins:[{
-  name:'editions-test',
-  resolveId(id){if(id==='fixture')return '\0fixture'},
-  load(id){
-    if(id==='\0fixture')return ['editions/index','core/practice-quote','core/study-pack','core/study-storage','core/flashcards']
-      .map(path=>"export * from './src/"+path+".ts'").join(';');
-  },
-}]});
-const {output}=await bundle.generate({format:'esm'});
-await bundle.close();
-const m=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
+async function editionBuild(mode){
+  const bundle=await rolldown({input:'fixture',transform:{define:{'import.meta.env':JSON.stringify({MODE:mode})}},plugins:[{
+    name:'editions-test',
+    resolveId(id){if(id==='fixture')return '\0fixture'},
+    load(id){
+      if(id==='\0fixture')return ['editions/index','core/practice-quote','core/study-pack','core/study-storage','core/flashcards']
+        .map(path=>"export * from './src/"+path+".ts'").join(';');
+    },
+  }]});
+  const {output}=await bundle.generate({format:'esm'});
+  await bundle.close();
+  return import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'));
+}
+const m=await editionBuild('desktop');
+const browser=await editionBuild('production');
+assert.equal(browser.CARD_LIMIT,1000);
+assert.equal(m.CARD_LIMIT,Infinity);
 
 class Store extends Map {
   getItem(key){return this.get(key)??null}
@@ -24,18 +30,32 @@ class Store extends Map {
 }
 const store=new Store();
 const root=process.argv[2];
-assert.equal(m.editions.length,100);
-assert.equal(new Set(m.editions.map(e=>e.id)).size,100);
-assert.equal(new Set(m.editions.map(e=>e.text)).size,100);
-assert.equal(new Set(m.editions.map(e=>e.title)).size,100);
-for(const lang of ['en','fr','de'])assert.equal(m.editions.filter(e=>e.language===lang).length,lang==='en'?34:33);
+const firstHundred=m.editions.slice(0,100);
+const additions=m.editions.slice(100);
+const digest=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
+// Pinned JSON object sequence from 0.8.0. No old translations, answers,
+// quotations, metadata, deck titles or identifiers may move in this release.
+assert.equal(digest(firstHundred),'732bc4fa8542d72ae04bfc747ddd01cb92b55cdb3a511f20a3323e7494116d2b');
+assert.equal(m.editions.length,200);
+assert.equal(new Set(m.editions.map(e=>e.id)).size,200);
+assert.equal(new Set(m.editions.map(e=>e.text)).size,200);
+assert.equal(new Set(m.editions.map(e=>e.title)).size,200);
+for(const lang of ['en','fr','de'])assert.equal(m.editions.filter(e=>e.language===lang).length,lang==='de'?66:67);
 for(const theme of ['Готика','Поэзия','Философия','Сказки','Детективы'])
   assert.equal(m.editions.filter(e=>e.theme===theme).length,14);
+for(const theme of ['Город','Путешествия','Наука','Искусство','Мастерская']){
+  const selected=additions.filter(e=>e.theme===theme);
+  assert.equal(selected.length,20);
+  assert.equal(new Set(selected.map(e=>e.language)).size,3);
+}
+assert.equal(new Set(additions.map(e=>e.question)).size,100);
+assert.equal(new Set(additions.map(e=>e.translation)).size,100);
+assert.equal(new Set(additions.flatMap(e=>e.lesson.cards.map(c=>e.language+' '+c.front.toLowerCase()))).size,1000);
 for(const lang of ['en','fr','de'])for(const level of ['A1','A2','B1','B2','C1','C2'])
-  assert.ok(m.editions.some(e=>e.language===lang&&e.level===level));
+  assert.ok(additions.some(e=>e.language===lang&&e.level===level));
 
 for(const {id,title,language,author,source,rights,text,lesson,question,answer,focus,level,theme,translation:parallel} of m.editions){
-  assert.match(id,new RegExp('^'+language+'-(0[1-9]|[123][0-9])$'));
+  assert.match(id,new RegExp('^'+language+'-(0[1-9]|[1-5][0-9]|6[0-7])$'));
   const historical=Number(id.slice(3))<=10;
   assert.ok(author && (historical?rights.includes('Общественное достояние') && source.startsWith('https://'):
     rights.includes('Platinum Readers')&&source==='Platinum Readers · '+id.toUpperCase()),id);
@@ -48,6 +68,7 @@ for(const {id,title,language,author,source,rights,text,lesson,question,answer,fo
     assert.equal(field.normalize('NFC'),field,id);
     assert.doesNotMatch(field,/\r|\t|\uFFFD| {2}/u,id);
   }
+  assert.doesNotMatch(title,/[<>:"\/\\|?*]|[. ]$/u,id);
   assert.match(question,/\?$/u,id);
   assert.match(answer,/[.?!»]$/u,id);
   assert.ok(text.trim() && text===text.normalize('NFC') && question && answer && focus,id);
@@ -75,13 +96,16 @@ for(const {id,title,language,author,source,rights,text,lesson,question,answer,fo
     raw=readFileSync(base+'.json','utf8');
   }
   assert.deepEqual(m.parseLesson(raw),lesson);
+  assert.deepEqual(browser.parseLesson(raw),lesson);
   const plan=m.planLesson(store,m.parseLesson(raw));
   assert.equal(plan.added,10);
   plan.apply();
 }
 
 const cards=m.readStudy(store);
-assert.equal(cards.length,1000);
+assert.equal(cards.length,2000);
+assert.equal(new Set(cards.map(c=>JSON.stringify([c.front,c.back]))).size,2000);
+assert.equal(new Set(cards.map(c=>c.id)).size,2000);
 const bytes=Buffer.byteLength(store.getItem(m.CARD_KEY));
 assert.ok(bytes<=m.CARD_BYTES);
 for(const {lesson} of m.editions){
@@ -106,18 +130,17 @@ for(const {lesson} of m.editions){
 assert.deepEqual(m.readStudy(store),reviewed);
 const restored=new Store();
 const backup=m.planStudyImport(restored,m.exportStudy(store));
-assert.equal(backup.added,1000);
+assert.equal(backup.added,2000);
 backup.apply();
 assert.deepEqual(m.readStudy(restored),reviewed);
-console.log('Readers OK · 100 texts · 1000 cards · '+bytes+'/'+m.CARD_BYTES+' bytes · 100 exports · repeat import and backup restored.');
+console.log('Readers OK · 200 texts · 2000 cards · '+bytes+'/'+m.CARD_BYTES+' bytes · 200 exports · repeat import and backup restored.');
 
 // Reconstruct the prior release without shipping a second full catalogue.
 // These digests come directly from 0.4.2 (6a8199c), in the original lesson order.
-const digest=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
-assert.equal(digest(m.editions.map(e=>[e.id,e.title,e.source,e.text])),
+assert.equal(digest(firstHundred.map(e=>[e.id,e.title,e.source,e.text])),
   '38ba743bdb57ce737bc2e67e9d6991f844b165316d87e9f04017d7cc6491e639');
 const revisions=JSON.parse(readFileSync('src/editions/revisions-043.json','utf8'));
-const legacy=structuredClone(m.editions.map(e=>e.lesson));
+const legacy=structuredClone(firstHundred.map(e=>e.lesson));
 for(const {title,language,front,quote,previous,current} of revisions){
   const lesson=legacy.find(l=>l.title===title);
   const old=lesson.cards.find(c=>c.front===front&&c.language===language);
@@ -125,9 +148,18 @@ for(const {title,language,front,quote,previous,current} of revisions){
   old.back=previous+'\n\n'+quote;
 }
 assert.equal(digest(legacy),'d2cdfa5dd0969e5cc07936347acc94bd17430bd6f0c6d8b825ed84e22e56e4b6');
+// The browser uses its own quota. Preserve the 100-lesson upgrade test
+// there and import every additional lesson into another browser profile.
+const webStore=new Store();
+for(const e of additions){
+  const imported=browser.planLesson(webStore,e.lesson);
+  assert.equal(imported.added,10);
+  imported.apply();
+}
+assert.equal(browser.readStudy(webStore).length,1000);
 const upgraded=new Store();
 for(const lesson of legacy){
-  const imported=m.planLesson(upgraded,lesson);
+  const imported=browser.planLesson(upgraded,lesson);
   assert.equal(imported.added,10);
   imported.apply();
   assert.equal(m.planLesson(store,lesson).added,0);
@@ -135,8 +167,8 @@ for(const lesson of legacy){
 const oldCard=m.readStudy(upgraded).find(c=>c.deck===revisions[0].title&&c.front===revisions[0].front);
 m.updateStudy(upgraded,oldCard.id,m.reviewCard(oldCard,'easy',Date.now()),oldCard);
 const intact=[...upgraded];
-for(const {lesson} of m.editions){
-  const plan=m.planLesson(upgraded,lesson);
+for(const {lesson} of firstHundred){
+  const plan=browser.planLesson(upgraded,lesson);
   assert.equal(plan.added,0,lesson.title);
   assert.equal(plan.skipped,10);
   plan.apply();
@@ -155,5 +187,5 @@ assert.equal(m.planLesson(unrelated,edited).added,1);
 const title='My other lesson';
 m.planLesson(unrelated,{...example,title}).apply();
 assert.equal(m.planLesson(unrelated,{...amended,title}).added,revisions.filter(r=>r.title===example.title).length);
-console.log('PASS 1000 cloze answers, exact 0.4.2 lessons, '+revisions.length+
+console.log('PASS 2000 cloze answers, exact 0.4.2 lessons, '+revisions.length+
   ' revised glosses, imports in both directions, unchanged FSRS and distinct edits');

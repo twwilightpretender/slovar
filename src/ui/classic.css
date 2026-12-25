@@ -469,7 +469,16 @@
     #scope button, #recent button { min-height:36px; }
     #out > .result > h1 { margin-top:14px; }
     #out > .drop:not(.mobile-cloud-picker) .btn { margin-right:0; }
-    #out > .result .card > header { padding:12px; }
+    #out > .result .card > header {
+      padding:12px;
+      /* A long folder path must not squeeze a short title into several lines.
+         Keep the chevron and full-text match counter with the title. */
+      flex-wrap:wrap;
+      row-gap:3px;
+      b { min-width:0; flex:1; }
+      small:not(.ftn) { order:1; flex-basis:100%; padding-inline-start:15px; }
+      small:empty { display:none; }
+    }
   }
   @media (max-width:600px) {
     #library-dialog {

@@ -22,6 +22,18 @@ adj('gut','Stark',0,0,'guter');adj('gut','Schwach',0,0,'gute');adj('gut','Gemisc
 assert.ok(practicalGovernment('helfen').some(([pattern,note])=>pattern==='jemandem helfen'&&/Dativ.*dem Schüler/.test(note)));
 assert.ok(practicalGovernment('warten').some(([pattern,note])=>pattern.startsWith('auf jemanden')&&/auf \+ Akkusativ.*auf den Lehrer/.test(note)));
 assert.ok(practicalGovernment('teilnehmen').some(([,note])=>note.includes('an + Dativ')));
+// The person is accusative with fragen/anrufen and dative with
+// antworten/zuhören, even though the Russian equivalents differ.
+for(const [lemma,example] of [
+ ['fragen','Ich frage den Lehrer nach dem Termin.'],['antworten','Ich antworte dem Lehrer auf seine Frage.'],
+ ['anrufen','Ich rufe den Lehrer an.'],['zuhören','Ich höre dem Lehrer zu.'],
+ ['glauben','Ich glaube dir.'],['glauben','Ich glaube an dich.'],
+ ['überzeugen','Sie überzeugt den Rat von ihrem Plan.'],['erklären','Sie erklärt dem Kind den Satz.'],
+ ['rechnen','Wir rechnen mit einer Verspätung.'],['gefallen','Die Bücher gefallen ihm.'],
+ ['gehören','Das Buch gehört dem Lehrer.'],['erreichen','Ich erreiche den Arzt telefonisch.']
+]){
+ assert.ok(practicalGovernment(lemma).some(([,note])=>note.endsWith(example)),lemma);
+}
 assert.ok(p.grammar.government.warten.some(r=>r[0]==='auf'&&r[1]==='Acc'&&r[3]>=2));
 const vs=p.records.filter(r=>r[1]==='V').map(analyse),as=p.records.filter(r=>r[1]==='ADJ').map(analyse);
 const result={verbRecords:vs.length,future:vs.filter(a=>compounds(a).some(t=>t.title==='Futur I'&&t.forms.some(f=>f.length))).length,perfect:vs.filter(a=>compounds(a).some(t=>t.title==='Perfekt'&&t.forms.some(f=>f.length))).length,adjectiveRecords:as.length,derivedAdjectives:as.filter(a=>adjectiveTables(a).length).length,governmentLemmas:Object.keys(p.grammar.government).length,governmentPatterns:Object.values(p.grammar.government).reduce((s,r)=>s+r.length,0)};

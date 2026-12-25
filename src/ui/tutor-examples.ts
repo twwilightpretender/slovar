@@ -8,69 +8,107 @@ export interface TutorExample {
  title:string;docId:string;offset:number;length:number;
  before:string;match:string;after:string;
 }
+interface Progress {
+ book:number;books:number;section:number;sections:number;fraction:number;
+ skipped:number;hits:readonly TutorExample[];
+}
+
 const fold=(s:string)=>coverageSpelling(s).replace(/\s+/gu,' ');
 const identity=(s:string)=>fold(s).replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
 const pause=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
+// Do not retain MB-sized source documents through a handful of sliced strings.
+const detach=(s:string)=>Array.from(s).join('');
 
-// Sample long documents at the beginning, middle and end. Keep absolute
-// UTF-16 indices, dropping any incomplete token at a sample boundary.
-function* samples(text:string,limit:number){
- if(text.length<=limit){yield {start:0,text};return;}
- const size=Math.floor(limit/3);
- for(let i=0;i<3;i++){
-  let start=Math.floor((text.length-size)*i/2),end=start+size;
-  if(start>0)while(start<end&&!/\s/u.test(text[start-1]))start++;
-  if(end<text.length)while(end>start&&!/\s/u.test(text[end]))end--;
-  if(end>start)yield {start,text:text.slice(start,end)};
+// Temporary windows end at a separator, never inside a word or a surrogate
+// pair. A phrase may span two windows, so the queue lives outside this loop.
+function* windows(text:string){
+ const separator=/[^\p{L}\p{N}\p{M}\u00ad’‘ʼ'‐‑-]/gu;
+ for(let start=0;start<text.length;){
+  separator.lastIndex=start+32768;
+  const end=separator.test(text)?separator.lastIndex:text.length;
+  yield {start,end,text:text.slice(start,end)};
+  start=end;
  }
 }
 
-// One result per work. Prefer exact forms and tagged books. An untagged
-// document can supply literal matches only, never inferred word families.
-export async function findExamples(item:TutorWord,lang:string,excludeBook='',signal?:AbortSignal):Promise<TutorExample[]>{
+// Stop after three distinct works, or read every available section. Only
+// one document and a bounded, per-query spelling cache are needed at once.
+export async function findExamples(item:TutorWord,lang:string,excludeBook='',signal?:AbortSignal,
+ onProgress?:(progress:Progress)=>void):Promise<TutorExample[]>{
  const key=fold(item.key||item.word),literal=fold(item.word);
- if(!literal||!key||key.length>256||!/[\p{L}\p{N}]/u.test(key)||signal?.aborted)return [];
- const phrase=key.includes(' '),parts=key.split(' ').length;
+ if(!literal||!key||key.length>256||!/\p{L}/u.test(key)||signal?.aborted)return [];
+ const parts=Array.from(tokenizeCoverage(key)).length;
  const rows:TutorExample[]=[],seen=new Set([identity(item.example)]);
- const deadline=performance.now()+2400;
- const stop=()=>!!signal?.aborted||performance.now()>=deadline;
+ const cache=new Map<string,number>();
+ const classify=(match:string)=>{
+  let result=cache.get(match);
+  if(result===undefined){
+   const form=fold(match);
+   result=form===literal||form===key?2:parts===1&&studyKey(form,lang)===key?1:0;
+   if(cache.size<4096)cache.set(match,result);
+  }
+  return result;
+ };
  async function scan(){
   const books=(await listBooks()).filter(b=>b.id!==excludeBook&&(!b.lang||b.lang===lang)&&
    (!item.docId||!b.docs.some(doc=>doc.id===item.docId)))
-   .sort((a,b)=>Number(!!b.lang)-Number(!!a.lang)).slice(0,20);
-  let budget=1_800_000,count=0;
-  for(const book of books){
-   if(stop()||budget<1||rows.length===3)return;
+   .sort((a,b)=>Number(!!b.lang)-Number(!!a.lang));
+  let lastYield=performance.now(),lastReport=-Infinity,skipped=0;
+  let sections=0,section=0,book=0;
+  function report(fraction:number,immediate=false){
+   if(!onProgress||signal?.aborted)return;
+   const now=performance.now();
+   if(!immediate&&now-lastReport<120)return;
+   lastReport=now;
+   onProgress({book,books:books.length,section,sections,fraction,skipped,hits:rows.slice()});
+  }
+  for(const work of books){
+   if(signal?.aborted||rows.length===3)return;
+   book++;sections=work.docs.length;section=0;
    let candidate:TutorExample|undefined;
-   const n=Math.min(5,book.docs.length);
-   const perDoc=Math.floor(360_000/n);
-   sections:for(let i=0;i<n;i++){
-    if(stop()||budget<=0)break;
-    const doc=book.docs[n===1?0:Math.round((book.docs.length-1)*i/(n-1))];
+   documents:for(const doc of work.docs){
+    section++;
+    report(0);
+    if(performance.now()-lastYield>=10){await pause();lastYield=performance.now();}
+    if(signal?.aborted)return;
+    cache.clear();
     let text:string;
-    try{text=await readText(doc);}catch{continue;}
-    if(stop())return;
-    const limit=Math.min(budget,perDoc);
-    budget-=Math.min(text.length,limit);
-    for(const sample of samples(text,limit)){
-     const starts:number[]=[];
-     for(const token of tokenizeCoverage(sample.text)){
-      if(++count%2048===0){await pause();if(stop())return;}
-      let offset=sample.start+token.index;
+    try{text=await readText(doc);}catch{skipped++;continue;}
+    if(signal?.aborted)return;
+    if(!text){skipped++;continue;}
+    const starts:number[]=[];
+    let count=0;
+    for(const window of windows(text)){
+     for(const token of tokenizeCoverage(window.text)){
+      let offset=window.start+token.index;
       const end=offset+token[0].length;
-      if(phrase){
+      // Even a broken OCR run with no clear separator can contain thousands
+      // of tokens. Bound that inner loop independently of window length.
+      if(++count%2048===0&&performance.now()-lastYield>=10){
+       report(end/text.length);
+       await pause();lastYield=performance.now();
+       if(signal?.aborted)return;
+      }
+      if(parts>1){
        starts.push(offset);
        if(starts.length<parts)continue;
        offset=starts.shift()!;
       }
       if(end-offset>256)continue;
-      const match=text.slice(offset,end),form=fold(match);
-      const exact=form===literal||form===key;
-      if(!exact&&(candidate||!book.lang||phrase||studyKey(form,lang)!==key))continue;
+      const match=text.slice(offset,end),kind=classify(match);
+      // Untagged texts can supply literal matches only. Prefer an exact
+      // occurrence later in the book over an earlier related form.
+      if(!kind||kind===1&&(candidate||!work.lang))continue;
       const {before,after}=readingContext(text,offset,end);
       if(!/\p{L}/u.test(before+after)||seen.has(identity(before+match+after)))continue;
-      candidate={title:book.title,docId:doc.id,offset,length:match.length,before,match,after};
-      if(exact)break sections;
+      candidate={title:work.title,docId:doc.id,offset,length:match.length,
+       before:detach(before),match:detach(match),after:detach(after)};
+      if(kind===2)break documents;
+     }
+     if(performance.now()-lastYield>=10){
+      report(window.end/text.length);
+      await pause();lastYield=performance.now();
+      if(signal?.aborted)return;
      }
     }
    }
@@ -78,18 +116,15 @@ export async function findExamples(item:TutorWord,lang:string,excludeBook='',sig
     rows.push(candidate);
     seen.add(identity(candidate.before+candidate.match+candidate.after));
    }
+   report(1,!!candidate||book===books.length);
   }
  }
- // Bound caller latency even during a slow IndexedDB read. The pending read
- // has no write side effects, and cannot append a result after cancellation.
+ // Abort also releases the caller if IndexedDB has not finished opening.
+ // A late read can never publish a stale result after navigation.
  let finish!:()=>void;
- const timeout=new Promise<void>(resolve=>{finish=resolve;});
- const timer=setTimeout(finish,2400);
+ const aborted=new Promise<void>(resolve=>{finish=resolve;});
  signal?.addEventListener('abort',finish,{once:true});
- try{await Promise.race([scan(),timeout]);}catch{/* Keep matches from readable works. */}
- finally{
-  clearTimeout(timer);
-  signal?.removeEventListener('abort',finish);
- }
- return signal?.aborted?[]:rows.slice();
+ try{await Promise.race([scan(),aborted]);}
+ finally{signal?.removeEventListener('abort',finish);}
+ return signal?.aborted?[]:rows;
 }

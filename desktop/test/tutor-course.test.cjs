@@ -151,3 +151,56 @@ test('course prefers a sentence to a chapter title, preserving the original offs
  const ocr=await course('window\nOutside the window\nBehind the window');
  assert.equal(ocr.chapters[0].words.find(w=>w.key==='window').example,'Outside the window');
 });
+
+test('reading clozes count toward mastery while stop words, future answers and non-language noise do not',async()=>{
+ const cloze={...card('The ___ ran beside the school.'),heading:'river',sourceId:'slovar:reader:en:legacy',back:'river'};
+ const bad={...cloze,heading:'garden'};
+ const cards=[cloze,bad,card('these'),card('because'),card('É'),card('книга'),
+  card('the gate','en','good','2026-02-15'),card('river','en','good','2026-02-16')];
+ const c=await course('A river. A garden. A gate.',{cards});
+ assert.equal(c.recent,1);
+ assert.equal(c.activeDays,1);
+ assert.equal(c.known,1);
+ assert.equal(c.needed,2);
+ assert.equal(c.days,56);
+ assert.equal(c.chapters[0].words.find(w=>w.known)?.key,'river');
+});
+
+test('three years of activity, a leap day and truncated daily rows do not inflate a 28-day estimate',async()=>{
+ const {buildCourse}=await api;
+ // Distinct personal terms. Each family first qualifies on the recorded day,
+ // regardless of the total number of subsequent reviews or duplicate fronts.
+ const stamp=i=>new Date(Date.UTC(2022,0,1+i)).toISOString().slice(0,10);
+ const name=i=>'lemon'+i.toString(26).replace(/[0-9a-p]/g,x=>String.fromCharCode(97+parseInt(x,26)));
+ const cards=Array.from({length:1096},(_,i)=>card(name(i),'en','good',stamp(i)));
+ cards.push(...cards.slice(-30).map(c=>({...c,front:'the '+c.front})));
+ const end=new Date(2024,11,31,12);
+ const extra=card('forest');
+ extra.stats={last:'good',remembered:204,days:Array.from({length:90},(_,i)=>[stamp(1006+i),1,0])};
+ cards.push(extra);
+ const text='Forest. '+Array.from({length:40},(_,i)=>name(1200+i)).join(' ');
+ const c=await buildCourse([doc],'en',cards,[],95,async()=>text,undefined,end);
+ assert.equal(c.recent,28);assert.equal(c.last14,14);assert.equal(c.activeDays,28);assert.equal(c.undated,1);
+ assert.equal(c.known,1);assert.equal(c.needed,38);assert.equal(c.days,38);
+ const pause=await buildCourse([doc],'en',cards,[],95,async()=>text,undefined,new Date(2025,0,14,12));
+ assert.equal(pause.recent,14);assert.equal(pause.last14,0);assert.equal(pause.days,76);
+ const late=await buildCourse([doc],'en',cards,[],95,async()=>text,undefined,new Date(2025,0,28,12));
+ assert.equal(late.recent,0);assert.equal(late.days,null);
+});
+
+test('rolling estimates match the next 28 days under a stable weekly schedule including weekends off',async()=>{
+ const {buildCourse}=await api;
+ const cards=[];
+ const stamp=i=>new Date(Date.UTC(2023,7,28+i)).toISOString().slice(0,10);
+ const term=i=>'plum'+String.fromCharCode(97+Math.floor(i/26),97+i%26);
+ for(let i=0;i<364;i++){
+  if(i%7<5)cards.push(card(term(i),'en','good',stamp(i)));
+  if((i+1)%28!==0||i+28>=364)continue;
+  const text=Array.from({length:20},(_,j)=>term(i+1+Math.floor(j/5)*7+j%5)).join(' ');
+  const endpoint=new Date(2023,7,28+i,12);
+  const c=await buildCourse([doc],'en',cards,[],98,async()=>text,undefined,endpoint);
+  assert.equal(c.recent,20);assert.equal(c.activeDays,20);assert.equal(c.needed,20);
+  assert.equal(c.days,28);
+  assert.equal(Math.floor(c.days/7)*5,c.needed);
+ }
+});
