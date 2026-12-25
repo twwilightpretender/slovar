@@ -1,5 +1,5 @@
 import {
- CARD_BYTES,CARD_KEY,CARD_LIMIT,progressKey,progressKeys,validMemory,validCard,decodeCards,encodeCards,
+ CARD_BYTES,CARD_KEY,CARD_LIMIT,PROGRESS_BYTES,STUDY_ARCHIVE_BYTES,progressKey,progressKeys,validMemory,validCard,decodeCards,encodeCards,
  compactBlock,decodeProgress,toProgress,validCardId,validProgress,type Flashcard,type Memory,type ProgressRow,
 } from './flashcards';
 import {restoreProgress} from './study';
@@ -9,7 +9,8 @@ const watched=new Set([...keys,...keys.filter(k=>!compactBlock(k)).map(k=>'study
 const bucketOf=(id:string)=>progressKey(id)??CARD_KEY;
 const memoryKey=(key:string)=>'study-memory-v1:'+key;
 export const isStudyStorageKey=(key:string|null)=>key===null||watched.has(key);
-type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
+type Reader=Pick<Storage,'getItem'>;
+type Store=Reader&Pick<Storage,'setItem'|'removeItem'>;
 type Update={key:string;before:string|null;after:string|null};
 
 // The v1 card stays readable by an older tab. A fingerprint prevents FSRS
@@ -18,7 +19,7 @@ type SavedTrace=[id:string,created:number,reviews:number,memory:Memory];
 function traces(key:string,raw:string|null){
  const result=new Map<string,SavedTrace>();
  if(raw===null)return result;
- if(raw.length>CARD_BYTES)throw Error('Study history too large');
+ if(raw.length>(key===CARD_KEY?CARD_BYTES:PROGRESS_BYTES))throw Error('Study history too large');
  const rows:unknown=JSON.parse(raw);
  if(!Array.isArray(rows)||rows.length>(key===CARD_KEY?CARD_LIMIT:580))throw Error('Invalid memory store');
  for(const row of rows){
@@ -39,7 +40,7 @@ function pack(c:Flashcard){
 }
 function unpack(key:string,raw:string|null):Flashcard[]{
  if(raw===null)return [];
- if(raw.length>CARD_BYTES)throw Error('Study block too large');
+ if(raw.length>PROGRESS_BYTES)throw Error('Study block too large');
  const rows:unknown=JSON.parse(raw);
  if(!Array.isArray(rows)||rows.length>480)throw Error('Invalid study block');
  const seen=new Set<number>();
@@ -67,7 +68,7 @@ function unpack(key:string,raw:string|null):Flashcard[]{
   return card;
  });
 }
-function readBucket(store:Store,key:string){
+function readBucket(store:Reader,key:string){
  if(compactBlock(key)){
   const base=store.getItem(key);
   return {key,base,extra:null,cards:unpack(key,base)};
@@ -91,20 +92,51 @@ export function legacyCard(card:Flashcard){
 function changes({key,base,extra,cards}:ReturnType<typeof readBucket>):Update[]{
  if(compactBlock(key)){
   const after=cards.length?JSON.stringify(cards.map(pack)):null;
-  if(cards.length>480||after&&after.length>CARD_BYTES)throw Error('Study block too large');
+  if(cards.length>480||after&&after.length>PROGRESS_BYTES)throw Error('Study block too large');
   return base===after?[]:[{key,before:base,after}];
  }
  const rows:SavedTrace[]=[];
  for(const c of cards)if(c.memory)rows.push([c.id,c.createdAt,c.reviews,c.memory]);
  const after=key===CARD_KEY?encodeCards(cards.map(legacyCard)):JSON.stringify(cards.map(toProgress));
  const memory=rows.length?JSON.stringify(rows):null;
- if(cards.length>(key===CARD_KEY?CARD_LIMIT:580)||new TextEncoder().encode(after).length>CARD_BYTES||
-    memory&&memory.length>CARD_BYTES)throw Error('Flashcard storage limit');
+ if(key!==CARD_KEY&&(cards.length>580||new TextEncoder().encode(after).length>PROGRESS_BYTES)||
+    memory&&memory.length>(key===CARD_KEY?CARD_BYTES:PROGRESS_BYTES))throw Error('Flashcard storage limit');
  // Write the companion first. If the tab is killed between writes an unmatched
  // companion is harmless, and the previous v1 data is still authoritative.
  return [{key:memoryKey(key),before:extra,after:memory},{key,before:base,after}].filter(u=>u.before!==u.after);
 }
+export const archiveLimit=STUDY_ARCHIVE_BYTES;
+const archive=(cards:Flashcard[])=>JSON.stringify({format:'platinum-study',version:1,createdAt:Date.now(),cards});
+const bytes=(text:string)=>new TextEncoder().encode(text).length;
+// A merged collection must still fit in a single backup, including the
+// expanded course records and both FSRS directions. Reuse unchanged blocks
+// between reviews. Check the projected data again after the import preview.
+type Measure={base:string;extra:string|null;size:number};
+const measured=new WeakMap<Store,Map<string,Measure>>();
+function checkCapacity(store:Store,updates:Update[]){
+ if(import.meta.env?.MODE!=='desktop'||!updates.length)return;
+ const pending=new Map(updates.map(u=>[u.key,u]));
+ const staged={getItem:(k:string)=>pending.has(k)?pending.get(k)!.after:store.getItem(k)};
+ let cache=measured.get(store);
+ if(!cache)measured.set(store,cache=new Map());
+ let total=bytes(archive([]));
+ for(const key of keys){
+  const base=staged.getItem(key);
+  if(!base){cache.delete(key);continue;}
+  const extra=compactBlock(key)?null:staged.getItem(memoryKey(key));
+  let entry=cache.get(key);
+  if(entry?.base!==base||entry.extra!==extra){
+   const {cards}=readBucket(staged,key);
+   // Strip the brackets and include one separator per nonempty bucket.
+   const size=cards.length?bytes(JSON.stringify(cards))-1:0;
+   cache.set(key,entry={base,extra,size});
+  }
+  total+=entry.size;
+  if(total-1>archiveLimit)throw Error('Archive too large');
+ }
+}
 function commit(store:Store,updates:Update[]){
+ checkCapacity(store,updates);
  const written:Update[]=[];
  const put=(key:string,value:string|null)=>value===null?store.removeItem(key):store.setItem(key,value);
  try{
@@ -118,7 +150,7 @@ function commit(store:Store,updates:Update[]){
   for(const u of written.reverse())if(store.getItem(u.key)===u.after)put(u.key,u.before);
   throw error;
  }
- if(import.meta.env?.MODE==='desktop'&&written.length&&store===window.localStorage)
+ if(import.meta.env?.MODE==='desktop'&&written.length&&typeof window!=='undefined'&&store===window.localStorage)
    window.dispatchEvent(new Event('platinum-study-saved'));
 }
 export class StudyConflict extends Error {}
@@ -142,9 +174,10 @@ export function updateStudy(store:Store,id:string,card:Flashcard|null,expected?:
  commit(store,changes(bucket));
 }
 
-export const archiveLimit=16*1024*1024;
 export function exportStudy(store:Store){
- return JSON.stringify({format:'platinum-study',version:1,createdAt:Date.now(),cards:readStudy(store)});
+ const raw=archive(readStudy(store));
+ if(bytes(raw)>archiveLimit)throw Error('Archive too large');
+ return raw;
 }
 // Only add missing IDs. Never replace local progress or accept arbitrary keys.
 // Validate the whole import including the encoded per-bucket limits before
@@ -172,5 +205,6 @@ export function planStudyImport(store:Store,raw:string){
   buckets.get(key)!.cards.push(c);changed.add(key);added++;
  }
  const writes=[...changed].flatMap(k=>changes(buckets.get(k)!));
+ checkCapacity(store,writes);
  return {added,skipped:seen.size-added,apply:()=>commit(store,writes)};
 }

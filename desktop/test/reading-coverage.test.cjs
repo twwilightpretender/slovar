@@ -50,3 +50,25 @@ test('vocabulary load equals expected distinct unmarked words, normalized for le
   assert.deepEqual(vocabularyLoad(words,()=> 'known',200),{sample:100,expected:0});
   assert.deepEqual(vocabularyLoad([{word:'x',count:2}],state,200),{sample:100,expected:.8});
 });
+
+test('chapter map weights sections by occurrences, skips blank pages, reports changes in points',async()=>{
+  const {bookTotals,familiarityChange}=await import('../../src/core/reading-coverage.ts');
+  const current={known:9,total:10},next={known:1,total:30},empty={known:0,total:0};
+  assert.deepEqual(bookTotals([current,next,empty]),{known:10,total:40,included:2});
+  assert.equal(familiarityChange(current,next),-86.7);
+  assert.equal(familiarityChange(next,current),86.7);
+  assert.equal(familiarityChange(current,current),0);
+  assert.equal(familiarityChange(current,empty),undefined);
+  assert.equal(familiarityChange({known:0,total:50},{known:0,total:10}),undefined);
+  assert.equal(familiarityChange({known:0,total:50},current),90);
+});
+
+test('chapter summary preserves saved/skip distinctions at each goal without retaining quotes',async()=>{
+  const {chapterSummary}=await import('../../src/core/reading-coverage.ts');
+  const stats=await profile([['a',90,'known'],['b',5,'saved'],['c',2,'new'],['d',3,'skip']]);
+  assert.deepEqual(chapterSummary(stats,120),{known:90,total:100,tokens:120,goals:{
+    90:{fresh:0,review:0,reachable:true},
+    95:{fresh:0,review:1,reachable:true},
+    98:{fresh:1,review:1,reachable:false}
+  }});
+});

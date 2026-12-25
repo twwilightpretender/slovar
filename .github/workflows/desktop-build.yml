@@ -7,6 +7,7 @@ on:
     paths:
       - desktop/**
       - src/**
+      - sync/**
       - public/**
       - tools/desktop-*
       - index.html
@@ -46,10 +47,11 @@ jobs:
         run: |
           npm ci
           npm ci --ignore-scripts --prefix desktop/pack-tools
+          npm ci --ignore-scripts --prefix sync/qr
       - name: Select and verify dictionary bundle
         id: starter
         env:
-          PLATINUM_START_URL: ${{ vars.PLATINUM_START_URL }}
+          PLATINUM_START_URL: ${{ vars.PLATINUM_START_URL || 'https://raw.githubusercontent.com/twwilightpretender/slovar/54e4f513b3faddff7bf82b02205a378982672642/desktop/packs/Platinum-Start-8.zip' }}
         run: bash desktop/pack-tools/ci-starter.sh
       - run: npm run build:desktop
       - run: npm run test:desktop
@@ -58,6 +60,33 @@ jobs:
           TARGET: ${{ matrix.target }}
           EDITION: ${{ steps.starter.outputs.edition }}
         run: bash desktop/pack-tools/ci-package.sh
+      - name: Verify the isolated beta with the chapter preview
+        env:
+          TARGET: ${{ matrix.target }}
+          VITE_PLATINUM_NEXT: '1'
+        run: |
+          set -euo pipefail
+          node --test sync/lab.test.mjs sync/beta.test.mjs
+          beta="$RUNNER_TEMP/isolated-beta"
+          node desktop/beta/prepare.mjs "$beta"
+          cmp desktop/packs/Platinum-Start-8.zip "$beta/desktop/dist/Platinum-Start-8.zip"
+          ln -s "$PWD/desktop/pack-tools/node_modules" "$beta/desktop/pack-tools/node_modules"
+          cd "$beta"
+          args=(--target "$TARGET" --out "$RUNNER_TEMP/beta" --cache "$RUNNER_TEMP/electron-cache")
+          python3 desktop/pack.py "${args[@]}"
+          python3 desktop/test/packages.py "${args[@]}"
+          cd "$RUNNER_TEMP/beta"
+          for file in *.zip; do mv -- "$file" "${file%.zip}-beta.2-unsigned.zip"; done
+          sha256sum -- *.zip > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+      - name: Save the beta separately for seven days
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Platinum-beta.2-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
+          path: ${{ runner.temp }}/beta
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
       - name: Keep verified packages for seven days
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

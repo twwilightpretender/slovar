@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright,expect
 from smoke import launch,desktop,wait,cmd
 
 password='Sample test only 9753'
-def run(pw,root,owner):
+def run(pw,root,owner,relay):
     first=root/'first'
     second=root/'second'
     first.mkdir()
@@ -64,8 +64,28 @@ def run(pw,root,owner):
     with launch(pw,first) as (a,_,_):
         enter(a,'Cabinet',owner)
         photo(a,'beta')
+        # A failed manual exchange queues only the selected categories.
+        # Closing the panel while opted in must not require a second send.
+        relay('stop')
         send(a)
+        click(a,'retry')
+        click(a,'stop')
+        assert not a.locator('#pbs-open.pbs-notice').count()
+        click(a,'retry')
+        click(a,'lock')
+        a.fill('#pbs-pass',password)
+        click(a,'unlock')
+        assert not a.locator('#pbs-open.pbs-notice').count()
+        click(a,'retry')
+        a.evaluate("document.querySelector('#pt-beta').close()")
+        relay('start')
+        a.evaluate("window.dispatchEvent(new Event('online'))")
+        click(a,'open')
+        expect(a.locator('#pt-beta')).to_contain_text('Очередь отправлена')
+        assert not a.locator('#pbs-apply').count()
         click(a,'home')
+        assert not a.locator('#pbs-retry').count()
+        print('PASS saved outbox retry after reconnect, stop and lock, no automatic import')
         click(a,'devices')
         click(a,'invite')
         qr=first/'Platinum-Invite.png'
@@ -121,6 +141,30 @@ def run(pw,root,owner):
         click(page,'unlock')
         send(page)
         assert not page.locator('#pbs-keep').count()
+        # Stage two competing edits through the same beta IPC as the UI,
+        # without touching the actual cards in the test profiles.
+        def revision(tab,n):
+            return tab.evaluate("""card=>window.platinumBeta.call('exchange',
+              {entries:[['card/'+card.id,card]]}).then(r=>r.value)""",{**cards[0],'reviews':n})
+        with launch(pw,first) as (peer,_,_):
+            click(peer,'open')
+            peer.fill('#pbs-pass',password)
+            click(peer,'unlock')
+            assert not revision(peer,13)['conflicts']
+        relay('stop')
+        assert revision(page,18)['pending']==1
+        click(page,'home')
+        click(page,'retry')
+        relay('start')
+        page.evaluate("window.dispatchEvent(new Event('online'))")
+        page.wait_for_selector('#pbs-preview')
+        relay('stop')
+        click(page,'preview')
+        for reviews in (13,18):
+            expect(page.locator('#pt-beta')).to_contain_text('Оценок '+str(reviews))
+        assert not page.locator('#pbs-apply').count()
+        assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==cards
+        print('PASS offline preview of both competing reviews without overwriting local cards')
         page.evaluate("document.querySelector('#pt-beta').close()")
         page.click('[data-shortcut=everywhere]')
         page.fill('#global-query','мясо')
@@ -135,12 +179,27 @@ if __name__=='__main__':
     stage=Path(os.environ['PLATINUM_BETA_STAGE'])
     cmd[1]=str(stage/'desktop/test/boot.cjs')
     with tempfile.TemporaryDirectory() as work,sync_playwright() as pw:
-        js="""import {relay} from './sync/relay.mjs';const api=await relay(':memory:',[],{beta:true});
-        console.log(new URL(api.url).port+' PL5-'+api.bootstrap().secret);"""
-        process=subprocess.Popen(['node','--input-type=module','-e',js],cwd=desktop.parent,stdout=subprocess.PIPE,text=True)
+        js="""import {relay} from './sync/relay.mjs';
+        import {createInterface} from 'node:readline';
+        const file=process.argv[1];
+        let api=await relay(file,[],{beta:true});
+        const port=Number(new URL(api.url).port);
+        console.log(port+' PL5-'+api.bootstrap().secret);
+        for await(const command of createInterface({input:process.stdin})){
+          if(command==='stop')await api.close();
+          else if(command==='start')api=await relay(file,[],{beta:true,port});
+          else throw Error('Unknown test command');
+          console.log(command);
+        }"""
+        process=subprocess.Popen(['node','--input-type=module','-e',js,str(Path(work)/'relay.sqlite')],
+                                 cwd=desktop.parent,stdout=subprocess.PIPE,stdin=subprocess.PIPE,text=True)
+        def relay(command):
+            process.stdin.write(command+'\n')
+            process.stdin.flush()
+            assert process.stdout.readline().strip()==command
         try:
             port,owner=process.stdout.readline().strip().split()
             os.environ['PLATINUM_BETA_PORT']=port
-            run(pw,Path(work),owner)
+            run(pw,Path(work),owner,relay)
         finally:
             process.terminate();process.wait(timeout=10)

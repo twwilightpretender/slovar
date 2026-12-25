@@ -14,8 +14,13 @@ function message(error:unknown){
  if(error instanceof StudyConflict)return say('Карточки изменились. Проверь набор заново.','Cards changed. Preview the pack again.');
  if(!(error instanceof LessonError))return format;
  switch(error.reason){
-  case 'size':return say('Размер набора превышает 1 МБ.','The pack exceeds 1 MB.');
-  case 'count':return say(`В наборе должно быть от 1 до ${CARD_LIMIT} карточек.`,`A pack must contain 1 to ${CARD_LIMIT} cards.`);
+  case 'size':{
+   const mb=lessonBytes/(1024*1024);
+   return say(`Размер набора превышает ${mb} МБ.`,`The pack exceeds ${mb} MB.`);
+  }
+  case 'count':return Number.isFinite(CARD_LIMIT)?
+   say(`В наборе должно быть от 1 до ${CARD_LIMIT} карточек.`,`A pack must contain 1 to ${CARD_LIMIT} cards.`):
+   say('Добавь в набор хотя бы одну карточку.','Add at least one card to the pack.');
   case 'title':return say('Введи название в одну строку, до 80 символов.','Enter a single-line title of up to 80 characters.');
   case 'columns':return say('Строка ','Row ')+error.row+say(' — нужны две колонки с табуляцией между ними.',' needs two columns separated by a tab.');
   case 'card':return say('Строка ','Row ')+error.row+say(' — проверь язык, вопрос (до 256 символов) и ответ (до 1200).',
@@ -26,11 +31,24 @@ function message(error:unknown){
 function contents(pack:LessonPack){
  const list=el('dl','','pd-pack-list');list.tabIndex=0;
  list.setAttribute('aria-label',say('Состав набора','Pack contents'));
- for(const {language,front,back} of pack.cards){
-  const term=el('dt',front);
-  term.append(el('small',languageName(language)));
-  list.append(term,el('dd',back));
+ let shown=0;
+ function more(){
+  const end=Math.min(shown+100,pack.cards.length);
+  for(;shown<end;shown++){
+   const {language,front,back}=pack.cards[shown];
+   const term=el('dt',front);
+   term.append(el('small',languageName(language)));
+   list.append(term,el('dd',back));
+  }
+  if(shown<pack.cards.length){
+   const slot=el('dt'),count=el('dd',shown+' / '+pack.cards.length);
+   slot.append(button(say('Показать ещё','Show more'),()=>{
+    slot.remove();count.remove();more();
+   }));
+   list.append(slot,count);
+  }
  }
+ more();
  return list;
 }
 export function studyPack(cards:Flashcard[],onAdded:(deck:string)=>void,examples:LessonPack[],sourceLanguage?:(id:string)=>string){
@@ -70,8 +88,8 @@ export function studyPack(cards:Flashcard[],onAdded:(deck:string)=>void,examples
    }catch(e){
     confirm.disabled=true;
     status.textContent=e instanceof LessonError?message(e):
-     say('Набор не помещается или хранилище недоступно. Проверь лимит карточек и свободное место.',
-      'The pack does not fit or storage is unavailable. Check your card limit and free space.');
+     say('Набор не помещается или хранилище недоступно. Проверь размер набора и свободное место.',
+      'The pack does not fit or storage is unavailable. Check the pack size and free space.');
    }
   }
   title.oninput=()=>{

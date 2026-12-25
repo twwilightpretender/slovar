@@ -19,6 +19,7 @@ for(const part of ['pack.py','test/packages.py']){
   write(file,load(file).replaceAll("'org.platinumdict.desktop'","'org.platinumdict.desktop.beta'"));
 }
 const pkg=JSON.parse(load('desktop/package.json'));
+const baseVersion=pkg.version;
 pkg.version='0.5.0';
 write(join(stage,'package.json'),JSON.stringify(pkg,null,2));
 const module=await rolldown({input:'sync/session.mjs',platform:'node',external:id=>id.startsWith('node:')});
@@ -53,7 +54,7 @@ execFileSync(process.execPath,['node_modules/vite/bin/vite.js','build','--mode',
 });
 const qr=load('sync/qr/node_modules/jsqr/LICENSE')+'\n\nQR Code Generator for JavaScript · MIT · Copyright (c) 2009 Kazuhiko Arase\n'+load('desktop/beta/MIT.txt');
 write(join(dist,'licenses/beta-qr.txt'),qr);
-write(join(dist,'BETA.txt'),'Platinum 0.5.0 · isolated beta based on Desktop 0.4.3. QR Code Generator 2.0.4 + jsQR 1.4.0. See licenses/beta-qr.txt.\n');
+write(join(dist,'BETA.txt'),'Platinum 0.5.0 beta.2 · isolated beta based on Desktop '+baseVersion+'. QR Code Generator 2.0.4 + jsQR 1.4.0. See licenses/beta-qr.txt.\n');
 const manifest=join(dist,'licenses/inventory.json');
 const inventory=JSON.parse(load(manifest));
 inventory.version=pkg.version;

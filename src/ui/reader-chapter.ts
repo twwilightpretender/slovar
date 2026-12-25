@@ -2,7 +2,7 @@ import {chapterIndex,estimateDays,growth,type Chapter} from '../core/chapter-pla
 import {collectCoverage,MAX_COVERAGE_CHARS,type CoverageSection} from '../core/coverage';
 import {manualLanguage,manualLanguages,type Flashcard} from '../core/flashcards';
 import {fragmentCards} from '../core/reading-pair';
-import {readingCoverage,type ReadingGoal} from '../core/reading-coverage';
+import {chapterSummary,readingCoverage,type ChapterSummary,type ReadingGoal} from '../core/reading-coverage';
 import {rankReading,studyKey,type ReadingPick} from '../core/reading-picks';
 import {readFlashcards} from '../private/profile-storage';
 import {chapterTools} from './coverage';
@@ -13,6 +13,7 @@ import {readerStorage} from './reader-storage';
 import type {ReaderLibrary} from './reader-files';
 import type {ReviewFragment} from './reading-actions';
 import {authorMap,examples,route} from './reader-chapter-library';
+import {overview,comparison,percent} from './reader-chapter-overview';
 import './reader-chapter.css';
 
 interface Actions {
@@ -35,7 +36,6 @@ const button=(text:string,fn:()=>void,id='')=>Object.assign(el('button',text),{t
 const field=(name:string,control:HTMLElement)=>{
   const label=el('label');label.append(el('span',name),control);return label;
 };
-const percent=(n:number,total:number)=>(Math.floor(n*1000/total)/10).toLocaleString(t('ru','en'))+'%';
 const problem=()=>t('Не удалось прочитать данные. Проверьте раздел, язык и сохранённые карточки.','Unable to read data. Check the section, language and saved cards.');
 
 export function attachChapter(a:Actions){
@@ -93,7 +93,19 @@ function history(cards:Flashcard[],language:string){
 }
 
 function showMonths(host:HTMLElement,trend:ReturnType<typeof growth>){
-  host.replaceChildren(el('p',t('Второй успешный ответ на слово · за 12 месяцев','Second successful recall of each word · past 12 months')));
+  const days=el('ol','','ch-days');
+  const shortDate=new Intl.DateTimeFormat(t('ru','en'),{day:'numeric',month:'numeric'});
+  for(const [key,count] of trend.days){
+    const date=new Date(key+'T12:00:00');
+    const cell=el('li');
+    const stamp=el('time',shortDate.format(date));stamp.dateTime=key;
+    cell.title=date.toLocaleDateString(t('ru','en'),{dateStyle:'long'})+' · '+count;
+    if(count)cell.className='ch-active-day';
+    cell.append(stamp,el('b',String(count)));days.append(cell);
+  }
+  host.replaceChildren(
+    el('p',t('Слова со вторым успешным ответом за 28 дней · ','Words reaching their second successful recall in the last 28 days · ')+trend.recent),
+    days,el('p',t('Второй успешный ответ на слово · за 12 месяцев','Second successful recall of each word · past 12 months')));
   const chart=el('div','','ch-chart');
   const max=Math.max(1,...trend.months.values());
   for(const [month,n] of trend.months){
@@ -141,11 +153,15 @@ function openPlan(a:Actions,library:ReaderLibrary){
   dialog.append(header,nav,settings,status,body);
   let mode='chapter',revision=0;
   let cache:{scope:string;language:string;sections:CoverageSection[];picks:ReadingPick[];tokens:number}|undefined;
+  const summaries=new Map<number,ChapterSummary>();
   const tabs=new Map<string,HTMLButtonElement>();
   for(const [id,name] of [
-    ['chapter',t('Слова главы','Chapter words')],['route',t('Маршрут','Reading path')],
-    ['history',t('По месяцам','By month')],['authors',t('Авторы','Authors')]
+    ['chapter',t('Слова главы','Chapter words')],
+    ['overview',pdf?t('По страницам','By page'):t('По главам','By chapter')],
+    ['route',t('Маршрут','Reading path')],
+    ['history',t('Рост словаря','Vocabulary growth')],['authors',t('Авторы','Authors')]
   ]){
+    if(id==='overview'&&chapters.length<2)continue;
     const tab=button(name,()=>{mode=id;void load();},'chapter-'+id);
     tabs.set(id,tab);nav.append(tab);
   }
@@ -171,18 +187,54 @@ function openPlan(a:Actions,library:ReaderLibrary){
         return;
       }
       if(mode==='route'){await route(body,library,language,target,live,visit);return;}
-      const cards=readFlashcards(),trend=history(cards,language);
-      if(mode==='history'){showMonths(body,trend);return;}
+      const cards=readFlashcards();
+      if(mode==='history'){showMonths(body,history(cards,language));return;}
+      const knownKey='reader-known-v1:'+language,known=marks(knownKey),saved=savedForms(language,cards);
+      const skipId=(sections:CoverageSection[])=>'reader-skip-v1:'+language+':'+selectionKey(title,sections);
+      const group=(skip:Set<string>)=>(w:string)=>known.has(w)?'known':skip.has(w)?'skip':saved.has(w)?'saved':'new';
+      let lastYield=performance.now();
+      async function checkpoint(){
+        if(performance.now()-lastYield>12){
+          await new Promise<void>(resolve=>setTimeout(resolve,0));
+          lastYield=performance.now();
+        }
+        if(!live())throw Error('Canceled');
+      }
+      async function summarize(index:number){
+        const cached=summaries.get(index);
+        if(cached)return cached;
+        const sections=await sectionsFor([chapters[index]],source,live);
+        if(!sections||!live())throw Error('Canceled');
+        const corpus=await collectCoverage(sections,checkpoint);
+        await checkpoint();
+        const profile=readingCoverage(rankReading(corpus,language),group(marks(skipId(sections))));
+        const result=chapterSummary(profile,corpus.tokens);
+        summaries.set(index,result);
+        return result;
+      }
+      if(mode==='overview'){
+        const rows:ChapterSummary[]=[];
+        for(const [i] of chapters.entries()){
+          await checkpoint();
+          status.textContent=(pdf?t('Сравниваю страницы · ','Comparing pages · '):t('Сравниваю главы · ','Comparing chapters · '))+
+            (i+1)+' / '+chapters.length;
+          rows.push(await summarize(i));
+        }
+        if(!live())return;
+        status.textContent='';
+        overview(body,chapters,rows,current,pdf,target,value=>{
+          scope.value=value;mode='chapter';void load();scope.focus({preventScroll:true});
+        });
+        return;
+      }
+      const trend=history(cards,language);
       const all=scope.value==='all';
       const selection=all?chapters:[chapters[Number(scope.value)]];
       status.textContent=t('Подбираю слова…','Finding words…');
       if(!cache){
         const sections=await sectionsFor(selection,source,live);
         if(!sections||!live())return;
-        const corpus=await collectCoverage(sections,async()=>{
-          await new Promise<void>(r=>setTimeout(r,0));
-          if(!live())throw Error('Canceled');
-        });
+        const corpus=await collectCoverage(sections,checkpoint);
         if(!live())return;
         cache={scope:scope.value,language,sections,picks:rankReading(corpus,language),tokens:corpus.tokens};
       }
@@ -195,9 +247,7 @@ function openPlan(a:Actions,library:ReaderLibrary){
           t('После фильтрации не осталось слов. Проверьте язык или выберите другой раздел.','No eligible words. Check the language or choose another section.');
         body.append(opening);return;
       }
-      const knownKey='reader-known-v1:'+language,skipKey='reader-skip-v1:'+language+':'+selectionKey(title,sections);
-      const known=marks(knownKey),skip=marks(skipKey),saved=savedForms(language,cards);
-      const classify=(w:string)=>known.has(w)?'known':skip.has(w)?'skip':saved.has(w)?'saved':'new';
+      const skipKey=skipId(sections),skip=marks(skipKey),classify=group(skip);
       const side=el('aside'),words=el('section'),layout=el('div','','ch-layout');
       layout.append(side,words);body.append(layout);
       const actions=el('div','','ch-actions');
@@ -216,7 +266,9 @@ function openPlan(a:Actions,library:ReaderLibrary){
         trend.recent?t('По умолчанию учитывается второе успешное вспоминание слова за последние 28 дней, включая дни без занятий.',
           'Default pace uses second successful recalls over 28 days, including days off.'):
         t('Пока нет данных за 28 дней. Подставлен примерный темп.','No data for the past 28 days yet. The initial pace is an example.')));
-      side.append(planBox,text,forecast,pace,actions);actions.append(create,opening);
+      const changeNote=el('p','','ch-change');
+      changeNote.setAttribute('role','status');
+      side.append(planBox,changeNote,text,forecast,pace,actions);actions.append(create,opening);
       if(a.review){
         const fragment=doc.book?{documents:selection.flatMap(c=>c.docs.map(d=>d.id))}:
           {documents:[doc.id],selection:{start:first.start??0,end:selection.at(-1)?.end??source.length}};
@@ -228,7 +280,7 @@ function openPlan(a:Actions,library:ReaderLibrary){
       }
       words.append(filter,list);
       let plan:ReturnType<ReturnType<typeof readingCoverage>['plan']>;
-      let limit=12;
+      let limit=12,renderId=0;
       function updateForecast(){
         const auto=!speed.value&&!speed.validity.badInput;
         const rate=auto?(trend.recent?trend.recent/28:5):speed.valueAsNumber;
@@ -243,8 +295,18 @@ function openPlan(a:Actions,library:ReaderLibrary){
       }
       speed.oninput=updateForecast;
       function render(){
+        const request=++renderId;
         const profile=readingCoverage(picks,classify);
         plan=profile.plan(target);
+        if(!all)summaries.set(Number(scope.value),chapterSummary(profile,tokens));
+        // Prepare the selected words first. A missing previous section must not
+        // prevent the reader from working with this one.
+        changeNote.textContent='';
+        if(Number(scope.value)===current+1&&known.size){
+          void summarize(current).then(previous=>{
+            if(live()&&request===renderId)changeNote.textContent=comparison(previous,{known:profile.tokens.known,total:profile.total},pdf);
+          }).catch(()=>{ /* The current chapter may be unavailable. */ });
+        }
         text.textContent=t('С отметкой «Знаю» · ','Marked as known · ')+profile.tokens.known+' / '+profile.total+
           t(' с учётом повторов. Служебные слова отфильтрованы. Отметка действует для всего языка.',
             ' including repeats. Function words filtered out. Known marks apply across the language.');
@@ -271,7 +333,10 @@ function openPlan(a:Actions,library:ReaderLibrary){
           if(next.has(word))next.delete(word);else next.add(word);
           if(next.size)readerStorage.setItem(key,JSON.stringify([...next]));else readerStorage.removeItem(key);
           set.clear();for(const term of next)set.add(term);
-          if(key===knownKey)window.dispatchEvent(new Event('reader-known-changed'));
+          if(key===knownKey){
+            summaries.clear();
+            window.dispatchEvent(new Event('reader-known-changed'));
+          }
           render();filter.focus({preventScroll:true});
         }catch{failure();}
       }
@@ -334,7 +399,8 @@ function openPlan(a:Actions,library:ReaderLibrary){
       render();
     }catch{if(live())failure();}
   }
-  scope.onchange=lang.onchange=goal.onchange=()=>void load();
+  lang.onchange=()=>{summaries.clear();void load();};
+  scope.onchange=goal.onchange=()=>void load();
   dialog.onclose=()=>{revision++;dialog.remove();};
   document.body.append(dialog);dialog.showModal();void load();
 }

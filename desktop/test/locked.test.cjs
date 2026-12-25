@@ -4,7 +4,7 @@ const api=import('../../src/core/locked-backup.ts');
 const password='Station Dandelion · 18 words';
 test('reader and study copies round trip and never accept incomplete data',async()=>{
   const {unlock,protect}=await api;
-  for(const kind of ['study','reader']){
+  for(const kind of ['study','reader','profile']){
     const source=new Blob(['Моя заметка',Buffer.alloc(kind==='reader'?2190321:1000,41)]);
     const encrypted=await protect(source,kind,password);
     assert.ok(!(await encrypted.text()).includes('Моя заметка'));

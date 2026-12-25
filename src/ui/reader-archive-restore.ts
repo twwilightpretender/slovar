@@ -79,7 +79,7 @@ export async function reviewReaderArchive(file:Blob,progress:(index:number,total
       if(expected.size)throw mismatch();
     }
   }
-  return {manifest:m,restore:()=>restoreReaderArchive(archive)};
+  return {manifest:m,restore:(commit?:Commit)=>restoreReaderArchive(archive,commit)};
 }
 
 async function writeArchive(archive:Archive,base:string){
@@ -103,7 +103,8 @@ async function writeArchive(archive:Archive,base:string){
   localStorage.setItem(base+libraryKey,JSON.stringify(m.library));
 }
 
-async function restoreReaderArchive(archive:Archive){
+type Commit=(activate:()=>void)=>void;
+async function restoreReaderArchive(archive:Archive,commit?:Commit){
   await withBookOperationLock(async()=>{
     await recoverReaderArchive();
     await requireEmpty();
@@ -111,7 +112,8 @@ async function restoreReaderArchive(archive:Archive){
     try{
       await writeArchive(archive,staged.base);
       await requireEmpty();
-      staged.activate();
+      if(commit)commit(staged.activate);
+      else staged.activate();
     }catch(error){
       await recoverReaderArchive();
       throw error;

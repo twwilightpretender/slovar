@@ -21,3 +21,4 @@
 #pt-beta .pbs-item>*+*,#pt-beta .pbs-item+.pbs-item{margin-top:7px}
 #pt-beta img{width:min(245px,100%);height:auto;align-self:center;image-rendering:pixelated}
 #pt-beta a{color:inherit;align-self:center}
+#pbs-open.pbs-notice::after{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;margin-inline-start:.5em;background:currentColor;vertical-align:middle}

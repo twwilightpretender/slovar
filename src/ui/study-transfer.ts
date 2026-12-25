@@ -69,7 +69,7 @@ export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=fals
     onRestore();
    };
    confirm.focus();
-  }catch{status.textContent=say('Не удалось прочитать копию. Проверь формат, версию и лимит карточек.','Could not read the backup. Check the format, version and card limit.');}
+  }catch{status.textContent=say('Не удалось прочитать копию. Проверь формат, версию и общий размер коллекции.','Could not read the backup. Check the format, version and total collection size.');}
  };
  return section;
 }

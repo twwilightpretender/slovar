@@ -36,7 +36,7 @@ def run(pw, root):
         cdp.send('Browser.setDownloadBehavior',{'behavior':'default'})
         def save(suffix):
             previous=set(root.glob('Platinum-*'+suffix))
-            page.click('#pd-locked .pt-primary')
+            page.click('#lock-submit')
             for _ in range(120):
                 files=set(root.glob('Platinum-*'+suffix))-previous
                 if len(files)==1:
@@ -54,7 +54,7 @@ def run(pw, root):
             page.select_option('#lock-mode','open')
             page.set_input_files('#lock-file',str(locked))
             page.fill('#lock-password','Other password')
-            page.click('#pd-locked .pt-primary')
+            page.click('#lock-submit')
             expect(page.locator('#pd-locked .pt-feedback')).to_contain_text('Не удалось')
             page.set_input_files('#lock-file',str(locked))
             page.fill('#lock-password',pwrd)

@@ -1,3 +1,4 @@
+import './ui/desktop-recover';
 import {requestText} from './ui/request-text';
 import {attachCoverage} from './ui/coverage';
 import {coverageLemmas} from './linguistics/client';

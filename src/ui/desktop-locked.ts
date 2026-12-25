@@ -1,4 +1,5 @@
 import {label as t} from './reader-appearance';
+import {inspectProfile,makeProfile} from './desktop-profile';
 import {protect,unlock} from '../core/locked-backup';
 import {decodeArchive} from './reader-archive-format';
 import {createResearchArchive} from './reader-archive';
@@ -16,9 +17,10 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
   const body=el('form','','pt-body'),mode=el('select'),help=el('p','','pj-caption');
   mode.id='lock-mode';
   mode.setAttribute('aria-label',t('Действие','Action'));
+  mode.add(new Option(t('Весь учебный профиль','Full learning profile'),'profile'));
   mode.add(new Option(t('Защитить карточки и прогресс','Protect cards and progress'),'study'));
   mode.add(new Option(t('Защитить книги и заметки','Protect books and notes'),'reader'));
-  mode.add(new Option(t('Расшифровать копию','Decrypt a backup'),'open'));
+  mode.add(new Option(t('Открыть или восстановить копию','Open or restore a backup'),'open'));
   const file=el('input');file.id='lock-file';file.type='file';file.accept='.pdbak';
   const pass=el('input'),repeat=el('input');
   pass.id='lock-password';repeat.id='lock-repeat';
@@ -32,17 +34,23 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
   status.setAttribute('role','status');
   progress.hidden=true;progress.max=1;
   const clear=()=>{pass.value=repeat.value=file.value='';status.textContent='';};
+  const restore=el('button',t('Восстановить профиль','Restore profile'),'pt-primary');
+  go.id='lock-submit';restore.type='button';restore.id='profile-restore';restore.hidden=true;
+  const resetPreview=()=>{restore.hidden=true;restore.onclick=null;};
+  file.onchange=pass.oninput=()=>{resetPreview();status.textContent='';};
   let busy=false;
   const update=()=>{
-    clear();
+    clear();resetPreview();
     const open=mode.value==='open';
     file.hidden=!open;repeat.hidden=open;
     pass.autocomplete=open?'off':'new-password';
-    go.textContent=open?t('Расшифровать','Decrypt'):t('Создать защищённую копию','Create encrypted backup');
-    help.textContent=open?t('После проверки пароля выберите место для открытого файла. Для переноса используйте «Данные → Перенести данные». Импорт не начнётся автоматически.',
-      'After verification, choose where to save the unencrypted file. To import, use Data → Transfer data. No automatic import.'):
-      t('Отдельная копия .pdbak. Если вы забудете пароль, восстановить его нельзя. Действующие данные и автоматические копии JSON остаются без шифрования.',
-        'Separate .pdbak file. Lost passwords cannot be recovered. The active profile and automatic JSON backups remain unencrypted.');
+    go.textContent=open?t('Проверить копию','Check backup'):t('Создать защищённую копию','Create encrypted backup');
+    help.textContent=open?t('Профиль можно восстановить после проверки в пустой читалке без карточек. Для отдельных копий программа предложит сохранить расшифрованный файл.',
+      'After checking a profile, you can restore it into an empty reader with no cards. Separate backups open as decrypted files.'):
+      (mode.value==='profile'?t('Книги, заметки, позиции, карточки, прогресс и настройки в одном файле. Словари и ключи доступа остаются на устройстве. ',
+        'Books, notes, positions, cards, progress and settings in one file. Dictionaries and access keys stay on this device. '):'')+
+      t('Забытый пароль восстановить нельзя. Автоматические копии остаются без шифрования.',
+        'Lost passwords cannot be recovered. Automatic backups remain unencrypted.');
   };
   mode.onchange=update;
   body.onsubmit=async e=>{
@@ -54,18 +62,46 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
     if(open&&!input){status.textContent=t('Выберите файл .pdbak.','Choose a .pdbak file.');return;}
     busy=true;progress.value=0;progress.hidden=false;
     const step=(v:number)=>{progress.value=v;};
-    clear();body.inert=true;
+    clear();resetPreview();body.inert=true;
     try{
       if(open&&input){
         const {bytes,kind}=await unlock(input,secret,step);
+        if(kind==='profile'){
+          const preview=await inspectProfile(bytes,step);
+          const {count,books,notes}=preview;
+          status.textContent=t(`Книг — ${books}, заметок — ${notes}, карточек — ${count}. `,
+            `${books} books, ${notes} notes, ${count} cards. `);
+          if(!preview.available){
+            status.textContent+=t('Для восстановления нужен пустой профиль без книг, заметок и карточек. Данные не изменены.',
+              'Restore requires an empty profile without books, notes or cards. Nothing changed.');
+            return;
+          }
+          status.textContent+=t('Настройки из копии заменят текущие. Приложение перезапустится.',
+            'Backup settings will replace current choices. The app will reload.');
+          restore.hidden=false;
+          restore.onclick=async()=>{
+            if(busy)return;
+            busy=true;body.inert=true;resetPreview();
+            status.textContent=t('Восстанавливаем профиль…','Restoring profile…');
+            try{
+              if(!await flush())throw Error();
+              await preview.restore();
+            }
+            catch{
+              status.textContent=t('Восстановление не завершено. Проверьте свободное место и убедитесь, что профиль пуст.',
+                'Restore did not complete. Check available space and make sure the profile is empty.');
+            }finally{body.inert=false;busy=false;}
+          };
+          return;
+        }
         if(kind==='reader')await decodeArchive(bytes);
         else planStudyImport({getItem:()=>null,setItem:()=>{},removeItem:()=>{}},await bytes.text());
         download(bytes,kind==='reader'?'.slovar-archive':'.json');
       }else{
-        const reader=mode.value==='reader';
-        if(reader&&!(await flush()))throw Error();
-        const bytes=reader?await createResearchArchive():new Blob([exportStudy(localStorage)]);
-        download(await protect(bytes,reader?'reader':'study',secret,step),'.pdbak');
+        const reader=mode.value==='reader',profile=mode.value==='profile';
+        if((reader||profile)&&!(await flush()))throw Error();
+        const bytes=profile?await makeProfile():reader?await createResearchArchive():new Blob([exportStudy(localStorage)]);
+        download(await protect(bytes,profile?'profile':reader?'reader':'study',secret,step),'.pdbak');
       }
       status.textContent=t('Файл готов. Подтвердите сохранение в системном окне.','File prepared. Confirm saving in the system dialog.');
     }catch{
@@ -73,12 +109,12 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
         t('Копия не создана. Проверьте данные и завершите редактирование.','Backup failed. Finish editing and check your data.');
     }finally{body.inert=false;progress.hidden=true;busy=false;}
   };
-  body.append(mode,help,file,pass,repeat,go,progress,status);
+  body.append(mode,help,file,pass,repeat,go,progress,status,restore);
   box.append(body);
   box.oncancel=e=>{if(busy)e.preventDefault();};
   box.querySelector<HTMLButtonElement>('.pt-close')!.onclick=()=>{if(!busy)box.close();};
-  box.addEventListener('close',clear);
-  const open=()=>{if(!box.open){update();box.showModal();}};
+  box.addEventListener('close',()=>{clear();resetPreview();});
+  const open=()=>{if(!box.open){mode.value='profile';update();box.showModal();}};
   const entry=el('div','','srow'),action=el('button',t('Открыть','Open'),'chip');
   action.type='button';action.id='desktop-locked';action.onclick=open;
   entry.append(el('span',t('Копия с паролем','Password-protected backup')),action);

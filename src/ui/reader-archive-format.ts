@@ -42,6 +42,9 @@ export interface ArchiveManifest {
 }
 const localKey=/^(?:reader-(?:text|view)-v1(?::(?:legacy|[0-9a-f-]{36}))?|reader-preferences-v1|reader-(?:book-language-v1|pdf-mode|book-position-v1|bookmarks-v1):[0-9a-f-]{36})$/;
 const choiceKey=/^reader-(?:known-v1:(?:fr|de|en)|skip-v1:(?:fr|de|en):[a-z0-9]{1,7})$/;
+export function isProfileViewKey(key:string){
+  return /^(?:reader-appearance-v1|reader-parallel-v1):(?:legacy|[0-9a-f-]{36})$/.test(key)&&docId(key.split(':')[1]);
+}
 export function isArchiveStorageKey(key:string){
   if(key===clockKey)return true;
   if(key.startsWith(shelfKey))return validShelfId(key.slice(shelfKey.length));
@@ -95,7 +98,7 @@ export function validateManifest(value:unknown):ArchiveManifest{
   const storage=list(m.storage).map(v=>{
     if(!Array.isArray(v)||v.length!==2)return fail();
     const [key,raw]=v;string(key,160);string(raw,ARCHIVE_LIMITS.text);
-    if(!isArchiveStorageKey(key))return fail();
+    if(!isArchiveStorageKey(key)&&!isProfileViewKey(key))return fail();
     if(key.startsWith('reader-text-v1'))return v;
     if(key.startsWith('reader-book-language-v1:')){if(!['fr','de','en','la','grc','none'].includes(raw))return fail();return v;}
     if(key.startsWith('reader-pdf-mode:')){if(!['text','original'].includes(raw))return fail();return v;}
@@ -126,6 +129,16 @@ export function validateManifest(value:unknown):ArchiveManifest{
       const p=object(parsed,['documentId','fraction']);
       if(!docId(p.documentId)||typeof p.fraction!=='number'||p.fraction<0||p.fraction>1||
         (docMap.get(p.documentId)?.book as Obj)?.id!==key.slice('reader-book-position-v1:'.length))return fail();
+    }else if(key.startsWith('reader-parallel-v1:')){
+      const p=object(parsed,['target','linked','shift','position']);
+      if(!docId(p.target)||p.target===key.split(':')[1]||typeof p.linked!=='boolean'||
+         !Number.isFinite(p.shift)||!Number.isFinite(p.position))return fail();
+    }else if(key.startsWith('reader-appearance-v1:')){
+      const p=object(parsed,['tone','color','scans','family','line','size','zoom']);
+      if(typeof p.tone!=='string'||!/^[a-zA-Z]{1,24}$/.test(p.tone)||
+         typeof p.color!=='string'||!/^#[0-9a-f]{6}$/i.test(p.color)||typeof p.scans!=='boolean'||
+         !['default','serif','sans'].includes(String(p.family))||!Number.isFinite(p.line)||
+         !Number.isFinite(p.size)||!Number.isFinite(p.zoom))return fail();
     }else if(key==='reader-preferences-v1'){
       const p=object(parsed,['size','width']);
       if(p.size!==null&&(typeof p.size!=='number'||p.size<8||p.size>100))return fail();

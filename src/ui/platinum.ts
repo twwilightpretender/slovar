@@ -213,6 +213,13 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      draw();
    };
    foot.append(' · ',motionButton);
+   if(import.meta.env.MODE==='production'){
+     const download=document.createElement('a');
+     download.className='pd-back';download.href='./desktop/';download.target='_blank';download.rel='noopener';
+     download.style.pointerEvents='auto';download.style.color='inherit';download.style.textUnderlineOffset='3px';
+     download.textContent=lang?'Download for PC or Mac':'Скачать для ПК и Mac';
+     foot.append(' · ',download);
+   }
    if((lang?'en':'ru')!==workspaceLanguage){
      const apply=pixelButton(lang?'Apply language':'Применить язык','pd-back');
      apply.title=lang?'Reload workspace with the chosen language':'Перезагрузить рабочее пространство с выбранным языком';

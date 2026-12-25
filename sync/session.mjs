@@ -25,12 +25,18 @@ async function derive(password,salt){
   return promisify(scrypt)(password,salt,32,{N:65536,r:8,p:2,maxmem:96*1024*1024});
 }
 const allowed=/^(?:(?:note|bookmark|card|position|known)\/[a-z0-9:-]{1,128}|resume)$/i;
+function failure(error){
+  // Never retry invalid data, stale cursors or an authorization failure.
+  const retryable=error.name==='TimeoutError'||/^Sync HTTP (?:408|502|503|504)$/.test(error.message)||
+    ['ECONNREFUSED','ECONNRESET','EPIPE','ETIMEDOUT','UND_ERR_SOCKET','UND_ERR_CONNECT_TIMEOUT'].includes(error.cause?.code);
+  return {offline:true,retryable,revoked:error.message==='Sync HTTP 403'};
+}
 export function session(dir,port=50431){
   check(Number.isInteger(port)&&port>=1024&&port<=65535);
   mkdirSync(dir,{mode:0o700,recursive:true});
   const base='http://127.0.0.1:'+port;
   const file=join(dir,'account.dat');
-  let vaultKey,salt,user,store,busy=false;
+  let vaultKey,salt,user,store,retryController,busy=false;
   const invitations=new Map();
   function save(next){
     const tmp=file+'.'+randomToken();
@@ -39,6 +45,7 @@ export function session(dir,port=50431){
     user=next;
   }
   function close(){
+    retryController?.abort();
     store?.close();store=null;user=null;vaultKey?.fill(0);vaultKey=null;invitations.clear();
   }
   function connect(){
@@ -105,6 +112,10 @@ export function session(dir,port=50431){
     const {pending,records,conflicts,cursor}=store.state();
     return {pending,cursor,records:[...records].filter(([k])=>allowed.test(k)),conflicts,last:user.last};
   }
+  function summary(){
+    const {pending,conflicts}=store.state();
+    return {pending,conflicts:conflicts.length};
+  }
   async function run(action,data){
     if(action==='status')return status();
     if(action==='lock'){close();return status();}
@@ -145,6 +156,26 @@ export function session(dir,port=50431){
       store.capture(data.entries,true);return status();
     }
     if(action==='snapshot')return result();
+    if(action==='summary')return summary();
+    if(action==='previewConflicts'){
+      const {records,conflicts}=store.state();
+      return conflicts.filter(c=>allowed.test(c.name)).slice(0,100)
+        .map(({name,value})=>({name,first:records.get(name),second:value}));
+    }
+    if(action==='retry'){
+      // A retry can only replay ciphertext already committed by a manual
+      // exchange. No new profile read, decision, reconciliation or import.
+      check(Object.keys(data).length===0&&store.queued()>0);
+      const controller=retryController=new AbortController();
+      try{
+        await store.exchange(base,{signal:controller.signal});
+      }catch(error){
+        if(controller.signal.aborted)return {stopped:true};
+        return {...failure(error),pending:store.queued()};
+      }finally{retryController=null;}
+      save({...user,last:Date.now()});
+      return summary();
+    }
     if(action==='exchange'){
       validate(data.entries);
       store.capture(data.entries);
@@ -158,11 +189,12 @@ export function session(dir,port=50431){
       await store.exchange(base);
       if(store.reconcile())await store.exchange(base);
     }
-    catch(e){return {...result(),offline:true,revoked:e.message==='Sync HTTP 403'};}
+    catch(e){return {...result(),...failure(e)};}
     save({...user,last:Date.now()});
     return result();
   }
   return {close,async call(action,data={}){
+    if(action==='stopRetry'){retryController?.abort();return;}
     if(busy)throw Error('Busy');
     busy=true;
     try{return await run(action,data);}finally{busy=false;}

@@ -81,6 +81,7 @@ function offlineShell(desktop=false): Plugin {
         execFileSync(process.execPath,['tools/desktop-licenses.mjs',output],{stdio:'inherit'});
         return;
       }
+      execFileSync(process.execPath,['desktop/site.cjs',output,'--published']);
       const shell = ['index.html', 'manifest.webmanifest', 'help.html', 'icon.svg',
         'app-icon-192.png', 'app-icon-512.png', 'app-icon-maskable-512.png', 'fonts/SourceSerif4-OFL.txt', 'licenses/caitun-speex-MIT.txt', 'licenses/libspeex-BSD.txt', 'licenses/ts-fsrs-MIT.txt', 'licenses/pdf-lib.txt',
         ...walkAssets(path.join(output, 'assets')).map(file => 'assets/'+file)];

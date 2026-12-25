@@ -4,15 +4,15 @@ import {allNotes} from './reader-research-store';
 import {allBookRecords} from './reader-book-store';
 import {libraryKey,parseReaderLibrary} from './reader-files';
 import {withBookOperationLock} from './reader-book-journal';
-import {encodeArchive,isArchiveStorageKey,type ArchiveManifest} from './reader-archive-format';
+import {encodeArchive,isArchiveStorageKey,isProfileViewKey,type ArchiveManifest} from './reader-archive-format';
 import {readerIsEmpty,reviewReaderArchive} from './reader-archive-restore';
 
-function localSnapshot():Array<[string,string]>{
-  return readerStorage.keys().filter(isArchiveStorageKey).sort().map(k=>[k,readerStorage.getItem(k)!]);
+function localSnapshot(profile:boolean):Array<[string,string]>{
+  return readerStorage.keys().filter(k=>isArchiveStorageKey(k)||profile&&isProfileViewKey(k)).sort().map(k=>[k,readerStorage.getItem(k)!]);
 }
-export async function createResearchArchive(){
+export async function createResearchArchive(profile=false){
   return withBookOperationLock(async()=>{
-    const raw=readerStorage.getItem(libraryKey),storage=localSnapshot();
+    const raw=readerStorage.getItem(libraryKey),storage=localSnapshot(profile);
     const library=parseReaderLibrary(raw);
     const records=await allBookRecords(),notes=await allNotes();
     const pdfRecords=records.filter(r=>r.blob!==undefined);
@@ -23,7 +23,7 @@ export async function createResearchArchive(){
       notes:notes as unknown as Array<Record<string,unknown>>,
       pdfs:pdfRecords.map(r=>({bookId:r.bookId,size:r.blob!.size,type:r.blob!.type}))};
     const result=await encodeArchive(manifest,pdfRecords.map(r=>r.blob!));
-    if(readerStorage.getItem(libraryKey)!==raw||JSON.stringify(storage)!==JSON.stringify(localSnapshot())||
+    if(readerStorage.getItem(libraryKey)!==raw||JSON.stringify(storage)!==JSON.stringify(localSnapshot(profile))||
       JSON.stringify(notes)!==JSON.stringify(await allNotes()))
       throw new Error(tr('Данные изменились во время архивации. Остановите редактирование и повторите.'));
     return result;

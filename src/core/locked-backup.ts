@@ -3,7 +3,8 @@
 const block=1024*1024,maximum=1024*block;
 const magic=new TextEncoder().encode('PLATBAK1');
 const headerSize=37,tag=16;
-type Kind='study'|'reader';
+const kinds=['study','reader','profile'] as const;
+type Kind=typeof kinds[number];
 async function keyFor(password:string,header:Uint8Array<ArrayBuffer>){
   if(password.length<12||password.length>512)throw Error('Use 12 to 512 characters');
   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
@@ -17,12 +18,12 @@ function parameters(header:Uint8Array<ArrayBuffer>,index:number){
   return {name:'AES-GCM',iv,additionalData:header,tagLength:128};
 }
 function checkSize(n:number,kind:Kind){
-  if(n<1||n>(kind==='reader'?maximum:16*block))throw Error('Invalid size');
+  if(n<1||n>(kind==='profile'?maximum+17*block+16:kind==='reader'?maximum:16*block))throw Error('Invalid size');
 }
 export async function protect(blob:Blob,kind:Kind,password:string,progress=(n:number)=>{void n;}){
   checkSize(blob.size,kind);
   const header=crypto.getRandomValues(new Uint8Array(headerSize));
-  header.set(magic);header[8]=kind==='reader'?1:0;
+  header.set(magic);header[8]=kinds.indexOf(kind);
   new DataView(header.buffer).setUint32(9,blob.size);
   const key=await keyFor(password,header);
   const chunks:BlobPart[]=[header];
@@ -35,8 +36,8 @@ export async function protect(blob:Blob,kind:Kind,password:string,progress=(n:nu
 }
 export async function unlock(blob:Blob,password:string,progress=(n:number)=>{void n;}){
   const header=new Uint8Array(await blob.slice(0,headerSize).arrayBuffer());
-  if(header.length!==headerSize||!magic.every((v,i)=>header[i]===v)||header[8]>1)throw Error('Unsupported file');
-  const kind:Kind=header[8]===0?'study':'reader';
+  if(header.length!==headerSize||!magic.every((v,i)=>header[i]===v)||header[8]>=kinds.length)throw Error('Unsupported file');
+  const kind:Kind=kinds[header[8]];
   const size=new DataView(header.buffer).getUint32(9);
   checkSize(size,kind);
   if(blob.size!==headerSize+size+tag*Math.ceil(size/block))throw Error('Wrong file length');

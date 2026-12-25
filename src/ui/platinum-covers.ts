@@ -1,6 +1,6 @@
 import {dictionaryCover,lessonCover} from '../core/dictionary-cover';
 import {authoredLesson} from '../core/study';
-import {CARD_LIMIT,type Flashcard} from '../core/flashcards';
+import type {Flashcard} from '../core/flashcards';
 // Generic original artwork for the local-file edition; no hosted catalogue.
 const urls=import.meta.glob<string>('../assets/platinum-covers/*.png',{eager:true,query:'?url&no-inline',import:'default'});
 const books=Object.entries(urls).sort(([a],[b])=>a.localeCompare(b)).map(([,url])=>url);
@@ -18,6 +18,7 @@ let localCovers = new Map<string,string>();
 // Relative source IDs are only authoritative for this load of the library.
 let scope = Symbol();
 const cardSources = new Map<string,string>();
+const sourceCacheLimit=import.meta.env?.MODE==='desktop'?4000:1000;
 export function setCoverPack(covers: Map<string,string>) {
  localCovers = covers;
  scope = Symbol();
@@ -26,7 +27,7 @@ export function setCoverPack(covers: Map<string,string>) {
 export const coverScope = () => scope;
 export function rememberCardCover(card: Flashcard, sourceScope: symbol) {
  if (sourceScope !== scope || !localCovers.has(card.sourceId)) return;
- if (cardSources.size === CARD_LIMIT) cardSources.delete(cardSources.keys().next().value!);
+ if (cardSources.size === sourceCacheLimit) cardSources.delete(cardSources.keys().next().value!);
  cardSources.set(card.id,card.sourceId);
 }
 export const forgetCardCover = (id: string) => cardSources.delete(id);

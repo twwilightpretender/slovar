@@ -7,10 +7,12 @@ import {
 import {FSRS6Model,FSRS6_DEFAULT_WEIGHTS,FSRS6_MODEL_BOUNDS} from 'ts-fsrs/models/fsrs-6';
 import type {ArticlePart} from './protocol';
 // Card records are independent of dictionary HTML and existing profile keys.
-// Desktop holds up to 1000 cards from Readers alone. Keep room for
-// personal decks and subsequent review history without changing web quotas.
+// The desktop collection is limited by storage and by the size of a
+// restorable backup. The hosted profile still requires the old quotas.
 const desktop=import.meta.env?.MODE==='desktop';
-export const CARD_KEY='flashcards-v1',CARD_LIMIT=desktop?4000:1000,CARD_BYTES=desktop?2*1024*1024:512*1024;
+export const STUDY_ARCHIVE_BYTES=16*1024*1024;
+export const CARD_KEY='flashcards-v1',CARD_LIMIT=desktop?Infinity:1000,CARD_BYTES=desktop?STUDY_ARCHIVE_BYTES:512*1024;
+export const PROGRESS_BYTES=desktop?2*1024*1024:CARD_BYTES;
 export type Rating='again'|'hard'|'good'|'easy';
 // Reserve an internal source namespace so both v1 profile stores can keep
 // personal cards alongside dictionary references without a schema migration.
@@ -191,7 +193,7 @@ export function validProgress(row:unknown):row is ProgressRow{
 }
 export function decodeProgress(key:string,raw?:string|null):ProgressRow[]{
  if(raw==null)return [];
- if(raw.length>CARD_BYTES)throw Error('Flashcard storage limit');
+ if(raw.length>PROGRESS_BYTES)throw Error('Flashcard storage limit');
  const rows:unknown=JSON.parse(raw);
  if(!Array.isArray(rows)||rows.length>580||rows.some(r=>!validProgress(r)||progressKey(r[0])!==key)
   ||new Set(rows.map(r=>r[0])).size!==rows.length)throw Error('Invalid study history');
@@ -202,7 +204,7 @@ export function mergeProgress(key:string,raw:string|null|undefined,id:string,row
  const rows=decodeProgress(key,raw).filter(r=>r[0]!==id);
  if(row)rows.push(row);
  const value=JSON.stringify(rows);
- if(new TextEncoder().encode(value).length>CARD_BYTES)throw Error('Flashcard storage limit');
+ if(new TextEncoder().encode(value).length>PROGRESS_BYTES)throw Error('Flashcard storage limit');
  return value;
 }
 // A review is an immutable transition. Keep the original card for undo;

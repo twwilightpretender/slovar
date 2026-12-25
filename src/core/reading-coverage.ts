@@ -59,3 +59,38 @@ export function vocabularyLoad(picks:readonly ReadingPick[],group:(word:string)=
   }
   return {sample,expected:Math.round(expected*10)/10};
 }
+
+// Keep only numbers when comparing many chapters. The original picks retain
+// quote offsets and text and only need to live while a chapter is open.
+export function chapterSummary(profile:ReturnType<typeof readingCoverage>,tokens:number){
+  function workload(goal:ReadingGoal){
+    const {fresh,review,reachable}=profile.plan(goal);
+    return {fresh:fresh.length,review:review.length,reachable};
+  }
+  return {
+    tokens,total:profile.total,known:profile.tokens.known,
+    goals:{90:workload(90),95:workload(95),98:workload(98)}
+  };
+}
+
+export type ChapterSummary=ReturnType<typeof chapterSummary>;
+type Counts=Pick<ChapterSummary,'known'|'total'>;
+
+export function bookTotals(chapters:readonly Counts[]){
+  let known=0,total=0,included=0;
+  for(const row of chapters){
+    if(!row.total)continue;
+    known+=row.known;
+    total+=row.total;
+    included++;
+  }
+  return {known,total,included};
+}
+
+// A difference in percentage points, at the same precision as the two
+// displayed shares. Missing text and a chapter with no marks are distinct.
+export function familiarityChange(current:Counts,next:Counts){
+  if(!current.total||!next.total||(!current.known&&!next.known))return;
+  const tenths=(row:Counts)=>Math.floor(row.known*1000/row.total);
+  return (tenths(next)-tenths(current))/10;
+}

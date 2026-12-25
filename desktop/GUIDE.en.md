@@ -1,4 +1,4 @@
-# Platinum Dict Desktop 0.4.3
+# Platinum Dict Desktop 0.4.4
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
@@ -80,7 +80,7 @@ The cat stays in the main menu. Pet, feed and play to build trust. Each type of 
 
 ## Back up and restore
 
-Keep two separate files on another drive. An encrypted export protects that particular copy. Your active profile and automatic JSON backups remain unencrypted.
+Keep your backup on another drive. An encrypted export protects that particular copy. Your active profile and automatic JSON backups remain unencrypted.
 
 | What to save | Portable file | Restore behavior |
 | --- | --- | --- |
@@ -89,10 +89,10 @@ Keep two separate files on another drive. An encrypted export protects that part
 
 **Password-protected copies**
 
-1. Open **Data → Password-protected backup…**. Choose Protect cards and progress. Enter and confirm a password of at least 12 characters. Create the encrypted backup and confirm where to save the .pdbak.
-2. Repeat with Protect books and notes. Keep the two .pdbak files separately labelled. Store the passwords safely. Lost passwords cannot be recovered.
-3. To restore, use the same menu and select Decrypt a backup. Choose one .pdbak, enter the password and save the verified plaintext JSON or .slovar-archive to a private location. Repeat for the other file.
-4. Open **Data → Transfer data → Import from the website** and select the decrypted files. Decryption alone leaves the active profile untouched. Check the restored books and review dates before retiring the old copies.
+1. Open **Data → Password-protected backup…**. Select **Full learning profile**. Confirm a password of at least 12 characters and save the .pdbak on another drive. Keep the password safe. It cannot be recovered.
+2. On the new computer, select **Open or restore a backup**. Choose the file, enter the password and check the preview. A combined restore requires an empty reader with no cards. **Restore profile** restores your books, notes, reading positions, cards, review history and preferences. The app reloads automatically.
+3. Reconnect your dictionaries separately. Cloud keys and sync credentials stay on your device. Check restored books and review dates before retiring the old copies.
+4. For separate card or reader backups, including those from 0.4.3, the same dialog saves the verified plaintext JSON or .slovar-archive to a private location. Open **Data → Transfer data → Import from the website** and select these files.
 
 **Moving from the browser.** In My bookshelf, download a copy of cards and progress. In the reader, open the personal research archive menu and download the archive. Transfer these files using step 4. Automatic desktop backups cover cards only. Find them under **Data → Show backups**.
 

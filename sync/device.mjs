@@ -99,15 +99,17 @@ export function device(file,{account,device,token,key}){
     });
   }
   let busy=false;
-  async function exchange(url,{transport=fetch}={}){
+  async function exchange(url,{transport=fetch,signal}={}){
     // No production endpoint, DNS resolution, cookies, or redirects.
     check(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(url));
     if(busy)throw Error('Sync already running');
     busy=true;
     async function send(route,body){
+      signal?.throwIfAborted();
+      const deadline=AbortSignal.timeout(6000);
       const response=await transport(url+'/v1/'+route,{method:'POST',redirect:'error',credentials:'omit',
         headers:{'content-type':'application/json',authorization:'Bearer '+token},
-        body:JSON.stringify(body),signal:AbortSignal.timeout(6000)});
+        body:JSON.stringify(body),signal:signal?AbortSignal.any([signal,deadline]):deadline});
       if(!response.ok)throw Error('Sync HTTP '+response.status);
       const data=await response.json();
       check(Array.isArray(data)&&data.length<=8);
@@ -131,6 +133,8 @@ export function device(file,{account,device,token,key}){
       return position.get().cursor;
     }finally{busy=false;}
   }
+  const pendingCount=db.prepare('SELECT COUNT(*) AS n FROM events WHERE seq IS NULL');
+  const queued=()=>pendingCount.get().n;
   function state(){
     const records=new Map(),alternate=new Map();
     for(const row of all.iterate()){
@@ -141,10 +145,10 @@ export function device(file,{account,device,token,key}){
         if(data.name.startsWith('resolved/')&&data.value===true)alternate.delete(data.name.slice(9));
       }
     }
-    return {records,conflicts:[...alternate.values()],pending:db.prepare('SELECT COUNT(*) AS n FROM events WHERE seq IS NULL').get().n,cursor:position.get().cursor};
+    return {records,conflicts:[...alternate.values()],pending:queued(),cursor:position.get().cursor};
   }
   return {
-    exchange,state,queue,capture,
+    exchange,state,queue,capture,queued,
     queueAll(entries){return atomic(db,()=>Array.from(entries,([k,v])=>queue(k,v)));},
     resolve(op,alternate){
       const choice=state().conflicts.find(c=>c.op===op);

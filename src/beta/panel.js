@@ -1,4 +1,5 @@
 import {call,capture,plan} from './bridge.js';
+import {retryOutbox} from './retry.js';
 import {encode,decode} from '../../sync/qr/codec.mjs';
 import {label as t} from '../ui/reader-appearance';
 import './style.css';
@@ -56,9 +57,64 @@ export function installBeta(flush){
   const help=text=>el('p',text,'pbs-help');
   const row=(...items)=>{const box=el('div','','pbs-row');box.append(...items);return box;};
   const home=()=>button('home',t('Назад','Back'),dashboard);
-  const local=t('Отдельный тестовый профиль. Используйте учебные данные. Сетевой обмен запускается вручную.',
-    'Isolated test profile. Use sample data. Start each exchange manually.');
+  const local=t('Отдельный тестовый профиль. Используйте учебные данные.',
+    'Isolated test profile. Use sample data.');
+  let stopRetry,outcome;
+  const mark=()=>document.getElementById('pbs-open')?.classList.toggle('pbs-notice',!!(stopRetry||outcome));
+  async function endRetry(lock=false){
+    if(stopRetry)await stopRetry();
+    stopRetry=null;outcome=null;mark();
+    if(lock)await call('lock');
+    await dashboard();
+  }
+  function offerPreview(count){
+    if(!count)return;
+    body.append(row(button('preview',t('Посмотреть конфликты без отправки','Preview conflicts offline'),async()=>{
+      const pairs=await call('previewConflicts');
+      const titles=new Map();
+      show(el('h3',t('Конфликтов · ','Conflicts · ')+count),
+        help(t('Показаны сохранённые версии. Чтобы выбрать одну, вернитесь к обмену и проверьте входящие.',
+          'These are the saved versions. To choose one, go back to sync and review incoming changes.')),row(home()));
+      for(const {name,first,second} of pairs){
+        const block=el('div','','pbs-item');
+        block.append(el('p',t('Первая · ','First · ')+description(name,first,titles)),
+          el('p',t('Вторая · ','Second · ')+description(name,second,titles)));
+        body.append(block);
+      }
+      if(count>pairs.length)body.append(help(t('Показаны первые 100.','First 100 shown.')));
+    })));
+  }
+  function retryView(){
+    mark();
+    if(!dialog.open)return;
+    const lock=button('lock',t('Заблокировать','Lock'),()=>endRetry(true));
+    if(stopRetry){
+      show(el('h3',t('Автоповтор включён','Retry enabled')),
+        help(t('Можно закрыть это окно и продолжить читать. Отправится только сохранённая очередь. Новые правки останутся здесь. Входящие потребуют проверки.',
+          'You can close this panel and keep reading. Only the saved queue will be sent. New edits stay here. Incoming changes need your review.')),
+        help(t('Остановка и блокировка прервут повтор. Уже полученные сервером записи отозвать нельзя.',
+          'Stopping or locking cancels the retry. Records already received by the server cannot be recalled.')),
+        row(button('stop',t('Остановить повтор','Stop retry'),()=>endRetry()),lock));
+      return;
+    }
+    const message=outcome.revoked?t('Устройство отключено владельцем.','The owner revoked this device.'):
+      outcome.offline?t('Автоповтор остановлен. Проверьте подключение и очередь.','Retry stopped. Check the connection and queue.'):
+      t('Очередь отправлена. Конфликтов · ','Queue sent. Conflicts · ')+outcome.conflicts;
+    show(el('h3',message),help(t('Входящие не применены. Выберите категории и запустите обмен вручную, чтобы проверить изменения.',
+      'No incoming changes applied. Choose categories and start a manual exchange to review changes.')),
+      row(button('home',t('К обмену','Back to sync'),()=>endRetry(),true),lock));
+    offerPreview(outcome.conflicts);
+  }
+  function offerRetry(){
+    body.append(help(t('Отправить всю очередь при подключении? До 10 попыток в этом сеансе, даже при закрытом окне обмена. При перезапуске или блокировке повтор выключится.',
+      'Send the entire queue when connected? Up to 10 attempts this session, even with this panel closed. Restarting or locking turns retries off.')),
+      row(button('retry',t('Включить автоповтор','Enable retry'),()=>{
+        stopRetry=retryOutbox(call,result=>{stopRetry=null;outcome=result;retryView();});
+        retryView();
+      })));
+  }
   async function dashboard(){
+    if(stopRetry||outcome)return retryView();
     const user=await call('status');
     if(!user.unlocked){
       const pass=field('pass',t('Местный пароль · от 12 символов','Local password · at least 12 characters'),'password');
@@ -117,8 +173,10 @@ export function installBeta(flush){
       ...boxes.map(b=>b.box),help(t('Книги и словари остаются здесь. Для заметок откройте то же издание на втором устройстве. Карточки могут содержать цитаты. Ранее поставленные в очередь изменения отправятся при следующем обмене.',
       'Books and dictionaries stay here. Open the same edition on both devices for notes. Cards may include quotations. Previously queued changes will be sent on the next exchange.')),
       row(sync),row(devices,lock));
-    const snap=await call('snapshot');
-    if(snap.pending||snap.conflicts.length)status.textContent=t('В очереди · ','Queued · ')+snap.pending+t('   Конфликтов · ','   Conflicts · ')+snap.conflicts.length;
+    const snap=await call('summary');
+    if(snap.pending)offerRetry();
+    offerPreview(snap.conflicts);
+    if(snap.pending||snap.conflicts)status.textContent=t('В очереди · ','Queued · ')+snap.pending+t('   Конфликтов · ','   Conflicts · ')+snap.conflicts;
   }
   async function manage(user,invite){
     const devices=await call('devices');
@@ -168,9 +226,11 @@ export function installBeta(flush){
   async function review(original,data){
     if(data.offline){
       show(help(data.revoked?t('Устройство отключено владельцем.','The owner revoked this device.'):
-      t('Сервер недоступен. Изменения сохранены в очереди на диске. Повторите обмен после подключения.',
-      'Server unavailable. Changes are queued on disk. Try again when connected.')),
-      el('h3',t('В очереди · ','Queued · ')+data.pending),home());return;
+      data.retryable?t('Сервер недоступен. Повторите обмен после подключения.','Server unavailable. Try again when connected.'):
+      t('Обмен прерван. Проверьте данные и доступ к серверу.','Exchange interrupted. Check the data and server access.')),
+      el('h3',t('В очереди · ','Queued · ')+data.pending),home());
+      if(data.retryable&&data.pending)offerRetry();
+      return;
     }
     if(data.conflicts.length){
       const {name,op,value}=data.conflicts[0],primary=new Map(data.records).get(name);
@@ -212,7 +272,7 @@ export function installBeta(flush){
     const bar=document.querySelector('#pd-launcher .pj-shortcuts');
     if(!bar||bar.querySelector('#pbs-open'))return;
     const enter=el('button',t('Обмен · β','Sync · β'));enter.id='pbs-open';enter.onclick=launch;
-    bar.append(enter);
+    bar.append(enter);mark();
   }
   const refresh=()=>queueMicrotask(add);
   window.addEventListener('platinum-draw-shortcuts',refresh);

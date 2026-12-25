@@ -1,7 +1,7 @@
 import {collectCoverage,tokenizeCoverage} from '../core/coverage';
 import {rankReading,studyKey} from '../core/reading-picks';
 import {readingContext} from '../core/reading-card';
-import {readingRoute,readingSample,type Step} from '../core/chapter-plan';
+import {readingRoute,readingSample,routePassages,type Step} from '../core/chapter-plan';
 import type {ReaderLibrary,ReaderDocument} from './reader-files';
 import {textKey} from './reader-files';
 import {readerStorage} from './reader-storage';
@@ -64,7 +64,8 @@ export async function examples(host:HTMLElement,library:ReaderLibrary,book:strin
 export async function route(host:HTMLElement,library:ReaderLibrary,lang:string,goal:number,live:()=>boolean,visit:ReaderVisit){
   const status=el('p');status.setAttribute('role','status');
   host.replaceChildren(status);
-  let failed=false,partial=false;
+  let failed=false;
+  const partial=new Set<string>();
   const items=itemsOf(library,()=>{failed=true;})
     .filter(w=>w.lang===lang&&!w.state.finished).sort((a,b)=>b.state.updated-a.state.updated);
   const candidates=items.slice(0,30);
@@ -74,14 +75,16 @@ export async function route(host:HTMLElement,library:ReaderLibrary,lang:string,g
     status.textContent=t('Сравниваю книги · ','Comparing books · ')+(index+1)+' / '+candidates.length;
     const sections:{text:string;title:string}[]=[];
     const n=Math.min(5,work.docs.length);
-    if(n!==work.docs.length)partial=true;
+    if(n!==work.docs.length)partial.add(work.id);
     try{
       for(let i=0;i<n;i++){
         if(!live())return;
         const doc=work.docs[n===1?0:Math.round((work.docs.length-1)*i/(n-1))];
         const text=await textOf(doc);
-        if(text.length>2400)partial=true;
-        sections.push({title:work.title,text:readingSample(text,2400)});
+        const slots=Math.floor(5/n)+(i<5%n?1:0);
+        const excerpt=routePassages(text,slots);
+        if(excerpt.partial)partial.add(work.id);
+        for(const passage of excerpt.samples)sections.push({title:work.title,text:passage});
       }
       if(!live())return;
       const corpus=await collectCoverage(sections);
@@ -106,7 +109,8 @@ export async function route(host:HTMLElement,library:ReaderLibrary,lang:string,g
     const line=el('div','','ch-step'),metrics=el('p');
     line.append(el('small',t('Шаг ','Step ')+(list.childElementCount+1)),action);
     const projection=Math.floor(100*s.projected);
-    metrics.append(t('Знакомо сейчас · ','Known now · ')+Math.floor(100*s.coverage)+'%');
+    metrics.append((partial.has(s.id)?t('Знакомо в отрывках · ','Known in excerpts · '):
+      t('Знакомо сейчас · ','Known now · '))+Math.floor(100*s.coverage)+'%');
     if(s.projected>s.coverage)metrics.append(t('  /  После предыдущих книг · ','  /  After earlier books · ')+projection+'%');
     info.append(line,metrics,el('b',t('Выучить для цели ','Learn for ')+goal+'% · '+s.learn));
     if(s.examples.length)info.append(el('small',s.examples.join(' · ')));
@@ -115,7 +119,7 @@ export async function route(host:HTMLElement,library:ReaderLibrary,lang:string,g
   }
   host.append(list,el('small',t('До 30 последних книг на выбранном языке. Считаем повторы после фильтрации служебных слов.',
     'Up to 30 recent books in the selected language. Counts include repeats and exclude function words.')+
-    (partial?t(' Для длинных книг берём до пяти отрывков по 2400 символов.',' Long books are sampled with up to five passages of 2,400 characters each.'):'')+
+    (partial.size?t(' Для длинных книг берём до пяти отрывков из разных частей, суммарно до 12 000 символов.',' Long books are sampled in up to five passages, with a combined limit of 12,000 characters.'):'')+
     (failed?t(' Некоторые книги недоступны.',' Some books could not be read.'):'')
   ));
 }

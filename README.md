@@ -10,13 +10,13 @@
 | [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
 | [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 70 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
 
-### Настольная версия 0.4.3
+### Настольная версия 0.4.4
 
-Здесь собраны исходники тестовой версии. На сайте может быть другая сборка. Системные установщики предварительного выпуска пока без подписи издателя. Сохраните [две отдельные копии данных](desktop/GUIDE.en.md#back-up-and-restore) до обновления.
+Здесь собраны исходники тестовой версии. На сайте может быть другая сборка. Системные установщики предварительного выпуска пока без подписи издателя. Сохраните [резервную копию данных](desktop/GUIDE.en.md#back-up-and-restore) до обновления.
 
 - **Чтение.** В меню «Чтение» можно продолжить книгу с сохранённого места, настроить стартовый экран и подобрать рассказ под запас знакомых слов. Для одновременного поиска в подключённых словарях, книгах, карточках и заметках нажмите **Ctrl+Shift+P** в Windows или **⌘⇧P** на Mac.
 - **Тренировки.** Заполните пропуски в цитатах, вернитесь к трудным словам или включите диктант. В календаре занятий видны дни чтения и повторений.
-- **Перенос.** Для Anki есть APKG и TSV, для Obsidian — Markdown с оглавлением. В «Данные → Копия с паролем…» можно отдельно защитить архив читалки и прогресс карточек. Синхронизация пока проверяется на [изолированном стенде](sync/).
+- **Перенос.** Для Anki есть APKG и TSV, для Obsidian — Markdown с оглавлением. В «Данные → Копия с паролем…» можно сохранить книги, заметки, карточки, расписание и настройки одним файлом. Синхронизация пока проверяется на [изолированном стенде](sync/).
 
 [Запуск и тесты](desktop/README.md) · [Упаковка для Windows и Mac](desktop/PACKAGING.md) · [Компоненты и лицензии](desktop/THIRD-PARTY.md) · [Книги и словари](#главное) · [Браузеры](#браузеры)
 
@@ -28,7 +28,7 @@
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.4.3 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 100 short readings with 1,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.4.4 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 100 short readings with 1,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 

@@ -57,3 +57,26 @@ test('route reuses vocabulary from previous steps without mutating known marks',
   assert.equal(route[1].projected,.5);
   assert.deepEqual([...known],['book']);
 });
+test('single-file reading path samples the beginning, middle and ending, preserving word boundaries',async()=>{
+  const {routePassages}=await model;
+  const text='foreword '.repeat(1250)+'middle '.repeat(1750)+'ending '.repeat(1750);
+  const {samples,partial}=routePassages(text,5);
+  assert.equal(partial,true);
+  assert.equal(samples.length,5);
+  assert.ok(samples.every(p=>p.length<=2400));
+  assert.deepEqual([...new Set(samples.join(' ').trim().split(/\s+/))],['foreword','middle','ending']);
+  assert.deepEqual(routePassages('book '.repeat(2400),5),{samples:['book '.repeat(2400)],partial:false});
+  assert.deepEqual(routePassages('🌊'.repeat(20_000),5).samples,[]);
+});
+test('28-day vocabulary map covers a leap day and dates the second recall once',async()=>{
+  const {growth}=await model;
+  const item=(key,day)=>({key,stats:{remembered:2,days:[[day,2,0]]}});
+  const r=growth([item('tree','2024-02-29'),item('tree','2024-03-01'),item('fire','2024-02-28'),
+    item('bird','2024-03-27'),item('boat','2024-03-28')],new Date(2024,2,27));
+  assert.equal(r.days.size,28);
+  assert.equal([...r.days.keys()][0],'2024-02-29');
+  assert.equal(r.days.get('2024-02-29'),1);
+  assert.equal(r.days.get('2024-03-01'),0);
+  assert.equal(r.days.get('2024-03-27'),1);
+  assert.equal(r.recent,2);
+});

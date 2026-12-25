@@ -53,14 +53,37 @@ export function readingSample(text:string,limit:number){
   return text.slice(0,end);
 }
 
+// A long TXT is a single document, often with credits at the beginning.
+// Spread the reading-path budget across the body and ending too. A cut
+// through a token removes it from the passage rather than creating a word.
+export function routePassages(text:string,slots:number){
+  const limit=2400;
+  if(text.length<=slots*limit)return {samples:[text],partial:false};
+  const samples:string[]=[];
+  for(let i=0;i<slots;i++){
+    const offset=Math.floor((text.length-limit)*(slots===1?0.5:i/(slots-1)));
+    let start=offset;
+    const end=offset+limit;
+    if(start>0&&!/\s/u.test(text[start-1])){
+      while(start<end&&!/\s/u.test(text[start]))start++;
+    }
+    const sample=readingSample(text.slice(start,end+1),end-start);
+    if(sample.trim())samples.push(sample);
+  }
+  return {samples,partial:true};
+}
+
 const dayKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 
 // Date each word once, on its second recorded successful answer. Old
 // profiles can have only the last few daily rows. Avoid inventing dates.
 export function growth(records:Iterable<{key:string;stats:Flashcard['stats']}>,today=new Date()){
-  const end=dayKey(today),start=new Date(today);
-  start.setDate(start.getDate()-27);
-  const since=dayKey(start);
+  const end=dayKey(today),days=new Map<string,number>();
+  for(let i=27;i>=0;i--){
+    const date=new Date(today);
+    date.setDate(today.getDate()-i);
+    days.set(dayKey(date),0);
+  }
   const events=new Map<string,string|null>();
   for(const {key,stats} of records){
     if(!key||!stats||stats.remembered<2||events.get(key)===null)continue;
@@ -78,11 +101,11 @@ export function growth(records:Iterable<{key:string;stats:Flashcard['stats']}>,t
   let recent=0,unplaced=0;
   for(const day of events.values()){
     if(!day){unplaced++;continue;}
-    if(day>=since)recent++;
+    if(days.has(day)){recent++;days.set(day,days.get(day)!+1);}
     const month=day.slice(0,7);
     if(months.has(month))months.set(month,months.get(month)!+1);
   }
-  return {recent,unplaced,months};
+  return {recent,unplaced,months,days};
 }
 
 export function estimateDays(words:number,perDay:number){

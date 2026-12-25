@@ -1,11 +1,11 @@
 import revisions from '../editions/revisions-043.json';
 import {CARD_LIMIT,newCardId,manualLanguage,manualLanguages,manualSource,type ManualLanguage,type Flashcard} from './flashcards';
-import {planStudyImport,readStudy} from './study-storage';
+import {archiveLimit,planStudyImport,readStudy} from './study-storage';
 
 export type LessonPack={title:string;cards:{language:ManualLanguage;front:string;back:string}[]};
 type Item=LessonPack['cards'][number];
 type SourceLanguage=(id:string)=>string;
-export const lessonBytes=1024*1024;
+export const lessonBytes=import.meta.env?.MODE==='desktop'?archiveLimit:1024*1024;
 const format='platinum-lesson',version=1;
 
 export class LessonError extends Error{
@@ -49,14 +49,19 @@ export function parseLesson(raw:string):LessonPack{
 export function pasteLesson(raw:string,language:ManualLanguage,title:string):LessonPack{
  checkSize(raw);
  const cards:Item[]=[];
- for(const [i,line] of raw.split(/\r\n?|\n/).entries()){
+ // Iterate rather than splitting a large pasted sheet into millions of lines.
+ let i=0;
+ for(const [line] of raw.matchAll(/[^\r\n]*(?:\r\n?|\n|$)/g)){
+  i++;
   if(!line.trim())continue;
   const fields=line.split('\t');
-  if(fields.length!==2)throw new LessonError('columns',i+1);
+  if(fields.length!==2)throw new LessonError('columns',i);
   const c={language,front:fields[0].trim(),back:fields[1].trim()};
-  checkItem(c,i+1);
+  checkItem(c,i);
   cards.push(c);
   if(cards.length>CARD_LIMIT)throw new LessonError('count');
+  // Even an empty pair takes over 128 bytes once the v1 fields are added.
+  if(cards.length*128>archiveLimit)throw new LessonError('size');
  }
  return checked({title,cards});
 }

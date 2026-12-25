@@ -37,19 +37,24 @@ function candidates({words,language,title,sections}:Options,existing:Flashcard[]
  const known=marks('reader-known-v1:'+language);
  const skip=marks('reader-skip-v1:'+language+':'+selectionKey(title,sections));
  const seen=new Set(savedForms(language,existing).keys());
- const rows:Candidate[]=[];
+ const rows:{word:Word;key:string}[]=[];
  let total=0;
  for(const word of words){
   const key=studyKey(word.word,language);
   if(seen.has(key)||skip.has(key)||known.has(key)||word.word.length>256||!word.contexts.length)continue;
   seen.add(key);total++;
   if(rows.length>=CARD_LIMIT)continue;
+  rows.push({word,key});
+ }
+ // A book may have 100,000 distinct words. Only extract context for the
+ // requested selection and the six sample words on the options screen.
+ function candidate({word,key}:typeof rows[number]):Candidate{
   const hit=word.contexts[0],draft=excerpt(sections[hit.section],hit.start,hit.end,title,language);
   const front=language==='de'&&/^\p{Lu}/u.test(draft.quote)?word.word[0].toUpperCase()+word.word.slice(1):word.word;
-  rows.push({front,draft,key});
+  return {front,draft,key};
  }
  const free=CARD_LIMIT-existing.filter(c=>!progressKey(c.id)).length;
- return {rows,total,max:Math.min(free,total)};
+ return {rows,total,candidate,max:Math.min(free,total)};
 }
 
 function dictionaryOption(language:string,sources:CoverageSource[],role:'translation'|'definition'){
@@ -79,7 +84,7 @@ export function openBookCards(options:Options){
  if(document.getElementById('book-cards'))return;
  const {title,words,remote,language}=options;
  const existing=readFlashcards(),decks=new Set(existing.map(c=>c.deck));
- const {total,max,rows}=candidates(options,existing);
+ const {total,max,rows,candidate}=candidates(options,existing);
  const dialog=el('dialog');dialog.id='book-cards';
  const heading=el('h2',say('Набор из книги','Set from a book'));heading.id='book-cards-title';
  dialog.setAttribute('aria-labelledby',heading.id);
@@ -110,6 +115,7 @@ export function openBookCards(options:Options){
   (total<words.length?say(' · Исключено повторов, знакомых, пропущенных и слишком длинных слов · ',' · Duplicates, known, skipped and overlong words excluded · ')+(words.length-total):'')+
   (total>max?say(' · Свободных мест · ',' · Free slots · ')+max:'');
  const sample=el('p','','book-sample');
+ const examples=rows.slice(0,6).map(row=>candidate(row).front);
  const example=toggle(say('Пример из книги','Example from the book'),true);example.input.id='book-example';
  const sourcesPanel=el('div');
  settings.append(summary,sample,el('h3',say('Оборот карточки','Card back')),example.label,sourcesPanel);
@@ -156,10 +162,13 @@ export function openBookCards(options:Options){
   if(busy)return;
   const n=count.valueAsNumber,dicts=selected();
   const valid=count.validity.valid&&Number.isInteger(n);
-  const checked=prepared.filter(x=>x.include&&x.back.trim().length);
-  const skipped=prepared.filter(x=>!x.back.trim()).length;
-  const partial=prepared.filter(x=>x.back.trim()&&x.missing).length;
-  sample.textContent=valid?rows.slice(0,Math.min(n,6)).map(x=>x.front).join(' · ')+(n>6?' …':''):'';
+  let checked=0,skipped=0,partial=0;
+  for(const x of prepared){
+   if(!x.back.trim()){skipped++;continue;}
+   if(x.include)checked++;
+   if(x.missing)partial++;
+  }
+  sample.textContent=valid?examples.slice(0,n).join(' · ')+(n>6?' …':''):'';
   const issue=!name.value.trim()?say('Укажи название.','Enter a name.'):
    decks.has(name.value.trim())?say('Это название занято. Выбери другое.','This name is in use. Choose another.'):
    !valid?say('Введи число от 1 до ','Enter a number from 1 to ')+max:
@@ -170,10 +179,10 @@ export function openBookCards(options:Options){
    new Set(dicts.map(s=>s.id)).size!==dicts.length?say('Для перевода и определения нужны разные словари.','Choose different sources for the translation and definition.'):
    remote&&!consent.input.checked?say('Нужно согласие на передачу данных.','Permission to send data is required.'):'';
   status.textContent=issue||(!review.hidden?
-   say('Выбрано · ','Selected · ')+checked.length+
+   say('Выбрано · ','Selected · ')+checked+
     (partial?say(' · Не все статьи найдены · ',' · Missing some entries · ')+partial:'')+
     (skipped?say(' · Без ответа, пропустим · ',' · No answer, skipping · ')+skipped:''):'');
-  submit.disabled=!!issue||!review.hidden&&!checked.length;
+  submit.disabled=!!issue||!review.hidden&&!checked;
   preview.disabled=!!issue;preview.hidden=!review.hidden;back.hidden=review.hidden;
  }
  settings.oninput=review.oninput=update;
@@ -182,9 +191,20 @@ export function openBookCards(options:Options){
   progress.hidden=!active;cancel.disabled=false;
   if(!active)update();
  }
- function showReview(){
+ function showReview(start=0){
   settings.hidden=true;review.hidden=false;review.replaceChildren(el('h3',name.value.trim()));
-  for(const row of prepared){
+  const pageSize=100,end=Math.min(prepared.length,start+pageSize);
+  function pager(){
+   if(prepared.length<=pageSize)return;
+   const controls=el('div','','book-actions');
+   const previous=button(say('Назад','Back'),()=>showReview(start-pageSize),'chip');
+   const next=button(say('Дальше','Next'),()=>showReview(end),'chip');
+   previous.disabled=!start;next.disabled=end===prepared.length;
+   controls.append(previous,el('small',`${start+1}–${end} / ${prepared.length}`),next);
+   review.append(controls);
+  }
+  pager();
+  for(const row of prepared.slice(start,end)){
    const item=el('section'),{input,label}=toggle(row.front,row.include);
    const area=el('textarea');area.rows=Math.min(9,Math.max(3,row.back.split('\n').length+1));area.maxLength=1200;area.value=row.back;
    area.setAttribute('aria-label',say('Оборот · ','Card back · ')+row.front);
@@ -195,7 +215,7 @@ export function openBookCards(options:Options){
    if(row.missing)item.append(el('small',say('Не найдено статей · ','Missing entries · ')+row.missing));
    item.append(area);review.append(item);
   }
-  dialog.scrollTop=0;
+  pager();dialog.scrollTop=0;
  }
  async function prepare(previewOnly:boolean){
   if(busy||submit.disabled)return;
@@ -206,8 +226,9 @@ export function openBookCards(options:Options){
    progress.max=n;progress.value=0;
    try{
     // One word in flight. Drop the articles before requesting the next word.
-    for(const row of rows.slice(0,n)){
+    for(let i=0;i<n;i++){
      if(!dialog.open||!options.current())return;
+     const row=candidate(rows[i]);
      status.textContent=say('Готовлю карточки · ','Preparing cards · ')+(prepared.length+1)+' / '+n;
      const articles=ids.length?await options.lookup(ids,row.front):new Map<string,string[]>();
      const answer=bookAnswer(row.front,row.draft,example.input.checked,dicts,articles);

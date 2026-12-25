@@ -127,3 +127,107 @@ test('a different shelf timestamp at the same place is not a reading conflict',a
   const change=await exchange(b,position(11,4));
   assert.equal(change.conflicts.length,1);
 });
+
+test('outbox retry after offline restart only uploads the queue and leaves a concurrent edit for manual choice',async t=>{
+  const {a,b,stop,start}=await pair(t);
+  const card=n=>['card/test',{reviews:n}];
+  await exchange(a,card(2));
+  const baseline=await exchange(b);
+  await b.call('applied',{cursor:baseline.cursor,entries:[card(2)]});
+  await stop();
+  const failure=await exchange(b,card(3));
+  assert.equal(failure.retryable,true);
+  assert.equal(failure.pending,1);
+  await b.call('lock');
+  await assert.rejects(b.call('retry'));
+  await start();
+  await exchange(a,card(4));
+  await b.call('unlock',{password});
+  assert.equal((await b.call('snapshot')).pending,1);
+  await assert.rejects(b.call('retry',{entries:[card(5)]}));
+  const request=b.call('retry');
+  await assert.rejects(b.call('retry'),/Busy/);
+  assert.deepEqual(await request,{pending:0,conflicts:1});
+  await assert.rejects(b.call('retry'));
+  await stop();
+  assert.deepEqual(await b.call('summary'),{pending:0,conflicts:1});
+  assert.deepEqual(await b.call('previewConflicts'),[{name:'card/test',first:card(4)[1],second:card(3)[1]}]);
+  await start();
+  const preview=await b.call('snapshot');
+  assert.equal(preview.cursor,3);
+  assert.deepEqual(preview.records,[card(4)]);
+  assert.deepEqual(preview.conflicts[0].value,card(3)[1]);
+  assert.equal((await exchange(b,card(3))).cursor,3);
+  const chosen=await b.call('resolve',{cursor:preview.cursor,op:preview.conflicts[0].op,alternate:true});
+  assert.deepEqual(chosen.records,[card(3)]);
+  assert.deepEqual((await exchange(a,card(4))).records,[card(3)]);
+});
+test('stopping an in-flight retry keeps the encrypted queue and a revoked device cannot retry automatically',async t=>{
+  const {createServer}=await import('node:http');
+  const {once}=await import('node:events');
+  const {a,b,stop,start,next,port}=await pair(t);
+  await stop();
+  await exchange(b,entry);
+  const stalled=createServer();
+  stalled.listen(port,'127.0.0.1');
+  await once(stalled,'listening');
+  try{
+    const received=once(stalled,'request',{signal:AbortSignal.timeout(3000)});
+    const request=b.call('retry');
+    await received;
+    await b.call('stopRetry');
+    assert.deepEqual(await request,{stopped:true});
+    assert.equal((await b.call('snapshot')).pending,1);
+  }finally{
+    stalled.closeAllConnections();
+    await new Promise(resolve=>stalled.close(resolve));
+  }
+  await start();
+  await a.call('revoke',{id:next.id});
+  assert.deepEqual(await b.call('retry'),{offline:true,revoked:true,retryable:false,pending:1});
+});
+test('outbox retry runs once on reconnect, suppresses overlap and cancels pending timers on stop or page exit',async t=>{
+  const {retryOutbox}=await import('../src/beta/retry.js');
+  const target=new EventTarget();
+  const wake=()=>target.dispatchEvent(new Event('online'));
+  t.mock.timers.enable({apis:['setTimeout']});
+  let calls=0,finished=0,release;
+  const call=async action=>{
+    assert.equal(action,'retry');
+    calls++;
+    return new Promise(resolve=>release=resolve);
+  };
+  const finish=()=>finished++;
+  const stop=retryOutbox(call,finish,target);
+  t.mock.timers.tick(4999);
+  assert.equal(calls,0);
+  wake();wake();t.mock.timers.tick(60000);
+  assert.equal(calls,1);
+  release({pending:1,retryable:true});await new Promise(setImmediate);
+  t.mock.timers.tick(9999);assert.equal(calls,1);
+  t.mock.timers.tick(1);assert.equal(calls,2);
+  release({pending:0});await new Promise(setImmediate);
+  wake();t.mock.timers.tick(60000);await stop();
+  assert.equal(calls,2);
+  assert.equal(finished,1);
+  const cancel=retryOutbox(call,finish,target);
+  await cancel();wake();t.mock.timers.tick(60000);
+  retryOutbox(call,finish,target);
+  target.dispatchEvent(new Event('pagehide'));
+  wake();t.mock.timers.tick(60000);
+  assert.equal(calls,2);
+});
+test('automatic outbox retry is bounded even when the network keeps flapping',async t=>{
+  const {retryOutbox}=await import('../src/beta/retry.js');
+  const target=new EventTarget();
+  t.mock.timers.enable({apis:['setTimeout']});
+  let calls=0,finished=0;
+  retryOutbox(async()=>{calls++;return {offline:true,pending:1,retryable:true};},()=>finished++,target);
+  for(let i=0;i<15;i++){
+    target.dispatchEvent(new Event('online'));
+    await new Promise(setImmediate);
+  }
+  t.mock.timers.tick(60000);
+  assert.equal(calls,10);
+  assert.equal(finished,1);
+});
