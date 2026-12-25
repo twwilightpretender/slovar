@@ -1,0 +1,34 @@
+#book-cards{box-sizing:border-box;width:min(560px,94vw);max-width:94vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:0 clamp(14px,4vw,25px);font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+#book-cards::backdrop{background:#10141a80}
+#book-cards [hidden],#book-cards [role=status]:empty{display:none!important}
+#book-cards header,#book-cards footer{position:sticky;z-index:1;background:var(--bg);padding-block:14px}
+#book-cards header{top:0;display:flex;align-items:center;gap:12px;justify-content:space-between;border-bottom:1px solid var(--line)}
+#book-cards footer{bottom:0;border-top:1px solid var(--line)}
+#book-cards h2,#book-cards h3{margin:0;font:500 24px/1.2 var(--h1font,Georgia)}
+#book-cards h3{font-size:21px;margin:12px 0}
+#book-cards fieldset{margin:0;min-width:0;border:0;padding:16px 0}
+#book-cards .chip{min-height:42px;white-space:normal;line-height:1.3}
+#book-cards .coverage-primary{font-weight:600;background:var(--accent-soft);border-color:var(--accent)}
+#book-cards .book-actions{display:flex;gap:8px;justify-content:end}
+#book-cards .book-actions>*{min-width:0;flex:0 1 auto}
+#book-cards :is(input:not([type=checkbox]),textarea){box-sizing:border-box;width:100%;margin-block-start:5px;padding:8px 10px;display:block;font:16px/1.45 system-ui,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:var(--rs)}
+#book-cards textarea{resize:vertical;min-height:72px;margin-bottom:12px}
+#book-cards .book-size{display:flex;align-items:end;gap:10px;margin-block-start:10px}
+#book-cards .book-size label{flex:1}
+#book-cards .book-sample{color:var(--accent);font:18px/1.4 Georgia,serif;margin:3px 0 16px}
+#book-cards .book-summary,#book-cards small{display:block;color:var(--muted);font-size:13px;margin:8px 0}
+#book-cards .book-check{display:flex;align-items:start;gap:10px;min-height:26px;padding:8px 0;cursor:pointer}
+#book-cards .book-check input{flex-shrink:0;margin:2px 0 0;width:18px;height:18px;accent-color:var(--accent)}
+#book-cards .book-check input:disabled+span{color:var(--muted)}
+#book-cards .book-sources{max-height:170px;overflow:auto;background:var(--panel);padding:5px 12px;border:1px solid var(--line);font-size:14px}
+#book-cards .book-sources small{margin:0}
+#book-cards fieldset+fieldset .book-check{font:20px/1.25 Georgia,serif}
+#book-cards fieldset+fieldset section{border-top:1px solid var(--line);padding-block:6px}
+#book-cards progress{width:100%;accent-color:var(--accent)}
+#book-cards [role=status]{font-size:14px;margin:0 0 8px}
+@media(max-width:440px){
+ #book-cards h2{font-size:21px}
+ #book-cards .chip{padding-inline:9px;font-size:14px}
+ #book-cards .book-actions>*{flex:1}
+ #book-cards .book-size input{min-width:64px}
+}

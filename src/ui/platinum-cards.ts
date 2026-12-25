@@ -310,7 +310,7 @@ export function installFlashcards(out:HTMLElement,sourceAvailable:(id:string)=>b
   if(!editor.open)editor.showModal();(draft?back:personal||back.value?front:back).focus();
  }
  return {
-  attach,view,
+  attach,view,startDeck:workspace.startDeck,
   practiceFragment(scope:Fragment){
    if(!flashcardsAvailable())return false;
    const rows=fragmentCards(get(),scope,manualLanguages).sort((a,b)=>a.reviews-b.reviews||a.due-b.due).slice(0,10);

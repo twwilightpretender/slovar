@@ -128,7 +128,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   }
   if(page==='today')today(rows,now);
   else if(page==='sets'){
-   if(catalogAvailable()&&openBook)view.append(button(say('Слова из книги','Words from a book'),openBook,'pd-from-book'));
+   if(openBook)view.append(button(say('Слова из книги','Words from a book'),openBook,'pd-from-book'));
    if(catalogAvailable())view.append(studyPack(all(),name=>{
     deck=name;filter='all';options.direction='forward';refresh('browse');
     notice(say('Набор добавлен','Set added'));
@@ -338,6 +338,14 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  window.addEventListener('pd-study-restored',()=>{if(view.open)refresh();});
  window.addEventListener('storage',e=>{if(view.open&&isStudyStorageKey(e.key))refresh();});
  return {
+  startDeck(name:string){
+   deck=name;filter='all';options.direction='forward';
+   options.motion=platinumPreference('pd-motion','1')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+   view.dataset.motion=options.motion?'on':'off';
+   if(!view.open)view.show();
+   refresh('browse');
+   start(dueBatch(available().filter(c=>c.deck===name),Date.now(),5,5));
+  },
   practiceFragment(rows:Flashcard[]){
    options.motion=platinumPreference('pd-motion','1')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
    view.dataset.motion=options.motion?'on':'off';

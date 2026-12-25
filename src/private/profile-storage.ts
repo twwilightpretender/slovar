@@ -114,6 +114,21 @@ function privateCards(){
  return decodeCards(values.get(CARD_KEY)).map(c=>sessionCards.get(c.id)??c);
 }
 export function readFlashcards(){return privateMode?privateCards():readStudy(localStorage);}
+// Same import interface as the server build. The legacy private profile
+// keeps only the v1 bucket in memory and never touches public localStorage.
+export const studyStorage=()=>privateMode?{
+ getItem:(k:string)=>values.get(k)??null,
+ setItem:(k:string,v:string)=>{values.set(k,v);},
+ removeItem:(k:string)=>{values.delete(k);}
+}:localStorage;
+export async function applyStudyPlan(plan:{apply:()=>void}){
+ if(!privateMode)return plan.apply();
+ if(!enabled||!flashcardsAvailable())throw Error('Flashcards unavailable');
+ const existing=new Set(privateCards().map(c=>c.id));
+ plan.apply();
+ for(const card of privateCards())if(!existing.has(card.id))queue.push({type:'cardPut',card:legacyCard(card)});
+ if(!await flushPreferences()||cardConflict)throw Error('Study import unconfirmed');
+}
 function changeCard(id:string,card:Flashcard|null,expected?:Flashcard|null){
  if(!flashcardsAvailable()||card&&!validCard(card))throw Error(tr('Карточки недоступны или данные некорректны.'));
  try{

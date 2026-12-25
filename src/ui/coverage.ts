@@ -1,4 +1,4 @@
-import {collectCoverage,summarizeCoverage,csvCell,MAX_COVERAGE_SOURCES,type CoverageBook,type CoverageCorpus,type CoverageSection} from '../core/coverage';
+import {collectCoverage,summarizeCoverage,csvCell,MAX_COVERAGE_SOURCES,type CoverageBook,type CoverageCorpus,type CoverageSection,type CoverageWord} from '../core/coverage';
 import {importEpub,type ImportedBook} from './reader-epub';
 import {decodeReaderText} from './reader-files';
 import type {ReadingDraft} from '../core/flashcards';
@@ -15,13 +15,16 @@ const percent=(n:number,total:number)=>total?(100*n/total).toLocaleString(uiEngl
 const codes=['—','≈','~','✓'];
 const meaning=(n:number)=>[t('Нет в индексе','Not indexed'),t('Возможная лемма','Candidate lemma'),t('Нормализованное совпадение','Normalized spelling'),t('Точная словоформа','Literal word form')][n];
 const pause=()=>new Promise<void>(r=>setTimeout(r,0));
-export interface CoverageSource {id:string;name:string;language:string;enabled:boolean}
+export interface CoverageSource {id:string;name:string;language:string;enabled:boolean;to:string;type:string;bidirectional?:boolean}
 export interface CoverageLibraryItem {id:string;title:string;author?:string;language?:string}
 interface Actions {
  remote?:boolean;
  generation:()=>number|undefined;
+ indexing:()=>boolean;
  cardsAvailable:boolean;
  createCard?:(draft:ReadingDraft,added?:()=>void)=>void;
+ startDeck?:(name:string)=>void;
+ cardArticles:(generation:number,ids:string[],word:string)=>Promise<Map<string,string[]>>;
  sources:()=>CoverageSource[];
  library:()=>CoverageLibraryItem[];
  readBook:(id:string,check:()=>void)=>Promise<CoverageBook>;
@@ -58,8 +61,8 @@ export function attachCoverage(actions:Actions){
  const sourceSummary=el('summary');const sourceRows=el('div');sourceRows.id='coverage-source-list';
  const refresh=button(t('Обновить список','Refresh sources'),()=>{refreshSources();refreshBooks();});
  const sourceTools=el('div');sourceTools.className='coverage-source-tools';
- const all=button(t('Все готовые','All ready'),()=>{selected=new Set(available.map(s=>s.id));renderSources();invalidate();});
- const none=button(t('Снять выбор','Clear selection'),()=>{selected.clear();renderSources();invalidate();});
+ const all=button(t('Все готовые','All ready'),()=>{customSources=true;selected=new Set(available.map(s=>s.id));renderSources();invalidate();});
+ const none=button(t('Снять выбор','Clear selection'),()=>{customSources=true;selected.clear();renderSources();invalidate();});
  const defaults=button(t('По языку книги','Book language'),()=>{selectDefaults();renderSources();invalidate();});
  sourceTools.append(all,none,defaults,refresh);sourceBox.append(sourceSummary,sourceTools,sourceRows);
  const morph=el('input');morph.type='checkbox';morph.id='coverage-morph';morph.checked=true;
@@ -79,7 +82,7 @@ export function attachCoverage(actions:Actions){
  const output=el('section');output.id='coverage-results';dialog.append(head,intro,controls,output);document.body.append(dialog);
  if(actions.createCard)foot.before(hint);
  let book:CoverageBook|undefined,available:CoverageSource[]=[],selected=new Set<string>(),result:Result|undefined;
- let revision=0,busy=false,sourceGeneration:number|undefined,loadedChoice='';
+ let revision=0,busy=false,customSources=false,sourceGeneration:number|undefined,loadedChoice='';
  const syncControls=()=>{
   run.disabled=busy||!book||!selected.size||selected.size>MAX_COVERAGE_SOURCES||actions.generation()===undefined;
   picks.disabled=busy||!book||!['fr','de','en'].includes(lang.value);
@@ -96,6 +99,7 @@ export function attachCoverage(actions:Actions){
  };
  function invalidate(){result=undefined;output.replaceChildren();syncControls();}
  function selectDefaults(){
+  customSources=false;
   const code=lang.value;
   const same=available.filter(s=>code&&s.language===code),pool=same.length?same:available;
   selected=new Set(pool.filter(s=>s.enabled).map(s=>s.id));if(!selected.size)selected=new Set(pool.map(s=>s.id));
@@ -106,7 +110,7 @@ export function attachCoverage(actions:Actions){
   for(const s of available){
    const row=el('label');row.className='coverage-source-row';const check=el('input');check.type='checkbox';check.checked=selected.has(s.id);check.dataset.source=s.id;
    const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(s.id);const name=el('span',s.name);name.append(el('small',s.language));
-   check.onchange=()=>{if(check.checked)selected.add(s.id);else selected.delete(s.id);sourceSummary.textContent=t('Словари для анализа','Dictionaries to analyze')+' · '+selected.size+'/'+available.length+(selected.size>MAX_COVERAGE_SOURCES?t(' · выберите не более ',' · select at most ')+MAX_COVERAGE_SOURCES:'');invalidate();};
+   check.onchange=()=>{customSources=true;if(check.checked)selected.add(s.id);else selected.delete(s.id);sourceSummary.textContent=t('Словари для анализа','Dictionaries to analyze')+' · '+selected.size+'/'+available.length+(selected.size>MAX_COVERAGE_SOURCES?t(' · выберите не более ',' · select at most ')+MAX_COVERAGE_SOURCES:'');invalidate();};
    row.append(check,img,name);sourceRows.append(row);
   }
   syncControls();
@@ -116,6 +120,14 @@ export function attachCoverage(actions:Actions){
   if(gen!==sourceGeneration){sourceGeneration=gen;selectDefaults();invalidate();}else selected=new Set([...selected].filter(id=>available.some(s=>s.id===id)));
   renderSources();
  }
+ // Individual dictionaries can be ready before their shared lookup index.
+ // Preserve a running word selection and any deliberate source choices.
+ window.addEventListener('library-source-changed',()=>{
+  if(!dialog.open||sourceGeneration!==undefined||actions.generation()===undefined)return;
+  sourceGeneration=actions.generation();available=actions.sources();
+  if(!customSources)selectDefaults();
+  renderSources();
+ });
  function setBook(value:CoverageBook,group=''){
   book=value;const code=value.language?.toLowerCase().split(/[-_]/)[0]||'';lang.value=['en','fr','de','zh','ja',''].includes(code)?code:'other';bookLine.textContent=[value.title,value.author,value.language].filter(Boolean).join(' · ');
   scope.replaceChildren(option('',t('Вся книга / текст','Entire book / text')));
@@ -153,6 +165,24 @@ export function attachCoverage(actions:Actions){
   finally{if(mine===revision){busy=false;syncControls();}}
  };
  scope.onchange=()=>invalidate();morph.onchange=()=>invalidate();lang.onchange=()=>{selectDefaults();renderSources();invalidate();};
+ async function makeSet(words:Pick<CoverageWord,'word'|'contexts'>[],sections:CoverageSection[],added?:()=>void){
+  if(!book||!actions.startDeck)return;
+  const {startDeck}=actions,view=output.firstElementChild;
+  const current=()=>dialog.open&&output.firstElementChild===view;
+  try{
+   const {openBookCards}=await import('./book-cards');
+   if(!current())return;
+   openBookCards({
+    words,sections,title:book.title,language:lang.value||'other',remote:!!actions.remote,current,
+    sources:()=>sourceGeneration===undefined&&actions.indexing()?undefined:available.filter(s=>selected.has(s.id)),
+    lookup:(ids,word)=>actions.cardArticles(sourceGeneration!,ids,word),
+    start:name=>{added?.();dialog.close();startDeck(name);},
+   });
+  }catch{
+   status.textContent=t('Не удалось открыть карточки или отметки. Проверьте доступ к хранилищу.','Could not open cards or reading choices. Check storage access.');
+   status.scrollIntoView({block:'nearest'});
+  }
+ }
  async function analyze(forStudy=false){
   if(!book||busy)return;
   const generation=forStudy?0:actions.generation();if(generation===undefined)return;
@@ -177,7 +207,7 @@ export function attachCoverage(actions:Actions){
    if(forStudy&&actions.createCard){
     const {studyWords}=await import('./study-words');
     current();
-    const panel=studyWords(corpus,sections,b.title,lang.value,actions.createCard);
+    const panel=studyWords(corpus,sections,b.title,lang.value,actions.createCard,(words,added)=>void makeSet(words,sections,added));
     output.append(panel);
     status.textContent=t('Слов в тексте · ','Word tokens · ')+num(corpus.tokens);
     panel.focus({preventScroll:true});
@@ -246,6 +276,8 @@ export function attachCoverage(actions:Actions){
   const sort=el('select');sort.setAttribute('aria-label',t('Сортировка','Sort'));sort.replaceChildren(option('freq',t('Частые сначала','Frequent first')),option('rare',t('Редкие сначала','Rare first')),option('alpha',t('По алфавиту','Alphabetical')));
   const csv=button(t('Экспорт CSV','Export CSV'),()=>exportCsv(r),'coverage-export');
   filters.append(query,kind,source,absent,columns,sort,csv);
+  const make=button(t('Создать набор','Create set'),()=>{},'coverage-create-set');make.classList.add('coverage-primary');
+  if(actions.startDeck)filters.append(make);
   const legend=el('p',codes.slice(actions.remote?2:1).reverse().map((c,i)=>c+' '+meaning(3-i)).concat('— '+meaning(0)).join('  ·  '));legend.className='coverage-note';
   const detail=el('section');detail.id='coverage-detail';detail.hidden=true;
   const table=el('table');table.id='coverage-matrix';const body=el('tbody'),thead=el('thead');table.append(thead,body);
@@ -262,6 +294,8 @@ export function attachCoverage(actions:Actions){
     return kind.value==='none'?!max:kind.value==='candidate'?max===1:kind.value==='normalized'?max===2:kind.value==='unique'?found===1:kind.value==='exact'?max===3:true;
    });
    if(sort.value==='rare')indices.sort((a,b)=>corpus.words[a].count-corpus.words[b].count||corpus.words[a].word.localeCompare(corpus.words[b].word));else if(sort.value==='alpha')indices.sort((a,b)=>corpus.words[a].word.localeCompare(corpus.words[b].word));
+   make.disabled=!indices.length;
+   make.onclick=()=>void makeSet(indices.map(i=>corpus.words[i]),sections);
    page=Math.max(0,Math.min(page,Math.ceil(indices.length/pageSize)-1));columns.disabled=d>=0;const start=Number(columns.value)||0;const cols=d>=0?[d]:dicts.map((_,i)=>i).slice(start,start+8);
    const hr=el('tr');hr.append(el('th',t('Словоформа','Word form')),el('th',t('Частота','Frequency')));
    for(const j of cols){const th=el('th',dicts[j].name);th.title=dicts[j].name;hr.append(th);}thead.replaceChildren(hr);body.replaceChildren();

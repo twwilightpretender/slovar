@@ -72,7 +72,7 @@ import { thesaurusStyle, structureThesaurus } from './ui/thesaurus-format';
 import { isThematicSource, thematicStyle } from './core/thematic-source';
 import { refreshThematicMentions, type ThematicLookup, type ThematicScope } from './ui/thematic-mentions';
 
-import {preferenceGet,preferenceSet,counterRequestAllowed,authenticatedProfileIdentity,platinumPreference,savePlatinumPreference} from './private/profile-storage';
+import {preferenceGet,preferenceSet,counterRequestAllowed,authenticatedProfileIdentity,platinumPreference,savePlatinumPreference,flashcardsAvailable} from './private/profile-storage';
 import {PrivateApi} from './private/api';
 import {PrivateCatalogue} from './private/catalogue';
 import './ui/classic.css';
@@ -2408,11 +2408,38 @@ const flashcards=platinumPreview?installFlashcards(out,id=>sources.some((s,i)=>s
 const coverage=readerAvailable?attachCoverage({
  remote:privateMode,
  generation:()=>ready?thematicGeneration:undefined,
- cardsAvailable:!!flashcards,
- createCard:flashcards?.fromReading,
+ indexing:()=>!ready&&sources.length>0,
+ cardsAvailable:!!flashcards&&flashcardsAvailable(),
+ createCard:flashcardsAvailable()?flashcards?.fromReading:undefined,
+ startDeck:flashcardsAvailable()?flashcards?.startDeck:undefined,
+ cardArticles:async(generation,ids,word)=>{
+   const snapshot=sources;
+   const active=snapshot.map((src,i)=>ids.includes(src.id)&&status[i]?.s==='ready');
+   if(generation!==thematicGeneration||active.filter(Boolean).length!==ids.length)throw Error('Dictionary changed');
+   const parts=await article(word,active,true);
+   if(snapshot!==sources||generation!==thematicGeneration)throw Error('Dictionary changed');
+   const texts=new Map<string,string[]>();
+   for(const p of parts){
+    if(!active[p.dict])continue;
+    const excerpts:string[]=[];
+    for(const entry of p.entries){
+     // Failed local reads produce a diagnostic entry without an entryId.
+     if(entry.entryId===undefined)continue;
+     const body=articleText(entry.html).trim();
+     if(body)excerpts.push(body.slice(0,1201));
+     if(excerpts.length===4)break;
+    }
+    if(excerpts.length)texts.set(snapshot[p.dict].id,excerpts);
+   }
+   return texts;
+ },
  sources:()=>{
    if(privateMode&&!catalogue?.coverageAvailable)return [];
-   const active=mask();return sources.flatMap((src,i)=>status[i]?.s==='ready'?[{id:src.id,name:dictName(i),language:sourceMeta(i).value.from,enabled:active[i]}]:[]);},
+   const active=mask();return sources.flatMap((src,i)=>{
+    if(status[i]?.s!=='ready')return [];
+    const {from:language,to,type,bidirectional}=sourceMeta(i).value;
+    return [{id:src.id,name:dictName(i),language,to,type,bidirectional,enabled:active[i]}];
+   });},
  library:()=>readerController?.coverageLibrary()??[],
  current:()=>readerController?.coverageCurrent(),
  readBook:(id,check)=>readerController?readerController.coverageBook(id,check):Promise.reject(Error('Reader not ready')),
