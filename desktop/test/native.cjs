@@ -89,6 +89,22 @@ if(!process.versions.electron){
     await wait('document.querySelector("#pd-launcher[open]")');
     assert.equal(await run('localStorage.getItem("pd-lang")'),'ru');
     assert.ok(menu('Файл'));
+    if(process.env.PLATINUM_NATIVE_ROOM_TEST==='1'){
+      await wait('document.querySelector("#pd-launcher[open] #pd-studio-open")');
+      await run('document.querySelector("#pd-studio-open").click()');
+      await wait('document.querySelector("#pd-studio[open]")');
+      assert.equal(await run('document.querySelectorAll("#pd-studio [data-option=coat]").length'),6);
+      await run('document.querySelector("#pd-studio [data-value=calico]").click()');
+      assert.equal(await run('document.querySelector("#pd-launcher .pd-desk").dataset.coat'),'ginger');
+      await run('document.querySelector("#pd-studio .std-apply").click()');
+      await wait('!document.querySelector("#pd-studio")');
+      assert.equal(await run('document.querySelector("#pd-launcher .pd-desk").dataset.coat'),'calico');
+      await run('document.querySelector("#pd-launcher .pd-study-shelf").click()');
+      await wait('document.querySelector("#pd-studio[open] .pd-desk[data-coat=calico]")');
+      await run('document.querySelector("#pd-studio .std-close").click()');
+      await wait('!document.querySelector("#pd-studio")');
+      console.log('PASS room preview, saved coat and bookshelf');
+    }
     command('Справка',0);
     await wait('document.querySelector("#desktop-welcome[open]")');
     console.log('PASS English first launch, menus, transfer, chooser, local help and Russian launcher switch');

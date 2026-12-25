@@ -1,0 +1,123 @@
+"""Run like cat_life.py, after a desktop build with VITE_PLATINUM_ROOM=1."""
+import os
+from datetime import datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from playwright.sync_api import sync_playwright, expect
+from smoke import launch, cmd
+
+
+def picture(dialog, name):
+    if folder := os.getenv('PLATINUM_PLAY_SHOTS'):
+        dialog.screenshot(path=str(Path(folder)/('Platinum-07-'+name+'.png')))
+
+
+def exercise(page):
+    page.click('#desktop-skip')
+    desk = page.locator('#pd-launcher[open] .pd-desk')
+    menu = page.locator('#pd-cat-dialog')
+    game = page.locator('#pd-cat-play')
+    open_cat = desk.locator('.pd-cat-choice')
+    action = game.locator('.cp-turn')
+    slider = game.locator('input')
+    open_cat.click()
+    expect(menu.locator('h2')).to_have_text('Мой кот')
+    picture(menu, 'Cat')
+    menu.locator('[data-command=feather]').click()
+    expect(menu).to_be_hidden()
+    expect(game).to_be_visible()
+    expect(slider).to_be_hidden()
+    expect(game).to_have_attribute('data-range', 'in')
+    picture(game, 'Feather')
+    # Playwright's click waits for layout stability. Use a single animation
+    # frame for the timed catch so under load we cannot miss the target.
+    game.evaluate('''d => new Promise((resolve,reject) => {
+        const deadline = performance.now() + 5000;
+        function catchFeather() {
+            if (d.dataset.range === 'in') {
+                d.querySelector('.cp-turn').click();
+                resolve();
+            } else if (performance.now() > deadline) {
+                reject(new Error('Feather never returned'));
+            } else requestAnimationFrame(catchFeather);
+        }
+        catchFeather();
+    })''')
+    expect(game.locator('b')).to_have_text('1 / 3')
+    page.keyboard.press('Escape')
+    expect(game).to_be_hidden()
+
+    page.emulate_media(reduced_motion='reduce')
+    open_cat.click()
+    menu.locator('[data-command=feather]').click()
+    expect(slider).to_be_visible()
+    action.press('Enter')
+    expect(game.locator('b')).to_have_text('0 / 3')
+    expect(slider).to_be_enabled()
+    for i in range(3):
+        expect(slider).to_be_enabled()
+        slider.fill('0')
+        expect(game).to_have_attribute('data-range', 'in')
+        action.press('Space')
+        expect(game.locator('b')).to_have_text(f'{i+1} / 3')
+    expect(game).to_have_attribute('data-reaction', 'done')
+    picture(game, 'Reward')
+    action.click()
+    expect(game.locator('b')).to_have_text('0 / 3')
+    page.keyboard.press('Escape')
+
+    open_cat.click()
+    expect(menu.locator('.pd-cat-trust')).to_contain_text('1 / 10')
+    menu.locator('[data-command=brush]').click()
+    picture(game, 'Brush')
+    stage = game.locator('.cp-stage')
+    box = stage.bounding_box()
+    page.mouse.move(box['x']+.32*box['width'], box['y']+.55*box['height'])
+    page.mouse.down()
+    page.mouse.move(box['x']+.2*box['width'], box['y']+.55*box['height'], steps=8)
+    page.mouse.up()
+    expect(game.locator('b')).to_have_text('1 / 3')
+    for count in range(2, 4):
+        expect(game.locator('.cp-slow')).to_be_enabled()
+        action.click()
+        expect(game.locator('b')).to_have_text(f'{count} / 3')
+    expect(game).to_have_attribute('data-reaction', 'done')
+    game.locator('.cp-close').click()
+    open_cat.click()
+    expect(menu.locator('.pd-cat-trust')).to_contain_text('2 / 10')
+    page.keyboard.press('Escape')
+    page.locator('#pd-launcher').get_by_role('button', name='RU / EN').click()
+    open_cat.click()
+    expect(menu.locator('h2')).to_have_text('My cat')
+    menu.get_by_role('button', name='Catch the feather').click()
+    expect(game.locator('h2')).to_have_text('Catch the feather')
+    page.set_viewport_size(dict(width=320, height=640))
+    assert game.evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+    picture(game, 'Untimed')
+    page.keyboard.press('Escape')
+    page.set_viewport_size(dict(width=1280, height=980))
+    page.clock.set_fixed_time(datetime.fromisoformat('2026-12-25T18:35:00+00:00'))
+    page.evaluate("window.originalRandom=Math.random;Math.random=()=>0")
+    page.emulate_media(reduced_motion='no-preference')
+    expect(page.locator('#pd-launcher')).to_have_attribute('data-motion', 'on')
+    desk.evaluate("d=>{d.dataset.phase='dusk';d.removeAttribute('data-storm')}")
+    expect(desk).to_have_attribute('data-act', 'firefly', timeout=6500)
+    page.evaluate("Math.random=window.originalRandom")
+    expect(desk.locator('.cp-firefly')).to_be_visible()
+    page.wait_for_timeout(2700)
+    picture(desk, 'Firefly')
+    open_cat.click()
+    expect(desk.locator('.cp-firefly')).to_be_hidden()
+    expect(menu.locator('#pd-cat-studio')).to_have_text('Coat and room')
+    page.evaluate("window.addEventListener('platinum-open-studio',()=>window.studioRequested=true)")
+    menu.locator('#pd-cat-studio').click()
+    expect(menu).to_be_hidden()
+    assert page.evaluate('window.studioRequested')
+
+
+if folder := os.getenv('PLATINUM_ROOM_STAGE'):
+    cmd[1] = str(Path(folder)/'test/boot.cjs')
+with sync_playwright() as pw, TemporaryDirectory() as name:
+    with launch(pw, Path(name)) as (page, _, _):
+        exercise(page)
+    print('PASS feather, reduced motion, keyboard, replay, brush drag, trust and studio')

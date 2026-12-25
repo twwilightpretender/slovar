@@ -1,4 +1,5 @@
 import {actionSeconds,befriend,readFriendship,trustLevel,surprise,nextHabit,nextMood,restSeconds,type Mood,type CatAction} from './cat-behavior';
+import {playtime} from './cat-play';
 import {catLife} from './room-cat-life';
 import {walkCat} from './room-walk';
 import {readerStorage} from './reader-storage';
@@ -9,7 +10,8 @@ import scenes from './cat-scenes.svg?raw';
 import './room-cat.css';
 import './cat-scenes.css';
 
-const preview=import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1';
+const furnished=import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_ROOM==='1';
+const preview=furnished||import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_NEXT==='1';
 const nameKey='pd-cat-name',bondKey='pd-cat-friendship-v1';
 function bond(){
  try{return readFriendship(readerStorage.getItem(bondKey));}catch{return readFriendship(null);}
@@ -30,7 +32,7 @@ const button=(className:string)=>{
  b.type='button';b.className=className;return b;
 };
 
-function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=>void){
+function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=>void,purr:()=>void){
  let name='',english=false;
  try{name=cleanName(readerStorage.getItem(nameKey)??'');}catch{/* No local storage. */}
  const say=(ru:string,en:string)=>english?en:ru;
@@ -111,7 +113,10 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   }
  }
  sounds.append(summary,layers,info);
- panel.append(head,form,trust);
+ const games=furnished?playtime(view,panel,say,kind=>{remember(kind==='brush'?'pet':'play');purr();}):undefined;
+ panel.append(head,form);
+ if(games)panel.append(games.tools);
+ panel.append(trust);
  if(life)panel.append(life.panel);
  panel.append(sounds,controls,hint);
  document.body.append(panel);
@@ -132,7 +137,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   return b;
  });
  function update(en:boolean,counts?:number[]){
-  english=en;showTrust(counts);mixer();
+  english=en;showTrust(counts);mixer();games?.update();
   const label=name||say('Кот','Cat');
   open.querySelector('.pd-window-plaque span')!.textContent=label;
   open.title=(name?label+' · ':'')+say('Поиграть с котом и настроить звуки','Play with the cat and adjust sounds');
@@ -143,7 +148,7 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   pet.title=name?name+' · '+say('Погладить','Pet'):say('Погладить кота','Pet the cat');
   if(life)pet.setAttribute('aria-label',pet.title);
   panel.lang=en?'en':'ru';
-  title.textContent=name||say('Рыжий кот','Ginger cat');
+  title.textContent=name||(furnished?say('Мой кот','My cat'):say('Рыжий кот','Ginger cat'));
   close.setAttribute('aria-label',say('Закрыть','Close'));
   input.placeholder=say('Имя кота','Cat’s name');input.setAttribute('aria-label',input.placeholder);
   save.textContent=say('Сохранить','Save');
@@ -170,12 +175,13 @@ function catControls(view:HTMLElement,pet:HTMLButtonElement,run:(act:CatAction)=
   update(english);panel.close();run('welcome');
  };
  function motion(active:boolean){
+  games?.motion(active);
   for(const b of controls.querySelectorAll<HTMLButtonElement>('[data-command=walk],[data-command=arch]')){
    b.disabled=!active;
    b.title=active?'':say('Для прогулок нужна анимация','Enable motion for walks');
   }
  }
- return {update,motion,panel,toy,remember,life,level:()=>trustLevel(friendship.points)};
+ return {update,motion,panel,toy,remember,life,games,level:()=>trustLevel(friendship.points)};
 }
 
 // Only the launcher has a wandering cat. The shelf keeps its original pet target.
@@ -183,14 +189,15 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
  clearPet:()=>void,purr:()=>void,signal:AbortSignal){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  view.querySelector('svg')!.insertAdjacentHTML('beforeend',scenes);
- const controls=catControls(view,pet,run);
+ const controls=catControls(view,pet,run,purr);
  const recent:CatAction[]=[];
  let mood:Mood='curious',moodUntil=0,active=false,enabled=false,welcome=false;
  let timer=0,glance=0,frame=0,taps=0,firstTap=0;
  let stopWalk:(()=>void)|undefined;
  let dragging:number|undefined;
  const night=()=>view.dataset.phase==='night';
- const available=()=>active&&dialog.open&&!document.hidden&&!controls.panel.open;
+ const available=()=>active&&dialog.open&&!document.hidden&&!controls.panel.open&&!controls.games?.panel.open&&
+  (!furnished||!document.querySelector('#pd-studio[open]'));
  function lookAway(){
   cancelAnimationFrame(frame);frame=0;
   clearTimeout(glance);
@@ -215,7 +222,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   }
   timer=window.setTimeout(()=>{
    if(!available())return;
-   run(surprise(night(),controls.level(),recent)??controls.life?.choose(mood,recent)??nextHabit(mood,view.dataset.weather==='snow',view.hasAttribute('data-storm'),recent),false);
+   run(controls.games?.visit(recent)?'firefly':surprise(night(),controls.level(),recent)??controls.life?.choose(mood,recent)??nextHabit(mood,view.dataset.weather==='snow',view.hasAttribute('data-storm'),recent),false);
   },restSeconds(mood,first)*1000);
  }
  function run(act:CatAction,called=true,released=false){
@@ -252,7 +259,7 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
   active=visible;taps=0;
   enabled=motion;
   controls.motion(enabled);
-  if(!active)controls.life?.leave();
+  if(!active){controls.life?.leave();controls.games?.panel.close();}
   if(!active&&controls.panel.open)controls.panel.close();
   if(welcome&&available()){
    welcome=false;
@@ -312,12 +319,13 @@ export function launcherCat(view:HTMLElement,dialog:HTMLDialogElement,pet:HTMLBu
  }
  toy.onpointerup=toy.onlostpointercapture=release;
  toy.onpointercancel=()=>rest();
+ controls.games?.panel.addEventListener('close',()=>{if(!view.dataset.act)rest();},{signal});
  panel.addEventListener('focusin',()=>{reset();clearPet();},{signal});
  panel.addEventListener('close',()=>{if(!view.dataset.act)rest();},{signal});
  window.addEventListener('pd-session-complete',()=>{welcome=true;},{signal});
  const resetWalk=()=>{if(stopWalk)rest();};
  window.addEventListener('resize',resetWalk,{signal});
  dialog.addEventListener('scroll',resetWalk,{signal});
- signal.addEventListener('abort',()=>{reset();panel.remove();});
+ signal.addEventListener('abort',()=>{reset();controls.games?.dispose();panel.remove();});
  return {update:controls.update,date:controls.life?.date,touch,sync};
 }

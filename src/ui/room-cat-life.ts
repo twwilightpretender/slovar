@@ -6,7 +6,7 @@ import additions from './cat-life.svg?raw';
 import styles from './cat-life.css?inline';
 
 const key='pd-cat-life-v1';
-const gifts=[
+export const gifts=[
  ['fish',100,'Золотая рыбка','Golden fish','знакомых слов','known words','8 57 23 14'],
  ['compass',7,'Компас','Compass','дней занятий','study days','140 56 16 16'],
  ['heart',10,'Рубиновое сердце','Ruby heart','доверие','trust','91 58 13 13'],

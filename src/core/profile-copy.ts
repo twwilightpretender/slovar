@@ -2,10 +2,11 @@
 // Blob slices. The two length-prefixed UTF-8 fields can be inspected separately.
 import {platinumPreferences,validPlatinumPreference} from './platinum-preferences.ts';
 import {readFriendship} from '../ui/cat-behavior.ts';
+import {readDesign,designKey,recordKey,readRecord,woodKey,availableFinish} from './room-record.ts';
 import {readLife} from '../ui/cat-life.ts';
 
 const magic='PLPROF01',head=16,MiB=1024*1024;
-const room=['pd-cat-name','pd-cat-friendship-v1','pd-cat-life-v1','pd-room-ambience-v1',
+const room=[designKey,recordKey,woodKey,'pd-cat-name','pd-cat-friendship-v1','pd-cat-life-v1','pd-room-ambience-v1',
  'platinum-start-v1','platinum-discover-v1'];
 const keys=new Set<string>([...platinumPreferences,...room]);
 type Pair=[string,string];
@@ -19,6 +20,9 @@ function check(value:unknown):Pair[]{
   seen.add(key);
   if(room.includes(key)){
    if(raw.length>2048)throw Error('Invalid preference size');
+   if(key===designKey)return [key,JSON.stringify(readDesign(raw))];
+   if(key===recordKey)return [key,String(readRecord(raw))];
+   if(key===woodKey)return [key,String(availableFinish(Number(raw),12))];
    if(key==='pd-cat-name'){
     if(raw.length>256||/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(raw))throw Error('Invalid name');
    }else{

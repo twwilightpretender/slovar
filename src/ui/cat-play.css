@@ -1,0 +1,74 @@
+#pd-cat-dialog .cp-tools{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 14px;
+ & #pd-cat-studio{grid-column:1/-1;color:var(--accent);border-color:var(--accent);font-weight:600}
+}
+#pd-cat-play{
+ width:min(540px,calc(100vw - 24px));max-width:none;box-sizing:border-box;max-height:calc(100dvh - 24px);
+ margin:auto;padding:16px;background:var(--bg);color:var(--text);border:2px solid var(--accent);
+ border-radius:0;box-shadow:0 6px var(--line);font:15px/1.35 system-ui,sans-serif;overscroll-behavior:contain;
+ &::backdrop{background:rgb(17 21 29 / 54%)}
+ & [hidden]{display:none}
+ header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ header{margin-bottom:12px}
+ h2{flex:1;min-width:0;margin:0;font:500 clamp(20px,4vw,25px)/1.13 Georgia,serif}
+ b{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--accent)}
+ button{font:inherit;padding:5px 9px;min-height:44px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:0;box-shadow:0 2px var(--line)}
+ button:hover,button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+ .cp-close{min-width:42px;font-size:23px}
+ .cp-turn{flex:1;font-weight:650;color:var(--accent);border-color:var(--accent)}
+ .cp-stage{display:block;width:100%;margin:0;padding:0;min-height:0;border:0;box-shadow:none}
+ &[data-game=brush] .cp-stage{touch-action:none;cursor:grab}
+ .cp-stage svg{display:block;width:100%}
+ .cp-hint{margin:12px 0}
+ input{width:100%;box-sizing:border-box;min-height:36px;margin:0 0 12px;accent-color:var(--accent)}
+ .cp-feedback{text-align:center;color:var(--accent);margin:12px 0 0;min-height:1.35em;font-weight:600}
+ :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ .cp-goal{color:#ffebbe}
+ &[data-range=in] .cp-goal{color:#74ffb5}
+ &[data-range=in] .cp-goal path:first-child{fill:#095747}
+ .cp-shine,&[data-game=feather] .cp-brush,&[data-game=brush] :is(.cp-feather,.cp-goal,.cp-cord),
+ &[data-reaction=done] :is(.cp-feather,.cp-goal,.cp-cord,.cp-brush){display:none}
+ &[data-game=feather]:not([data-reaction=done]){
+  .pd-alert{display:inline}
+  .pd-cat-sleepy{display:none}
+  .pd-pupils{transform:translateX(min(1px,var(--cp-focus)))}
+  .pd-cat-head{transform:translate(var(--cp-focus),var(--cp-lift))}
+  &[data-reaction] .pd-high-five{display:inline;transform:translateY(-3px)}
+  &[data-reaction=miss] .pd-high-five{transform:translate(-3px,-1px)}
+ }
+ &[data-game=brush] .pd-cat-closed,&[data-reaction=done] :is(.pd-cat-hearts,.pd-cat-closed),
+ &:is([data-reaction=done],[data-reaction=hit]) .cp-shine{display:inline}
+ &[data-game=brush] .pd-cat-sleepy,&[data-reaction=done] .pd-cat-sleepy{display:none}
+ &[data-game=brush][data-reaction=hit] .pd-cat-head{transform:translate(1px,-1px)}
+}
+.cp-firefly{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #pd-cat-play[data-motion][data-reaction=hit]{
+  .cp-shine{animation:cp-shine .55s steps(6)}
+  .pd-high-five{animation:cp-swipe .55s steps(5);transform-origin:81px 44px}
+  .pd-tail{animation:pd-swish .55s steps(4);transform-origin:47px 41px}
+  .cp-brush{transition:transform .32s steps(10)}
+ }
+ #pd-launcher[open][data-motion=on] .pd-desk[data-room-active][data-act=firefly]{
+  .cp-firefly{display:inline;animation:cp-land var(--cat-duration) steps(10) both}
+  .pd-alert{display:inline}
+  .pd-cat-sleepy{display:none}
+  .pd-pupils{animation:cp-track var(--cat-duration) steps(1) both}
+  .pd-cat-head{animation-name:pd-watch}
+  .pd-high-five{display:inline;animation:cp-paw var(--cat-duration) steps(5) both;transform-origin:81px 44px}
+ }
+}
+@keyframes cp-shine{from{transform:translateY(3px)}to{transform:translateY(-4px);opacity:0}}
+@keyframes cp-swipe{0%{transform:translate(-10px,1px)}32%,80%{transform:rotate(-13deg)}100%{transform:none}}
+@keyframes cp-paw{0%,32%,78%,100%{opacity:0;transform:translate(-9px,2px)}42%,67%{opacity:1;transform:rotate(-16deg)}}
+@keyframes cp-track{0%,66%{transform:translate(1px,-1px)}78%,100%{transform:translate(-1px,-1px)}}
+@keyframes cp-land{
+ 0%{transform:translate(21px,-16px);opacity:0}
+ 12%{transform:translate(12px,-12px);opacity:1}
+ 24%{transform:translate(1px,-4px)}
+ 36%{transform:translate(6px,-7px)}
+ 45%,64%{transform:translate(-2px,1px)}
+ 78%{transform:translate(-22px,-12px)}
+ 91%{transform:translate(-39px,-8px);opacity:1}
+ 100%{transform:translate(-42px,-18px);opacity:0}
+}

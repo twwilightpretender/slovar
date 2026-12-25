@@ -148,12 +148,13 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    room.render();
    const subtitle=document.createElement('p');
    subtitle.textContent=choose?(lang?'Choose your device':'Выберите устройство'):(lang?'Main menu':'Главное меню');
-   main.append(room.view,logo,subtitle);
+   main.append(room.art,logo,subtitle);
    if(desktop)window.dispatchEvent(new CustomEvent('platinum-draw-shortcuts',{detail:{main,lang}}));
    dialog.dataset.screen=choose?'choice':'menu';
    dialog.lang=lang?'en':'ru';
    const extras=document.createElement('div');extras.className='pd-launch-extras';
    extras.append(createProgressButton(!!lang,room.refresh));
+   if(room.studio)extras.append(room.studio);
    if(import.meta.env.PLATINUM_SUPPORT_JSON){
      extras.append(supportButton(room.view,dialog,!!lang,desktop,import.meta.env.PLATINUM_SUPPORT_JSON));
    }

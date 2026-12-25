@@ -7,6 +7,8 @@ import {launcherCat} from './room-cat';
 import seasons from './room-seasons.svg?raw';
 import medals from './room-prizes.svg?raw';
 import {prizes} from './platinum-progress-model';
+import {studioEnabled,decorateDesk,type Ornament} from './room-studio';
+import {gifts} from './room-cat-life';
 import './room.css';
 
 // One illustration per shelf slot, in studyCollection order. The private
@@ -63,7 +65,7 @@ export function createRoom(dialog:HTMLDialogElement){
  let clock:number|undefined,petTimer:number|undefined;
  const launcher=dialog.id==='pd-launcher';
  const isVisible=()=>dialog.open&&!document.hidden&&view.isConnected&&
-  !(launcher&&document.querySelector('#pd-collection[open],#settings[open],#pd-support[open]'));
+  !(launcher&&document.querySelector('#pd-collection[open],#settings[open],#pd-support[open],#pd-studio[open]'));
  const soundOn=()=>platinumPreference('pd-sound','0')==='1';
  const clearPet=()=>{
   clearTimeout(petTimer);
@@ -125,7 +127,7 @@ export function createRoom(dialog:HTMLDialogElement){
   // showModal focuses the launcher before the observer sees its open attribute.
   // Only nested windows need this extra sync, or the greeting resets immediately.
   const overlay=(event:Event)=>{
-   if(!dialog.open||!(event.target instanceof Element)||!event.target.closest('#pd-collection,#settings,#pd-support'))return;
+   if(!dialog.open||!(event.target instanceof Element)||!event.target.closest('#pd-collection,#settings,#pd-support,#pd-studio'))return;
    if(isVisible()!==view.hasAttribute('data-room-active'))syncVisibility();
   };
   document.addEventListener('focusin',overlay,{signal:lifetime.signal});
@@ -140,7 +142,8 @@ export function createRoom(dialog:HTMLDialogElement){
 
  function update(collection:Volume[],scene:number,english:boolean,counts:number[]=[]){
   view.dataset.scene=String(scene);
-  const description=english?'Study overlooking Moscow and the mountains. A ginger cat rests on books beside a lantern.':
+  const description=studioEnabled?(english?'Study overlooking Moscow and the mountains. A cat rests beside the lantern.':
+    'Кабинет с видом на Москву и горы. У лампы отдыхает кот.'):english?'Study overlooking Moscow and the mountains. A ginger cat rests on books beside a lantern.':
     'Кабинет с видом на Москву и горы. У лампы отдыхает рыжий кот.';
   const catLabel=english?'Pet the cat':'Погладить кота';
   cat.setAttribute('aria-label',catLabel);
@@ -153,15 +156,17 @@ export function createRoom(dialog:HTMLDialogElement){
   items.forEach((g,i)=>{
    const earned=!!collection[i]&&collected(collection[i]);
    g.style.display=earned?'':'none';
-   if(earned)names.push(rewards[i][english?2:1]);
   });
   awards.forEach((g,i)=>{
    const earned=(counts[i]??0)>=prizes[i][1];
    g.style.display=earned?'':'none';
-   if(earned)names.push(prizes[i][english?5:4]);
   });
   view.toggleAttribute('data-ledge',[0,10].some(i=>collection[i]&&collected(collection[i])));
   view.toggleAttribute('data-hourglass',!!collection[7]&&collected(collection[7]));
+  if(studioEnabled)decorateDesk(view);
+  const visible=(g:SVGGElement)=>g.style.display!=='none'&&!g.hasAttribute('data-put-away');
+  items.forEach((g,i)=>{if(visible(g))names.push(rewards[i][english?2:1]);});
+  awards.forEach((g,i)=>{if(visible(g))names.push(prizes[i][english?5:4]);});
   drawing.setAttribute('aria-label',[description,names.join(', ')].join(' ').trim());
   updateWindow();
   if(!soundOn())stopPurr();
@@ -181,13 +186,26 @@ export function createRoom(dialog:HTMLDialogElement){
   icon.removeAttribute('role');
   const piece=target.cloneNode(true) as SVGGElement;
   piece.style.display='';
+  piece.removeAttribute('data-put-away');
   icon.append(piece);
   return icon;
+ }
+ function ornaments(collection:Volume[],en:boolean):Ornament[]{
+  const list:Ornament[]=[];
+  function add(id:string,name:string,task:string,bounds:string,g:SVGGElement|null){
+   if(g)list.push({id,name,task,earned:g.style.display!=='none',icon:crop(g,bounds)});
+  }
+  rewards.forEach(([id,ru,eng,bounds],i)=>add(id,en?eng:ru,collection[i]?.task[en?1:0]??'',bounds,items[i]));
+  prizes.forEach((p,i)=>add(p[0],p[en?5:4],p[en?7:6],p[8],awards[i]));
+  for(const [id,goal,ru,eng,hint,task,bounds] of gifts){
+   add(id,en?eng:ru,goal+' '+(en?task:hint),bounds,drawing.querySelector('[data-gift='+id+']'));
+  }
+  return list;
  }
  function dispose(){
   dialogObserver.disconnect();
   lifetime.abort();
   syncVisibility();
  }
- return {view,update,preview,prizeIcon,dispose};
+ return {view,update,preview,prizeIcon,ornaments,dispose};
 }

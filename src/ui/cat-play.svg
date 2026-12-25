@@ -1,0 +1,51 @@
+<svg viewBox="32 5 94 52" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" aria-hidden="true">
+ <!-- Blue hour in the reading nook. -->
+ <path fill="#342435" d="M32 5h94v52H32z"/>
+ <path fill="#684259" d="M33 6h92v50H33z"/>
+ <path fill="#ae6550" d="M36 6h86v38H36z"/>
+ <path fill="#edb169" d="M37 6h84v36H37z"/>
+ <path fill="#452637" d="M38 6h82v35H38z"/>
+ <path fill="#27304e" d="M39 6h80v33H39z"/>
+ <path fill="#3f4e79" d="M39 15h24v-1h12v2h23v-1h21v24H39z"/>
+ <path fill="#706889" d="M39 23h18v-1h12v3h23v-2h27v16H39z"/>
+ <path fill="#f3a277" d="M39 31h17v-2h13v-1h15v2h21v-2h14v11H39z"/>
+ <path fill="#4a405d" d="M39 39v-7h4v-3h5v-2h6v4h3v1h6v2h7v-2h18v2h8v-4h5v2h6v-4h3v-2h4v3h5v10z"/>
+ <path fill="#34293f" d="M39 39v-4h8v-3h3v2h3v-1h6v3h33v-2h6v2h5v-3h5v-4h3v3h4v-1h4v8z"/>
+ <path fill="#fbdb90" d="M49 29h1v1h-1zm3 0h1v1h-1zm54 6h1v1h-1zm4-4h1v1h-1zm5 3h2v1h-2z"/>
+ <path fill="#ffe1a0" d="M52 11h6v1h2v2h1v5h-1v2h-2v1h-6v-1h-2v-2h-1v-5h1v-2h2z"/>
+ <path fill="#27304e" d="M55 10h6v1h2v2h1v4h-1v2h-8v-1h-2v-2h-1v-3h1v-2h2z"/>
+ <path fill="#ffefb5" d="M54 19h3v1h-3zm-9-9h1v1h-1zm21 6h1v1h-1zm8-5h1V9h1v2h1v1h-1v2h-1v-2h-1zm-13 9h1v2h2v1h-2v1h-1v-1h-2v-1h2zm9-2h1v1h-1zm14-8h1v1h-1zm21 3h2v1h-2zm7 7h1v1h-1zm0-12h1v1h-1z"/>
+ <path fill="#392436" d="M33 6h10v5h2v10h2v5h-3v2h2v5h1v8H33zm92 0h-4v12h-2v8h2v7h-3v8h7z"/>
+ <path fill="#853f52" d="M34 6h8v6h2v10h2v3h-5v4h3v5h2v6H34zm90 0h-2v13h-2v6h3v10h-3v5h4z"/>
+ <path fill="#c35a56" d="M37 6h2v10h2v7h-2v-5h-2zm0 22h2v12h-2zm5 5h1v6h-1z"/>
+ <path fill="#ffcc5e" d="M34 25h10v2h-8v-1h-2zm86 1h4v1h-4z"/>
+ <!-- Cushion on the sill and top-stitched edge. -->
+ <path fill="#392436" d="M33 42h92v14H33z"/>
+ <path fill="#a75240" d="M33 44h92v11H33z"/>
+ <path fill="#ffa463" d="M33 44h92v2H33zm3 5h6v1h-6zm66 1h21v1h-21zm12-3h7v1h-7z"/>
+ <path fill="#351f35" d="M42 54v-9h3v-2h5v-1h36v1h7v1h4v3h2v6h-3v1H83v1H59v-1z"/>
+ <path fill="#286464" d="M43 53v-7h3v-2h5v-1h35v1h6v1h4v3h2v4h-4v1H82v1H60v-1z"/>
+ <path fill="#479784" d="M43 50v-4h3v-2h5v-1h35v1h6v1h3v2h-6v1H77v1H59v-1H47v2z"/>
+ <path fill="#ffc773" d="M45 51h5v1h-5zm7 0h5v1h-5zm7 0h5v1h-5zm7 0h5v1h-5zm7 0h5v1h-5zm7-1h5v1h-5zm7-1h5v1h-5zm7-1h3v1h-3z"/>
+ <g class="cp-cat"/>
+ <g class="cp-goal" transform="translate(94 36)">
+  <path fill="#201a37" opacity=".8" d="M-9-9H9V9H-9z"/>
+  <path fill="currentColor" d="M-9-9h6v2h-4v4h-2zm12 0h6v6H7v-4H3zm0 16h4V3h2v6H3zm-12-4h2v4h4v2h-6z"/>
+ </g>
+ <path class="cp-cord" fill="none" stroke="#ffd889"/>
+ <g class="cp-feather">
+  <path fill="#331c34" d="M-2-8h4v3h-1v1h2v6H1v2h-3v2h-4V3h1v-5h2v-2h2v-1h-1z"/>
+  <path fill="#ffc239" d="M-1-7h2v1h-2z"/>
+  <path fill="#db4273" d="M-4 3v-5h2v-1h4v4H0v2h-2v1h-2v1h-1V3z"/>
+  <path fill="#fdabb1" d="M-4 0v-2h2v-1h3v1h-2v2h-2v2h-1z"/>
+  <path fill="#fff6c4" d="M0-2h1v1H0v2h-2v2h-2V2h1V0h2v-1h1z"/>
+ </g>
+ <g class="cp-paw"/>
+ <g class="cp-brush">
+  <path fill="#342435" d="M-7 0v-7h4v-1h2v-4h-2v-4h6v4H1v4h2v1h4v7H5v1H-5V0z"/>
+  <path fill="#db7053" d="M-6-4v-2h4v-1h4v1h4v2zm4-11h4v2h-4z"/>
+  <path fill="#ffc278" d="M-5-6h7v1h-7zm3-9h2v1h-2z"/>
+  <path fill="#ffecc6" d="M-5-3h1v3h-1zm3 0h1v3h-1zm3 0h1v3H1zm3 0h1v3H4z"/>
+ </g>
+ <path class="cp-shine" fill="#ffffa6" d="M64 18h1v2h2v1h-2v2h-1v-2h-2v-1h2zm-9 5h1v2h2v1h-2v2h-1v-2h-2v-1h2zm41 8h1v2h2v1h-2v2h-1v-2h-2v-1h2zm6-9h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/>
+</svg>

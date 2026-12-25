@@ -38,10 +38,14 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix desktop
       - run: npm run build:desktop
+        env:
+          VITE_PLATINUM_ROOM: '1'
+          VITE_PLATINUM_NEXT: '1'
       - run: npm run test:desktop
       - run: node tools/desktop-licenses.mjs --check desktop/dist
       - run: node tools/editions/check.mjs
       - run: node --test sync/lab.test.mjs sync/beta.test.mjs
       - run: node desktop/test/native.cjs
         env:
+          PLATINUM_NATIVE_ROOM_TEST: '1'
           PLATINUM_NATIVE_VOICE_TEST: ${{ inputs.check_voice && '1' || '0' }}

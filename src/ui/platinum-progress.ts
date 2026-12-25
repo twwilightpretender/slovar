@@ -1,3 +1,5 @@
+import {studyCorner,studioEnabled} from './room-studio';
+import {finishes as rooms,woodKey as sceneKey,availableFinish as availableScene} from '../core/room-record';
 import {collected,studyCollection,type Volume} from '../core/study-collection';
 import {catalogAvailable,flashcardsAvailable,isStudyStorageKey,platinumPreference,preferenceGet,preferenceSet,readFlashcards} from '../private/profile-storage';
 import {countNotes} from './reader-research-store';
@@ -25,16 +27,11 @@ const stamps=[
  'M0 0h3v10H0zm4 1h3v9H4zm4 0h2v2h1v4h1v3h-2V8H9V4H8zM0 11h12v1H0z',
  'M5 0h2v2h2v1h2v1h1v1H0V4h1V3h2V2h2zM1 6h2v4H1zm4 0h2v4H5zm4 0h2v4H9zM0 11h12v1H0z',
 ];
-const rooms=[[0,'Дуб','Oak'],[3,'Кедр','Cedar'],[7,'Сумерки','Twilight'],[12,'Янтарь','Amber']] as const;
-const sceneKey='pd-study-room';
 const getScene=()=>{try{return Number(preferenceGet(sceneKey));}catch{return 0;}};
 
 function volumes(notes:number|null){
  const cards=readFlashcards();
  return {collection:studyCollection(cards,notes,!catalogAvailable()),summary:progressSummary(cards)};
-}
-function availableScene(scene:number,total:number){
- return rooms[scene]&&rooms[scene][0]<=total?scene:0;
 }
 const studyChanged=(e:StorageEvent)=>isStudyStorageKey(e.key)||e.key===sceneKey;
 
@@ -42,9 +39,15 @@ export function launcherRoom(dialog:HTMLDialogElement,english:()=>boolean){
  const room=createRoom(dialog);
  let collection:Volume[]=[],summary:ProgressSummary|undefined;
  let revision=0;
+ const studio=studioEnabled?studyCorner(dialog,room.view,()=>{
+  const earned=collection.filter(collected).length;
+  return {english:english(),scene:availableScene(getScene(),earned),earned,ornaments:room.ornaments(collection,english())};
+ },render):undefined;
  function render(){
   const total=collection.filter(collected).length;
-  room.update(collection,availableScene(getScene(),total),english(),summary?.counts);
+  const scene=availableScene(getScene(),total);
+  room.update(collection,scene,english(),summary?.counts);
+  studio?.update(english(),summary?.counts[1],scene);
  }
  async function refresh(){
   if(!flashcardsAvailable())return;
@@ -55,7 +58,10 @@ export function launcherRoom(dialog:HTMLDialogElement,english:()=>boolean){
   render();
  }
  window.addEventListener('storage',e=>{if(dialog.open&&studyChanged(e))void refresh();});
- return {view:room.view,render,refresh};
+ if(studio)for(const event of ['pd-study-restored','platinum-study-saved','reader-known-changed']){
+  window.addEventListener(event,()=>{if(dialog.open)void refresh();});
+ }
+ return {view:room.view,art:studio?.corner??room.view,studio:studio?.action,render,refresh};
 }
 
 function openCollection(english:boolean,onClose?:()=>void){

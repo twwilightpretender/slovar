@@ -16,7 +16,7 @@
  .pd-sound-layer{width:100%}
 }
 .pd-cat-bunting,.pd-cat-bunting [data-holiday],.pd-life-stars,.pd-life-fish{display:none}
-#pd-launcher .pd-desk{
+:is(#pd-launcher,#pd-studio) .pd-desk{
  &[data-festival] .pd-cat-bunting{display:inline;--pd-flag:#da4143}
  &[data-festival=book] .pd-cat-bunting{--pd-flag:#529ccc}
  &[data-festival=heart] .pd-cat-bunting{--pd-flag:#f56d99}

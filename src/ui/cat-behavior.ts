@@ -1,9 +1,9 @@
 export type Mood='sleepy'|'curious'|'playful'|'content';
 export type Habit='stretch'|'yawn'|'wash'|'roll'|'watch'|'arch'|'walk'|'bird'|'storm'|'twitch'|'blink'|'dream'|'yarn'|'catch';
-export type CatAction=Habit|'scratch'|'feed'|'play'|'tail'|'welcome'|'treasure'|'magic'|'comet'|'letter'|'knead';
+export type CatAction=Habit|'firefly'|'scratch'|'feed'|'play'|'tail'|'welcome'|'treasure'|'magic'|'comet'|'letter'|'knead';
 
 export const actionSeconds:Record<CatAction,number>={
- letter:5.7,comet:4.7,knead:3.8,dream:6.5,yarn:4.7,catch:4.2,treasure:4,magic:4.8,
+ firefly:6.4,letter:5.7,comet:4.7,knead:3.8,dream:6.5,yarn:4.7,catch:4.2,treasure:4,magic:4.8,
  stretch:3.4,yawn:2.5,wash:4.7,roll:6.5,watch:5,arch:3,walk:12,
  bird:5.6,storm:3.2,twitch:1.3,blink:2,scratch:2,feed:4.2,play:3.4,tail:1.4,welcome:2.7,
 };

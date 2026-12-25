@@ -1,4 +1,5 @@
 import walker from './room-walker.svg?raw';
+import {coatId,paintCoat} from './cat-coat';
 
 type Step='rise'|'arch'|'jump'|'walk'|'stand'|'away'|'peek'|'settle';
 type Point={x:number;y:number};
@@ -17,6 +18,7 @@ export function walkCat(view:HTMLElement,dialog:HTMLDialogElement,archOnly:boole
  const body=stage.querySelector('svg')!;
  const head=view.querySelector('.pd-cat-head')!;
  body.querySelector('.pd-striding-head')!.append(head.cloneNode(true));
+ if(import.meta.env.MODE==='desktop'&&import.meta.env.VITE_PLATINUM_ROOM==='1')paintCoat(stage,coatId(view.dataset.coat));
  const spine=body.querySelector('.pd-striding-body')!;
  const legs=Array.from(body.querySelectorAll<SVGGElement>('[data-leg]'));
  const tail=body.querySelector('.pd-raised-tail')!;
