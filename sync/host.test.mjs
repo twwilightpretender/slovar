@@ -132,20 +132,23 @@ test('a lost owner reply can be recovered or archived before starting a new serv
   const {root,port,a}=await host(t);
   await a.call('lock');
   const c=session(join(root,'spare','Sync'),port);
-  t.after(()=>c.close());
   const original=globalThis.fetch;
   const drop=async()=>{
     globalThis.fetch=async(...args)=>{await (await original(...args)).json();throw Error('lost');};
     try{await assert.rejects(c.call('host',options),/lost/);}
     finally{globalThis.fetch=original;}
   };
-  await drop();
-  assert.equal((await c.call('status')).role,'waiting');
-  await c.call('lock');await c.call('unlock',{password});
-  assert.equal((await c.call('check')).ready,true);
-  const {id}=await c.call('status');
-  await c.call('archive',{id,password,pending:0,confirm:true});
-  await drop();
-  await c.call('cancel');
-  assert.equal((await c.call('host',options)).ready,true);
+  // The host fixture removes its directory in the first after hook.
+  // Close the extra database before that cleanup, including on failure.
+  try{
+    await drop();
+    assert.equal((await c.call('status')).role,'waiting');
+    await c.call('lock');await c.call('unlock',{password});
+    assert.equal((await c.call('check')).ready,true);
+    const {id}=await c.call('status');
+    await c.call('archive',{id,password,pending:0,confirm:true});
+    await drop();
+    await c.call('cancel');
+    assert.equal((await c.call('host',options)).ready,true);
+  }finally{await c.close();}
 });

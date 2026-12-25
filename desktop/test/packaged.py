@@ -87,11 +87,11 @@ def launch(pw, command, profile, version, preview=False):
             if process.poll() is not None:
                 raise RuntimeError(f'Application exited during startup ({process.returncode})')
             try:
-                return len(port.read_text().splitlines()) >= 2
+                return len(port.read_text(encoding='utf-8').splitlines()) >= 2
             except (FileNotFoundError, PermissionError):
                 return False
         wait_for(devtools_ready)
-        number = int(port.read_text().splitlines()[0])
+        number = int(port.read_text(encoding='utf-8').splitlines()[0])
         browser = pw.chromium.connect_over_cdp(f'http://127.0.0.1:{number}')
         context = browser.contexts[0]
         page = context.pages[0] if context.pages else context.wait_for_event('page')
@@ -101,7 +101,7 @@ def launch(pw, command, profile, version, preview=False):
         assert page.evaluate('!!window.platinumBeta') == preview
         assert page.evaluate('async()=> (await window.platinumDesktop.updateInfo()).version') == version
         state = profile/'desktop-session.json'
-        wait_for(lambda: state.is_file() and json.loads(state.read_text()) == dict(starting=False, running=True))
+        wait_for(lambda: state.is_file() and json.loads(state.read_text(encoding='utf-8')) == dict(starting=False, running=True))
         yield page
     finally:
         try:
@@ -193,7 +193,8 @@ def install_windows(setup, version):
 
 
 def exercise(pw, work, target):
-    version = json.loads((Path(__file__).parents[1]/'package.json').read_text())['version']
+    metadata = Path(__file__).parents[1]/'package.json'
+    version = json.loads(metadata.read_text(encoding='utf-8'))['version']
     appdata = Path(os.environ['APPDATA']) if WIN else Path.home()/'Library/Application Support'
     profile, isolated = appdata/NAME, appdata/(NAME+' Preview')
     program = Path(os.environ['LOCALAPPDATA'])/'Programs'/NAME if WIN else work/'Applications'
@@ -218,7 +219,7 @@ def exercise(pw, work, target):
     if WIN:
         install_windows(installer,version)
         assert windows_defaults() == defaults
-        assert sentinel.read_text() == 'leave this file'
+        assert sentinel.read_text(encoding='utf-8') == 'leave this file'
     else:
         install_mac(installer,work)
     for exe in (binary, unpack(portable,work/'portable')):
@@ -236,7 +237,7 @@ def exercise(pw, work, target):
     if WIN:
         subprocess.run([program/'Uninstall.exe','/S'], check=True, timeout=120)
         wait_for(lambda: not binary.exists() and not installed_version(), seconds=60)
-        assert sentinel.read_text() == 'leave this file'
+        assert sentinel.read_text(encoding='utf-8') == 'leave this file'
         assert windows_defaults() == defaults
         print('PASS Windows silent uninstall, unrelated file and default file handlers preserved')
     for name,data in copies.items():
