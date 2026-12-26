@@ -206,9 +206,9 @@ def asset_cleanup(files):
     # Only delete names shipped in the installed version and absent from the new one.
     commands = []
     for previous in ('0.1.0', '0.3.0', '0.3.1', '0.4.0', '0.4.1', '0.4.2', '0.4.3', '0.4.4',
-                     '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6'):
+                     '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6', '1.0.0-rc.1'):
         cleanup = (ROOT / 'pack-tools' / (previous + '-assets.txt')).read_text(encoding='ascii').splitlines()
-        label = 'cleanup_' + previous.replace('.', '_')
+        label = 'cleanup_' + previous.replace('.', '_').replace('-', '_')
         commands.append(f'StrCmp $Existing "{previous}" 0 {label}')
         for asset in cleanup:
             if not re.fullmatch(r'[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+', asset):

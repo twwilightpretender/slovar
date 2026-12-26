@@ -40,4 +40,15 @@
 @media(max-height:700px){#pd-launcher .pj-shortcuts button{font-size:13px;padding:5px 8px}}
 @media(max-width:540px){.pj-grid{grid-template-columns:1fr}.pj-filters{flex-wrap:wrap}.pj-filters label{min-width:110px}}
 #pd-locked input,#pd-locked progress{display:block;width:100%;margin-block:12px;box-sizing:border-box}
+#lock-chooser{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#lock-filename{font-size:14px;color:var(--muted);overflow-wrap:anywhere;flex:1 1 155px}
+#lock-filename:empty{display:none}
+#pd-locked .pt-feedback{scroll-margin-block-start:18px}
+#pd-locked .pt-feedback:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(max-height:600px){
+ #pd-locked>header{padding:10px 18px}
+ #pd-locked .pt-body{padding:12px 18px}
+ #pd-locked :is(.pj-caption,.pt-feedback,input){margin-block:8px}
+ #pd-locked .pt-feedback{font-size:14px;line-height:1.4}
+}
 #pd-locked [hidden]{display:none}

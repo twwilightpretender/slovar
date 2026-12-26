@@ -10,17 +10,15 @@
 | [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
 | [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 170 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
 
-### Кандидат в релиз 1.0.0-rc.1
+### Platinum Dict для Windows и macOS · 1.0.0-rc.2
 
-В [настольной программе](desktop/README.md) можно восстановить книги в пустую читалку отдельно от карточек и проверить файлы модулей через меню «Справка». Перед переходом с 0.8.x сохраните [полную копию с паролем](docs/profile-recovery.ru.md). Версия RC использует тот же профиль. Для обмена между компьютерами предусмотрена отдельная Preview.
+[Страница скачивания](https://twwilightpretender.github.io/slovar/desktop/) · [Установка и первый запуск](desktop/README.md#установка-и-обновление) · [Что изменилось в RC2](docs/release-1.0-rc2.ru.md)
 
-Наборы из книг сохраняют ручные правки при возврате к настройкам. Прерванный урок продолжается с прежней карточки. Черновик комментария к PDF остаётся открытым при изменении размера окна.
+Страница скачивания показывает опубликованную версию. Для второго кандидата в релиз ищите тег `desktop-1.0.0-rc.2` в [выпусках на GitHub](https://github.com/twwilightpretender/slovar/releases). В программе есть восемь словарей, 200 коротких текстов с переводом и 2 000 карточек. Читать и заниматься можно без сети.
 
-При очистке разметки программа теперь сохраняет текст статей в четырёх латинских словарях формата SLOB, а также в Larousse Chambers и Longman Language Activator.
+В RC2 на маленьких экранах книги в главном меню обходят кнопки. При проверке резервной копии программа показывает имя файла и переводит фокус на результат. Кнопки в настройках получили пояснения для экранного диктора.
 
-В рабочей ветке доступно [добавление недостающих карточек из полной копии](docs/profile-recovery.ru.md). При совпадении идентификаторов остаются местные оценки и расписание. Для разового переноса не нужен сервер.
-
-[Скачать опубликованную версию 0.8.0 для Windows и macOS](https://twwilightpretender.github.io/slovar/desktop/). Системные установщики предварительного выпуска пока без подписи издателя. Сохраните [резервную копию данных](desktop/GUIDE.en.md#back-up-and-restore) до обновления.
+**Перед обновлением** сохраните [полную копию с паролем](docs/profile-recovery.ru.md). RC2 открывает ваш обычный профиль. Пакеты без подписи издателя и нотариального заверения Apple. Сверьте SHA-256 по списку из того же выпуска. Если система блокирует запуск, оставьте защиту включённой и пользуйтесь веб-версией.
 
 - **Личный преподаватель.** Откройте занятие из главного меню или нажмите на кота. Выберите книгу, язык и 5, 15, 30 или 60 минут. Потренируйте слова, прочитайте главу и пройдите контрольную. Без своей книги можно попробовать один из трёх коротких рассказов.
 - **Чтение.** В меню «Чтение» можно продолжить книгу с сохранённого места, настроить стартовый экран и подобрать рассказ под запас знакомых слов. Для одновременного поиска в подключённых словарях, книгах, карточках и заметках нажмите **Ctrl+Shift+P** в Windows или **⌘⇧P** на Mac.
@@ -29,11 +27,11 @@
 
 [Запуск и тесты](desktop/README.md) · [Упаковка для Windows и Mac](desktop/PACKAGING.md) · [Компоненты и лицензии](desktop/THIRD-PARTY.md) · [Книги и словари](#главное) · [Браузеры](#браузеры)
 
-[Правки в 47 уроках FR и DE для RC](docs/readers-review-rc.ru.md) · [Что изменилось в 34 уроках](docs/readers-review-09.ru.md) · [Инструкция по установке](desktop/PACKAGING.md)
+[Правки в 47 уроках FR и DE для RC](docs/readers-review-rc.ru.md) · [Что изменилось в 34 уроках](docs/readers-review-09.ru.md)
 
 В меню **Справка → Проверить установку…** можно без сети проверить доступ к профилю, место на диске, компоненты PDF и OCR, файлы приложения и стартовый архив. В английском сборнике [уточнены 22 урока](docs/readers-review-en.ru.md). При повторном импорте сохраняются оценки и заметки.
 
-### Автообмен 0.9.4 Preview
+### Обмен между компьютерами · 0.9.5-preview.1
 
 Владелец встроенного сервера может восстановить его из папки Platinum-Sync через окно заблокированного обмена. Понадобятся исходный профиль и пароль владельца. Другие устройства придётся пригласить заново.
 
@@ -47,7 +45,7 @@
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **1.0.0-rc.1 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **1.0.0-rc.2 desktop release candidate** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 

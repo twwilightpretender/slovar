@@ -1,32 +1,39 @@
-# Platinum Dict Desktop 1.0.0-rc.1
+# Platinum Dict Desktop 1.0.0-rc.2
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
-[First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
+[Installation](#installation) · [First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
 
-Book sets keep your edits when you return to the options. Opening a lesson again resumes your round. When practising in reverse, fill in the missing word in the passage. PDF comments stay open as you resize the window.
+## Installation
 
-When cleaning dictionary markup, Platinum now preserves entry text in four Latin SLOB dictionaries, Larousse Chambers and Longman Language Activator.
+The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows the published version. For this release candidate, look for the `desktop-1.0.0-rc.2` tag in [GitHub Releases](https://github.com/twwilightpretender/slovar/releases). The main app uses your regular **Platinum Dict** profile. The separate [0.9.5-preview.1 sync build](beta/README.md) uses **Platinum Dict Preview**.
 
-Choose **Help → Check installation…** to check profile access, free disk space, app files, PDF and OCR resources, and the bundled dictionary archive. If less than 500 MiB is available, consider making room before a large import. **Copy result** copies versions, platform, architecture and results without paths or personal records. This check is offline.
+**Before updating**, save a [full learning profile](#back-up-and-restore) and check that you can open the backup. If your version predates full backups, export the reader archive and your cards separately. Quit the app, using ⌘Q on a Mac. Keep the backup until you have checked your books, grades and review dates after the update.
 
-The 200 built-in texts include 2,000 cards. You can stop the search for examples in other books and keep the results already found. Automatic sync is available only in the separate 0.9.4 Preview. In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
+**Choose one file** starting with `Platinum-Dict-1.0.0-rc.2-`. Download `SHA256SUMS.txt` from the same release. On Windows, check **Settings → System → About → System type**. On a Mac, check **Apple menu → About This Mac** for the chip or processor.
+
+| Computer | Installer or disk image | ZIP archive |
+| --- | --- | --- |
+| Windows 10 or later, x64 | `Windows-x64-Installer.exe` | `Windows-x64.zip` |
+| macOS 13 or later, Apple silicon | `macOS-arm64.dmg` | `macOS-arm64.zip` |
+| macOS 13 or later, Intel | `macOS-x64.dmg` | `macOS-x64.zip` |
+
+**Check the download before opening it.** In Windows PowerShell, type `Get-FileHash -Algorithm SHA256`. In Terminal on a Mac, type `shasum -a 256`. Add a space, drag the downloaded package into the window and press Enter. Compare all 64 characters with the entry for that filename in `SHA256SUMS.txt`, ignoring case. Stop if the filename is missing or the values differ.
+
+These packages lack publisher signatures and Apple notarization. A matching checksum can detect a damaged download but cannot verify the publisher. If SmartScreen or Gatekeeper blocks the app, keep system protections enabled. You can use the [web app](https://twwilightpretender.github.io/slovar/) with its own local library.
+
+- **Windows.** Run the EXE installer for your user account and open Platinum Dict from Start. For ZIP, choose **Extract All** in File Explorer, use a fresh folder and open `Platinum Dict.exe` inside it. Both versions use the same local profile.
+- **Mac.** Open the DMG, drag Platinum Dict to Applications and eject the disk image. For ZIP, double-click the archive in Finder and move the app to Applications. Launch it from Applications in either case.
 
 ## First session
 
-**Moving from the website or another computer?** [Transfer your reader archive](#back-up-and-restore) before opening a book on this computer. The reader needs an empty library to accept an archive. You can try the built-in sample first. It leaves the reader empty.
-
-This is a preview. The installers lack publisher signatures and Apple notarization. SmartScreen or Gatekeeper may block them. Keep system protections enabled. Before updating, save separate copies of your books and cards, then quit Platinum.
-
-| Computer | Package |
-| --- | --- |
-| Windows 10 or 11, x64 | Run the EXE installer or extract the entire Windows ZIP and open Platinum Dict.exe. Both editions share your Windows profile. |
-| macOS 13 or later, Apple silicon | Open the arm64 DMG, drag Platinum Dict to Applications and open it there. |
-| macOS 13 or later, Intel | Use the x64 DMG. Check the chip in Apple menu → About This Mac. |
+**Moving from the website or another computer?** [Transfer your reader archive](#back-up-and-restore) before adding books. The reader needs an empty library to accept an archive. You can try the built-in sample first. It leaves the reader empty.
 
 On your first launch, select **English** at the top of the welcome screen. Later, use **RU / EN → Apply language** in the main menu. The workspace reloads in English. Native app menus, dialogs and the offline guide follow this setting. System controls can use your computer’s language. Personal notes, dictionary entries and Russian learning material keep their original wording.
 
-1. Open **Reading → What to read today?**. Pick a language and a time budget. Pick an approximate A1–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
+Use **Help → Check installation…** to check profile access, free disk space, app files, PDF and OCR resources, and the bundled dictionary archive. **Copy result** copies versions, platform, architecture and results without paths or personal records. This check is offline.
+
+1. Open **Reading → What to read today?** Pick a language and a time budget. Pick an approximate A1–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
 2. Select a suggestion or open **Reading → 200 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 67 English, 67 French and 66 German readings.
 3. Return to the lesson from **My books**. Try the comprehension question before revealing the answer. **Study words** adds missing cards from the ten-card lesson and opens a round of up to five. An unchanged lesson keeps your existing reviews when you open it again.
 4. Use **Reading → Resume reading** next time. With no saved book, it opens suggestions. **Reading → Start screen…** sets the view that opens on launch and lets you choose shortcuts for the main menu.
@@ -100,7 +107,7 @@ Keep your backup on another drive. An encrypted export protects that particular 
 **Password-protected copies**
 
 1. Open **Data → Password-protected backup…**. Select **Full learning profile**. Confirm a password of at least 12 characters and save the .pdbak on another drive. Keep the password safe. It cannot be recovered.
-2. On the new computer, select **Open or restore a backup**. Choose the file, enter the password and check the preview. A combined restore requires an empty reader with no cards. **Restore profile** restores your books, notes, reading positions, cards, review history and preferences. The app reloads automatically.
+2. On the new computer, go to **Data → Password-protected backup… → Open or restore a backup**. Click **Choose .pdbak file**, enter the password and select **Check backup**. Review the counts before confirming. A full restore needs an empty reader, no cards and no conflicting tutor progress. **Restore profile** restores your books, notes, reading positions, cards, review history and preferences. The app reloads automatically.
 3. Reconnect your dictionaries separately. Cloud keys and sync credentials stay on your device. Check restored books and review dates before retiring the old copies.
 4. After checking a full or separate backup, choose **Restore only books and notes** if your reader is empty, or **Add only missing cards** for a card transfer. Existing cards keep their grades and schedules. Separate backups can also be exported using **Save without a password…**. Store the resulting JSON or reader archive somewhere private.
 
@@ -110,8 +117,8 @@ Keep your backup on another drive. An encrypted export protects that particular 
 
 - **Possible duplicates.** Open **Data → Duplicates and data integrity**. The report compares both card sides and language, section text in books and loaded dictionary files. Large dictionary samples can give preliminary matches. Run a full check to read matching-size files, verify quotation positions and inspect PDF originals and backup checksums. The report leaves files and review history intact.
 - **Interrupted session.** A crashed window can reopen once. Check the last saved work. If dictionaries were skipped after a crash, refresh them from the File menu. The Help menu can save a local diagnostic report for your review.
-- **Updates.** Update checks are optional. A compatible signed interface update takes effect on a subsequent launch. The preview may have no public update feed. Native components require a new application package. An unavailable update service leaves the installed version usable.
-- **Other devices.** This preview uses manual transfer. The [sync lab](../sync/) is a separate test environment. There is no desktop account sign-in or live replication to other computers.
+- **Updates.** Update checks are optional. A compatible signed interface update takes effect on a subsequent launch. This release candidate may have no public update feed. Native components require a new application package. An unavailable update service leaves the installed version usable.
+- **Other devices.** This release candidate uses manual transfer. Automatic sync is available only in the separate [0.9.5-preview.1 build](beta/README.md). In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
 
 ## Run from source
 

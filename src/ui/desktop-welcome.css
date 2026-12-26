@@ -125,6 +125,9 @@
  #desktop-welcome .dw-page{min-height:410px;gap:12px;padding:38px 32px 26px}
  #desktop-welcome .dw-option{padding:10px 14px;min-height:74px}
  #desktop-welcome .dw-passage{font-size:21px}
+ #desktop-welcome[data-screen=transfer] .dw-page{font-size:15px;line-height:1.4;gap:10px;padding-block:38px 16px}
+ #desktop-welcome[data-screen=transfer] details{margin-bottom:2px;padding-bottom:14px}
+ #desktop-welcome[data-screen=transfer] .dw-action,#desktop-welcome details button{padding-block:8px}
 }
 @media(min-width:740px) and (max-width:900px){
  #desktop-welcome{padding-inline:14px}

@@ -20,6 +20,15 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
   mode.add(new Option(t('Защитить книги и заметки','Protect books and notes'),'reader'));
   mode.add(new Option(t('Открыть или восстановить копию','Open or restore a backup'),'open'));
   const file=el('input');file.id='lock-file';file.type='file';file.accept='.pdbak';
+  // The native file input and validation bubbles use the system language.
+  body.noValidate=true;
+  file.hidden=true;
+  const chooser=el('div'),pick=el('button',t('Выбрать файл .pdbak','Choose .pdbak file')),filename=el('span');
+  chooser.id='lock-chooser';pick.type='button';pick.id='lock-choose';
+  filename.id='lock-filename';filename.setAttribute('role','status');
+  pick.setAttribute('aria-describedby',filename.id);
+  pick.onclick=()=>file.click();
+  chooser.append(pick,filename,file);
   const pass=el('input'),repeat=el('input');
   pass.id='lock-password';repeat.id='lock-repeat';
   pass.placeholder=t('Пароль от 12 символов','Password, 12+ characters');
@@ -29,9 +38,16 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
     field.setAttribute('aria-label',field.placeholder);
   }
   const go=el('button','','pt-primary'),status=el('p','','pt-feedback'),progress=el('progress');
-  status.setAttribute('role','status');
+  status.setAttribute('role','status');status.tabIndex=-1;
+  function showResult(){
+    // The form was inert during verification. Read the result before offering
+    // any restore action, including when a short window needs to scroll.
+    if(!box.open||!status.textContent)return;
+    status.focus({preventScroll:true});
+    status.scrollIntoView({block:'start'});
+  }
   progress.hidden=true;progress.max=1;
-  const clear=()=>{pass.value=repeat.value=file.value='';status.textContent='';};
+  const clear=()=>{pass.value=repeat.value=file.value='';filename.textContent=status.textContent='';};
   go.id='lock-submit';
   const actions=el('div','','pt-buttons');
   function previewAction(id:string,title:string){
@@ -45,16 +61,20 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
   const reader=previewAction('profile-restore-reader',t('Восстановить только книги и заметки','Restore only books and notes'));
   const save=previewAction('lock-download',t('Сохранить без пароля…','Save without a password…'));
   const resetPreview=()=>{
+    help.hidden=false;
     for(const button of [full,add,reader,save]){button.hidden=true;button.onclick=null;}
   };
-  file.onchange=pass.oninput=()=>{resetPreview();status.textContent='';};
+  const edited=()=>{resetPreview();status.textContent='';};
+  pass.oninput=repeat.oninput=edited;
+  file.onchange=()=>{edited();filename.textContent=file.files?.[0]?.name??'';};
   let busy=false;
   const update=()=>{
     clear();resetPreview();
     const open=mode.value==='open';
-    file.hidden=!open;repeat.hidden=open;
+    chooser.hidden=!open;repeat.hidden=open;
     pass.autocomplete=open?'off':'new-password';
     go.textContent=open?t('Проверить копию','Check backup'):t('Создать защищённую копию','Create encrypted backup');
+    progress.setAttribute('aria-label',go.textContent);
     help.textContent=open?t('После проверки выберите, что перенести. Для книг нужна пустая читалка. Существующие карточки и оценки сохранятся.',
       'After checking the backup, choose what to restore. Books require an empty reader. Existing cards and grades are kept.'):
       (mode.value==='profile'?t('Книги, заметки, позиции, карточки, прогресс и настройки в одном файле. Словари и ключи доступа остаются на устройстве. ',
@@ -76,11 +96,12 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
         status.textContent=error instanceof StudyConflict?
           t('Карточки изменились. Проверьте копию ещё раз.','Cards changed. Check the backup again.'):
           t('Не удалось добавить карточки. Проверьте свободное место.','Could not add cards. Check available storage.');
-        return;
+        showResult();return;
       }
       status.textContent=t(`Добавлено карточек — ${plan.added}. Пропущено совпадений — ${plan.skipped}.`,
         `Cards added · ${plan.added}. Existing cards kept · ${plan.skipped}.`);
       window.dispatchEvent(new Event('pd-study-restored'));
+      showResult();
     };
   }
   function offerRestore(button:HTMLButtonElement,apply:()=>Promise<void>){
@@ -98,15 +119,16 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
             'Restore did not complete. Check available space and make sure the reader is empty.'):
           t('Восстановление не завершено. Проверьте свободное место и убедитесь, что профиль пуст.',
             'Restore did not complete. Check available space and make sure the profile is empty.');
-      }finally{body.inert=false;busy=false;}
+      }finally{body.inert=false;busy=false;showResult();}
     };
   }
   function preview(copy:Awaited<ReturnType<typeof inspectCopy>>,kind:'profile'|'reader'|'study',bytes:Blob){
     const {counts,count,restore,restoreReader,merge}=copy;
+    help.hidden=true;
     const info:string[]=[];
     if(counts){
       const {books,texts,notes,marks,days}=counts;
-      info.push(t(`Книг — ${books}, текстов — ${texts}, заметок — ${notes}.`,`${books} books, ${texts} texts, ${notes} notes.`));
+      info.push(t(`Книг — ${books}, текстов — ${texts}, заметок — ${notes}.`,`Books · ${books}. Texts · ${texts}. Notes · ${notes}.`));
       if(marks||days)info.push(t(`Отметок слов — ${marks}, дней чтения — ${days}.`,`Word choices · ${marks}. Reading days · ${days}.`));
     }
     if(count!==undefined)info.push(t(`Всего карточек — ${count}.`,`Total cards · ${count}.`));
@@ -149,10 +171,13 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
     e.preventDefault();if(busy)return;
     resetPreview();
     const secret=pass.value,open=mode.value==='open',input=file.files?.[0];
-    if(secret.length<12||(!open&&secret!==repeat.value)){
-      status.textContent=t('Введите пароль от 12 символов. При создании копии оба поля должны совпадать.','Enter 12 or more characters and confirm the same password when creating a backup.');return;
+    if(open&&!input){status.textContent=t('Выберите файл .pdbak.','Choose a .pdbak file.');pick.focus();return;}
+    if(secret.length<12){
+      status.textContent=t('Введите пароль от 12 символов.','Enter a password of at least 12 characters.');pass.focus();return;
     }
-    if(open&&!input){status.textContent=t('Выберите файл .pdbak.','Choose a .pdbak file.');return;}
+    if(!open&&secret!==repeat.value){
+      status.textContent=t('Пароли не совпадают. Повторите пароль.','Passwords do not match. Confirm your password.');repeat.focus();return;
+    }
     busy=true;progress.value=0;progress.hidden=false;
     const step=(v:number)=>{progress.value=v;};
     clear();body.inert=true;
@@ -167,11 +192,11 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
       download(await protect(await makeCopy(kind),kind,secret,step),'.pdbak');
       status.textContent=t('Файл готов. Подтвердите сохранение в системном окне.','File prepared. Confirm saving in the system dialog.');
     }catch{
-      status.textContent=open?t('Не удалось открыть копию. Проверьте пароль и целостность файла.','Check the password and the file.'):
+      status.textContent=open?t('Не удалось открыть копию. Проверьте пароль и целостность файла.','Could not open the backup. Check your password and the file.'):
         t('Копия не создана. Проверьте данные и завершите редактирование.','Backup failed. Finish editing and check your data.');
-    }finally{body.inert=false;progress.hidden=true;busy=false;}
+    }finally{body.inert=false;progress.hidden=true;busy=false;showResult();}
   };
-  body.append(mode,help,file,pass,repeat,go,progress,status,actions);
+  body.append(mode,help,chooser,pass,repeat,go,progress,status,actions);
   box.append(body);
   box.oncancel=e=>{if(busy)e.preventDefault();};
   box.querySelector<HTMLButtonElement>('.pt-close')!.onclick=()=>{if(!busy)box.close();};
@@ -179,6 +204,8 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
   const open=()=>{if(!box.open){mode.value='profile';update();box.showModal();}};
   const entry=el('div','','srow'),action=el('button',t('Открыть','Open'),'chip');
   action.type='button';action.id='desktop-locked';action.onclick=open;
+  action.setAttribute('aria-label',t('Открыть копию с паролем','Open password-protected backup'));
+  action.setAttribute('aria-haspopup','dialog');
   entry.append(el('span',t('Копия с паролем','Password-protected backup')),action);
   document.getElementById('desktop-data')?.append(entry);
   return open;

@@ -179,4 +179,4 @@ with sync_playwright() as pw, TemporaryDirectory() as name:
         expect(page.locator('#pd-tutor[open]')).to_be_visible()
         assert data(page) == saved
         library(page)
-    print('PASS 1.0.0-rc.1 fresh profile, 5-minute lesson, retry, chapter, exam, restart and book examples')
+    print('PASS 1.0.0-rc.2 fresh profile, 5-minute lesson, retry, chapter, exam, restart and book examples')

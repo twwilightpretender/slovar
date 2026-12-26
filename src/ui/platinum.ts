@@ -140,6 +140,9 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  }
  window.addEventListener('library-source-changed',refreshBindings);
  const desktop=import.meta.env?.MODE==='desktop';
+ // Desktop shortcuts and fonts can finish loading after the first frame.
+ // Their size changes move the safe areas for the decorative books.
+ const flightBounds=desktop?new ResizeObserver(layoutFlights):undefined;
  let choose=!desktop;
  if(desktop)dialog.dataset.layout='desktop';
  const draw=()=>{
@@ -262,11 +265,15 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      row?.querySelector('input')?.focus({preventScroll:true});row?.scrollIntoView({block:'center'});
    }));
    dialog.append(field,top,main,foot);
+   if(flightBounds){
+     flightBounds.disconnect();
+     for(const area of [dialog,top,...main.children,foot])flightBounds.observe(area);
+   }
    if(dialog.open&&focusedIndex>=0){
      const target=screen===dialog.dataset.screen?dialog.querySelectorAll('button')[focusedIndex]:main.querySelector('button');
      target?.focus({preventScroll:true});
    }
-   dialog.dataset.motion=motion?'on':'off';requestAnimationFrame(layoutFlights);audio.sync();
+   dialog.dataset.motion=motion?'on':'off';if(!flightBounds)requestAnimationFrame(layoutFlights);audio.sync();
  };
  function layoutFlights(){
    if(!dialog.open)return;const field=dialog.querySelector<HTMLElement>('.pd-books'),main=dialog.querySelector<HTMLElement>('.pd-launch-main'),top=dialog.querySelector<HTMLElement>('.pd-launch-top'),foot=dialog.querySelector<HTMLElement>('.pd-preview-label');if(!field||!main||!top||!foot)return;
@@ -305,7 +312,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      // On a compact menu there can still be room beside the actions
      // below the grid. Keep the whole flight, including rotation, clear of them.
      const menu=main.querySelector('.pd-menu')?.getBoundingClientRect();
-     const links=items.filter(item=>menu&&item.top>=menu.bottom);
+     const links=items.filter(item=>menu&&item.bottom>menu.bottom);
      if(menu&&links.length){
        const start=menu.bottom-box.top+6;
        const left=Math.min(...links.map(link=>link.left))-box.left;
@@ -319,7 +326,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    }
    flight.layout(books);
  }
- addEventListener('resize',layoutFlights);
+ if(!flightBounds)addEventListener('resize',layoutFlights);
  reducedMotion.addEventListener('change',()=>{if(dialog.open)draw();});
  function openMenu(){flashcards?.close();closeScope();const focused=document.activeElement;if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement||focused instanceof HTMLSelectElement)focused.blur();draw();if(!dialog.open)dialog.showModal();void room.refresh();dialog.scrollTop=0;dialog.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});requestAnimationFrame(layoutFlights);audio.sync();}
  dialog.addEventListener('close',()=>{audio.stop();flight.stop();});

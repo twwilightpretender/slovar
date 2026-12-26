@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 const room=process.env.VITE_PLATINUM_ROOM==='1';
 const profile=room?'Platinum Dict Preview':'Platinum Dict Beta';
 const appId=room?'org.platinumdict.desktop.preview':'org.platinumdict.desktop.beta';
-const label=room?'0.9.4 preview.1':'0.5.0 beta.2';
+const label=room?'0.9.5 preview.1':'0.5.0 beta.2';
 const output=resolve(process.argv[2]||'desktop/dist-beta');
 if(existsSync(output))throw Error('Choose a new, empty staging directory');
 const stage=join(output,'desktop');

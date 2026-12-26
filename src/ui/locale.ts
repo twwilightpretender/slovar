@@ -157,6 +157,7 @@ export const english:Record<string,string>={
 
  "Настройки": "Settings",
  "Закрыть": "Close",
+ "Открыть руководство": "Open user guide",
  "Справка": "Help",
  "Как пользоваться": "How to use",
  "Оформление": "Appearance",

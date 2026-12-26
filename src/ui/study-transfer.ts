@@ -6,7 +6,7 @@ export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=fals
  const section=document.createElement('details'),summary=document.createElement('summary');
  summary.textContent=say('Перенос карточек и прогресса','Move cards and progress');
  const help=document.createElement('p');
- help.textContent=say('Копия содержит слова, ответы, ссылки на словари и интервалы повторений. Храни её как личный файл. Книги и словари в неё не входят.',
+ help.textContent=say('Копия содержит слова, ответы, ссылки на словари и интервалы повторений. Храните её в безопасном месте. Книги и словари в неё не входят.',
   'The copy includes words, answers, dictionary references and review schedules. Keep this file private. Books and dictionaries are separate.');
  const status=document.createElement('p');status.setAttribute('role','status');
  const button=(ru:string,en:string)=>{
@@ -29,7 +29,7 @@ export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=fals
  const reset=()=>{
   revision++;preview.hidden=true;confirm.onclick=null;status.textContent='';choose.value='';
  };
- cancel.onclick=reset;
+ cancel.onclick=()=>{reset();read.focus();};
  save.onclick=()=>{
   reset();
   try{
@@ -44,7 +44,7 @@ export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=fals
  choose.onchange=async()=>{
   const file=choose.files?.[0],ticket=++revision;
   if(!file)return;
-  if(file.size>archiveLimit){status.textContent=say('Размер файла превышает 16 МБ.','File exceeds 16 MB.');return;}
+  if(file.size>archiveLimit){status.textContent=say('Размер файла превышает 16 МиБ.','File exceeds 16 MiB.');return;}
   try{
    const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
    if(ticket!==revision||!section.isConnected)return;
@@ -56,12 +56,12 @@ export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=fals
    preview.hidden=false;
    confirm.onclick=()=>{
     if(ticket!==revision)return;
-    reset();
+    reset();read.focus();
     try{plan.apply();}
     catch(error){
      status.textContent=error instanceof StudyConflict?
-      say('Данные изменились. Открой файл ещё раз.','Local data changed. Reopen the file.'):
-      say('Не удалось сохранить копию. Проверь свободное место.','Could not save the copy. Check device storage.');
+      say('Данные изменились. Откройте файл ещё раз.','Local data changed. Reopen the file.'):
+      say('Не удалось добавить карточки. Проверьте свободное место.','Could not add cards. Check available storage.');
      return;
     }
     status.textContent=say('Добавлено карточек — ','Cards added · ')+plan.added;
@@ -69,7 +69,10 @@ export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=fals
     onRestore();
    };
    confirm.focus();
-  }catch{status.textContent=say('Не удалось прочитать копию. Проверь формат, версию и общий размер коллекции.','Could not read the backup. Check the format, version and total collection size.');}
+  }catch{
+   if(ticket===revision)status.textContent=say('Не удалось прочитать копию. Проверьте формат, версию и общий размер коллекции.',
+    'Could not read the backup. Check the format, version and total collection size.');
+  }
  };
  return section;
 }

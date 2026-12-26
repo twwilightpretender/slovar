@@ -48,6 +48,7 @@ export function installDesktopQuick(lookup:(word:string)=>Promise<Entry[]|null>)
  const manual=row('quick-open',say('Поверх окон','Floating window'),
   say('Введите слово и закрепите окно рядом с книгой.','Type a word and pin the window next to your book.'));
  manual.button.textContent=say('Открыть','Open');
+ manual.button.setAttribute('aria-label',say('Открыть мини-словарь','Open mini dictionary'));
  manual.button.onclick=()=>void api.open();
  const shortcut=row('quick-hotkey',say('Перевести выделенное','Look up a selection'),'');
  const copy=row('quick-double-copy',say('Двойное копирование','Double copy'),'');

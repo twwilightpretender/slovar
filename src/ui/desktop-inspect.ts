@@ -157,6 +157,9 @@ export function inspector(dialog:HTMLDialogElement,actions:Actions){
   const entry=el('button',t('Проверить','Check'),'chip');entry.type='button';entry.id='desktop-check-data';
   const group=el('div','','srow'),hint=el('small',t('Фоновая проверка после изменений','Scans after changes'));
   const title=el('span',t('Повторы и целостность данных','Duplicates and data integrity'));
+  entry.setAttribute('aria-label',t('Проверить повторы и целостность данных','Check for duplicates and data integrity'));
+  entry.setAttribute('aria-describedby',hint.id='desktop-check-data-hint');
+  entry.setAttribute('aria-haspopup','dialog');
   title.append(hint);group.append(title,entry);
   document.getElementById('desktop-data')?.append(group);
   const body=el('div','','pt-body'),status=el('p','','pt-feedback'),list=el('div','','pt-findings');

@@ -639,7 +639,7 @@ export function installBeta(flush){
   }
   const launch=()=>{
     if(!dialog.open){
-      title.textContent=t('Синхронизация · 0.9.4','Sync · 0.9.4');close.setAttribute('aria-label',t('Закрыть','Close'));
+      title.textContent=t('Синхронизация · 0.9.5','Sync · 0.9.5');close.setAttribute('aria-label',t('Закрыть','Close'));
       ++epoch;
       dialog.showModal();
       run(async()=>{

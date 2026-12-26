@@ -261,10 +261,13 @@ export function installDesktopWelcome(actions:Actions){
   if(dialog.dataset.screen==='home')skip();else home();
  };
  const row=el('div','','srow');
- const label=el('span',say('Быстрый старт','Quick start'));label.id='desktop-welcome-description';
- label.append(el('small',say('Рассказ, подключение словарей и перенос с сайта','Sample story, dictionary folder and website import')));
+ const label=el('span',say('Быстрый старт','Quick start'));
+ const hint=el('small',say('Рассказ, подключение словарей и перенос с сайта','Sample story, dictionary folder and website import'));
+ hint.id='desktop-welcome-description';label.append(hint);
  const launch=button(say('Открыть','Open'),()=>open(),'chip');launch.id='desktop-welcome-open';
- launch.setAttribute('aria-describedby',label.id);
+ launch.setAttribute('aria-label',say('Открыть быстрый старт','Open quick start'));
+ launch.setAttribute('aria-describedby',hint.id);
+ launch.setAttribute('aria-haspopup','dialog');
  row.append(label,launch);settings?.querySelector('section')?.append(row);
  return {open,close,firstRun};
 }

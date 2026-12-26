@@ -6,28 +6,36 @@ const {version}=require('./package.json');
 const [destination,base='./']=process.argv.slice(2);
 if(!destination)throw Error('Usage: node desktop/site.cjs OUTPUT_DIR [--published | HTTPS_ASSET_DIRECTORY]');
 let source=fs.readFileSync(path.join(__dirname,'download.html'),'utf8');
-if(!source.includes('Platinum-Dict-'+version+'-Windows-x64-Installer.exe'))throw Error('Refresh package links for '+version);
+const manual='Platinum-Desktop-'+version+'.md';
+const files=[
+  'Windows-x64-Installer.exe','Windows-x64.zip',
+  'macOS-arm64.dmg','macOS-arm64.zip','macOS-x64.dmg','macOS-x64.zip'
+].map(name=>'Platinum-Dict-'+version+'-'+name).concat(manual,'SHA256SUMS.txt');
+for(const file of files){
+  if(source.split('href="'+file+'"').length!==2)throw Error('Expected one download link for '+file);
+}
 if(base==='--published'){
-  // Published tags move independently from the desktop preview branch.
-  const published='0.8.0',tag='desktop-'+published;
+  // Pages must keep offering the available packages until the RC assets go live.
+  const candidate=process.env.PLATINUM_SITE_RC==='1';
+  const published=candidate?version:'0.8.0';
+  const tag='desktop-'+published;
   const repo='https://github.com/twwilightpretender/slovar';
   const assets=repo+'/releases/download/'+tag+'/';
   const docs=repo+'/blob/'+tag+'/desktop/';
-  source=source.replaceAll(version,published)
-    .replace('Внутри 200 текстов и 2&nbsp;000 карточек','Внутри 100 текстов и 1&nbsp;000 карточек')
-    .replace(/href="Platinum-Desktop-[^"]+\.png".*?<\/a>/,'href="https://twwilightpretender.github.io/slovar/">Открыть веб-версию →</a>')
-    .replace(/<section class="extras"[\s\S]*?<\/section>/,`<section class="extras" aria-label="Другие версии">
- <article><small>01 · БРАУЗЕР</small><h3>Читать онлайн</h3><p>На телефоне откройте книгу на сайте. Прогресс хранится в вашем браузере.</p>
- <a href="https://twwilightpretender.github.io/slovar/">Открыть словарь →</a></article>
- <article><small>02 · ЗАНЯТИЯ</small><h3>Курс по своей книге</h3><p>Выберите время занятия, потренируйте слова и пройдите контрольную по главе. В комплекте есть три рассказа.</p>
- <a href="${repo}/releases/tag/${tag}">Что нового →</a></article>
- <article><small>03 · СПРАВКА</small><h3>Начать читать</h3><p>Узнайте, как подключить словари, открыть книгу и сделать карточки из цитат.</p>
- <a lang="en" href="${docs}GUIDE.en.md">English guide →</a></article>
-</section>`)
-    .replace(/href="Platinum-Desktop-[^"]+\.md" download/,'href="'+docs+'README.md"')
-    .replace(/href="Platinum-Dict-[^"]+-SHA256SUMS.txt"/,'href="'+assets+'SHA256SUMS.txt"')
-    .replace(/href="(Platinum-Dict-[^"]+)" download/g,'href="'+assets+'$1"');
-  if(source.includes('href="Platinum-')||source.split(assets).length!==8)throw Error('Incomplete published download links');
+  for(const file of files){
+    const href=file===manual&&!candidate?docs+'README.md':assets+file.replace(version,published);
+    source=source.replace('href="'+file+'"','href="'+href+'"');
+  }
+  source=source.replace('<!-- Published release links -->',
+    '<a href="'+repo+'/releases/tag/'+tag+'">Об этом выпуске</a>\n    '+
+    '<a lang="en" href="'+docs+'GUIDE.en.md">English guide</a>');
+  if(!candidate){
+    source=source.replaceAll(version,published)
+      .replace(/<span class="collection">.*?<\/span>/,'100 текстов и 1&nbsp;000 карточек')
+      .replace('href="'+docs+'README.md" download','href="'+docs+'README.md"');
+  }
+  if(source.includes('href="Platinum-')||source.split(assets).length!==files.length+(candidate?1:0))
+    throw Error('Incomplete published download links');
 }else if(base!=='./'){
   const url=new URL(base);
   if(url.protocol!=='https:'||url.search||url.hash||url.username||url.password||!url.pathname.endsWith('/')||url.href!==base)
