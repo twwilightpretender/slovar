@@ -261,7 +261,15 @@ try{
     await query('!!window.__dbg && Array.isArray(window.__analyticsBatches)');
     const dictionary=path.join(profile,'Synthetic.gls');
     await writeFile(dictionary,'### Glossary section:\nfixtureword\nSynthetic article.\n\nsecondword\nSecond article.\n\n');
-    const loadDictionary=async()=>{if(await run('!!window.__dbg?.state.ready'))return;const drag={items:[],files:[dictionary],dragOperationsMask:1};for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data:drag});await query('window.__dbg?.state.ready');};
+    const loadDictionary=async()=>{
+      // Startup checks IndexedDB after __dbg is exposed. Replacing the drag
+      // target between dragOver and drop cancels the gesture in Chromium.
+      await query('window.__dbg?.state.ready || !!document.querySelector("#drop")');
+      if(await run('!!window.__dbg?.state.ready'))return;
+      const drag={items:[],files:[dictionary],dragOperationsMask:1};
+      for(const type of ['dragEnter','dragOver','drop'])await send('Input.dispatchDragEvent',{type,x:660,y:300,data:drag});
+      await query('window.__dbg?.state.ready');
+    };
     await loadDictionary();
     await enter('#q','fixtureword');
     await query("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('Synthetic article.')");
