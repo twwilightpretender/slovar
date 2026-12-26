@@ -24,11 +24,25 @@ from playwright.sync_api import sync_playwright
 NAME = 'Platinum Dict'
 WIN = sys.platform == 'win32'
 UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\PlatinumDict'
+UPGRADE_FROM = os.environ.get('PLATINUM_UPGRADE_FROM', '0.8.0')
+VERSIONS = {
+    '0.8.0': (100, 'en-01'),
+    # Exercise a retired lesson as well as a shared classic. Saved cards and
+    # the actual text on the shelf must survive removal from the catalogue.
+    '1.0.0-rc.3': (200, 'en-11'),
+}
+COUNT, LESSON = VERSIONS[UPGRADE_FROM]
 OLD = {
     'win32-x64': ('Windows-x64-Installer.exe', '136e65e415bf06f97c60a3864a622a94a910a86d44f19ac022ca58b1ee822b08'),
     'darwin-arm64': ('macOS-arm64.zip', '4f270cdaed5a4346c02c469a5d66ecf98ae72f2b7bf0261e6a244e5b62d16441'),
     'darwin-x64': ('macOS-x64.zip', 'de9eb43002d5ab8c8d4b85fd782984ef903dcbfdb41376fdcd9491b4d169b724'),
 }
+if UPGRADE_FROM == '1.0.0-rc.3':
+    OLD = {
+        'win32-x64': ('Windows-x64-Installer.exe', '391032d446ca9f98cd405a48a1601aff67b32172daf3a6e2c1e02cfed91b5156'),
+        'darwin-arm64': ('macOS-arm64.zip', '88232d67bd4bd186ee6a15578834628a56f98fe2b61cb70306dbd1d6db4c11de'),
+        'darwin-x64': ('macOS-x64.zip', 'e7b647a4837c6ff457a0d091bd916b5c6e8aa801cb42e88db0b497354e4a60f3'),
+    }
 
 
 def wait_for(predicate, seconds=30):
@@ -66,8 +80,8 @@ def artifacts(root):
 
 def previous(work, target):
     suffix, digest = OLD[target]
-    name = 'Platinum-Dict-0.8.0-' + suffix
-    url = 'https://github.com/twwilightpretender/slovar/releases/download/desktop-0.8.0/' + name
+    name = f'Platinum-Dict-{UPGRADE_FROM}-' + suffix
+    url = f'https://github.com/twwilightpretender/slovar/releases/download/desktop-{UPGRADE_FROM}/' + name
     output = work/name
     subprocess.run(['curl.exe' if WIN else 'curl', '--fail', '--location', '--retry', '2',
                     '--proto', '=https', '--proto-redir', '=https', '--max-time', '180',
@@ -127,25 +141,29 @@ def launch(pw, command, profile, version, preview_port=None):
 
 
 def snapshot(page):
-    return page.evaluate("""() => ['flashcards-v1', 'study-memory-v1:flashcards-v1', 'reader-library-v1']
-        .map(k => JSON.parse(localStorage.getItem(k)))""")
+    return page.evaluate("""() => {
+        const [cards, memory, shelf] = ['flashcards-v1', 'study-memory-v1:flashcards-v1', 'reader-library-v1']
+            .map(k => JSON.parse(localStorage.getItem(k)));
+        const text = shelf?.active ? localStorage.getItem('reader-text-v1:' + shelf.active) : null;
+        return [cards, memory, shelf, text];
+    }""")
 
 
-def study(page, count):
+def study(page, count, lesson='en-01'):
     page.click('#desktop-editions')
     wait_for(lambda: page.locator('#pd-editions .pt-edition').count() == count)
-    page.click('.pt-edition[data-id=en-01]')
+    page.click(f'.pt-edition[data-id={lesson}]')
     page.click('#edition-read')
     page.wait_for_selector('#reader-page .reader-word')
-    page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")
+    page.evaluate("id=>window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id}}))", lesson)
     page.click('#edition-start')
     page.click('.pd-flash-face')
     page.click('[data-rating=good]')
-    cards, traces, library = snapshot(page)
+    cards, traces, library, text = snapshot(page)
     assert len(cards) == 10 and sum(card['reviews'] for card in cards) == 1
-    assert traces and library['active']
+    assert traces and library['active'] and text and text.strip()
     wait_for(lambda: page.evaluate('async()=> (await window.platinumDesktop.checkBackups()).valid > 0'))
-    return [cards, traces, library]
+    return [cards, traces, library, text]
 
 
 def check_host(page, password, port, create):
@@ -281,21 +299,24 @@ def exercise(pw, work, target):
     old = previous(work, target)
     if WIN:
         defaults = windows_defaults()
-        install_windows(old, '0.8.0')
+        install_windows(old, UPGRADE_FROM)
         assert windows_defaults() == defaults
         binary = program/(NAME+'.exe')
         sentinel = program/'unmanaged.txt'
         sentinel.write_text('leave this file', encoding='utf-8')
     else:
         binary = unpack(old, program)
-    with launch(pw,[binary],profile,'0.8.0') as page:
-        expected = study(page,100)
-    print('PASS 0.8.0 installed, opened story, graded card and saved backup', flush=True)
+    with launch(pw,[binary],profile,UPGRADE_FROM) as page:
+        expected = study(page, COUNT, LESSON)
+    print(f'PASS {UPGRADE_FROM} installed, opened story, graded card and saved backup', flush=True)
     copies = {p.name:p.read_bytes() for p in (profile/'Study Backups').glob('*.json')}
     assert copies
     if WIN:
         install_windows(installer,version)
         check_downgrade(old, installer, version)
+        if UPGRADE_FROM == '1.0.0-rc.3':
+            assets = program/'resources/app/dist/assets'
+            assert not (assets/'index-CTIg4VFM.js').exists()
         assert windows_defaults() == defaults
         assert sentinel.read_text(encoding='utf-8') == 'leave this file'
     else:

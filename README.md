@@ -10,20 +10,20 @@
 | [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
 | [Учебник](https://twwilightpretender.github.io/slovar/?platinum=1&readers=1) | 230 произведений и отрывков из общественного достояния на трёх языках. Выберите автора, включите перевод и потренируйте десять слов. [Источники и права](src/editions/README.md) · [Сборка тетради](tools/editions/README.md). |
 
-### Platinum Dict для Windows и macOS · 1.0.0-rc.3
+### Platinum Dict для Windows и macOS · 1.0.0
 
-[Страница скачивания](https://twwilightpretender.github.io/slovar/desktop/) · [Установка и первый запуск](desktop/README.md#установка-и-обновление) · [Что изменилось в RC3](docs/release-1.0-rc3.ru.md)
+[Страница скачивания](https://twwilightpretender.github.io/slovar/desktop/) · [Установка и первый запуск](desktop/README.md#установка-и-обновление) · [Выпуск 1.0.0 на GitHub](https://github.com/twwilightpretender/slovar/releases/tag/desktop-1.0.0)
 
-Страница скачивания показывает опубликованную версию. Для третьего кандидата в релиз ищите тег `desktop-1.0.0-rc.3` в [выпусках на GitHub](https://github.com/twwilightpretender/slovar/releases). В программе есть восемь словарей, 200 коротких текстов с переводом и 2 000 карточек. Читать и заниматься можно без сети.
+В **Platinum Dict 1.0.0** входят восемь бесплатных словарей, 230 произведений и отрывков с русским переводом и 2 300 карточек к ним. На компьютере откройте **Чтение → 230 текстов с уроками**. Для занятий не нужен интернет. На телефоне доступен [учебник в браузере](https://twwilightpretender.github.io/slovar/?platinum=1&readers=1).
 
-В RC3 клавиша **Esc** возвращает с примера или переноса данных к первому экрану быстрого старта. Повторное нажатие оставляет главное меню открытым. В окне **Автору на кофе** можно сохранить QR-код в PNG. Адрес перевода остался прежним. Список доступных банков ограничен.
+В быстром старте клавиша **Esc** возвращает с примера или переноса данных к первому экрану. Повторное нажатие оставляет главное меню открытым. В окне **Автору на кофе** можно сохранить QR-код в PNG. Адрес перевода остался прежним. Список доступных банков ограничен.
 
-**Перед обновлением** сохраните [полную копию с паролем](docs/profile-recovery.ru.md). RC3 открывает ваш обычный профиль. Пакеты без подписи издателя и нотариального заверения Apple. Сверьте SHA-256 по списку из того же выпуска. При первом запуске система может показать предупреждение. Подтвердите запуск, только если проверили файл и доверяете источнику. Если система блокирует запуск, оставьте защиту включённой и пользуйтесь веб-версией.
+**Перед обновлением** сохраните [полную копию с паролем](docs/profile-recovery.ru.md). Версия 1.0.0 открывает ваш обычный профиль. Для обновления скачайте новый пакет вручную. Для Windows x64 доступны EXE и ZIP, для Mac с чипом Apple или процессором Intel — отдельные DMG и ZIP. Пакеты без подписи издателя и нотариального заверения Apple. Сверьте SHA-256 по списку из того же выпуска. При первом запуске система может показать предупреждение. Подтвердите запуск, только если проверили файл и доверяете источнику. Если система блокирует запуск, оставьте защиту включённой и пользуйтесь веб-версией.
 
 - **Личный преподаватель.** Откройте занятие из главного меню или нажмите на кота. Выберите книгу, язык и 5, 15, 30 или 60 минут. Потренируйте слова, прочитайте главу и пройдите контрольную. Без своей книги можно попробовать один из трёх коротких рассказов.
 - **Чтение.** В меню «Чтение» можно продолжить книгу с сохранённого места, настроить стартовый экран и подобрать рассказ под запас знакомых слов. Для одновременного поиска в подключённых словарях, книгах, карточках и заметках нажмите **Ctrl+Shift+P** в Windows или **⌘⇧P** на Mac.
 - **Тренировки.** Заполните пропуски в цитатах, вернитесь к трудным словам или включите диктант. В календаре занятий видны дни чтения и повторений.
-- **Перенос.** Для Anki есть APKG и TSV, для Obsidian — Markdown с оглавлением. В «Данные → Копия с паролем…» можно сохранить книги, заметки, карточки, расписание и настройки одним файлом. Синхронизация пока проверяется на [изолированном стенде](sync/).
+- **Перенос.** Для Anki есть APKG и TSV, для Obsidian — Markdown с оглавлением. В «Данные → Копия с паролем…» можно сохранить книги, заметки, карточки, расписание и настройки одним файлом. Автоматический обмен между компьютерами доступен в [отдельной экспериментальной сборке](desktop/beta/README.md).
 
 [Запуск и тесты](desktop/README.md) · [Упаковка для Windows и Mac](desktop/PACKAGING.md) · [Компоненты и лицензии](desktop/THIRD-PARTY.md) · [Книги и словари](#главное) · [Браузеры](#браузеры)
 
@@ -45,7 +45,7 @@
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **1.0.0-rc.3 desktop release candidate** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The [**1.0.0 desktop release**](https://github.com/twwilightpretender/slovar/releases/tag/desktop-1.0.0) for Windows and macOS includes eight dictionaries, offline OCR, side-by-side translations and 230 public-domain works and excerpts with 2,300 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 
@@ -53,7 +53,7 @@ The sections below cover the web app, local dictionary support and development h
 
 ## Настольное приложение
 
-[Тестовые сборки для Windows и macOS](https://github.com/twwilightpretender/slovar/releases) · [Исходники и документация](https://github.com/twwilightpretender/slovar/tree/codex/platinum-desktop-preview/desktop)
+[Установщики и ZIP для Windows и macOS](https://github.com/twwilightpretender/slovar/releases/tag/desktop-1.0.0) · [Исходники и документация](desktop/)
 
 ## Platinum Dict 1.0
 

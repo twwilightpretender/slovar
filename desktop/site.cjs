@@ -15,26 +15,17 @@ for(const file of files){
   if(source.split('href="'+file+'"').length!==2)throw Error('Expected one download link for '+file);
 }
 if(base==='--published'){
-  // Release the listed files before publishing Pages. Keep an explicit stable fallback.
-  const candidate=process.env.PLATINUM_SITE_RC!=='0';
-  const published=candidate?version:'0.8.0';
-  const tag='desktop-'+published;
+  const tag='desktop-'+version;
   const repo='https://github.com/twwilightpretender/slovar';
   const assets=repo+'/releases/download/'+tag+'/';
   const docs=repo+'/blob/'+tag+'/desktop/';
   for(const file of files){
-    const href=file===manual&&!candidate?docs+'README.md':assets+file.replace(version,published);
-    source=source.replace('href="'+file+'"','href="'+href+'"');
+    source=source.replace('href="'+file+'"','href="'+assets+file+'"');
   }
   source=source.replace('<!-- Published release links -->',
     '<a href="'+repo+'/releases/tag/'+tag+'">Об этом выпуске</a>\n    '+
     '<a lang="en" href="'+docs+'GUIDE.en.md">English guide</a>');
-  if(!candidate){
-    source=source.replaceAll(version,published)
-      .replace(/<span class="collection">.*?<\/span>/,'100 текстов и 1&nbsp;000 карточек')
-      .replace('href="'+docs+'README.md" download','href="'+docs+'README.md"');
-  }
-  if(source.includes('href="Platinum-')||source.split(assets).length!==files.length+(candidate?1:0))
+  if(source.includes('href="Platinum-')||source.split(assets).length!==files.length+1)
     throw Error('Incomplete published download links');
 }else if(base!=='./'){
   const url=new URL(base);

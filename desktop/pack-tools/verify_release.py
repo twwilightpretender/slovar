@@ -228,7 +228,7 @@ def verify(folder, version, target=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path, help='Release directory containing SHA256SUMS or SHA256SUMS.txt')
-    parser.add_argument('--version', required=True, help='Example: 1.0.0-rc.3')
+    parser.add_argument('--version', required=True, help='Example: 1.0.0')
     parser.add_argument('--target', choices=TARGETS, help='Only verify the selected platform packages')
     args = parser.parse_args()
     try:

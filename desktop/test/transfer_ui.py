@@ -10,6 +10,40 @@ from smoke import launch, wait
 PASSWORD = 'Temporary test password'
 
 
+BOOKS_CLEAR = """[...document.querySelectorAll('.pd-book-float')].every(book=>{
+    if(getComputedStyle(book).visibility==='hidden')return true;
+    const [x,y,right,bottom]=book.dataset.flightBounds.split(',').map(Number);
+    return x>=0 && y>=0 && right<=innerWidth && bottom<=innerHeight &&
+        [...document.querySelectorAll('.pd-launch-main>*')].every(item=>{
+            const r=item.getBoundingClientRect();
+            return !r.width||right<=r.left||bottom<=r.top||x>=r.right||y>=r.bottom;
+        });
+})"""
+
+
+def check_late_shortcuts(page):
+    # Recreate a late desktop module without depending on load speed. A fresh
+    # element, unlike the original, cannot already be watched by ResizeObserver.
+    bar = page.locator('.pj-shortcuts').evaluate_handle('bar=>{bar.remove();return bar}')
+    # Force an initial, panel-free layout even on builds that don't watch the
+    # main container. From here until the collision check the viewport is fixed.
+    page.set_viewport_size({'width': 760, 'height': 550})
+    wait(page, """[...document.querySelectorAll('.pd-book-float')].some(book=>
+        getComputedStyle(book).visibility==='visible')""")
+    # Check synchronously that the new row actually puts a control in an old
+    # flight path, then allow the next layout pass to correct it.
+    overlapped = page.evaluate("""bar=>{
+        document.querySelector('.pd-launch-main>p').after(bar.cloneNode(true));
+        return !(""" + BOOKS_CLEAR + """);
+    }""", bar)
+    assert overlapped, 'Expected a late shortcut row to move controls into a flight path'
+    wait(page, BOOKS_CLEAR)
+    page.evaluate("bar=>document.querySelector('.pj-shortcuts').replaceWith(bar)", bar)
+    bar.dispose()
+    page.set_viewport_size({'width': 760, 'height': 520})
+    wait(page, BOOKS_CLEAR)
+
+
 def create_copy(page, root):
     page.click('#desktop-editions')
     page.click('.pt-edition[data-id=en-11-c]')
@@ -58,15 +92,9 @@ def check(page, backup, english):
     expect(page.locator('#pd-launcher[open]')).to_be_visible()
     page.wait_for_selector('#start-edit')
     page.evaluate('document.fonts.ready')
-    wait(page, """[...document.querySelectorAll('.pd-book-float')].every(book=>{
-        if(getComputedStyle(book).visibility==='hidden')return true;
-        const [x,y,right,bottom]=book.dataset.flightBounds.split(',').map(Number);
-        return right<=innerWidth && bottom<=innerHeight &&
-            [...document.querySelectorAll('.pd-launch-main>*')].every(item=>{
-                const r=item.getBoundingClientRect();
-                return !r.width||right<=r.left||bottom<=r.top||x>=r.right||y>=r.bottom;
-            });
-    })""")
+    wait(page, BOOKS_CLEAR)
+    if english:
+        check_late_shortcuts(page)
     page.click('#pd-launcher [data-pd-action=settings]')
     title = 'Open password-protected backup' if english else 'Открыть копию с паролем'
     entry = page.get_by_role('button', name=title, exact=True)

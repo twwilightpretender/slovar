@@ -9,8 +9,7 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 desktop = Path(__file__).resolve().parents[1]
-candidate = json.loads((desktop/'package.json').read_text(encoding='utf-8'))['version']
-published = '0.8.0'
+version = json.loads((desktop/'package.json').read_text(encoding='utf-8'))['version']
 repo = 'https://github.com/twwilightpretender/slovar'
 web = 'https://twwilightpretender.github.io/slovar/'
 url = 'http://127.0.0.1:8743/slovar/desktop/'
@@ -20,7 +19,7 @@ def check_links(page, version, base=None):
     tag = 'desktop-' + version
     assets = base or f'{repo}/releases/download/{tag}/'
     docs = f'{repo}/blob/{tag}/desktop/'
-    manual = docs+'README.md' if version == published else assets+f'Platinum-Desktop-{version}.md'
+    manual = assets+f'Platinum-Desktop-{version}.md'
     expected = [web, manual, assets+'SHA256SUMS.txt']
     if not base:
         expected.extend([docs+'GUIDE.en.md', f'{repo}/releases/tag/{tag}'])
@@ -35,9 +34,12 @@ def check_links(page, version, base=None):
         assert links.evaluate_all('(links)=>links.every(a=>a.offsetWidth>=44 && a.offsetHeight>=44)'), platform
         expected.extend(names)
     assert sorted(page.locator('a').evaluate_all('(links)=>links.map(a=>a.href)')) == sorted(expected)
-    assert page.locator('.version span').inner_text() == version and version in page.title()
-    count = '100 текстов и 1 000 карточек' if version == published else '200 текстов и 2 000 карточек'
-    assert count in page.locator('.cover').inner_text().replace('\xa0', ' ')
+    assert page.locator('.version b').inner_text() == 'Стабильная версия'
+    assert page.locator('.version span').inner_text() == version
+    assert page.title() == f'Скачать Platinum Dict {version} для Windows и macOS'
+    assert page.locator('footer span').inner_text() == f'Platinum Dict · {version}'
+    assert page.locator('.collection').inner_text().replace('\xa0', ' ') == '230 текстов и 2 300 карточек'
+    assert 'нет подписи издателя' in page.locator('.notes').inner_text()
 
 
 def check(browser, root, version, base=None, screenshots=None):
@@ -85,20 +87,12 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('SLOVAR_BROWSER') or '/usr/bin/chromium')
     if len(sys.argv) > 1:
         root = Path(sys.argv[1]).resolve()
-        version = published if os.getenv('PLATINUM_SITE_RC') == '0' else candidate
         check(browser, root, version, screenshots=Path(sys.argv[2]) if len(sys.argv)>2 else None)
     else:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             mirror = 'https://example.org/downloads/'
-            for flag, option, version, base in [
-                ('0', '--published', published, None),
-                ('', '--published', candidate, None),
-                ('1', '--published', candidate, None),
-                ('', './', candidate, url),
-                ('', mirror, candidate, mirror),
-            ]:
-                subprocess.run(['node', desktop/'site.cjs', root, option],
-                               env={**os.environ, 'PLATINUM_SITE_RC': flag}, check=True)
+            for option, base in [('--published', None), ('./', url), (mirror, mirror)]:
+                subprocess.run(['node', desktop/'site.cjs', root, option], check=True)
                 check(browser, root, version, base)
     browser.close()

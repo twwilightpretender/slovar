@@ -101,13 +101,15 @@ jobs:
           compression-level: 0
 
   installed:
-    name: Installed app and update on ${{ matrix.target }}
+    name: Installed app and update from ${{ matrix.upgrade }} on ${{ matrix.target }}
     needs: package
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        target: [win32-x64, darwin-arm64, darwin-x64]
+        upgrade: ['0.8.0', '1.0.0-rc.3']
         include:
           - {target: win32-x64, os: windows-latest}
           - {target: darwin-arm64, os: macos-latest}
@@ -124,5 +126,7 @@ jobs:
         with:
           pattern: Platinum-*${{ matrix.target }}-unsigned-*
           path: ${{ runner.temp }}/packages
-      - name: Verify 0.8.0 upgrade, grades, backups, portable and isolated Preview
+      - name: Verify ${{ matrix.upgrade }} upgrade, grades, backups, portable and isolated Preview
+        env:
+          PLATINUM_UPGRADE_FROM: ${{ matrix.upgrade }}
         run: python -u desktop/test/packaged.py ${{ matrix.target }}

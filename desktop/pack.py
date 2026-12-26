@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build local Electron preview archives and installers. See PACKAGING.md."""
+"""Build local Electron archives and installers. See PACKAGING.md."""
 import argparse
 import hashlib
 import json
@@ -207,7 +207,7 @@ def asset_cleanup(files):
     commands = []
     for previous in ('0.1.0', '0.3.0', '0.3.1', '0.4.0', '0.4.1', '0.4.2', '0.4.3', '0.4.4',
                      '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6',
-                     '1.0.0-rc.1', '1.0.0-rc.2'):
+                     '1.0.0-rc.1', '1.0.0-rc.2', '1.0.0-rc.3'):
         cleanup = (ROOT / 'pack-tools' / (previous + '-assets.txt')).read_text(encoding='ascii').splitlines()
         label = 'cleanup_' + previous.replace('.', '_').replace('-', '_')
         commands.append(f'StrCmp $Existing "{previous}" 0 {label}')

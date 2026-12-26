@@ -53,7 +53,7 @@ def sample(entry):
 
 
 def build():
-    if json.loads(read(here.parent/'package.json'))['version']!='1.0.0-rc.3':
+    if json.loads(read(here.parent/'package.json'))['version']!='1.0.0':
         raise ValueError('Update version, release notes and download links before packaging')
     catalogue = {item['id']:item for item in json.loads(read(repo/'src/editions/catalogue.json'))}
     entries = [catalogue[k] for k in ('en-01','fr-04','de-01')]

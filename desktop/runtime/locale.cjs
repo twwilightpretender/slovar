@@ -62,7 +62,7 @@ const english={
   'Не удалось скопировать результат.':'Could not copy the result.',
   'Не удалось завершить проверку.':'Could not finish the check.',
   'О программе':'About Platinum Dict',
-  'Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.':'Desktop preview. Your dictionaries and books open locally on this computer.',
+  'Словари и книги открываются на этом устройстве.':'Your dictionaries and books open locally on this computer.',
   'Platinum Dict · Справка':'Platinum Dict · Help',
   'Диагностика Platinum':'Platinum diagnostics',
   'Диагностика без путей, запросов и текстов книг':'Diagnostics without file paths, queries or book text',

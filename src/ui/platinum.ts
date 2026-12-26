@@ -291,7 +291,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    dialog.append(field,top,main,foot);
    if(flightBounds){
      flightBounds.disconnect();
-     for(const area of [dialog,top,...main.children,foot])flightBounds.observe(area);
+     for(const area of [dialog,top,main,...main.children,foot])flightBounds.observe(area);
    }
    if(dialog.open&&focusedIndex>=0){
      const target=screen===dialog.dataset.screen?dialog.querySelectorAll('button')[focusedIndex]:main.querySelector('button');

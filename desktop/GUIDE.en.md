@@ -1,21 +1,21 @@
-# Platinum Dict Desktop 1.0.0-rc.3
+# Platinum Dict Desktop 1.0.0
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
 [Installation](#installation) · [First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
 
-## Changes in RC3
+## Getting started with 1.0.0
 
 - **Quick start.** Press **Esc** on the sample or website import screen to return to the first set of choices. Press **Esc** again to close Quick start and keep the main menu open.
 - **Buy me a coffee.** Choose **Save QR** to save a PNG with the same transfer link as before. The SBP payment page lists a limited number of banks. If your bank is missing, try opening the PNG in your banking app’s QR scanner if it supports photos. Some banks do not accept these transfers. Check the recipient and amount before confirming.
 
 ## Installation
 
-The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows the published version. For this release candidate, look for the `desktop-1.0.0-rc.3` tag in [GitHub Releases](https://github.com/twwilightpretender/slovar/releases). The main app uses your regular **Platinum Dict** profile. The separate [0.9.6-preview.1 sync build](beta/README.md) uses **Platinum Dict Preview**.
+The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows the published version. The stable [desktop-1.0.0 release](https://github.com/twwilightpretender/slovar/releases/tag/desktop-1.0.0) includes eight free dictionaries and 230 texts with 2,300 flashcards. The main app uses your regular **Platinum Dict** profile. The separate [0.9.6-preview.1 sync build](beta/README.md) uses **Platinum Dict Preview**.
 
 **Before updating**, save a [full learning profile](#back-up-and-restore) and check that you can open the backup. If your version predates full backups, export the reader archive and your cards separately. Quit the app, using ⌘Q on a Mac. Keep the backup until you have checked your books, grades and review dates after the update.
 
-**Choose one file** starting with `Platinum-Dict-1.0.0-rc.3-`. Download `SHA256SUMS.txt` from the same release. On Windows, check **Settings → System → About → System type**. On a Mac, check **Apple menu → About This Mac** for the chip or processor.
+**Choose one file** starting with `Platinum-Dict-1.0.0-`. Download `SHA256SUMS.txt` from the same release. On Windows, check **Settings → System → About → System type**. On a Mac, check **Apple menu → About This Mac** for the chip or processor.
 
 | Computer | Installer or disk image | ZIP archive |
 | --- | --- | --- |
@@ -39,11 +39,11 @@ On your first launch, select **English** at the top of the welcome screen. Later
 Use **Help → Check installation…** to check profile access, free disk space, app files, PDF and OCR resources, and the bundled dictionary archive. **Copy result** copies versions, platform, architecture and results without paths or personal records. This check is offline.
 
 1. Open **Reading → What to read today?** Pick a language and a time budget. Pick an approximate A2–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
-2. Select a suggestion or open **Reading → 230 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 67 English, 67 French and 66 German readings.
+2. Select a suggestion or open **Reading → 230 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 77 English, 77 French and 76 German readings.
 3. Return to the lesson from **My books**. Try the comprehension question before revealing the answer. **Study words** adds missing cards from the ten-card lesson and opens a round of up to five. An unchanged lesson keeps your existing reviews when you open it again.
 4. Use **Reading → Resume reading** next time. With no saved book, it opens suggestions. **Reading → Start screen…** sets the view that opens on launch and lets you choose shortcuts for the main menu.
 
-The collection includes 230 public-domain works and excerpts, with 10 cards per text. Source and rights identifies the edition. The Russian translations and exercises were prepared with AI assistance. Reading levels are approximate.
+The collection includes 230 public-domain works and excerpts, with 10 cards per text. Open **Source and rights** to check the edition. The Russian translations and exercises were prepared with AI assistance. Reading levels are approximate.
 
 ## Dictionaries and search
 
@@ -122,8 +122,8 @@ Keep your backup on another drive. An encrypted export protects that particular 
 
 - **Possible duplicates.** Open **Data → Duplicates and data integrity**. The report compares both card sides and language, section text in books and loaded dictionary files. Large dictionary samples can give preliminary matches. Run a full check to read matching-size files, verify quotation positions and inspect PDF originals and backup checksums. The report leaves files and review history intact.
 - **Interrupted session.** A crashed window can reopen once. Check the last saved work. If dictionaries were skipped after a crash, refresh them from the File menu. The Help menu can save a local diagnostic report for your review.
-- **Updates.** Update checks are optional. A compatible signed interface update takes effect on a subsequent launch. This release candidate may have no public update feed. Native components require a new application package. An unavailable update service leaves the installed version usable.
-- **Other devices.** This release candidate uses manual transfer. Automatic sync is available only in the separate [0.9.6-preview.1 build](beta/README.md). In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
+- **Updates.** Back up your profile and download the new package manually to update the application. Optional checks in Settings cover interface updates only. These may be unavailable. You can continue to use your installed version offline.
+- **Other devices.** The stable release uses manual transfer. Automatic sync is available only in the separate [0.9.6-preview.1 build](beta/README.md). In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
 
 ## Run from source
 

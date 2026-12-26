@@ -284,7 +284,7 @@ function menu(){
       {label:t('Руководство'),accelerator:'F1',click:helpWindow},
       {label:t('Сохранить отчёт диагностики…'),click:()=>exportReport().catch(()=>report(Error('Выберите новое имя файла отчёта.')))},
       {label:t('Проверить установку…'),click:checkInstallation},
-      {label:t('О программе'),click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:t('Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.')})}
+      {label:t('О программе'),click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:t('Словари и книги открываются на этом устройстве.')})}
     ]}
   ]));
 }

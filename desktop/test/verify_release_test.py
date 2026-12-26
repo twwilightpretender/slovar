@@ -91,15 +91,18 @@ class NativeVersionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'channel'):
                 pack.client()
 
-    def test_windows_086_migration_limits_cleanup_to_obsolete_assets(self):
-        names = (pack.ROOT / 'pack-tools/0.8.6-assets.txt').read_text(encoding='ascii').splitlines()
-        folder = Path('resources/app/dist/assets')
-        kept, removed = names[0], names[1:]
-        commands = pack.asset_cleanup({folder / kept, folder / 'new-12345678.js'})
-        start = commands.index('StrCmp $Existing "0.8.6" 0 cleanup_0_8_6') + 1
-        end = commands.index('cleanup_0_8_6:')
-        self.assertTrue(removed)
-        self.assertEqual(commands[start:end], [f'Delete "$INSTDIR/{folder / name}"' for name in removed])
+    def test_windows_migration_limits_cleanup_to_obsolete_assets(self):
+        for version in ('0.8.6', '1.0.0-rc.3'):
+            with self.subTest(version=version):
+                names = (pack.ROOT / 'pack-tools' / (version+'-assets.txt')).read_text(encoding='ascii').splitlines()
+                folder = Path('resources/app/dist/assets')
+                kept, removed = names[0], names[1:]
+                commands = pack.asset_cleanup({folder / kept, folder / 'new-12345678.js'})
+                label = 'cleanup_' + version.replace('.', '_').replace('-', '_')
+                start = commands.index(f'StrCmp $Existing "{version}" 0 {label}') + 1
+                end = commands.index(label + ':')
+                self.assertTrue(removed)
+                self.assertEqual(commands[start:end], [f'Delete "$INSTDIR/{folder / name}"' for name in removed])
 
     def test_numeric_resources_order_rc_and_final(self):
         order = ['0.8.6', '1.0.0-rc.1', '1.0.0-rc.2', '1.0.0-rc.10', '1.0.0-rc.255', '1.0.0', '1.0.1-rc.1']
