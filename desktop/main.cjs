@@ -264,7 +264,7 @@ function menu(){
       {label:t('Стартовый экран…'),click:()=>command('customize')},
       {type:'separator'},
       {label:t('Мои книги'),accelerator:'CmdOrCtrl+Shift+B',click:()=>command('shelves')},
-      {label:t('200 текстов с уроками'),click:()=>command('editions')},
+      {label:t('230 текстов с уроками'),click:()=>command('editions')},
       {label:t('Статистика чтения'),click:()=>command('readingStats')},
       {type:'separator'},
       {label:t('Найти во всех книгах…'),accelerator:'CmdOrCtrl+Shift+F',click:()=>command('concordance')},

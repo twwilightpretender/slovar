@@ -1,3 +1,4 @@
+import {genreEnglish,levels,readingMinutes} from '../editions/metadata';
 import {label as t} from './reader-appearance';
 import {itemsOf} from './reader-shelf';
 import {coverArt} from './reader-shelf-art';
@@ -23,14 +24,8 @@ interface Actions {
   showEntry:(text:string)=>void;
   reviewOne?:(id:string)=>void;
 }
-const names:Record<string,string>={'Басни':'Fables','Природа':'Nature','Готика':'Gothic','Детективы':'Mystery','Философия':'Philosophy','Сказки':'Fairy tales','Поэзия':'Poetry',
-  'Город':'City life','Путешествия':'Travel','Наука':'Science','Искусство':'Art','Мастерская':'Crafts'};
-export const genreLabel=(theme:string)=>t(theme,names[theme]??theme);
-const levels=['A1','A2','B1','B2','C1','C2'];
-export function readingMinutes(text:string,level:string){
-  const words=text.match(/[\p{L}\p{M}]+/gu)?.length??0;
-  return Math.max(1,Math.ceil(words/[50,60,75,90,110,120][Math.max(0,levels.indexOf(level))]));
-}
+export {readingMinutes};
+export const genreLabel=(theme:string)=>t(theme,genreEnglish(theme));
 function el<K extends keyof HTMLElementTagNameMap>(tag:K,text='',cls=''){
   return Object.assign(document.createElement(tag),{textContent:text,className:cls});
 }
@@ -73,11 +68,11 @@ export function desktopStart(a:Actions){
   const rec=load('discover');
   const pref=load('start');
   const languages=choice('discover-lang',t('Язык','Language'),[['',t('Любой','Any')],['en','English'],['fr','Français'],['de','Deutsch']],rec.lang);
-  const level=choice('discover-level',t('Уровень','Level'),[['',t('По словарю','Automatic')],...levels.map(l=>[l,l] as [string,string])],rec.level);
+  const level=choice('discover-level',t('Уровень','Level'),[['',t('По словарю','Automatic')],...levels.slice(1).map(l=>[l,l] as [string,string])],rec.level);
   const duration=choice('discover-time',t('Время','Time'),[1,2,5,10,20].map(n=>[String(n),n+t(' мин',' min')]),rec.time??'5');
   const formats=el('div','','pj-filters'),grid=el('div','','pj-grid');
   const summary=el('p','','pj-caption'),more=el('button',t('Ещё варианты','Other suggestions'));
-  const all=el('button',t('Все 200 текстов','All 200 texts'),'pt-primary'),buttons=el('div','','pt-buttons');
+  const all=el('button',t('Все 230 текстов','All 230 texts'),'pt-primary'),buttons=el('div','','pt-buttons');
   const body=el('div','','pt-body');
   formats.append(languages.wrap,level.wrap,duration.wrap);
   buttons.append(all,more);body.append(formats,summary,grid,buttons);

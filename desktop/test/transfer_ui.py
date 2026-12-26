@@ -12,10 +12,10 @@ PASSWORD = 'Temporary test password'
 
 def create_copy(page, root):
     page.click('#desktop-editions')
-    page.click('.pt-edition[data-id=en-11]')
+    page.click('.pt-edition[data-id=en-11-c]')
     page.click('#edition-pair')
     page.wait_for_selector('#reader-parallel-page')
-    page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11'}}))")
+    page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11-c'}}))")
     page.click('#edition-start')
     page.wait_for_selector('.pd-flash-face')
     page.evaluate('document.getElementById("desktop-locked").click()')

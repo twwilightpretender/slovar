@@ -1,3 +1,4 @@
+import {availableReader} from '../core/platinum-preferences';
 import {label as t} from './reader-appearance';
 import {bookLanguage} from '../linguistics/languages';
 import {textKey,viewKey,defaultLibrary,type ReaderLibrary,type ReaderDocument} from './reader-files';
@@ -111,7 +112,7 @@ export function attachShelf(reader:ShelfReader){
     ['en','English'],['fr','Français'],['de','Deutsch']
   ])filter.add(new Option(name,key));
   const add=button(t('+ Файл','+ File'),'reader-shelf-add');
-  const starter=button(t('200 текстов с уроками','200 texts with lessons'),'reader-shelf-editions');
+  const starter=button(t('230 текстов с уроками','230 texts with lessons'),'reader-shelf-editions');
   add.onclick=()=>{box.close();reader.importFile();};
   function editions(id?:string){
     box.close();
@@ -190,7 +191,7 @@ export function attachShelf(reader:ShelfReader){
     bar.append(value);bar.title=t('Место чтения','Reading position');
     const footer=el('div','','shelf-actions'),rate=el('span','','shelf-score');
     footer.append(rate);
-    if(item.state.edition){
+    if(item.state.edition&&availableReader(item.state.edition)){
       const lesson=button(t('Урок','Lesson'));lesson.className='shelf-lesson';
       label(lesson,t('Урок к книге «','Lesson for “')+item.title+t('»','”'));
       lesson.onclick=()=>editions(item.state.edition);footer.append(lesson);
@@ -251,7 +252,7 @@ export function attachShelf(reader:ShelfReader){
       const blank=el('div','','shelf-empty');
       blank.append(el('strong',!entries.length?t('Здесь будут ваши книги','Your shelf is ready'):t('Книги не найдены','No matches')));
       if(entries.length)blank.append(el('p',t('Измените запрос или выберите другую полку.','Try another search or shelf.')));
-      else blank.append(el('p',t('Начните с «200 текстов с уроками» или откройте свой TXT, EPUB или PDF.','Start with “200 texts with lessons” or open a TXT, EPUB or PDF.')));
+      else blank.append(el('p',t('Начните с «230 текстов с уроками» или откройте свой TXT, EPUB или PDF.','Start with “230 texts with lessons” or open a TXT, EPUB or PDF.')));
       stack.append(blank);return;
     }
     page=Math.min(page,Math.floor((list.length-1)/perPage));

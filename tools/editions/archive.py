@@ -61,7 +61,7 @@ def workbook(entries, standalone=False):
     head = (here/'reader.html').read_text(encoding='utf-8')
     parts = [head.replace('<!--filters-->', '\n'.join(filters)), ''.join(controls),
              '<nav><a href="#en">English</a><a href="#fr">Français</a><a href="#de">Deutsch</a></nav>',
-             '<p class="hint">Уровни A1–C2 приблизительные. Переводы и задания подготовлены с помощью ИИ. '
+             '<p class="hint">Уровни A2–C2 приблизительные. Переводы и задания подготовлены с помощью ИИ. '
              'Перевод открывается под каждым абзацем. История повторений доступна в приложении Platinum Dict.</p>']
     if not standalone:
         parts.append('<p><a href="README.md">Как открыть урок в программе · Источники и права ↗</a></p>')
@@ -91,8 +91,8 @@ def archive(destination, mobile=None):
         files[translation] = item['translation']
         files[lesson] = json.dumps(dict(format='platinum-lesson', version=1, **item['lesson']),
                                    ensure_ascii=False, indent=2)
-    if len(files) != 602:
-        raise ValueError('Expected exactly 200 books, translations and lessons')
+    if len(files) != 692:
+        raise ValueError('Expected exactly 230 books, translations and lessons')
     with ZipFile(destination, 'w') as z:
         for name, value in files.items():
             item=ZipInfo(name)

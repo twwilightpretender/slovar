@@ -132,6 +132,23 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
   }
  };
  window.addEventListener('platinum-open-tutor',tutor);
+ let loadingReaders=false;
+ async function openReaders(id?:string){
+   if(!flashcards||!dialog.open||loadingReaders||document.getElementById('pd-readers'))return;
+   const control=document.getElementById('pd-readers-open');
+   if(!control)return;
+   loadingReaders=true;control.setAttribute('aria-busy','true');
+   try{
+     const {showReaders}=await import('./web-readers');
+     if(!dialog.open||!control.isConnected)return;
+     showReaders(dialog,!!lang,privateMode,(deck,story)=>{
+       dialog.close();audio.stop();closeScope();active='cards';refreshNav();
+       flashcards.startDeck(deck,()=>{openMenu();void openReaders(story);});
+     },id);
+   }catch{
+     control.textContent=lang?'Retry textbook':'Загрузить учебник ещё раз';
+   }finally{loadingReaders=false;control.removeAttribute('aria-busy');}
+ }
  function refreshBindings(){
    const covers=launcherCovers(librarySources());
    dialog.querySelectorAll<HTMLImageElement>('.pd-book-float').forEach((img,i)=>{
@@ -183,6 +200,13 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
     learn.innerHTML='<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><path fill="#442835" d="M1 6h9v1h4V6h9v14h-9v1h-4v-1H1z"/><path fill="#ffb043" d="M2 7h8v1h4V7h8v12h-9v1h-2v-1H2z"/><path fill="#ffe6aa" d="M3 6h7v1h1v10h-1v-1H3zm10 1h1V6h7v10h-7v1h-1z"/><path fill="#8f5446" d="M4 9h5v1H4zm0 3h4v1H4zm11-3h5v1h-5zm0 3h4v1h-4z"/><path fill="#bb403c" d="M15 5h3v7h-1v-1h-1v1h-1z"/></svg>';
     learn.append(document.createTextNode(lang?'Lesson':'Занятие'));
     learn.onclick=tutor;extras.append(learn);
+   }
+   if(import.meta.env.MODE!=='desktop'&&readerAvailable&&flashcards&&flashcardsAvailable()){
+     const books=btn('','pd-studio-button pd-ui-label');
+     books.id='pd-readers-open';books.setAttribute('aria-haspopup','dialog');
+     books.innerHTML='<svg viewBox="0 0 20 20" fill="none" shape-rendering="crispEdges" aria-hidden="true"><path fill="#442835" d="M1 3h6v1h6V2h5v14h-5v1H7v-1H1Z"/><path fill="#388076" d="M2 4h4v11H2Z"/><path fill="#eaba66" d="M8 5h4v11H8Z"/><path fill="#c94c41" d="M14 3h3v12h-3Z"/><path stroke="#fff1cd" d="M2 7h4m-4 6h4m2-5h4m-4 6h4m2-8h3m-3 7h3"/></svg>';
+     books.append(document.createTextNode(lang?'Textbook':'Учебник'));
+     books.onclick=()=>void openReaders();extras.append(books);
    }
    if(import.meta.env.PLATINUM_SUPPORT_JSON){
      extras.append(supportButton(room.view,dialog,!!lang,desktop,import.meta.env.PLATINUM_SUPPORT_JSON));
@@ -332,4 +356,5 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  dialog.addEventListener('close',()=>{audio.stop();flight.stop();});
  dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});
  document.body.append(dialog);delete root.dataset.pdBoot;openMenu();
+ if(import.meta.env.MODE!=='desktop'&&new URLSearchParams(location.search).get('readers')==='1')void openReaders();
 }

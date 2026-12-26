@@ -23,7 +23,7 @@ def illustration():
 
 
 def sample(entry):
-    assert entry['author'] == 'Platinum Readers'
+    assert entry['author'] and 'Общественное достояние' in entry['rights']
     text = entry['text']
     cards = []
     for c in entry['lesson']['cards']:
@@ -56,7 +56,7 @@ def build():
     if json.loads(read(here.parent/'package.json'))['version']!='1.0.0-rc.3':
         raise ValueError('Update version, release notes and download links before packaging')
     catalogue = {item['id']:item for item in json.loads(read(repo/'src/editions/catalogue.json'))}
-    entries = [catalogue[k] for k in ('en-16','fr-16','de-22')]
+    entries = [catalogue[k] for k in ('en-01','fr-04','de-01')]
     data = json.dumps(list(map(sample,entries)),ensure_ascii=False,separators=(',',':'))
     fallback = ''.join(
         f'<article><h3 lang="{e["language"]}">{escape(e["title"])}</h3>'

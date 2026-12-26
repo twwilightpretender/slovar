@@ -81,7 +81,7 @@ export function installDesktopWelcome(actions:Actions){
   const heading=pages('home',say('С чего начнём?','Where to start?'));
   if(initialVisit)addLanguageSwitch();
   const logo=el('div','','dw-logo');setPixelLabel(logo,'PLATINUM DICT');logo.setAttribute('aria-hidden','true');
-  const books=button(say('200 текстов с уроками  →','200 texts with lessons  →'),()=>{
+  const books=button(say('230 текстов с уроками  →','230 texts with lessons  →'),()=>{
     remember();window.dispatchEvent(new Event('platinum-editions'));
   },'dw-link');
   books.id='desktop-editions';

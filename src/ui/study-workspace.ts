@@ -39,6 +39,11 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  let browser={query:'',shown:0,scroll:0};
  let cards=new Map<string,Flashcard>(),drafts=new Map<string,Flashcard>();
  let savedRound:Checkpoint|undefined;
+ let returnToText:(()=>void)|undefined;
+ function exit(){
+  const back=returnToText;
+  returnToText=undefined;view.close();back?.();
+ }
  let active:Round|undefined;
  const focusSeen=new Set<string>();
  let preview=false,fragment=false;
@@ -187,7 +192,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  }
  function top(){
   const header=el('div','','pd-card-top'),title=el('h1',tr('Карточки слов'));
-  const close=button('×',()=>view.close(),'pd-exit');close.setAttribute('aria-label',tr('Закрыть'));
+  const close=button('×',exit,'pd-exit');close.setAttribute('aria-label',tr('Закрыть'));
   if(active){
    header.append(button('‹ '+say('Назад','Back'),()=>fragment?view.close():navigate(page)));
    title.textContent=preview?say('Просмотр','Practice'):say('Занятие','Lesson');
@@ -396,14 +401,15 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   if(e.key!=='Escape')return;
   const picker=view.querySelector<HTMLDetailsElement>('.pd-deck-picker[open]');
   if(picker){picker.open=false;picker.querySelector('summary')?.focus();}
-  else if(active&&!fragment)navigate(page);else view.close();
+  else if(active&&!fragment)navigate(page);else exit();
   e.preventDefault();e.stopPropagation();
  });
- view.addEventListener('close',()=>{stopSpeech();if(listening)listening.enabled=false;});
+ view.addEventListener('close',()=>{if(!view.open)returnToText=undefined;stopSpeech();if(listening)listening.enabled=false;});
  window.addEventListener('pd-study-restored',()=>{if(view.open)refresh();});
  window.addEventListener('storage',e=>{if(view.open&&isStudyStorageKey(e.key))refresh();});
  return {
-  startDeck(name:string){
+  startDeck(name:string,back?:()=>void){
+   returnToText=back;
    deck=name;filter='all';options.direction='forward';
    options.motion=platinumPreference('pd-motion','1')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
    view.dataset.motion=options.motion?'on':'off';

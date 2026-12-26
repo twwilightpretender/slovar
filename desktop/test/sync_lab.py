@@ -17,7 +17,7 @@ def run(root,pw):
     # Independently install the same work, yielding different local IDs.
     with launch(pw,root/'to') as (page,_,_):
         page.click('#desktop-editions')
-        page.click('.pt-edition[data-id=en-11]')
+        page.click('.pt-edition[data-id=en-11-c]')
         page.click('#edition-pair')
         page.wait_for_selector('#reader-parallel-page')
         current=page.evaluate("JSON.parse(localStorage.getItem('reader-library-v1')).active")
@@ -49,7 +49,7 @@ def run(root,pw):
             page.click('#desktop-skip')
         page.click('[data-shortcut=continueBook]')
         expect(page.locator('#reader-page')).to_be_visible()
-        assert 'en-11' in page.evaluate("JSON.stringify(localStorage)")
+        assert 'en-11-c' in page.evaluate("JSON.stringify(localStorage)")
     with launch(pw,root/'review') as (page,_,_):
         wait(page,"Object.entries(localStorage).some(([k,v])=>k.endsWith('reader-library-v1')&&JSON.parse(v).active==='"+current+"')")
         saved=page.evaluate("JSON.parse(localStorage.getItem('flashcards-v1'))")

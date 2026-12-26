@@ -38,12 +38,12 @@ On your first launch, select **English** at the top of the welcome screen. Later
 
 Use **Help → Check installation…** to check profile access, free disk space, app files, PDF and OCR resources, and the bundled dictionary archive. **Copy result** copies versions, platform, architecture and results without paths or personal records. This check is offline.
 
-1. Open **Reading → What to read today?** Pick a language and a time budget. Pick an approximate A1–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
-2. Select a suggestion or open **Reading → 200 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 67 English, 67 French and 66 German readings.
+1. Open **Reading → What to read today?** Pick a language and a time budget. Pick an approximate A2–C2 level or leave it on Automatic. Suggestions use words marked as known and books marked as finished. Increase the time or change the level if there are no matches.
+2. Select a suggestion or open **Reading → 230 texts with lessons**. Try *The Dog and the Shadow*. Choose **Read** to add it to your shelf or **With translation** for a Russian text alongside it. The collection has 67 English, 67 French and 66 German readings.
 3. Return to the lesson from **My books**. Try the comprehension question before revealing the answer. **Study words** adds missing cards from the ten-card lesson and opens a round of up to five. An unchanged lesson keeps your existing reviews when you open it again.
 4. Use **Reading → Resume reading** next time. With no saved book, it opens suggestions. **Reading → Start screen…** sets the view that opens on launch and lets you choose shortcuts for the main menu.
 
-The collection combines 30 historical works with 170 new educational miniatures. The latter cover folk tales, mysteries, Gothic fiction, philosophy and poetry. The new texts, Russian translations and exercises were prepared with AI assistance. Reading levels are estimates. Check **Source and rights** in each lesson or see the [collection notes](../src/editions/README.md).
+The collection includes 230 public-domain works and excerpts, with 10 cards per text. Source and rights identifies the edition. The Russian translations and exercises were prepared with AI assistance. Reading levels are approximate.
 
 ## Dictionaries and search
 

@@ -16,16 +16,16 @@ def run(pw,profile):
         photo('welcome')
         page.click('#desktop-editions')
         page.wait_for_selector('#pd-editions[open] .pt-edition')
-        expect(page.locator('.pt-edition')).to_have_count(200)
+        expect(page.locator('.pt-edition')).to_have_count(230)
         photo('editions')
         for lang in ['de','fr','en']:
             page.click(f'#pd-editions [data-code={lang}]')
-            expect(page.locator('.pt-edition')).to_have_count(66 if lang=='de' else 67)
-        page.select_option('#edition-theme','Наука')
-        expect(page.locator('.pt-edition')).to_have_count(7)
-        page.locator('#pd-editions input').fill('Four Beans')
+            expect(page.locator('.pt-edition')).to_have_count(76 if lang=='de' else 77)
+        page.select_option('#edition-theme','Басни')
+        expect(page.locator('.pt-edition')).to_have_count(67)
+        page.locator('#pd-editions input').fill('The Wolf and the Lamb')
         expect(page.locator('.pt-edition')).to_have_count(1)
-        expect(page.locator('.pt-detail h3').first).to_have_text('Four Beans')
+        expect(page.locator('.pt-detail h3').first).to_have_text('The Wolf and the Lamb')
         page.click('.pt-lesson summary')
         expect(page.locator('.pt-lesson dt')).to_have_count(10)
         page.select_option('#edition-theme','')
@@ -59,7 +59,7 @@ def run(pw,profile):
         cards="JSON.parse(localStorage.getItem('flashcards-v1'))"
         rows=page.evaluate(cards)
         assert len(rows)==10 and sum(card['reviews'] for card in rows)==1
-        print('PASS 200 texts, 3 languages, quiz, read, open again without duplication and review')
+        print('PASS 230 texts, 3 languages, quiz, read, open again without duplication and review')
     with launch(pw,profile) as (page,_,_):
         page.wait_for_selector('#pd-launcher[open]')
         page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")

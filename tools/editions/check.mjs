@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
 import {rolldown} from 'rolldown';
 
 async function editionBuild(mode){
@@ -10,7 +11,7 @@ async function editionBuild(mode){
     name:'editions-test',
     resolveId(id){if(id==='fixture')return '\0fixture'},
     load(id){
-      if(id==='\0fixture')return ['editions/index','core/practice-quote','core/study-pack','core/study-storage','core/flashcards']
+      if(id==='\0fixture')return ['editions/index','core/practice-quote','core/study-pack','core/study-storage','core/flashcards','core/platinum-preferences']
         .map(path=>"export * from './src/"+path+".ts'").join(';');
     },
   }]});
@@ -34,58 +35,29 @@ const mobile=process.argv[3];
 const firstHundred=m.editions.slice(0,100);
 const additions=m.editions.slice(100);
 const digest=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
-function undoCorrections(lessons,changes){
-  for(const {title,language,front,quote,previous,current} of changes){
-    const lesson=lessons.find(l=>l.title===title);
-    const old=lesson.cards.find(c=>c.front===front&&c.language===language);
-    assert.notEqual(current,previous);
-    assert.equal(old.back,current+'\n\n'+quote,title+' / '+front);
-    old.back=previous+'\n\n'+quote;
+assert.equal(m.editions.length,230);
+assert.equal(new Set(m.editions.map(e=>e.id)).size,230);
+assert.equal(new Set(m.editions.map(e=>e.text)).size,230);
+assert.equal(new Set(m.editions.map(e=>e.title)).size,230);
+for(const lang of ['en','fr','de'])assert.equal(m.editions.filter(e=>e.language===lang).length,lang==='de'?76:77);
+const python=process.platform==='win32'?'python':'python3';
+const run=(arg)=>execFileSync(python,['-B','tools/editions/prepare.py',arg],{maxBuffer:4000000,encoding:'utf8'});
+console.log(run('--check').trim());
+assert.equal(digest(m.editions.slice(0,30)),'bb3db05ec571cb14a061268a58418576e51fe64686e2741764cfc4d9a210c2ee');
+const old=JSON.parse(run('--legacy'));
+const previousTitles=new Set(old.slice(30).map(e=>e.title));
+for(const entry of m.editions){
+  const {id,title,language,author,year,source,rights}=entry;
+  assert.ok(!previousTitles.has(title),title);
+  assert.match(id,new RegExp('^'+language+'-(?:0[1-9]|10|(?:1[1-9]|[2-6][0-9]|7[0-7])-c)$'));
+  assert.ok(year<1930&&author&&rights.includes('Общественное достояние')&&source.startsWith('https://'),id);
+  for(const [key,value] of [[m.readKey(id),'1'],[m.wordsKey(id),'0011111100'],['pd-readers-last',id]]){
+    assert.ok(m.platinumPreferences.includes(key)&&m.validPlatinumPreference(key,value),id);
   }
 }
-
-// Only Russian teaching material changed in 1.0 RC. Undo those differences
-// and check the whole 0.8.6 catalogue (f908795), including every quotation.
-const additionalChanges=JSON.parse(readFileSync('src/editions/revisions-09.json','utf8'));
-const rc=additionalChanges.filter(c=>c.edition==='1.0-rc');
-const prior=structuredClone(m.editions);
-const originalFields=JSON.parse(readFileSync('tools/editions/pre-rc.json','utf8'));
-for(const [id,fields] of Object.entries(originalFields)){
-  const entry=prior.find(e=>e.id===id);
-  assert.match(id,/^(fr|de)-/);
-  for(const [field,value] of Object.entries(fields)){
-    assert.ok(['translation','question','answer'].includes(field));
-    assert.notEqual(entry[field],value,id+' / '+field);
-    entry[field]=value;
-  }
-}
-undoCorrections(prior.map(e=>e.lesson),rc);
-assert.equal(digest(prior),'eaf18dcff848d53f0da56bd22affc7abeb9763a9a2e2cd987d307dd0bdae723d');
-assert.equal(digest(prior.slice(0,100)),'732bc4fa8542d72ae04bfc747ddd01cb92b55cdb3a511f20a3323e7494116d2b');
-for(const [language,totals] of [['fr',[17,3,8,10,5]],['de',[30,5,14,21,5]]]){
-  const changed=m.editions.filter((e,i)=>e.language===language&&digest(e)!==digest(prior[i]));
-  const fields=['translation','question','answer'].map(field=>changed.filter(e=>originalFields[e.id]?.[field]).length);
-  const glosses=rc.filter(c=>c.language===language).length;
-  assert.deepEqual([changed.length,...fields,glosses],totals,language);
-  console.log('RC vs 0.8.6 · '+language+' · '+changed.length+' lessons · '+fields.join('/')+' translations/questions/answers · '+glosses+' glosses');
-}
-assert.equal(m.editions.length,200);
-assert.equal(new Set(m.editions.map(e=>e.id)).size,200);
-assert.equal(new Set(m.editions.map(e=>e.text)).size,200);
-assert.equal(new Set(m.editions.map(e=>e.title)).size,200);
-for(const lang of ['en','fr','de'])assert.equal(m.editions.filter(e=>e.language===lang).length,lang==='de'?66:67);
-for(const theme of ['Готика','Поэзия','Философия','Сказки','Детективы'])
-  assert.equal(m.editions.filter(e=>e.theme===theme).length,14);
-for(const theme of ['Город','Путешествия','Наука','Искусство','Мастерская']){
-  const selected=additions.filter(e=>e.theme===theme);
-  assert.equal(selected.length,20);
-  assert.equal(new Set(selected.map(e=>e.language)).size,3);
-}
-assert.equal(new Set(additions.map(e=>e.question)).size,100);
-assert.equal(new Set(additions.map(e=>e.translation)).size,100);
-assert.equal(new Set(additions.flatMap(e=>e.lesson.cards.map(c=>e.language+' '+c.front.toLowerCase()))).size,1000);
-for(const lang of ['en','fr','de'])for(const level of ['A1','A2','B1','B2','C1','C2'])
-  assert.ok(additions.some(e=>e.language===lang&&e.level===level));
+for(const {id} of old.slice(30))assert.equal(m.validPlatinumPreference('pd-readers-last',id),false);
+assert.equal(new Set(m.editions.map(e=>e.question)).size,230);
+assert.equal(new Set(m.editions.map(e=>e.translation)).size,230);
 
 // Compare the rendered workbook with the catalogue, including the answer
 // and the gloss shown when the reader opens the comprehension question.
@@ -109,16 +81,12 @@ function checkWorkbook(path){
       if(front===focus)assert.ok(article.includes('>'+escape(focus)+'</span> — '+meaning+'</p>'),id);
     }
   }
-  console.log('PASS 200 parallel texts, quizzes and 2000 contextual glosses in '+path);
+  console.log('PASS 230 parallel texts, quizzes and 2300 contextual glosses in '+path);
 }
 if(root)checkWorkbook(join(root,'Readers.html'));
 if(mobile)checkWorkbook(mobile);
 
 for(const {id,title,language,author,source,rights,text,lesson,question,answer,focus,level,theme,translation:parallel} of m.editions){
-  assert.match(id,new RegExp('^'+language+'-(0[1-9]|[1-5][0-9]|6[0-7])$'));
-  const historical=Number(id.slice(3))<=10;
-  assert.ok(author && (historical?rights.includes('Общественное достояние') && source.startsWith('https://'):
-    rights.includes('Platinum Readers')&&source==='Platinum Readers · '+id.toUpperCase()),id);
   assert.match(level,/^[A-C][12]$/);
   assert.ok(theme&&theme.trim()===theme,id);
   assert.match(parallel,/[а-яё]/iu,id);
@@ -163,9 +131,9 @@ for(const {id,title,language,author,source,rights,text,lesson,question,answer,fo
 }
 
 const cards=m.readStudy(store);
-assert.equal(cards.length,2000);
-assert.equal(new Set(cards.map(c=>JSON.stringify([c.front,c.back]))).size,2000);
-assert.equal(new Set(cards.map(c=>c.id)).size,2000);
+assert.equal(cards.length,2300);
+assert.equal(new Set(cards.map(c=>JSON.stringify([c.front,c.back]))).size,2300);
+assert.equal(new Set(cards.map(c=>c.id)).size,2300);
 const bytes=Buffer.byteLength(store.getItem(m.CARD_KEY));
 assert.ok(bytes<=m.CARD_BYTES);
 for(const {lesson} of m.editions){
@@ -190,11 +158,81 @@ for(const {lesson} of m.editions){
 assert.deepEqual(m.readStudy(store),reviewed);
 const restored=new Store();
 const backup=m.planStudyImport(restored,m.exportStudy(store));
-assert.equal(backup.added,2000);
+assert.equal(backup.added,2300);
 backup.apply();
 assert.deepEqual(m.readStudy(restored),reviewed);
-console.log('Readers OK · 200 texts · 2000 cards · '+bytes+'/'+m.CARD_BYTES+' bytes · 200 exports · repeat import and backup restored.');
+console.log('Readers OK · 230 texts · 2300 cards · '+bytes+'/'+m.CARD_BYTES+' bytes · 230 exports · repeat import and backup restored.');
 
+// Three disjoint browser profiles cover the entire collection without exceeding quota.
+for(const group of [firstHundred,additions.slice(0,100),additions.slice(100)]){
+  const webStore=new Store();
+  for(const e of group){
+    const imported=browser.planLesson(webStore,e.lesson);
+    assert.equal(imported.added,10);
+    imported.apply();
+  }
+  assert.equal(browser.readStudy(webStore).length,group.length*10);
+}
+
+// A long-lived desktop profile can keep its 200 previous lessons and add
+// all classics. Only the 30 previously published works can overlap.
+const existing=new Store();
+for(const e of old)m.planLesson(existing,e.lesson).apply();
+const item=m.readStudy(existing).find(c=>c.deck===old[30].title);
+m.updateStudy(existing,item.id,m.reviewCard(item,'good',Date.now()),item);
+const entries=m.readStudy(existing);
+for(const [i,e] of m.editions.entries()){
+  const plan=m.planLesson(existing,e.lesson);
+  assert.equal(plan.added,i<30?0:10,e.title);
+  plan.apply();
+}
+const upgradedProfile=m.readStudy(existing);
+assert.equal(upgradedProfile.length,4000);
+const byID=new Map(upgradedProfile.map(card=>[card.id,card]));
+for(const c of entries)assert.deepEqual(byID.get(c.id),c);
+console.log('PASS 170 replacements, 30 additions, 30 shared originals, 4000 cards with old reviews intact');
+
+// Exercise every earlier alias using historical test fixtures only.
+function checkHistorical(m){
+const firstHundred=m.editions.slice(0,100);
+const additions=m.editions.slice(100);
+const store=new Store();
+for(const entry of m.editions)m.planLesson(store,entry.lesson).apply();
+function undoCorrections(lessons,changes){
+  for(const {title,language,front,quote,previous,current} of changes){
+    const lesson=lessons.find(l=>l.title===title);
+    const old=lesson.cards.find(c=>c.front===front&&c.language===language);
+    assert.notEqual(current,previous);
+    assert.equal(old.back,current+'\n\n'+quote,title+' / '+front);
+    old.back=previous+'\n\n'+quote;
+  }
+}
+
+// Only Russian teaching material changed in 1.0 RC. Undo those differences
+// and check the whole 0.8.6 catalogue (f908795), including every quotation.
+const additionalChanges=JSON.parse(readFileSync('src/editions/revisions-09.json','utf8'));
+const rc=additionalChanges.filter(c=>c.edition==='1.0-rc');
+const prior=structuredClone(m.editions);
+const originalFields=JSON.parse(readFileSync('tools/editions/pre-rc.json','utf8'));
+for(const [id,fields] of Object.entries(originalFields)){
+  const entry=prior.find(e=>e.id===id);
+  assert.match(id,/^(fr|de)-/);
+  for(const [field,value] of Object.entries(fields)){
+    assert.ok(['translation','question','answer'].includes(field));
+    assert.notEqual(entry[field],value,id+' / '+field);
+    entry[field]=value;
+  }
+}
+undoCorrections(prior.map(e=>e.lesson),rc);
+assert.equal(digest(prior),'eaf18dcff848d53f0da56bd22affc7abeb9763a9a2e2cd987d307dd0bdae723d');
+assert.equal(digest(prior.slice(0,100)),'732bc4fa8542d72ae04bfc747ddd01cb92b55cdb3a511f20a3323e7494116d2b');
+for(const [language,totals] of [['fr',[17,3,8,10,5]],['de',[30,5,14,21,5]]]){
+  const changed=m.editions.filter((e,i)=>e.language===language&&digest(e)!==digest(prior[i]));
+  const fields=['translation','question','answer'].map(field=>changed.filter(e=>originalFields[e.id]?.[field]).length);
+  const glosses=rc.filter(c=>c.language===language).length;
+  assert.deepEqual([changed.length,...fields,glosses],totals,language);
+  console.log('RC vs 0.8.6 · '+language+' · '+changed.length+' lessons · '+fields.join('/')+' translations/questions/answers · '+glosses+' glosses');
+}
 // Reconstruct the prior release without shipping a second full catalogue.
 // These digests come directly from 0.4.2 (6a8199c), in the original lesson order.
 assert.equal(digest(firstHundred.map(e=>[e.id,e.title,e.source,e.text])),
@@ -203,15 +241,6 @@ const revisions=JSON.parse(readFileSync('src/editions/revisions-043.json','utf8'
 const legacy=prior.slice(0,100).map(e=>e.lesson);
 undoCorrections(legacy,revisions);
 assert.equal(digest(legacy),'d2cdfa5dd0969e5cc07936347acc94bd17430bd6f0c6d8b825ed84e22e56e4b6');
-// The browser uses its own quota. Preserve the 100-lesson upgrade test
-// there and import every additional lesson into another browser profile.
-const webStore=new Store();
-for(const e of additions){
-  const imported=browser.planLesson(webStore,e.lesson);
-  assert.equal(imported.added,10);
-  imported.apply();
-}
-assert.equal(browser.readStudy(webStore).length,1000);
 const upgraded=new Store();
 for(const lesson of legacy){
   const imported=browser.planLesson(upgraded,lesson);
@@ -313,3 +342,6 @@ for(const {title,language,front,previous,quote,current} of rc){
 }
 console.log('PASS exact 0.8.6 catalogue and 0.8.1 / 0.9.2 lesson exports, '+corrections.length+
   ' revised glosses, prior reviews and personal notes preserved');
+
+}
+checkHistorical({...m,editions:old});

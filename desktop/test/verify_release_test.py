@@ -32,7 +32,7 @@ def package(target, preview, modify, version):
     dist = {n: b'notice' for n in release.NOTICES}
     dist['Platinum-Start-8.zip'] = b'dictionaries'
     dist['licenses/readers.txt'] = '\n\n'.join(
-        f'en-{i} · title\nauthor\nsource\nrights' for i in range(200)).encode()
+        f'en-{i} · title\nauthor\nsource\nrights' for i in range(230)).encode()
     locks = [dict(lock='desktop/package-lock.json', path='node_modules/electron',
                   license='MIT', version='3', integrity='demo')]
     app = {}
@@ -47,7 +47,7 @@ def package(target, preview, modify, version):
         for module in ('jsqr', 'qrcode-generator'):
             locks.append(dict(lock='sync/qr/package-lock.json', path='node_modules/' + module,
                               license='MIT', version='2', integrity='demo'))
-    inventory = dict(product='Platinum Dict', version=version, electron='3', editions=200, dictionaries=8,
+    inventory = dict(product='Platinum Dict', version=version, electron='3', editions=230, dictionaries=8,
                      files={n: sha(v) for n, v in dist.items()}, lockEntries=locks)
     app.update({'dist/' + n: v for n, v in dist.items()})
     app.update({'package.json': json.dumps(dict(version=version, productName='Platinum Dict', main='main.cjs')).encode(),

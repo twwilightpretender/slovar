@@ -111,11 +111,11 @@ def run(pw,home):
     second.mkdir()
     with launch(pw,first) as (page,_,_):
         page.click('#desktop-editions')
-        page.click('.pt-edition[data-id=en-11]')
+        page.click('.pt-edition[data-id=en-11-c]')
         page.click('#edition-pair')
         source=page.locator('#reader-page').inner_text()[:40]
         assert source.strip()
-        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11'}}))")
+        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11-c'}}))")
         page.click('#edition-start')
         page.click('.pd-flash-face')
         page.click('[data-rating=good]')

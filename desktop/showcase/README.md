@@ -12,7 +12,7 @@ python3 desktop/showcase/check.py /path/to/Platinum-Preview.html
 Для переходов со страницы положите рядом файлы с точными именами.
 
 * `Platinum-Readers-Mobile.html`
-* `Platinum-Readers-200.zip`
+* `Platinum-Readers-230.zip`
 * `Platinum-Readers-Review.md`
 * `Platinum-Downloads-1.0.0-rc.3.html`
 * `Checks.md`

@@ -5,12 +5,12 @@ from playwright.sync_api import sync_playwright,expect
 from smoke import launch,desktop,wait
 
 def run(pw, root):
-    book=next(e for e in json.loads((desktop.parent/'src/editions/catalogue.json').read_text()) if e['id']=='en-11')
+    book=next(e for e in json.loads((desktop.parent/'src/editions/catalogue.json').read_text()) if e['id']=='en-11-c')
     with launch(pw,root) as (page,_,_):
         page.click('#desktop-editions')
         page.select_option('#edition-level',book['level'])
         page.select_option('#edition-theme',book['theme'])
-        page.click('.pt-edition[data-id=en-11]')
+        page.click('.pt-edition[data-id=en-11-c]')
         page.click('#edition-pair')
         source=page.locator('#reader-page')
         translation=page.locator('#reader-parallel-page')
@@ -19,11 +19,11 @@ def run(pw, root):
         if folder:=os.getenv('PLATINUM_SHOTS'):
             page.screenshot(path=str(Path(folder)/'pair.png'))
         before=page.evaluate("localStorage.getItem('reader-library-v1')")
-        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11'}}))")
+        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11-c'}}))")
         page.click('#edition-pair')
         page.wait_for_selector('#pd-editions',state='hidden')
         assert page.evaluate("localStorage.getItem('reader-library-v1')")==before
-        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11'}}))")
+        page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-11-c'}}))")
         page.click('#edition-start')
         page.wait_for_selector('.pd-flash-face')
         page.click('.pd-flash-face')

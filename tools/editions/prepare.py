@@ -1,4 +1,4 @@
-"""Reproduce the offline reader catalogue with Python 3.10+ and local source text files."""
+"""Check the public-domain catalogue, or reconstruct the pre-classics upgrade fixture."""
 from pathlib import Path
 import hashlib
 import json
@@ -152,24 +152,18 @@ def extend(items):
     return items+list(added_works())
 
 
-def check_sources():
-    # Keep only the packaged public-domain texts and attribution, independently
-    # pinned by check.mjs. Rebuild all teaching material from the four TXT files.
-    packaged = json.loads(destination.read_text(encoding='utf-8'))
-    keys = ('id', 'title', 'language', 'author', 'year', 'source', 'rights', 'text')
+def legacy():
+    # Test fixture only. Reconstruct the old release for migration tests. Never
+    # write obsolete lessons back into the shipping catalogue or workbooks.
+    packaged = json.loads(destination.read_text(encoding="utf-8"))
+    keys = ("id", "title", "language", "author", "year", "source", "rights", "text")
     classics = ({k: work[k] for k in keys} for work in packaged[:30])
-    rebuilt = extend(catalogue(classics))
-    for work, expected in zip(rebuilt, packaged, strict=True):
-        if work != expected:
-            raise ValueError('Teaching material differs from catalogue.json in '+work['id'])
-    print(f'Checked all {len(rebuilt)} lessons against local TXT sources.')
+    return extend(catalogue(classics))
 
 
-if __name__ == '__main__':
-    if sys.argv[1:] == ['--check']:
-        check_sources()
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--legacy"]:
+        sys.stdout.buffer.write(json.dumps(legacy(), ensure_ascii=False).encode("utf-8"))
     else:
-        root = Path(sys.argv[1])
-        data=extend(catalogue(work for lang in books for work in pieces(root, lang)))
-        destination.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-        print(f'{len(data)} stories written to {destination.name}')
+        from verify_sources import verify
+        verify()

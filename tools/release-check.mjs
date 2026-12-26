@@ -45,6 +45,7 @@ const browserChecks = [
   ['Platinum layout and unavailable storage', ['tools/fr-browser-check.js'], { SLOVAR_PLATINUM_AUDIT_ONLY: '1' }],
   ['Study UI', ['tools/fr-browser-check.js'], { SLOVAR_STUDY_ONLY: '1' }],
   ['Study progress after reload', ['tools/fr-browser-check.js'], { SLOVAR_STUDY_FLOW_ONLY: '1' }],
+  ['Web textbook, reading and flashcard progress', ['tools/fr-browser-check.js'], { SLOVAR_WEB_READERS_ONLY: '1' }],
   ['Lessons and offline lesson packs', ['tools/fr-browser-check.js'], { SLOVAR_LESSONS_ONLY: '1' }],
   ['Exam UI', ['tools/fr-browser-check.js'], { SLOVAR_EXAM_ONLY: '1' }],
   ['Library downloads and browser storage recovery', ['tools/storage-manager-check.mjs']],

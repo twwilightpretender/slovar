@@ -96,7 +96,7 @@ def verify_inventory(read, hashes, version, electron):
         require(hashes.get('dist/' + name) == checksum and isinstance(checksum, str),
                 f'Inventory checksum mismatch: {name}')
     credits = read('dist/licenses/readers.txt').decode().strip().split('\n\n')
-    require(len(credits) == inventory['editions'] == 200 and
+    require(len(credits) == inventory['editions'] == 230 and
             len({s.partition(' · ')[0] for s in credits}) == len(credits) and
             all(len(s.splitlines()) == 4 and all(line.strip() for line in s.splitlines()) for s in credits),
             'Missing or duplicate reader credits')

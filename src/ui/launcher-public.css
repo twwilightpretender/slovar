@@ -46,3 +46,13 @@
 @media(max-height:390px) and (max-width:679px){
  #pd-collection:not([data-calendar]) .pd-desk{max-width:min(100%,210px)}
 }
+/* Fit the five secondary actions into two rows on portrait phones. */
+@media(max-width:540px){
+ :root[data-platinum] #pd-launcher .pd-launch-extras:has(#pd-readers-open){gap:4px;width:100%}
+ :root[data-platinum] #pd-launcher .pd-launch-extras:has(#pd-readers-open)>:is(button.pd-studio-button,.pd-progress-button){
+  flex:0 1 auto;padding-inline:3px;gap:4px
+ }
+}
+@media(max-width:405px){
+ #pd-launcher .pd-launch-extras:has(#pd-readers-open)>:is(.pd-studio-button,.pd-progress-button) svg:not(.pd-pixel){display:none}
+}

@@ -243,6 +243,9 @@ try{
   } else if(process.env.SLOVAR_READER_GRAMMAR_ONLY){
     const {checkReaderGrammar}=await import('./reader-grammar-browser-check.js');
     await checkReaderGrammar({send,evaluate,query,click,profile,url});
+  } else if(process.env.SLOVAR_WEB_READERS_ONLY){
+    const {checkWebReaders}=await import('./web-readers-check.mjs');
+    await checkWebReaders({send,evaluate,query,click,url});
   } else if(process.env.SLOVAR_LESSONS_ONLY){
     const {checkLessons}=await import('./lesson-browser-check.js');
     await checkLessons({send,evaluate,query,click,profile,url});

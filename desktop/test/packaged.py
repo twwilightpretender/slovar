@@ -304,7 +304,7 @@ def exercise(pw, work, target):
         with launch(pw,[exe],profile,version) as page:
             assert snapshot(page) == expected
             page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")
-            wait_for(lambda: page.locator('#pd-editions .pt-edition').count() == 200)
+            wait_for(lambda: page.locator('#pd-editions .pt-edition').count() == 230)
     print(f'PASS {version} installer and ZIP preserved book, grades and FSRS', flush=True)
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
@@ -313,7 +313,7 @@ def exercise(pw, work, target):
     preview_command = [unpack(preview, work/'preview')]
     with launch(pw, preview_command, isolated, '0.9.6', port) as page:
         assert not any(snapshot(page))
-        preview_study = study(page, 200)
+        preview_study = study(page, 230)
         # Reopen the main menu after the card session.
         page.reload()
         owner = check_host(page, password, port, create=True)

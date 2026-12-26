@@ -35,7 +35,7 @@ function panel(id:string,title:string){
 }
 export function libraryTools(actions:Actions){
   function message(e:unknown){alert(e instanceof Error?e.message:String(e));}
-  const hub=panel('pd-editions',t('200 текстов с уроками','200 texts with lessons'));
+  const hub=panel('pd-editions',t('230 текстов с уроками','230 texts with lessons'));
   const vault=panel('pd-vault',t('Заметки для Obsidian','Notes for Obsidian'));
   const audit=panel('pd-inspect',t('Повторы и целостность данных','Duplicates and data integrity'));
   function handle(name:string,run:(event:Event)=>Promise<void>){
@@ -68,7 +68,7 @@ export function libraryTools(actions:Actions){
     const levels=el('select'),genres=el('select');
     levels.id='edition-level';genres.id='edition-theme';
     levels.add(new Option(t('Все уровни','All levels'),''));
-    for(const l of ['A1','A2','B1','B2','C1','C2'])levels.add(new Option('≈ '+l,l));
+    for(const l of ['A2','B1','B2','C1','C2'])if(editions.some(e=>e.level===l))levels.add(new Option('≈ '+l,l));
     genres.add(new Option(t('Все темы','All themes'),''));
     for(const g of new Set(editions.map(e=>e.theme)))if(g)genres.add(new Option(genreLabel(g),g));
     levels.setAttribute('aria-label',t('Примерный уровень','Approximate level'));
@@ -98,7 +98,8 @@ export function libraryTools(actions:Actions){
       }
       glossary.append(summary,defs);
       const rights=el('details','','pt-rights');
-      rights.append(el('summary',t('Источник и права','Source and rights')),el('p',book.rights),el('p',book.source));
+      rights.append(el('summary',t('Источник и права','Source and rights')),el('p',book.rights),el('p',book.source),
+        el('p',t('Перевод, вопросы и карточки подготовлены с помощью ИИ.','Russian translation, exercises and cards prepared with AI assistance.')));
       const intro=el('p',t('Чтение добавит текст на полку. Кнопка «Учить слова» добавит недостающие карточки. До пяти за раунд.',
         'Reading adds the text to your shelf. Study words adds any missing cards. Up to five per round.'),'pt-hint');
       const quiz=el('details','','pt-quiz');
@@ -142,7 +143,7 @@ export function libraryTools(actions:Actions){
       for(const [id,b] of choices)b.setAttribute('aria-pressed',String(id===language));
       const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
       const needle=normalize(filter.trim());
-      const shown=editions.filter(b=>(!language||b.language===language)&&(!genre||b.theme===genre)&&(!level||b.level===level)&&normalize(b.title+' '+b.author).includes(needle));
+      const shown=editions.filter(b=>(!language||b.language===language)&&(!genre||b.theme===genre)&&(!level||b.level===level)&&normalize(b.title+' '+b.author+' '+b.rights).includes(needle));
       list.replaceChildren();page.replaceChildren();
       for(const book of shown){
         const row=btn('','pt-edition');row.dataset.id=book.id;row.dataset.lang=book.language;
