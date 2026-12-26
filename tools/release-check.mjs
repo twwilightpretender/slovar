@@ -57,6 +57,7 @@ const browserChecks = [
   ['Large index recovery and cache consistency', ['tools/fr-browser-check.js'], { SLOVAR_PERF_CACHE_ONLY: '1' }],
   ['Article rendering and CSS isolation', ['tools/fr-browser-check.js'], { SLOVAR_ARTICLE_OPENING_ONLY: '1' }],
   ['Article editions, keyboard and safe rendering', ['tools/article-presentation-check.mjs']],
+  ['Dictionary markup and form safety', ['tools/dictionary-markup-check.mjs']],
 ];
 
 // Test modes and fixture directories come only from the release suite.

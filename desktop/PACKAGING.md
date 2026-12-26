@@ -31,7 +31,7 @@
 В папку обычной сборки положите ZIP и установщик для своего компьютера. Для Preview достаточно ZIP. В ту же папку положите список `SHA256SUMS` или `SHA256SUMS.txt` соответствующего выпуска. Сохраните исходные имена файлов. Примеры проверки отдельной платформы из корня исходников приведены ниже. На Windows в PowerShell можно заменить `python3` на `py -3`.
 
 ```bash
-python3 desktop/pack-tools/verify_release.py --version 0.8.4 --target win32-x64 ../Platinum-0.8.4
+python3 desktop/pack-tools/verify_release.py --version 0.8.5 --target win32-x64 ../Platinum-0.8.5
 python3 desktop/pack-tools/verify_release.py --version 0.9.3-preview.1 --target darwin-arm64 ../Platinum-0.9.3-Preview
 ```
 

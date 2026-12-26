@@ -1,10 +1,48 @@
 import {tr} from './locale';
 import {isBbi,isActivator,isRey,isOxford,isDwdsProfile,isDwdsArticle,isCollins,bbiDefinitions} from '../core/renaissance';
-/** Convert ONLY the known structural BBI wrappers, before the standard sanitizer.
- * No general unknown-element allowlist, and no attributes are trusted. */
+// These editions use dictionary-specific elements as containers for definitions.
+// Translate just the known vocabulary in an inert template. The normal HTML
+// sanitizer still processes the result, including all descendants and links.
+const latinSlob = /^(?:Redmond2005-eng-lat|Lewis1890-lat-eng|Simpson1959-lat-eng|Poliachev2002-rus-lat)\.slob$/i;
+const latinTags = new Map(Object.entries({
+ dictionary:'div',entryfree:'div',entry:'div',headword:'strong',orth:'strong',sense:'div',
+ gramgrp:'span',gram:'i',gramm:'i',itype:'i',pos:'i',gen:'i',etym:'span',usg:'i',lbl:'i',
+ emph:'em',trans:'span',foreign:'span',dtrn:'span',hi:'em',ex:'div',ex_orig:'i',
+ ex_tran:'span',def_comment:'span',refs:'span'
+}));
+const chambersTags = new Map(Object.entries({
+ wt:'div',dtype1:'div',dtype2:'div',ct:'span',gender:'i',eg:'div',liaison:'span',
+ ls:'span',indicateur:'i',indicateurdomaine:'i',trademark:'span',etcetera:'span'
+}));
+const activatorTags = new Map([['idx:iform','span']]);
+function dictionaryMarkup(html:string,tags:Map<string,string>){
+ const template=document.createElement('template');
+ template.innerHTML=html;
+ const doc=template.content.ownerDocument;
+ for(const el of template.content.querySelectorAll('*')){
+  if(el.namespaceURI!=='http://www.w3.org/1999/xhtml')continue;
+  let tag=tags.get(el.localName);
+  if(tags===latinTags&&el.localName==='form'){
+   // TEI "form" wraps the spelling and grammatical labels, never controls.
+   if([...el.attributes].some(a=>a.name!=='opt')||!el.querySelector('orth')||
+      el.querySelector('input,button,select,textarea,fieldset,object,output'))continue;
+   tag='div';
+  }
+  if(!tag)continue;
+  const next=doc.createElement(tag);
+  while(el.firstChild)next.append(el.firstChild);
+  el.replaceWith(next);
+ }
+ return template.innerHTML;
+}
 export function lexBefore(name:string,html:string){
+ if(latinSlob.test(name))return dictionaryMarkup(html,latinTags);
+ if(/^Larousse Chambers\.mdx$/i.test(name))return dictionaryMarkup(html,chambersTags);
  if(isCollins(name))return html.replace(/<a\s+href="entry:\/\/<font[^>]*><b>([^<>]+)<\/b><\/font>"/gi,(_,target:string)=>{const t=document.createElement('template');t.innerHTML=target;const value=t.content.textContent?.trim()||'';return '<a class="lex-collins-repaired" href="entry://'+encodeURIComponent(value)+'"';});
- if(isActivator(name))return html.replace(/<a\s+name=(['"])(filepos\d+)\1(?=\s|\/?>)/gi,'<a id="$2"');
+ if(isActivator(name)){
+  const linked=html.replace(/<a\s+name=(['"])(filepos\d+)\1(?=\s|\/?>)/gi,'<a id="$2"');
+  return /<idx:iform[\s>]/i.test(linked)?dictionaryMarkup(linked,activatorTags):linked;
+ }
  if(!isBbi(name))return html;
  return html.replace(/<entry(?:\s[^<>]*)?>/gi,'<div class="bbi-entry">').replace(/<\/entry\s*>/gi,'</div>').replace(/<\/?z\s*>/gi,'');
 }

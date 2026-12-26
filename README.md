@@ -10,7 +10,9 @@
 | [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
 | [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 170 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
 
-### Настольная версия 0.8.4
+### Настольная версия 0.8.5
+
+При очистке разметки программа теперь сохраняет текст статей в четырёх латинских словарях формата SLOB, а также в Larousse Chambers и Longman Language Activator.
 
 В рабочей ветке доступно [добавление недостающих карточек из полной копии](docs/profile-recovery.ru.md). При совпадении идентификаторов остаются местные оценки и расписание. Для разового переноса не нужен сервер.
 
@@ -41,7 +43,7 @@
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.8.4 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.8.5 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 
