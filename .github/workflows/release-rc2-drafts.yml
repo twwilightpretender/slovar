@@ -1,0 +1,140 @@
+name: Attach verified 1.0 RC 2 and Preview artifacts to drafts
+
+on:
+  push:
+    branches: [codex/platinum-release-rc2]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-rc2-drafts
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: cecdb142e293d12320d520687953de0af1dff84a
+  SOURCE_RUN: '51953104013'
+
+jobs:
+  attach:
+    if: github.repository == 'twwilightpretender/slovar' && github.ref == 'refs/heads/codex/platinum-release-rc2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Verify the tested commit and package run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for run in "$SOURCE_RUN" 51953103980; do
+            for attempt in $(seq 1 36); do
+              state=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)
+              if [ "$state" = completed ]; then break; fi
+              sleep 20
+            done
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" |
+              jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .conclusion == "success" and .event == "push"'
+          done
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Download the verified archives from this exact run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          pattern: Platinum-*-unsigned-with-starter
+          path: packages
+      - name: Check manifests, target names and commit before separating the two channels
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd packages
+          mkdir stable beta
+          for t in win32-x64 darwin-arm64 darwin-x64; do
+            case "$t" in
+              win32-x64) arch=Windows-x64; ext=-Installer.exe ;;
+              darwin-arm64) arch=macOS-arm64; ext=.dmg ;;
+              darwin-x64) arch=macOS-x64; ext=.dmg ;;
+            esac
+            base=Platinum-Dict-1.0.0-rc.2-$arch
+            (
+              cd "Platinum-$t-unsigned-with-starter"
+              sha256sum --check --strict SHA256SUMS
+              grep -Fx "Commit $SOURCE_SHA" BUILD.txt
+              grep -Fx "Target $t" BUILD.txt
+              grep -Fx "Dictionary bundle with-starter" BUILD.txt
+              for file in "$base.zip" "$base$ext"; do
+                source="${file%.*}-unsigned-with-starter.${file##*.}"
+                test -f "$source" && test ! -L "$source"
+                sha256sum "$source" | grep -Fx -f - SHA256SUMS
+                mv -- "$source" "../stable/$file"
+              done
+            )
+            (
+              cd "Platinum-0.9.5-preview.1-$t-unsigned-with-starter"
+              sha256sum --check --strict SHA256SUMS
+              file="Platinum-Dict-0.9.5-$arch-preview.1-unsigned.zip"
+              test -f "$file" && test ! -L "$file"
+              sha256sum "$file" | grep -Fx -f - SHA256SUMS
+              mv -- "$file" "../beta/$file"
+            )
+          done
+          test "$(find stable -type f | wc -l)" = 6
+          test "$(find beta -type f | wc -l)" = 3
+          cp ../docs/release-1.0-rc2.ru.md stable/Platinum-Desktop-1.0.0-rc.2.md
+          cp ../desktop/beta/README.md beta/Preview.md
+          ( cd ../sync && zip -q "../packages/beta/Platinum-Sync-Server-0.9.5-Preview.zip" \
+              server.mjs relay.mjs members.mjs server-backup.mjs server-snapshot.mjs OPERATIONS.ru.md )
+          ( cd ../desktop/beta && zip -q "../../packages/beta/Platinum-Sync-Server-0.9.5-Preview.zip" README.md )
+          for dir in stable beta; do
+            (cd "$dir"; LC_ALL=C sha256sum -- * > SHA256SUMS.txt; sha256sum --check --strict SHA256SUMS.txt)
+          done
+          python3 ../desktop/pack-tools/verify_release.py --version 1.0.0-rc.2 stable
+          python3 ../desktop/pack-tools/verify_release.py --version 0.9.5-preview.1 beta
+      - name: Attach files only to the two matching drafts, never publish or replace
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_draft() {
+            local id=$1 tag=$2
+            gh api "repos/$GITHUB_REPOSITORY/releases/$id" |
+              jq -e --argjson id "$id" --arg tag "$tag" --arg sha "$SOURCE_SHA" '
+                select(.id == $id and .draft == true and .prerelease == true
+                       and .tag_name == $tag and .target_commitish == $sha)'
+          }
+          attach() {
+            local id=$1 tag=$2 dir=$3 file name sha size metadata
+            for file in "$dir"/*; do
+              name=${file##*/}
+              sha="sha256:$(sha256sum "$file" | cut -d" " -f1)"
+              size=$(stat -c %s "$file")
+              metadata=$(check_draft "$id" "$tag")
+              if jq -e --arg name "$name" '.assets | any(.name == $name)' <<< "$metadata" >/dev/null; then
+                jq -e --arg name "$name" --arg sha "$sha" --argjson size "$size" '
+                  .assets | any(.name == $name and .state == "uploaded" and .digest == $sha and .size == $size)
+                ' <<< "$metadata" >/dev/null
+                echo "Already verified: $name"
+                continue
+              fi
+              curl --proto '=https' --fail-with-body --silent --show-error --connect-timeout 30 --max-time 600 \
+                --request POST --upload-file "$file" \
+                -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+                "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets?name=$name" |
+                jq -e --arg name "$name" --arg sha "$sha" --argjson size "$size" '
+                  select(.name == $name and .state == "uploaded" and .digest == $sha and .size == $size)
+                  | [.name, .size, .digest]'
+            done
+            check_draft "$id" "$tag" | jq -e '.assets | map([.name,.digest])'
+          }
+          check_draft 498435586 desktop-1.0.0-rc.2 >/dev/null
+          check_draft 498436621 desktop-0.9.5-preview.1 >/dev/null
+          attach 498435586 desktop-1.0.0-rc.2 stable
+          attach 498436621 desktop-0.9.5-preview.1 beta
