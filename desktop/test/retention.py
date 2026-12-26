@@ -10,6 +10,9 @@ def run(page, context):
     if not page.evaluate("localStorage.getItem('pd-desktop-welcome-v1')"):page.click("#desktop-skip")
     client=context.new_cdp_session(page)
     def usage():
+        # A closed dialog can keep the previous results alive until the next
+        # paint. Sample both ends at the same point in the rendering cycle.
+        page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
         client.send('HeapProfiler.collectGarbage')
         count=client.send('Memory.getDOMCounters')
         count['jsMiB']=round(client.send('Runtime.getHeapUsage')['usedSize']/1048576,2)

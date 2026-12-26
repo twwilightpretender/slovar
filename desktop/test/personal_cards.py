@@ -53,7 +53,7 @@ def run(pw, source, target):
                 return put.call(this, key, value);
             };
         }''')
-        expect(add(page, too_big, 3000)).to_contain_text('Не удалось сохранить')
+        expect(add(page, too_big, 3000)).to_contain_text('Не удалось добавить карточки. Проверьте свободное место.')
         assert snapshot(page) == [items, []]
         print('PASS 4,200 cards, simulated quota refusal, no partial write')
         page.click('#desktop-skip')
