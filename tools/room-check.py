@@ -27,7 +27,7 @@ def check(page):
             'groups => groups.map(g => g.dataset.piece).sort()')
 
     def check_layout(dialog):
-        for width, height in [(320, 640), (844, 390)]:
+        for width, height in [(320, 640), (375, 667), (390, 844), (412, 915), (667, 375), (844, 390)]:
             page.set_viewport_size(dict(width=width, height=height))
             box = page.locator(f'#{dialog}')
             assert box.evaluate('d => d.scrollWidth <= d.clientWidth + 1')
@@ -94,7 +94,7 @@ def check(page):
     for dialog in ['pd-collection', 'pd-launcher']:
         page.wait_for_selector(f'#{dialog} .pd-desk [data-piece=quill]', state='hidden')
         assert visible_pieces(dialog) == []
-    print('PASS 320/844 layouts, keyboard preview, first lesson, launcher, motion, cross-tab reset')
+    print('PASS portrait and landscape layouts at six sizes, keyboard preview, first lesson, launcher, motion, cross-tab reset')
 
 
 if __name__ == '__main__':

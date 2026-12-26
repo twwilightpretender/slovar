@@ -5,6 +5,7 @@ import {tr} from './locale';
 import {publicTelemetry,publicAnalyticsNotice} from './public-analytics';
 // Opt-in integration: existing search, library, reader and profiles remain authoritative.
 import './platinum.css';
+import publicLauncherStyles from './launcher-public.css?inline';
 import {installSourceIndex} from './platinum-index';
 import {coverReserve,launcherCovers} from './platinum-covers';
 import {setPixelLabel} from './platinum-pixel';
@@ -23,6 +24,12 @@ const el=(id:string)=>document.getElementById(id);
 const click=(id:string)=>el(id)?.click();
 export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void,librarySources:()=>readonly {id:string}[]=()=>[],visitText?:(docId?:string,offset?:number,quote?:string)=>Promise<boolean>){
  if(!platinumPreview)return;
+ // Only the web launcher has both the download and privacy controls.
+ if(import.meta.env.MODE==='production'){
+   const style=document.createElement('style');
+   style.textContent=publicLauncherStyles;
+   document.head.append(style);
+ }
  document.title='Platinum Dict';
  const override=new URLSearchParams(location.search).get('pixel');
  const workspaceLanguage=document.documentElement.lang;
