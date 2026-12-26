@@ -84,7 +84,17 @@ function readBucket(store:Reader,key:string){
  }
  return {key,base,extra,cards};
 }
-export function readStudy(store:Store){return keys.flatMap(k=>readBucket(store,k).cards);}
+// The desktop app can be interrupted between the FSRS sidecar and the card
+// list, or between course blocks. An unfinished import must never become an
+// automatic backup or the starting point for edits in the current window.
+const importJournal='platinum-study-import-pending-v1';
+function requireReady(store:Store){
+ if(import.meta.env?.MODE==='desktop'&&store.getItem(importJournal)!==null)throw Error('Pending study import');
+}
+export function readStudy(store:Store){
+ requireReady(store);
+ return keys.flatMap(k=>readBucket(store,k).cards);
+}
 export function legacyCard(card:Flashcard){
  const {memory,...legacy}=card;
  return legacy;
@@ -135,8 +145,32 @@ function checkCapacity(store:Store,updates:Update[]){
   if(total-1>archiveLimit)throw Error('Archive too large');
  }
 }
-function commit(store:Store,updates:Update[]){
+export function recoverStudyImport(store:Store){
+ const raw=store.getItem(importJournal);
+ if(raw===null)return;
+ const rows:unknown=JSON.parse(raw);
+ if(!Array.isArray(rows)||rows.length<2||rows.length>watched.size)throw Error('Invalid import journal');
+ const previous=new Map<string,string|null>();
+ for(const row of rows){
+  if(!Array.isArray(row)||row.length!==2||!watched.has(row[0])||previous.has(row[0])||
+    row[1]!==null&&typeof row[1]!=='string')throw Error('Invalid import journal');
+  previous.set(row[0],row[1]);
+ }
+ // Validate every original bucket before changing any of them. A second
+ // interruption during rollback simply repeats the outstanding writes.
+ const original={getItem:(key:string)=>previous.has(key)?previous.get(key)!:store.getItem(key)};
+ for(const key of keys)if(previous.has(key)||previous.has(memoryKey(key)))readBucket(original,key);
+ for(const [key,value] of [...previous].reverse()){
+  if(store.getItem(key)===value)continue;
+  if(value===null)store.removeItem(key);else store.setItem(key,value);
+ }
+ store.removeItem(importJournal);
+}
+function commit(store:Store,updates:Update[],importing=false){
+ requireReady(store);
  checkCapacity(store,updates);
+ const journal=import.meta.env?.MODE==='desktop'&&importing&&updates.length>1;
+ if(journal)store.setItem(importJournal,JSON.stringify(updates.map(({key,before})=>[key,before])));
  const written:Update[]=[];
  const put=(key:string,value:string|null)=>value===null?store.removeItem(key):store.setItem(key,value);
  try{
@@ -144,10 +178,12 @@ function commit(store:Store,updates:Update[]){
    if(store.getItem(u.key)!==u.before)throw new StudyConflict();
    put(u.key,u.after);written.push(u);
   }
+  if(journal)store.removeItem(importJournal);
  }catch(error){
   // Quota errors are synchronous. Undo successful writes in reverse order,
   // without trampling an intervening edit by another tab.
   for(const u of written.reverse())if(store.getItem(u.key)===u.after)put(u.key,u.before);
+  if(journal)store.removeItem(importJournal);
   throw error;
  }
  if(import.meta.env?.MODE==='desktop'&&written.length&&typeof window!=='undefined'&&store===window.localStorage)
@@ -183,6 +219,7 @@ export function exportStudy(store:Store){
 // Validate the whole import including the encoded per-bucket limits before
 // offering the user a confirmation. Recheck all touched values on confirmation.
 export function planStudyImport(store:Store,raw:string){
+ requireReady(store);
  if(raw.length>archiveLimit||new TextEncoder().encode(raw).length>archiveLimit)throw Error('Archive too large');
  const archive=JSON.parse(raw);
  if(archive?.format!=='platinum-study'||archive.version!==1||!Array.isArray(archive.cards)||
@@ -218,6 +255,6 @@ export function planStudyImport(store:Store,raw:string){
    if(store.getItem(key)!==base||!compactBlock(key)&&store.getItem(memoryKey(key))!==extra)
     throw new StudyConflict();
   }
-  commit(store,writes);
+  commit(store,writes,true);
  }};
 }

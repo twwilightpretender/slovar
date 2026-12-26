@@ -11,10 +11,13 @@ import shutil
 import struct
 import subprocess
 import tempfile
+from typing import NamedTuple
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 NAME = 'Platinum Dict'
+APP_ID = 'org.platinumdict.desktop'  # Replaced only in the isolated beta/prepare.mjs staging tree.
+FINAL_BUILD = 256  # Apple fc builds are numbered 1..255. Reserve the next PE revision for finals.
 ELECTRON = '45.8.2'
 # github.com/electron/electron/releases/download/v45.8.2/SHASUMS256.txt
 RUNTIMES = {
@@ -22,6 +25,22 @@ RUNTIMES = {
     'darwin-arm64': ('macOS-arm64', '4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e'),
     'darwin-x64': ('macOS-x64', '5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f'),
 }
+
+
+class NativeVersions(NamedTuple):
+    windows: str
+    mac_short: str
+    mac_build: str
+
+
+def native_versions(version):
+    # Keep the original SemVer in package.json, DisplayVersion and filenames.
+    # CFBundleVersion allows a 4/2/2-digit core with an optional fc suffix.
+    core, sep, rc = version.partition('-rc.')
+    if not re.fullmatch(r'(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]?)){2}', core) or (
+            sep and (not re.fullmatch(r'[1-9][0-9]{0,2}', rc) or int(rc) >= FINAL_BUILD)):
+        raise ValueError('Use major.minor.patch or major.minor.patch-rc.N (N = 1..255)')
+    return NativeVersions(f'{core}.{rc or FINAL_BUILD}', core, f'{core}fc{rc}' if rc else core)
 
 
 def sha256(path):
@@ -56,8 +75,7 @@ def client():
         raise ValueError('Update Electron version AND all three SHA-256 pins in pack.py')
     if package['main'] != 'main.cjs' or package['productName'] != NAME or package.get('dependencies'):
         raise ValueError('Check desktop entry point, product name and runtime dependencies')
-    if not re.fullmatch(r'\d+\.\d+\.\d+', package['version']):
-        raise ValueError('Use a numeric major.minor.patch version')
+    native_versions(package['version'])
     # Never include desktop/, node_modules, lockfiles, caches or developer scripts wholesale.
     keep = ('name', 'productName', 'version', 'description', 'author', 'main')
     app = {'package.json': json.dumps({k: package[k] for k in keep}, ensure_ascii=False).encode()}
@@ -71,19 +89,26 @@ def client():
         if path.is_dir() or path.suffix == '.map':
             continue
         app[path.relative_to(ROOT).as_posix()] = path.read_bytes()
-    for key in ('main.cjs', 'preload.cjs', 'dist/index.html', 'dist/help.html', 'dist/app-icon-512.png'):
+    for key in ('main.cjs', 'preload.cjs', 'dist/index.html', 'dist/help.html',
+                'dist/app-icon-512.png', 'dist/licenses/inventory.json'):
         if not app.get(key):
             raise ValueError(f'Missing {key}. Build desktop/dist before packaging.')
-    if app['dist/help.html'] != (ROOT / 'help.html').read_bytes() or 'dist/sw.js' in app:
+    if (app['dist/help.html'] != (ROOT / 'help.html').read_bytes() or 'dist/sw.js' in app
+            or json.loads(app['dist/licenses/inventory.json'])['version'] != package['version']):
         raise ValueError('Stale or web-only assets. Run npm run build:desktop again.')
+    isolated = APP_ID.endswith(('.beta', '.preview'))
+    for key in ('runtime/private-beta.cjs', 'dist/BETA.txt', 'dist/licenses/beta-qr.txt'):
+        if (key in app) != isolated:
+            raise ValueError(f'Wrong channel for {key} in {APP_ID}')
     return package['version'], app
 
 
 def mac_info(original, version):
+    native = native_versions(version)
     info = plistlib.loads(original)
     info.update(CFBundleName=NAME, CFBundleDisplayName=NAME, CFBundleExecutable=NAME,
-                CFBundleIdentifier='org.platinumdict.desktop',
-                CFBundleShortVersionString=version, CFBundleVersion=version,
+                CFBundleIdentifier=APP_ID,
+                CFBundleShortVersionString=native.mac_short, CFBundleVersion=native.mac_build,
                 LSApplicationCategoryType='public.app-category.education',
                 CFBundleDocumentTypes=[
                     dict(CFBundleTypeName=label, CFBundleTypeRole='Viewer',
@@ -145,7 +170,7 @@ def archive(source, destination, target, version, app, sign=False):
                     with src.open(entry) as inp, executable.open('wb') as dest:
                         shutil.copyfileobj(inp, dest, length=1024 * 1024)
                     subprocess.run(['node', ROOT / 'pack-tools/brand.mjs', executable,
-                                    ROOT / 'icons/platinum.ico', version], check=True)
+                                    ROOT / 'icons/platinum.ico', version, native_versions(version).windows], check=True)
                     if sign:
                         sign_windows(executable)
                     with executable.open('rb') as inp, out.open(info, 'w') as dest:
@@ -177,6 +202,24 @@ def archive(source, destination, target, version, app, sign=False):
                 raise ValueError(f'Changed data for {name}')
 
 
+def asset_cleanup(files):
+    # Only delete names shipped in the installed version and absent from the new one.
+    commands = []
+    for previous in ('0.1.0', '0.3.0', '0.3.1', '0.4.0', '0.4.1', '0.4.2', '0.4.3', '0.4.4',
+                     '0.8.0', '0.8.1', '0.8.2', '0.8.3', '0.8.4', '0.8.5', '0.8.6'):
+        cleanup = (ROOT / 'pack-tools' / (previous + '-assets.txt')).read_text(encoding='ascii').splitlines()
+        label = 'cleanup_' + previous.replace('.', '_')
+        commands.append(f'StrCmp $Existing "{previous}" 0 {label}')
+        for asset in cleanup:
+            if not re.fullmatch(r'[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+', asset):
+                raise ValueError(f'Unexpected asset: {asset}')
+            rel = Path('resources/app/dist/assets') / asset
+            if rel not in files:
+                commands.append(f'Delete "$INSTDIR/{rel}"')
+        commands.append(label + ':')
+    return commands
+
+
 def installer(portable, destination, version, sign=False):
     """Compile NSIS without elevation. Validate every packaged file with 7-Zip."""
     with tempfile.TemporaryDirectory() as d:
@@ -202,26 +245,7 @@ def installer(portable, destination, version, sign=False):
                         f'Rename "$INSTDIR/{rel}" "$Previous/{rel}"', 'IfErrors rollback']
         for rel in [*managed[1:], exe]:
             install += [f'Rename "$Stage/{rel}" "$INSTDIR/{rel}"', 'IfErrors rollback']
-        install.append('StrCmp $Existing "0.1.0" 0 legacy_done')
-        old = (ROOT / 'pack-tools/0.1.0-assets.txt').read_text(encoding='ascii').splitlines()
-        for asset in old:
-            if not re.fullmatch(r'[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+', asset):
-                raise ValueError(f'Unexpected legacy asset: {asset}')
-            rel = Path('resources/app/dist/assets') / asset
-            if rel not in files:
-                install.append(f'Delete "$INSTDIR/{rel}"')
-        install.append('legacy_done:')
-        for previous in ['0.3.0','0.3.1','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.8.0','0.8.1','0.8.2','0.8.3','0.8.4','0.8.5']:
-            cleanup = (ROOT / 'pack-tools' / (previous + '-assets.txt')).read_text(encoding='ascii').splitlines()
-            label = 'cleanup_' + previous.replace('.', '_')
-            install.append(f'StrCmp $Existing "{previous}" 0 {label}')
-            for asset in cleanup:
-                if not re.fullmatch(r'[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.[a-z0-9]+', asset):
-                    raise ValueError(f'Unexpected asset: {asset}')
-                rel = Path('resources/app/dist/assets') / asset
-                if rel not in files:
-                    install.append(f'Delete "$INSTDIR/{rel}"')
-            install.append(label + ':')
+        install.extend(asset_cleanup(set(files)))
         rollback = ['ClearErrors']
         for rel in managed:
             rollback += [f'IfFileExists "$Stage/{rel}" +2 0', f'Delete "$INSTDIR/{rel}"']
@@ -234,7 +258,8 @@ def installer(portable, destination, version, sign=False):
         for script, commands in [('install', install), ('rollback', rollback), ('remove', remove)]:
             (work / f'{script}.nsh').write_text('\n'.join(commands).replace('/', '\\') + '\n', encoding='utf-8')
         shutil.copyfile(ROOT / 'pack-win.nsi', work / 'setup.nsi')
-        params = ['makensis', '-V2', '-WX', f'-DVERSION={version}']
+        params = ['makensis', '-V2', '-WX', f'-DVERSION={version}',
+                  f'-DNUMERIC_VERSION={native_versions(version).windows}', f'-DFINAL_BUILD={FINAL_BUILD}']
         if sign:
             shutil.copyfile(ROOT / 'pack-tools/sign-win.ps1', work / 'sign-win.ps1')
             params.append('-DSIGN_WINDOWS')

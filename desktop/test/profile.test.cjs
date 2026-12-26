@@ -96,3 +96,37 @@ test('full restore protects tutor sessions even without cards and rechecks after
  assert.equal(JSON.parse(store.getItem(key)).sessions,5);
  assert.equal(tutorConflict(store,settings),false);
 });
+test('a permanently unwritable setting is retained during rollback, including a retry',async()=>{
+ const {commitProfile,recoverProfile}=await api;
+ const {state,store}=memory();
+ state.set('cards','[]');
+ state.set('pd-cat-name','Марс');
+ const prior=new Map(state),isStudy=k=>k==='cards';
+ const writes=new Map([['cards','abc']]),settings=[['pd-cat-name','Март'],['pd-new-limit','40']];
+ const save=store.setItem;
+ store.setItem=(key,value)=>{
+  if(key==='pd-new-limit')throw Error('quota');
+  save(key,value);
+ };
+ assert.throws(()=>commitProfile(store,isStudy,writes,settings),/quota/);
+ assert.deepEqual(state,prior);
+ recoverProfile(store,isStudy,false);
+ assert.deepEqual(state,prior);
+ store.setItem=save;
+ commitProfile(store,isStudy,writes,settings);
+ assert.equal(state.get('cards'),'abc');
+ assert.equal(state.get('pd-cat-name'),'Март');
+});
+test('older partial tutor records survive but corrupt progress is never exported as empty',async()=>{
+ const {profileSettings,tutorConflict}=await api;
+ const {store}=memory(),key='pd-tutor-v1';
+ store.setItem(key,JSON.stringify({sessions:3}));
+ const settings=profileSettings(store);
+ assert.equal(JSON.parse(new Map(settings).get(key)).sessions,3);
+ for(const damaged of [{sessions:'3'},{exams:-1},{perfect:null},{misses:[['fr:venir','3']]},
+    {courses:[{book:'book',language:'fr',read:'broken'}]},{courses:[{book:'book',language:'?'}]}]){
+  store.setItem(key,JSON.stringify(damaged));
+  assert.equal(tutorConflict(store,settings),true);
+  assert.throws(()=>profileSettings(store),/Invalid tutor/);
+ }
+});

@@ -1,4 +1,4 @@
-// Run from the repository root. Optional argument points at the extracted Readers archive.
+// Run from the repository root. Optional paths: extracted archive and mobile HTML.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -30,12 +30,45 @@ class Store extends Map {
 }
 const store=new Store();
 const root=process.argv[2];
+const mobile=process.argv[3];
 const firstHundred=m.editions.slice(0,100);
 const additions=m.editions.slice(100);
 const digest=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
-// Pinned JSON object sequence from 0.8.0. No old translations, answers,
-// quotations, metadata, deck titles or identifiers may move in this release.
-assert.equal(digest(firstHundred),'732bc4fa8542d72ae04bfc747ddd01cb92b55cdb3a511f20a3323e7494116d2b');
+function undoCorrections(lessons,changes){
+  for(const {title,language,front,quote,previous,current} of changes){
+    const lesson=lessons.find(l=>l.title===title);
+    const old=lesson.cards.find(c=>c.front===front&&c.language===language);
+    assert.notEqual(current,previous);
+    assert.equal(old.back,current+'\n\n'+quote,title+' / '+front);
+    old.back=previous+'\n\n'+quote;
+  }
+}
+
+// Only Russian teaching material changed in 1.0 RC. Undo those differences
+// and check the whole 0.8.6 catalogue (f908795), including every quotation.
+const additionalChanges=JSON.parse(readFileSync('src/editions/revisions-09.json','utf8'));
+const rc=additionalChanges.filter(c=>c.edition==='1.0-rc');
+const prior=structuredClone(m.editions);
+const originalFields=JSON.parse(readFileSync('tools/editions/pre-rc.json','utf8'));
+for(const [id,fields] of Object.entries(originalFields)){
+  const entry=prior.find(e=>e.id===id);
+  assert.match(id,/^(fr|de)-/);
+  for(const [field,value] of Object.entries(fields)){
+    assert.ok(['translation','question','answer'].includes(field));
+    assert.notEqual(entry[field],value,id+' / '+field);
+    entry[field]=value;
+  }
+}
+undoCorrections(prior.map(e=>e.lesson),rc);
+assert.equal(digest(prior),'eaf18dcff848d53f0da56bd22affc7abeb9763a9a2e2cd987d307dd0bdae723d');
+assert.equal(digest(prior.slice(0,100)),'732bc4fa8542d72ae04bfc747ddd01cb92b55cdb3a511f20a3323e7494116d2b');
+for(const [language,totals] of [['fr',[17,3,8,10,5]],['de',[30,5,14,21,5]]]){
+  const changed=m.editions.filter((e,i)=>e.language===language&&digest(e)!==digest(prior[i]));
+  const fields=['translation','question','answer'].map(field=>changed.filter(e=>originalFields[e.id]?.[field]).length);
+  const glosses=rc.filter(c=>c.language===language).length;
+  assert.deepEqual([changed.length,...fields,glosses],totals,language);
+  console.log('RC vs 0.8.6 · '+language+' · '+changed.length+' lessons · '+fields.join('/')+' translations/questions/answers · '+glosses+' glosses');
+}
 assert.equal(m.editions.length,200);
 assert.equal(new Set(m.editions.map(e=>e.id)).size,200);
 assert.equal(new Set(m.editions.map(e=>e.text)).size,200);
@@ -53,6 +86,33 @@ assert.equal(new Set(additions.map(e=>e.translation)).size,100);
 assert.equal(new Set(additions.flatMap(e=>e.lesson.cards.map(c=>e.language+' '+c.front.toLowerCase()))).size,1000);
 for(const lang of ['en','fr','de'])for(const level of ['A1','A2','B1','B2','C1','C2'])
   assert.ok(additions.some(e=>e.language===lang&&e.level===level));
+
+// Compare the rendered workbook with the catalogue, including the answer
+// and the gloss shown when the reader opens the comprehension question.
+function checkWorkbook(path){
+  const html=readFileSync(path,'utf8');
+  const articles=[...html.matchAll(/<article id="([^"]+)">([\s\S]*?)<\/article>/g)];
+  assert.equal(articles.length,m.editions.length,path);
+  const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;').replaceAll("'","&#x27;");
+  for(const {id,language,text,translation,question,answer,lesson,focus} of m.editions){
+    const article=articles.find(a=>a[1]===id)?.[2];
+    assert.ok(article,path+' / '+id);
+    for(const paragraph of [...text.split('\n\n'),...translation.split('\n\n'),question,answer])
+      assert.ok(article.includes('>'+escape(paragraph)+'</p>'),path+' / '+id+' / '+paragraph);
+    assert.equal(article.match(/<details class="word">/g)?.length,10,id);
+    for(const {front,back} of lesson.cards){
+      const [meaning,quote]=back.split('\n\n').map(escape);
+      const word='<summary lang="'+language+'">'+escape(front)+'</summary>';
+      const context='<p>'+meaning+'</p><blockquote lang="'+language+'">'+quote+'</blockquote>';
+      assert.ok(article.includes(word+'\n'+context),path+' / '+id+' / '+front);
+      if(front===focus)assert.ok(article.includes('>'+escape(focus)+'</span> — '+meaning+'</p>'),id);
+    }
+  }
+  console.log('PASS 200 parallel texts, quizzes and 2000 contextual glosses in '+path);
+}
+if(root)checkWorkbook(join(root,'Readers.html'));
+if(mobile)checkWorkbook(mobile);
 
 for(const {id,title,language,author,source,rights,text,lesson,question,answer,focus,level,theme,translation:parallel} of m.editions){
   assert.match(id,new RegExp('^'+language+'-(0[1-9]|[1-5][0-9]|6[0-7])$'));
@@ -140,13 +200,8 @@ console.log('Readers OK · 200 texts · 2000 cards · '+bytes+'/'+m.CARD_BYTES+'
 assert.equal(digest(firstHundred.map(e=>[e.id,e.title,e.source,e.text])),
   '38ba743bdb57ce737bc2e67e9d6991f844b165316d87e9f04017d7cc6491e639');
 const revisions=JSON.parse(readFileSync('src/editions/revisions-043.json','utf8'));
-const legacy=structuredClone(firstHundred.map(e=>e.lesson));
-for(const {title,language,front,quote,previous,current} of revisions){
-  const lesson=legacy.find(l=>l.title===title);
-  const old=lesson.cards.find(c=>c.front===front&&c.language===language);
-  assert.equal(old.back,current+'\n\n'+quote);
-  old.back=previous+'\n\n'+quote;
-}
+const legacy=prior.slice(0,100).map(e=>e.lesson);
+undoCorrections(legacy,revisions);
 assert.equal(digest(legacy),'d2cdfa5dd0969e5cc07936347acc94bd17430bd6f0c6d8b825ed84e22e56e4b6');
 // The browser uses its own quota. Preserve the 100-lesson upgrade test
 // there and import every additional lesson into another browser profile.
@@ -194,39 +249,32 @@ console.log('PASS 2000 cloze answers, exact 0.4.2 lessons, '+revisions.length+
 // sync. Recreate all 100 additional lesson exports, not just revised cards.
 assert.equal(digest(additions.map(e=>[e.id,e.title,e.source,e.text])),
   'feecf8b831db9e66e6610a6d015528845c45fa9ab1cb5217ee83c205874d1cea');
-const additionalChanges=JSON.parse(readFileSync('src/editions/revisions-09.json','utf8'));
-const previousLessons=structuredClone(additions.map(e=>e.lesson));
-function undoCorrections(changes){
-  for(const {title,language,front,quote,previous,current} of changes){
-    const lesson=previousLessons.find(l=>l.title===title);
-    const old=lesson.cards.find(c=>c.front===front&&c.language===language);
-    assert.notEqual(current,previous);
-    assert.equal(old.back,current+'\n\n'+quote);
-    old.back=previous+'\n\n'+quote;
-  }
-}
+const previousLessons=prior.slice(100).map(e=>e.lesson);
+const preview=additionalChanges.filter(c=>!c.edition);
 // 0.9.2 (6e53e97) already included the French and German review.
-undoCorrections(additionalChanges.filter(c=>c.language==='en'));
+undoCorrections(previousLessons,preview.filter(c=>c.language==='en'));
 assert.equal(digest(previousLessons),'78d1e35fb98cc25b43fc119fe75b118ca120a1a3eb05a64bf246d9d4309576ed');
-undoCorrections(additionalChanges.filter(c=>c.language!=='en'));
+undoCorrections(previousLessons,preview.filter(c=>c.language!=='en'));
 assert.equal(digest(previousLessons),'29d960425fce35a58df0bb6d6dcdff876a924cafe73358d8d821e12f29d1c44f');
-const affected=new Set(additionalChanges.map(c=>c.title));
+// Exercise all published aliases with a real grade on each earlier card.
+const corrections=[...revisions,...additionalChanges];
+const affected=new Set(corrections.map(c=>c.title));
 const priorProfile=new Store();
-for(const lesson of previousLessons.filter(l=>affected.has(l.title))){
+for(const lesson of [...legacy,...previousLessons].filter(l=>affected.has(l.title))){
   assert.equal(m.planLesson(store,lesson).added,0);
   browser.planLesson(priorProfile,lesson).apply();
 }
 const originalCards=m.readStudy(priorProfile);
 const gradedIds=new Set();
-for(const {title,front} of additionalChanges){
+for(const {title,front} of corrections){
   const card=originalCards.find(c=>c.deck===title&&c.front===front);
   assert.ok(card,title+' / '+front);
   m.updateStudy(priorProfile,card.id,m.reviewCard(card,'good',Date.now()),card);
   gradedIds.add(card.id);
 }
-assert.equal(gradedIds.size,additionalChanges.length);
+assert.equal(gradedIds.size,corrections.length);
 const beforeUpgrade=[...priorProfile];
-for(const {lesson} of additions.filter(e=>affected.has(e.title))){
+for(const {lesson} of m.editions.filter(e=>affected.has(e.title))){
   const plan=browser.planLesson(priorProfile,lesson);
   assert.equal(plan.added,0,lesson.title);
   assert.equal(plan.skipped,10);
@@ -245,5 +293,23 @@ for(const language of ['en','fr','de']){
 const saved=m.readStudy(priorProfile);
 for(const id of gradedIds)assert.equal(saved.find(c=>c.id===id).reviews,1);
 assert.equal(saved.filter(c=>c.back.endsWith('(личная помета)')).length,3);
-console.log('PASS exact 0.8.1 originals and 0.8.1 / 0.9.2 lesson exports, '+additionalChanges.length+
+// Upgrade a deck that already contains a user's own version of the old card.
+for(const {title,language,front,previous,quote,current} of rc){
+  const editedStore=new Store();
+  const editedCard={language,front,back:previous+' (личная помета)\n\n'+quote};
+  browser.planLesson(editedStore,{title,cards:[editedCard]}).apply();
+  const [personal]=browser.readStudy(editedStore);
+  const graded=browser.reviewCard(personal,'easy',Date.now());
+  browser.updateStudy(editedStore,personal.id,graded,personal);
+  const pack=m.editions.find(e=>e.title===title).lesson;
+  const imported=browser.planLesson(editedStore,pack);
+  assert.equal(imported.added,10);
+  imported.apply();
+  const pair=browser.readStudy(editedStore).filter(c=>c.front===front);
+  assert.equal(pair.length,2);
+  assert.deepEqual(pair.find(c=>c.id===personal.id),graded);
+  assert.equal(pair.find(c=>c.id!==personal.id).back,current+'\n\n'+quote);
+  assert.equal(browser.planLesson(editedStore,pack).added,0);
+}
+console.log('PASS exact 0.8.6 catalogue and 0.8.1 / 0.9.2 lesson exports, '+corrections.length+
   ' revised glosses, prior reviews and personal notes preserved');

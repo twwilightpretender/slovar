@@ -168,6 +168,14 @@ if(has(starterZip)){
  assert.equal(dictionaries,8);
 }else if(required)throw Error('Release requires '+starterZip);
 
+// The installation check must also catch truncated lazy chunks. Include the
+// emitted bytes, since source hashes alone cannot verify a packaged renderer.
+for(const name of ['index.html','help.html','help.en.html','app-icon-512.png','assets/pdf-support/wasm/openjpeg.wasm']){
+ await verify(name);
+}
+for(const name of readdirSync(file('assets')).sort()){
+ if(/^[\w.-]+\.(?:m?js|css|wasm)$/.test(name))await verify('assets/'+name);
+}
 const inventory={product:app.productName,version:app.version,electron:app.devDependencies.electron,
  editions:catalog.length,dictionaries,languageDirectories,sourceAssets:components,files:hashes,
  lockEntries:npm};

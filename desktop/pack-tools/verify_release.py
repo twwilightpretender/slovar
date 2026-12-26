@@ -17,7 +17,8 @@ from zlib import error as ZlibError
 
 TARGETS = {'win32-x64': 'Windows-x64', 'darwin-arm64': 'macOS-arm64', 'darwin-x64': 'macOS-x64'}
 STARTER = '308b9e6624eaea0a3116dd9db215ddd2aed00969e19883912638b611f62ee865'
-VERSION = r'\d+\.\d+\.\d+(?:-preview\.\d+)?'
+VERSION = (r'(?:0|[1-9][0-9]{0,3})(?:\.(?:0|[1-9][0-9]?)){2}'
+           r'(?:-rc\.([1-9][0-9]{0,2})|-preview\.[1-9][0-9]*)?')
 NOTICES = {
     'THIRD-PARTY.txt', 'licenses/room.txt', 'licenses/readers.txt', 'licenses/npm.txt',
     'licenses/MPL-2.0.txt', 'licenses/ocr-components.txt', 'licenses/pdf-lib.txt',
@@ -60,8 +61,15 @@ def checksums(folder):
     return sums
 
 
-def packages(sums, version, target):
+def channel(version):
+    # Preview labels are external to the app version. A normal RC retains
+    # its complete SemVer in the package, inventory and distribution names.
     base, _, preview = version.partition('-')
+    return (base, preview) if preview.startswith('preview.') else (version, '')
+
+
+def packages(sums, version, target):
+    base, preview = channel(version)
     stem = f'Platinum-Dict-{base}-{TARGETS[target]}'
     if preview:
         choices = [[f'{stem}-{preview}-unsigned.zip']]
@@ -130,7 +138,7 @@ def verify_profile(read, hashes, files, qr, version, preview, app_id):
 
 
 def inspect_zip(path, target, version):
-    base, _, preview = version.partition('-')
+    base, preview = channel(version)
     win = target == 'win32-x64'
     root = 'Platinum Dict/' if win else 'Platinum Dict.app/Contents/'
     resources = root + ('resources/' if win else 'Resources/')
@@ -182,13 +190,16 @@ def inspect_zip(path, target, version):
             require(struct.unpack_from('<II', header) == (0xfeedfacf, arch), f'Expected {target}')
             info = plistlib.loads(metadata(root + 'Info.plist'))
             require(info['CFBundleIdentifier'] == app_id and
-                    info['CFBundleVersion'] == info['CFBundleShortVersionString'] == base,
+                    info['CFBundleShortVersionString'] == base.partition('-')[0] and
+                    info['CFBundleVersion'] == base.replace('-rc.', 'fc'),
                     'macOS bundle ID or version mismatch')
     return hashes
 
 
 def verify(folder, version, target=None):
-    require(re.fullmatch(VERSION, version), 'Use major.minor.patch or major.minor.patch-preview.N')
+    match = re.fullmatch(VERSION, version)
+    require(match and int(match[1] or 0) <= 255,
+            'Use major.minor.patch, major.minor.patch-rc.N (N = 1..255) or major.minor.patch-preview.N')
     sums = checksums(folder)
     selected = {t: packages(sums, version, t) for t in ([target] if target else TARGETS)}
     names = {name for group in selected.values() for name in group}
@@ -217,7 +228,7 @@ def verify(folder, version, target=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path, help='Release directory containing SHA256SUMS or SHA256SUMS.txt')
-    parser.add_argument('--version', required=True, help='Example: 0.9.2-preview.1')
+    parser.add_argument('--version', required=True, help='Example: 1.0.0-rc.1')
     parser.add_argument('--target', choices=TARGETS, help='Only verify the selected platform packages')
     args = parser.parse_args()
     try:

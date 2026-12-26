@@ -2,12 +2,13 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
-const {generateKeyPairSync}=require('node:crypto');
+const {generateKeyPairSync,sign}=require('node:crypto');
 const {tmpdir}=require('node:os');
 const {join}=require('node:path');
-const {updates}=require('../runtime/updates.cjs');
+const {updates,rank}=require('../runtime/updates.cjs');
 const {version}=require('../package.json');
-const next=delta=>version.replace(/\d+$/,n=>String(Number(n)+delta));
+const [core,rc]=version.split('-rc.');
+const next=delta=>core.replace(/\d+$/,n=>String(Number(n)+delta-(rc?1:0)));
 const {bundle}=require('../sign-client.cjs');
 const {backups}=require('../runtime/backups.cjs');
 const {windowState}=require('../runtime/session.cjs');
@@ -17,21 +18,63 @@ async function work(t){
   t.after(()=>fs.rm(dir,{force:true,recursive:true}));
   return dir;
 }
-async function fixture(t){
+async function fixture(t,engine=version){
   const profile=await work(t),base=join(profile,'original');
   const {publicKey:key,privateKey}=generateKeyPairSync('ed25519');
   await fs.mkdir(base);
   await fs.writeFile(join(base,'index.html'),'<script>local()</script>');
   await fs.writeFile(join(base,'main.js'),'document.body.dataset.ready="1";');
-  const releases=v=>bundle(base,v,privateKey);
+  const releases=v=>{
+    const release=bundle(base,v,privateKey);
+    if(engine===version)return release;
+    // Exercise older and future native engines without modifying the checkout.
+    const original=JSON.parse(JSON.parse(release.meta).payload);
+    const payload=JSON.stringify({...original,engine});
+    const signature=sign(null,Buffer.from(payload),privateKey).toString('base64');
+    return {...release,meta:Buffer.from(JSON.stringify({payload,signature}))};
+  };
   const channel=releases(next(1));
   const get=async url=>{
-    assert.ok(url.startsWith('https://twwilightpretender.github.io/slovar/desktop/updates/'+version+'/'));
+    assert.ok(url.startsWith('https://twwilightpretender.github.io/slovar/desktop/updates/'+engine+'/'));
     return url.endsWith('manifest.json')?channel.meta:channel.bytes;
   };
-  const create=(at=profile)=>updates(at,version,base,{key,get});
+  const create=(at=profile)=>updates(at,engine,base,{key,get});
   return {create,base,channel,releases};
 }
+test('release candidates sort numerically below the final and above older patches',()=>{
+  const order=['0.8.6','1.0.0-rc.1','1.0.0-rc.2','1.0.0-rc.10','1.0.0-rc.255','1.0.0','1.0.1-rc.1'];
+  for(let i=1;i<order.length;i++)assert.ok(rank(order[i-1])<rank(order[i]));
+  for(const bad of ['01.0.0','1.0.0-rc.0','1.0.0-rc.01','1.0.0-rc.256','1.0.0-rc.2\n',
+    '1.0.0+build','1.0.0-preview.1','1.0.0-rc.1/..',null,['1.0.0']])assert.equal(rank(bad),-1n);
+});
+test('native upgrade isolates 0.8.6 updates and rejects signed RC downgrades after final',async t=>{
+  const profile=await work(t);
+  const old=await fixture(t,'0.8.6');
+  Object.assign(old.channel,old.releases('0.8.7'));
+  const installed=old.create(profile);
+  await installed.boot();
+  assert.equal((await installed.run()).pending,'0.8.7');
+  const {create,base,channel,releases}=await fixture(t,'1.0.0-rc.1');
+  let current=create(profile);
+  assert.equal(await current.boot(),base);
+  assert.equal(current.info().pending,null);
+  for(const bad of ['0.8.6','1.0.0-rc.0','1.0.0-preview.1']){
+    Object.assign(channel,releases(bad));
+    await assert.rejects(current.run(),/Invalid client update/);
+  }
+  for(const target of ['1.0.0-rc.2','1.0.0-rc.10','1.0.0']){
+    Object.assign(channel,releases(target));
+    assert.equal((await current.run()).pending,target);
+    current=create(profile);
+    assert.notEqual(await current.boot(),base);
+    await current.acknowledge();
+    assert.equal(current.info().version,target);
+  }
+  Object.assign(channel,releases('1.0.0-rc.255'));
+  assert.equal((await current.run()).pending,null);
+  assert.equal(current.info().version,'1.0.0');
+  assert.notEqual(await old.create(profile).boot(),old.base);
+});
 test('a profile alias accepts a verified update but not links inside the update tree',async t=>{
   const {create,base}=await fixture(t);
   const dir=await work(t),profile=join(dir,'profile'),alias=join(dir,'alias');

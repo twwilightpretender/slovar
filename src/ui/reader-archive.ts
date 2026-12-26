@@ -1,5 +1,6 @@
 import {tr,uiEnglish} from './locale';
 import {readerStorage} from './reader-storage';
+import {clockKey} from './reader-shelf-model';
 import {allNotes} from './reader-research-store';
 import {allBookRecords} from './reader-book-store';
 import {libraryKey,parseReaderLibrary} from './reader-files';
@@ -57,15 +58,22 @@ export function attachResearchArchive(settings:HTMLElement,flush:()=>boolean,rep
 
 const say=(ru:string,en:string)=>uiEnglish()?en:ru;
 let flushReader:(()=>boolean)|undefined;
-function summary(m:ArchiveManifest){
+export function archiveCounts(m:ArchiveManifest){
   const marks=m.storage.filter(([k])=>/^reader-(?:known|skip)-v1:/.test(k))
     .reduce((n,[,raw])=>n+JSON.parse(raw).length,0);
   const books=new Set(m.library.documents.filter(d=>d.book).map(d=>d.book!.id)).size;
   const texts=m.library.documents.filter(d=>!d.book&&(d.id!=='legacy'||m.storage.some(([k,v])=>k==='reader-text-v1'&&!!v))).length;
+  const history=m.storage.find(([k])=>k===clockKey);
+  const days=history?new Set(JSON.parse(history[1]).map(([date]:[string])=>date)).size:0;
+  return {books,texts,notes:m.notes.length,marks,days};
+}
+function summary(m:ArchiveManifest){
+  const {books,texts,marks,days}=archiveCounts(m);
   return [
     [say('Книги','Books'),books],[say('Разделы','Sections'),m.sections.length],
     [say('Оригиналы PDF','Original PDFs'),m.pdfs.length],[say('Тексты','Texts'),texts],
-    [say('Заметки','Notes'),m.notes.length],[say('Отметки слов','Word choices'),marks]
+    [say('Заметки','Notes'),m.notes.length],[say('Отметки слов','Word choices'),marks],
+    [say('Дней чтения','Reading days'),days]
   ] as const;
 }
 

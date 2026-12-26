@@ -789,8 +789,8 @@
     "source": "https://archive.org/details/histoiresnaturel44255gut",
     "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
     "text": "Elles me donnent ma leçon de chaque jour.\n\nElles pointillent l’air de petits cris.\n\nElles tracent une raie droite, posent une virgule au bout, et, brusquement, vont à la ligne.\n\nElles mettent entre folles parenthèses la maison où j’habite.\n\nTrop vives pour que la pièce d’eau du jardin prenne copie de leur vol, elles montent de la cave au grenier.\n\nD’une plume d’aile légère, elles bouclent d’inimitables parafes.\n\nPuis, deux à deux, en accolade, elles se joignent, se mêlent, et, sur le bleu du ciel, elles font tache d’encre.\n\nMais l’œil d’un ami peut seul les suivre, et si vous savez le grec et le latin, moi je sais lire l’hébreu que décrivent dans l’air les hirondelles de cheminée.",
-    "question": "Какие два знака препинания можно узнать в полёте ласточек?",
-    "answer": "Ласточки выводят запятую в конце линии и словно заключают дом в скобки.",
+    "question": "Какой знак ласточки ставят в конце прямой линии и в какие знаки заключают дом?",
+    "answer": "В конце линии они ставят запятую, а дом заключают в круглые скобки.",
     "focus": "virgule",
     "lesson": {
       "title": "Les hirondelles de cheminée",
@@ -931,8 +931,8 @@
     "source": "https://archive.org/details/histoiresnaturel44255gut",
     "rights": "Общественное достояние. Жюль Ренар (1864–1910). Histoires naturelles, Ernest Flammarion, Париж. 1896 — принятая датировка сборника.",
     "text": "Pattes jointes, elle saute du poulailler, dès qu’on lui ouvre la porte.\n\nC’est une poule commune, modestement parée et qui ne pond jamais d’œufs d’or.\n\nÉblouie de lumière, elle fait quelques pas, indécise, dans la cour.\n\nElle voit d’abord le tas de cendres où, chaque matin, elle a coutume de s’ébattre.\n\nElle s’y roule, s’y trempe, et, d’une vive agitation d’ailes, les plumes gonflées, elle secoue ses puces de la nuit.\n\nPuis elle va boire au plat creux que la dernière averse a rempli.\n\nElle ne boit que de l’eau.\n\nElle boit par petits coups et dresse le col, en équilibre sur le bord du plat.\n\nEnsuite elle cherche sa nourriture éparse.\n\nLes fines herbes sont à elle, et les insectes et les graines perdues.\n\nElle pique, elle pique, infatigable.\n\nDe temps en temps, elle s’arrête. Droite sous son bonnet phrygien, l’œil vif, le jabot avantageux, elle écoute de l’une et de l’autre oreille.\n\nEt, sûre qu’il n’y a rien de neuf, elle se remet en quête.\n\nElle lève haut ses pattes raides comme ceux qui ont la goutte. Elle écarte les doigts et les pose avec précaution, sans bruit.\n\nOn dirait qu’elle marche pieds nus.",
-    "question": "Кто наполнил водой тарелку, из которой пьёт курица?",
-    "answer": "Никто. В тарелке собралась вода после последнего ливня.",
+    "question": "Откуда взялась вода в тарелке, из которой пьёт курица?",
+    "answer": "Тарелку наполнил последний ливень.",
     "focus": "averse",
     "lesson": {
       "title": "La poule",
@@ -1133,7 +1133,7 @@
     },
     "level": "C1",
     "theme": "Природа",
-    "translation": "Она выбирается из пучка травы, где пряталась в жару. Изгибаясь крупной волной, переползает песчаную дорожку. Останавливаться тут остерегается и на миг думает, что погибла, угодив в след деревянного башмака садовника.\n\nДобравшись до земляники, отдыхает, поднимает нос то вправо, то влево, принюхивается. Потом снова в путь, и под листьями, и поверх листьев. Теперь она знает, куда идёт.\n\nКакая красавица гусеница, пухлая, мохнатая, вся в меху, бурая с золотыми крапинами и чёрными глазками!\n\nПовинуясь обонянию, она извивается и хмурится, как густая бровь.\n\nОна останавливается у подножия розового куста.\n\nТонкими крючочками щупает шершавую кору, покачивает головкой, похожей на мордочку новорождённого щенка и решается лезть.\n\nИ теперь кажется, будто каждый отрезок пути она с усилием проглатывает, глоток за глотком.\n\nНа самой верхушке куста распускается роза с нежным румянцем простодушной девочки. Её пьянят ароматы, которые она так щедро расточает. Она никого не остерегается. Позволяет первой встречной гусенице подняться по своему стеблю. Принимает её как подарок.\n\nИ, предчувствуя, что ночью будет холодно, она очень рада обвить шею боа."
+    "translation": "Она выбирается из пучка травы, где пряталась в жару. Изгибаясь крупной волной, переползает песчаную дорожку. Останавливаться тут остерегается и на миг думает, что погибла, угодив в след деревянного башмака садовника.\n\nДобравшись до земляники, отдыхает, поднимает нос то вправо, то влево, принюхивается. Потом снова в путь, и под листьями, и поверх листьев. Теперь она знает, куда идёт.\n\nКакая красавица гусеница, пухлая, мохнатая, вся в меху, бурая с золотыми крапинами и чёрными глазками!\n\nПовинуясь обонянию, она извивается и хмурится, как густая бровь.\n\nОна останавливается у подножия розового куста.\n\nТонкими крючочками щупает шершавую кору, покачивает головкой, похожей на мордочку новорождённого щенка, и решается лезть.\n\nИ теперь кажется, будто каждый отрезок пути она с усилием проглатывает, глоток за глотком.\n\nНа самой верхушке куста распускается роза с нежным румянцем простодушной девочки. Её пьянят ароматы, которые она так щедро расточает. Она никого не остерегается. Позволяет первой встречной гусенице подняться по своему стеблю. Принимает её как подарок.\n\nИ, предчувствуя, что ночью будет холодно, она очень рада обвить шею боа."
   },
   {
     "id": "fr-07",
@@ -1570,8 +1570,8 @@
     "source": "https://archive.org/details/ausgewhltefabeln09375gut",
     "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
     "text": "Ein Esel begegnete einem hungrigen Wolfe. „Habe Mitleid mit mir“, sagte der zitternde Esel, „ich bin ein armes krankes Tier; sieh nur, was für einen Dorn ich mir in den Fuß getreten habe!“\n\n„Wahrhaftig, du dauerst mich“, versetzte der Wolf. „Und ich finde mich in meinem Gewissen verbunden, dich von deinen Schmerzen zu befreien.“\n\nKaum ward das Wort gesagt, so ward der Esel zerrissen.",
-    "question": "Как Волк исполнил обещание избавить Осла от боли?",
-    "answer": "Он растерзал Осла. Так выясняется зловещий смысл обещания.",
+    "question": "О чём попросил Осёл и как Волк «избавил» его от боли?",
+    "answer": "Осёл просил о пощаде и показал колючку, застрявшую в ноге. Волк растерзал Осла.",
     "focus": "Schmerzen",
     "lesson": {
       "title": "Der Esel und der Wolf",
@@ -1701,7 +1701,7 @@
     },
     "level": "B2",
     "theme": "Басни",
-    "translation": "«Ах я несчастный! — жаловался Скупец соседу. — Сегодня ночью у меня украли клад, который я зарыл в саду, а на его место положили проклятый камень».\n\n«Ты ведь, — отвечал ему сосед, — всё равно не воспользовался бы своим кладом. Так вообрази, что камень и есть твой клад, и ты нисколько не беднее прежнего».\n\n«Пусть даже я нисколько не беднее, — возразил Скупец, — зато разве другой не стал на столько же богаче? Другой на целый клад богаче! Да я с ума сойду!»"
+    "translation": "«Ах я несчастный! — жаловался Скупец соседу. — Сегодня ночью у меня украли клад, который я зарыл в саду, а на его место положили проклятый камень».\n\n«Ты ведь, — отвечал ему сосед, — всё равно не воспользовался бы своим кладом. Так вообрази, что камень и есть твой клад, и ты нисколько не беднее прежнего».\n\n«Пусть даже я нисколько не беднее, — возразил Скупец, — зато разве другой не стал на столько же богаче? Другой на целый клад богаче! Да я сейчас в бешенство приду!»"
   },
   {
     "id": "de-05",
@@ -1713,7 +1713,7 @@
     "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
     "text": "Ein Löwe würdigte einen drolligen Hasen seiner näheren Bekanntschaft. „Aber ist es denn wahr“, fragte ihn einst der Hase, „daß euch Löwen ein elender krähender Hahn so leicht verjagen kann?“\n\n„Allerdings ist es wahr“, antwortete der Löwe; „und es ist eine allgemeine Anmerkung, daß wir großen Tiere durchgängig eine gewisse kleine Schwachheit an uns haben. So wirst du, zum Exempel, von dem Elefanten gehört haben, daß ihm das Grunzen eines Schweins Schauder und Entsetzen erwecket.“\n\n„Wahrhaftig?“ unterbrach ihn der Hase. „Ja, nun begreif' ich auch, warum wir Hasen uns so entsetzlich vor den Hunden fürchten.“",
     "question": "Почему заяц внезапно нашёл объяснение собственному страху перед собаками?",
-    "answer": "Лев признался, что даже у крупных животных есть слабости. Заяц с удовольствием причислил к ним себя.",
+    "answer": "Лев сказал, что у всех больших зверей есть маленькая слабость. Заяц тут же причислил себя к большим зверям.",
     "focus": "Schwachheit",
     "lesson": {
       "title": "Der Löwe und der Hase",
@@ -1863,7 +1863,7 @@
         {
           "language": "de",
           "front": "gefräßiges",
-          "back": "прожорливое (gefräßig)\n\nEin gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht."
+          "back": "прожорливая (gefräßig, здесь с существительным среднего рода das Schwein)\n\nEin gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht."
         },
         {
           "language": "de",
@@ -1926,7 +1926,7 @@
     "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
     "text": "Eine stolze Krähe schmückte sich mit den ausgefallenen Federn der farbigen Pfaue und mischte sich kühn, als sie genug geschmückt zu sein glaubte, unter diese glänzenden Vögel der Juno. Sie ward erkannt, und schnell fielen die Pfaue mit scharfen Schnäbeln auf sie, ihr den betrügerischen Putz auszureißen.\n\n„Lasset nach!“ schrie sie endlich, „ihr habt nun alle das Eurige wieder.“ Doch die Pfaue, welche einige von den eigenen glänzenden Schwingfedern der Krähe bemerkt hatten, versetzten: „Schweig, armselige Närrin, auch diese können nicht dein sein!“ — und hackten weiter.",
     "question": "Почему Павлины продолжали щипать Ворону, даже когда все их перья снова были у них?",
-    "answer": "Они отказались верить, что у вороны есть и собственные блестящие перья.",
+    "answer": "Они не поверили, что у самой Вороны тоже есть блестящие маховые перья.",
     "focus": "Federn",
     "lesson": {
       "title": "Die Pfauen und die Krähe",
@@ -1996,7 +1996,7 @@
     "source": "https://archive.org/details/ausgewhltefabeln09375gut",
     "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
     "text": "Ich kenne einen Dichter, dem die schreiende Bewunderung seiner kleinen Nachahmer weit mehr geschadet hat als die neidische Verachtung seiner Kunstrichter.\n\n„Sie ist ja doch sauer!“ sagte der Fuchs von der Traube, nach der er lange genug vergebens gesprungen war. Das hörte ein Sperling und sprach: „Sauer sollte die Traube sein? Danach sieht sie mir doch nicht aus!“ Er flog hin und kostete und fand sie ungemein süß und rief hundert näschige Brüder herbei. „Kostet doch!“ schrie er, „kostet doch! Diese treffliche Traube schalt der Fuchs sauer.“\n\nSie kosteten alle, und in wenigen Augenblicken ward die Traube so zugerichtet, daß nie ein Fuchs wieder danach sprang.",
-    "question": "Кто больше навредил винограду, Лис или Воробей с братьями? Почему?",
+    "question": "Кто больше навредил винограду — Лис или Воробей с братьями? Почему?",
     "answer": "Воробей и его братья. Лис только назвал гроздь кислой, а птицы расклевали её.",
     "focus": "kostete",
     "lesson": {
@@ -2068,7 +2068,7 @@
     "rights": "Общественное достояние. Готхольд Эфраим Лессинг (1729–1781). Ausgewählte Fabeln. Басни из сборника Fabeln, Берлин, 1759.",
     "text": "„Was macht ihr da?“ fragte eine junge Schwalbe die geschäftigen Ameisen.\n\n„Wir sammeln Vorrat für den Winter“, war die Antwort.\n\n„Das ist klug“, sagte die Schwalbe, „das will ich auch tun.“\n\nUnd gleich fing sie an, eine Menge toter Spinnen und Fliegen in ihr Nest zu tragen.\n\n„Aber wozu soll das?“ fragte endlich ihre Mutter.\n\n„Wozu? Das ist Vorrat für den bösen Winter, liebe Mutter. Sammle doch auch! Die Ameisen haben mich diese Vorsicht gelehrt“\n\n„Laß nur die Ameisen!“ versetzte die Mutter. „Uns Schwalben hat die Natur ein schöneres Los bereitet. Wenn der reiche Sommer sich wendet, dann ziehen wir fort von hier.“",
     "question": "Что делает молодая ласточка вслед за муравьями и что объясняет ей мать?",
-    "answer": "Ласточка запасает насекомых на зиму. Мать объясняет, что с окончанием лета ласточки улетают.",
+    "answer": "Ласточка несёт в гнездо мёртвых пауков и мух, чтобы запастись едой на зиму. Мать объясняет, что на исходе лета ласточки улетают.",
     "focus": "Vorrat",
     "lesson": {
       "title": "Die junge Schwalbe",
@@ -4272,7 +4272,7 @@
     "text": "Tout le monde attend le bus sous un toit. Une femme dit qu’elle vient de trouver mon billet sur le banc. Mais le papier est mouillé et le banc est sec. Je regarde son parapluie fermé.",
     "translation": "Все ждут автобуса под навесом. Женщина говорит, что только что нашла мой билет на скамейке. Но бумага мокрая, а скамейка сухая. Я смотрю на её сложенный зонт.",
     "question": "Что заставляет сомневаться в словах женщины?",
-    "answer": "Женщина говорит, что нашла мокрый билет на сухой скамейке под навесом.",
+    "answer": "Женщина говорит, что только что нашла билет на скамейке. Но билет мокрый, а скамейка сухая.",
     "focus": "mouillé",
     "lesson": {
       "title": "Le billet mouillé",
@@ -4414,7 +4414,7 @@
     "text": "Chaque vendredi, la classe et le professeur échangeaient leurs rôles. Nous lui posions des questions dont nous connaissions les réponses. Il souriait. Un jour, il nous a demandé de lui en poser une qui nous empêchait de dormir.",
     "translation": "Каждую пятницу ученики и учитель менялись ролями. Мы задавали ему вопросы, ответы на которые знали. Он улыбался. Однажды он попросил задать ему вопрос, который не даёт нам спать.",
     "question": "Какой вопрос хотел услышать учитель?",
-    "answer": "Тот, который по-настоящему волнует учеников.",
+    "answer": "Вопрос, который так волнует самих учеников, что не даёт им спать.",
     "focus": "dormir",
     "lesson": {
       "title": "La chaise du professeur",
@@ -4555,8 +4555,8 @@
     "theme": "Детективы",
     "text": "Le serveur se souvenait de deux cafés commandés à neuf heures. Pourtant, sur la table du disparu, les deux tasses portaient la même trace de rouge à lèvres. La commissaire a demandé combien de chaises il avait fallu apporter.",
     "translation": "Официант помнил, что в девять заказали две чашки кофе. Между тем на обеих чашках на столе пропавшего были одинаковые следы губной помады. Комиссар спросила, сколько стульев пришлось принести.",
-    "question": "Что пытается выяснить комиссар?",
-    "answer": "Действительно ли кофе пили два человека.",
+    "question": "Что, по-вашему, пытается выяснить комиссар, спрашивая о стульях?",
+    "answer": "Возможно, она сомневается, что за столом сидели двое. На обеих чашках одинаковый след помады.",
     "focus": "trace",
     "lesson": {
       "title": "Deux cafés",
@@ -4626,8 +4626,8 @@
     "theme": "Сказки",
     "text": "Pour empêcher le vent de courir, la couturière noua ses lacets ensemble. Pendant trois jours les voiles restèrent molles. Alors un garçon du port coupa les lacets. Depuis, le vent voyage pieds nus.",
     "translation": "Чтобы ветер перестал бегать, швея связала его шнурки. Три дня паруса висели безжизненно. Тогда мальчик из порта разрезал шнурки. С тех пор ветер странствует босиком.",
-    "question": "Почему мальчик разрезал шнурки?",
-    "answer": "Без ветра корабли не могли уйти под парусами.",
+    "question": "Почему мальчик мог решить разрезать шнурки ветра?",
+    "answer": "Паруса три дня висели без движения. Возможно, мальчик хотел, чтобы ветер снова их наполнил.",
     "focus": "lacets",
     "lesson": {
       "title": "Les lacets du vent",
@@ -4868,7 +4868,7 @@
         {
           "language": "fr",
           "front": "hésité",
-          "back": "колебалась\n\nSa fille n’a pourtant pas hésité."
+          "back": "колебалась (n’a pas hésité — не колебалась, от hésiter)\n\nSa fille n’a pourtant pas hésité."
         },
         {
           "language": "fr",
@@ -4909,7 +4909,7 @@
     "level": "B2",
     "theme": "Философия",
     "text": "Un écriteau réservait le banc aux personnes fatiguées. Assis depuis une heure, je me sentais enfin reposé. J’ai donc cédé ma place à une dame qui attendait debout. Elle m’a remercié et a retourné l’écriteau contre le mur.",
-    "translation": "Судя по табличке, скамья предназначалась только для тех, кто устал. Просидев час, я наконец почувствовал себя отдохнувшим. Я тут же уступил место даме, которая дожидалась своей очереди стоя. Она поблагодарила меня и повернула табличку к стене.",
+    "translation": "Судя по табличке, скамья предназначалась только для тех, кто устал. Просидев час, я наконец почувствовал себя отдохнувшим. Поэтому я уступил место даме, которая ждала стоя. Она поблагодарила меня и повернула табличку к стене.",
     "question": "Зачем дама могла отвернуть табличку?",
     "answer": "Возможно, она хотела остаться на скамье и после отдыха.",
     "focus": "retourné",
@@ -5194,8 +5194,8 @@
     "theme": "Детективы",
     "text": "Le pli n’avait, à en croire le facteur, jamais été décacheté. Encore eût-il fallu expliquer comment le grain de riz glissé par mégarde dans l’enveloppe avait pu gonfler. La vapeur de la bouilloire du concierge fournissait une piste.",
     "translation": "Если верить почтальону, письмо никто не вскрывал. Оставалось, однако, объяснить, как могло разбухнуть рисовое зерно, случайно попавшее в конверт. На след наводил пар из чайника консьержа.",
-    "question": "Как могли вскрыть письмо?",
-    "answer": "Клей на конверте могли размягчить паром.",
+    "question": "Как могли вскрыть письмо и какая деталь подсказала эту версию?",
+    "answer": "Рисовое зерно в конверте разбухло. Возможно, клей размягчили паром из чайника консьержа.",
     "focus": "vapeur",
     "lesson": {
       "title": "L’enveloppe intacte",
@@ -5309,7 +5309,7 @@
         {
           "language": "fr",
           "front": "tiré de l’eau",
-          "back": "вытащив из воды\n\nIl se trouva fort dépourvu le jour où une inconnue, après l’avoir tiré de l’eau, se fondit dans la foule sans lui laisser son nom."
+          "back": "вытащила из воды (après l’avoir tiré de l’eau — вытащив его из воды)\n\nIl se trouva fort dépourvu le jour où une inconnue, après l’avoir tiré de l’eau, se fondit dans la foule sans lui laisser son nom."
         },
         {
           "language": "fr",
@@ -5407,8 +5407,8 @@
     "theme": "Сказки",
     "text": "Quiconque franchissait le seuil du palais se voyait exaucer un vœu, pourvu qu’il fût consigné sans rature. Le greffier, las de voir ses semblables pâtir de leur propre éloquence, sollicita pour lui seul le privilège de laisser une phrase en suspens.",
     "translation": "У каждого, кто переступал порог дворца, исполнялось одно желание, если оно было записано без помарок. Писец, уставший видеть, как люди страдают от собственного красноречия, испросил для себя одного право оставить фразу незаконченной.",
-    "question": "Зачем писцу право не заканчивать фразу?",
-    "answer": "Чтобы сохранить возможность передумать, пока желание не исполнено.",
+    "question": "Зачем писцу могло понадобиться право оставить фразу незаконченной?",
+    "answer": "Возможно, он хотел успеть передумать, прежде чем его желание исполнится.",
     "focus": "en suspens",
     "lesson": {
       "title": "Le vœu du greffier",
@@ -5477,7 +5477,7 @@
     "level": "A1",
     "theme": "Сказки",
     "text": "Ein Kind kauft ein grünes Brot. Es legt das Brot in den Garten. Am Morgen steht dort ein Baum. An jedem Ast hängt ein warmes Brötchen.",
-    "translation": "Ребёнок покупает зелёный хлеб. Он относит хлеб в сад и кладёт его на землю. Утром там стоит дерево. На каждой ветке висит тёплая булочка.",
+    "translation": "Ребёнок покупает зелёный хлеб. Он оставляет хлеб в саду. Утром там стоит дерево. На каждой ветке висит тёплая булочка.",
     "question": "Что выросло в саду?",
     "answer": "Дерево с тёплыми булочками.",
     "focus": "Brötchen",
@@ -5620,8 +5620,8 @@
     "theme": "Поэзия",
     "text": "Der Mond ist rund.\nMein Eimer auch.\nIch trage Wasser\ndurch die Nacht.\nDer Mond kommt mit\nbis vor die Tür.",
     "translation": "Луна круглая.\nИ моё ведро тоже.\nЯ несу воду\nсквозь ночь.\nЛуна идёт со мной\nдо самой двери.",
-    "question": "Почему луна идёт за героем?",
-    "answer": "Она отражается в воде, которую он несёт.",
+    "question": "Почему кажется, что луна идёт вместе с героем?",
+    "answer": "Вероятно, луна отражается в воде, которую он несёт в ведре.",
     "focus": "kommt mit",
     "lesson": {
       "title": "Mond im Eimer",
@@ -5948,7 +5948,7 @@
         {
           "language": "de",
           "front": "dieselbe",
-          "back": "то же самое\n\nBeide Bilder zeigen dieselbe Uhrzeit."
+          "back": "то же самое (dieselbe Uhrzeit — одно и то же время)\n\nBeide Bilder zeigen dieselbe Uhrzeit."
         },
         {
           "language": "de",
@@ -5975,8 +5975,8 @@
     "theme": "Готика",
     "text": "Jeden Abend fährt ein leerer Bus durch unser Dorf. Heute steigt meine Oma ein. Ich winke ihr vom Fenster aus zu. Dann höre ich ihre Stimme aus dem Zimmer nebenan.",
     "translation": "Каждый вечер через нашу деревню проезжает пустой автобус. Сегодня в него садится моя бабушка. Я машу ей из окна. И тут из соседней комнаты я слышу её голос.",
-    "question": "Что смутило рассказчика?",
-    "answer": "Бабушка села в автобус, но её голос слышен в доме.",
+    "question": "Что необычного произошло после того, как бабушка села в автобус?",
+    "answer": "Рассказчик услышал её голос из соседней комнаты.",
     "focus": "Stimme",
     "lesson": {
       "title": "Der freie Platz",
@@ -6100,7 +6100,7 @@
         {
           "language": "de",
           "front": "Steine",
-          "back": "камни\n\nWir saßen am Fluss und ließen Steine über das Wasser springen."
+          "back": "камни (Steine über das Wasser springen lassen — пускать камешки по воде «блинчиками»)\n\nWir saßen am Fluss und ließen Steine über das Wasser springen."
         }
       ]
     }
@@ -6259,8 +6259,8 @@
     "theme": "Сказки",
     "text": "Der König versprach der schnellsten Schnecke sein Schloss. Drei Jahre später erreichte die erste das Ziel. Der König hielt sein Wort. Die Siegerin zog jedoch weiter, denn ihr eigenes Haus hatte sie schon dabei.",
     "translation": "Король пообещал самой быстрой улитке свой замок. Три года спустя первая улитка добралась до финиша. Король сдержал слово. Однако победительница двинулась дальше, ведь свой дом у неё уже был с собой.",
-    "question": "Почему улитка прошла мимо замка?",
-    "answer": "У неё уже был собственный домик.",
+    "question": "Почему улитка-победительница отправилась дальше, хотя король сдержал слово?",
+    "answer": "Свой домик она уже несла с собой.",
     "focus": "eigenes Haus",
     "lesson": {
       "title": "Die Schnecke und der König",
@@ -6542,7 +6542,7 @@
     "level": "B2",
     "theme": "Поэзия",
     "text": "Ein Riss zieht sich\nquer über den See.\nDer Winter hat gezögert,\nbevor er seinen Namen\nmit zitternder Hand\nunter das Schweigen setzte.",
-    "translation": "Трещина тянется\nпоперёк озера.\nЗима помедлила,\nпрежде чем дрожащей рукой\nпоставить своё имя\nпод молчанием.",
+    "translation": "Трещина тянется\nпоперёк озера.\nЗима помедлила,\nпрежде чем поставить своё имя\nдрожащей рукой\nпод молчанием.",
     "question": "Чем кажется трещина на льду?",
     "answer": "Подписью зимы под молчанием озера.",
     "focus": "zitternder Hand",
@@ -6615,7 +6615,7 @@
     "text": "Der Totengräber legte sein Ohr an die gefrorene Erde und bat uns zu schweigen. Tief unter unseren Füßen scharrte etwas. Erleichtert griff er zur Schaufel. Beunruhigend sei es erst, erklärte er, wenn das Scharren aufhöre.",
     "translation": "Могильщик приложил ухо к мёрзлой земле и попросил нас замолчать. Глубоко под ногами что-то скреблось. Он с облегчением взялся за лопату. Тревожиться, пояснил он, стоит лишь тогда, когда внизу перестанут скрестись.",
     "question": "Какая перемена встревожила бы могильщика?",
-    "answer": "Его встревожила бы внезапная тишина под землёй.",
+    "answer": "Его встревожило бы, если бы под землёй перестали скрестись.",
     "focus": "aufhöre",
     "lesson": {
       "title": "Der Klang der Erde",
@@ -6685,8 +6685,8 @@
     "theme": "Сказки",
     "text": "Die Hexe verlangte als Pfand für den Zaubertrank den Schatten des Müllers. Dieser willigte ein, zumal er ohnehin vor Sonnenaufgang aufstand. Erst als der Sommer kam, vermisste der Mühlbach den kühlen Fleck, an dem die Forellen geruht hatten.",
     "translation": "В залог за волшебное зелье ведьма потребовала тень мельника. Тот согласился, тем более что и так вставал до восхода солнца. Только с приходом лета мельничному ручью стало не хватать прохладного местечка, где отдыхали форели.",
-    "question": "Кому пригодилась бы тень мельника летом?",
-    "answer": "Форелям, которые привыкли отдыхать в прохладе.",
+    "question": "Кому летом стало не хватать прохладного местечка и кто там раньше отдыхал?",
+    "answer": "Мельничному ручью стало не хватать тени мельника. В этой прохладе отдыхали форели.",
     "focus": "Schatten",
     "lesson": {
       "title": "Das Pfand der Hexe",
@@ -6755,9 +6755,9 @@
     "level": "C1",
     "theme": "Детективы",
     "text": "Den vermeintlichen Fingerabdruck am Tresor hatte man bereits dem Kassierer zugeordnet. Erst der Lehrling, der als Einziger im Betrieb noch Stempel schnitt, bemerkte die seitenverkehrte Anordnung der feinen Linien. Jemand hatte sich offenbar die Mühe gemacht, eine Kopie anzufertigen.",
-    "translation": "Мнимый отпечаток пальца на сейфе уже приписали кассиру. Лишь подмастерье, единственный на предприятии, кто ещё вырезал штемпели, заметил зеркальное расположение тонких линий. Кто-то, очевидно, потрудился сделать копию.",
-    "question": "Как работа подмастерья помогла ему распознать подделку?",
-    "answer": "Вырезая штемпели, он привык замечать зеркальное расположение линий.",
+    "translation": "Мнимый отпечаток пальца на сейфе уже приписали кассиру. Лишь ученик мастера заметил, что тонкие линии расположены зеркально. Он один на всём предприятии ещё вырезал штемпели. Кто-то, очевидно, потрудился сделать копию.",
+    "question": "Что заметил ученик мастера и с каким его занятием это можно связать?",
+    "answer": "Он заметил, что линии отпечатка расположены зеркально. Ему мог пригодиться опыт вырезания штемпелей.",
     "focus": "seitenverkehrte",
     "lesson": {
       "title": "Der gespiegelte Abdruck",
@@ -6785,7 +6785,7 @@
         {
           "language": "de",
           "front": "Lehrling",
-          "back": "подмастерье\n\nErst der Lehrling, der als Einziger im Betrieb noch Stempel schnitt, bemerkte die seitenverkehrte Anordnung der feinen Linien."
+          "back": "ученик мастера (der Lehrling)\n\nErst der Lehrling, der als Einziger im Betrieb noch Stempel schnitt, bemerkte die seitenverkehrte Anordnung der feinen Linien."
         },
         {
           "language": "de",
@@ -6970,7 +6970,7 @@
     "text": "Vom Tauwetter bloßgelegt,\nentziffert der Acker\nim Gekritzel der Wurzeln\ndie nie eingelösten Versprechen\neines flüchtigen Frühlings.",
     "translation": "Обнажённая оттепелью,\nпашня разбирает\nв каракулях корней\nтак и не исполненные обещания\nмимолётной весны.",
     "question": "Что уподоблено неразборчивому почерку?",
-    "answer": "Переплетение корней, обнажившееся после таяния снега.",
+    "answer": "Корни похожи на каракули, которые пытается разобрать обнажившаяся после оттепели пашня.",
     "focus": "Gekritzel",
     "lesson": {
       "title": "Nach der Schneeschmelze",
@@ -7040,8 +7040,8 @@
     "theme": "Философия",
     "text": "Gesetzt den Fall, es ließe sich jeder Irrtum nachträglich tilgen, wem käme das Verdienst zu, aus ihm gelernt zu haben? Der Gelehrte ließ den Einwand gelten, bestand jedoch darauf, die Druckfehler in der Neuauflage stillschweigend zu berichtigen.",
     "translation": "Допустим, всякое заблуждение можно было бы задним числом стереть. Кому тогда зачтётся, что он на этой ошибке чему-то научился? Учёный признал возражение справедливым, но настоял на том, чтобы в новом издании опечатки исправили без огласки.",
-    "question": "Как учёный поступил с опечатками?",
-    "answer": "Он велел исправить их без огласки, несмотря на довод о пользе ошибок.",
+    "question": "На чём настоял учёный, хотя и признал возражение справедливым?",
+    "answer": "Он настоял на том, чтобы в новом издании опечатки исправили без огласки.",
     "focus": "stillschweigend",
     "lesson": {
       "title": "Der Vorbehalt",
@@ -10487,7 +10487,7 @@
         {
           "language": "fr",
           "front": "première traversée",
-          "back": "первое путешествие по воде\n\nLors de ma première traversée en bateau, mes vêtements ont pris l’eau."
+          "back": "первая переправа (здесь — на лодке)\n\nLors de ma première traversée en bateau, mes vêtements ont pris l’eau."
         },
         {
           "language": "fr",
@@ -10944,9 +10944,9 @@
     "level": "B2",
     "theme": "Путешествия",
     "text": "Nous avions réservé un vol sans escale. Le brouillard nous a obligés à atterrir à Lyon, à deux rues de chez mon frère, que je n’avais pas vu depuis dix ans. Il m’a fallu six heures de retard pour lui consacrer un après-midi.",
-    "translation": "Мы забронировали беспосадочный рейс. Туман вынудил нас приземлиться в Лионе, в двух кварталах от дома моего брата, которого я не видел десять лет. Понадобилась шестичасовая задержка, чтобы я посвятил ему вторую половину дня.",
-    "question": "Как задержка помогла восстановить семейную связь?",
-    "answer": "Благодаря вынужденной посадке рассказчик увидел брата после десяти лет разлуки.",
+    "translation": "Мы забронировали беспосадочный рейс. Туман вынудил нас приземлиться в Лионе, в двух улицах от дома моего брата, которого я не видел десять лет. Понадобилась шестичасовая задержка, чтобы я посвятил ему вторую половину дня.",
+    "question": "На что рассказчик потратил время, которое у него появилось из-за задержки рейса?",
+    "answer": "Он провёл вторую половину дня с братом, которого не видел десять лет.",
     "focus": "retard",
     "lesson": {
       "title": "Sans escale",
@@ -10979,7 +10979,7 @@
         {
           "language": "fr",
           "front": "à deux rues",
-          "back": "в двух кварталах\n\nLe brouillard nous a obligés à atterrir à Lyon, à deux rues de chez mon frère, que je n’avais pas vu depuis dix ans."
+          "back": "в двух улицах (à deux rues de chez mon frère — в двух улицах от дома моего брата)\n\nLe brouillard nous a obligés à atterrir à Lyon, à deux rues de chez mon frère, que je n’avais pas vu depuis dix ans."
         },
         {
           "language": "fr",
@@ -11372,7 +11372,7 @@
     "text": "En dépouillant les registres du domaine, la climatologue a relevé une série de vendanges remarquablement tardives. Or le propriétaire de l’époque, féru de vins doux, exigeait qu’on laissât mûrir le raisin bien au-delà des usages locaux.",
     "translation": "Изучая записи поместья, климатолог заметила череду необыкновенно поздних сборов винограда. Между тем тогдашний владелец, страстный любитель сладких вин, требовал оставлять виноград зреть гораздо дольше, чем было принято в округе.",
     "question": "Почему по датам сбора нельзя сразу судить о похолодании?",
-    "answer": "Поздний сбор мог быть связан со вкусами владельца и способом приготовления вина.",
+    "answer": "Владелец любил сладкие вина и требовал оставлять виноград на лозе дольше, чем было принято в округе.",
     "focus": "vendanges",
     "lesson": {
       "title": "La date des vendanges",
@@ -11655,7 +11655,7 @@
     "theme": "Путешествия",
     "text": "Le douanier s’étonna que ma malle, réputée vide au départ, pesât encore moins au retour. J’avais, chemin faisant, distribué aux enfants du pays les planchettes de cèdre dont mon père avait doublé les parois de la malle.",
     "translation": "Таможенник удивился, что мой сундук, считавшийся пустым при отъезде, на обратном пути стал ещё легче. По дороге я раздал местным детям кедровые дощечки, которыми отец обшил его стенки изнутри.",
-    "question": "Как пустой сундук мог потерять часть веса?",
+    "question": "Почему сундук, который при отъезде считали пустым, на обратном пути весил ещё меньше?",
     "answer": "Рассказчик вынул дощечки внутренней обшивки и раздал их детям.",
     "focus": "planchettes",
     "lesson": {
@@ -11740,7 +11740,7 @@
         {
           "language": "fr",
           "front": "ne comportait aucune",
-          "back": "не содержала ни одной\n\nLe manuscrit ne comportait aucune indication de tempo."
+          "back": "не содержала ни одного (aucune indication — ни одного указания)\n\nLe manuscrit ne comportait aucune indication de tempo."
         },
         {
           "language": "fr",
@@ -11869,7 +11869,7 @@
     "text": "Draußen ist es kalt. Ich male mit dem Finger eine Sonne auf die Scheibe. Mein Bruder öffnet das Fenster. Nach zehn Minuten ist das Glas trocken und die Sonne ist weg.",
     "translation": "На улице холодно. Я рисую пальцем солнце на оконном стекле. Брат открывает окно. Через десять минут стекло высыхает, и солнце исчезает.",
     "question": "Когда пропал рисунок солнца?",
-    "answer": "Когда после проветривания стекло высохло.",
+    "answer": "Через десять минут после того, как брат открыл окно, стекло уже было сухим, а рисунок исчез.",
     "focus": "trocken",
     "lesson": {
       "title": "Das Fenster im Winter",
@@ -12010,8 +12010,8 @@
     "theme": "Мастерская",
     "text": "Papa baut ein Haus für den Hund. Die Tür ist zu klein. Unsere Katze geht hinein und schläft sofort ein. Papa holt noch mehr Holz.",
     "translation": "Папа строит домик для собаки. Дверь слишком мала. Наша кошка заходит внутрь и тут же засыпает. Папа приносит ещё досок.",
-    "question": "Кому достался первый домик?",
-    "answer": "Кошке, которая смогла войти в маленькую дверь.",
+    "question": "Кто вошёл в домик для собаки и что сделал папа потом?",
+    "answer": "В домик вошла кошка и сразу заснула. Папа принёс ещё досок.",
     "focus": "zu klein",
     "lesson": {
       "title": "Eine kleine Tür",
@@ -12152,8 +12152,8 @@
     "theme": "Путешествия",
     "text": "Mein erstes Zelt steht im Garten. Um neun bringe ich mein Kissen und eine Lampe. Um zehn regnet es. Um elf schlafe ich in meinem Bett.",
     "translation": "Моя первая палатка стоит в саду. В девять я приношу подушку и лампу. В десять идёт дождь. В одиннадцать я сплю в своей кровати.",
-    "question": "Чем закончилась первая попытка переночевать в палатке?",
-    "answer": "В одиннадцать рассказчик уже спал в своей кровати.",
+    "question": "Какая погода в десять и где спит рассказчик в одиннадцать?",
+    "answer": "В десять идёт дождь. В одиннадцать рассказчик спит в своей кровати.",
     "focus": "Bett",
     "lesson": {
       "title": "Eine Nacht im Zelt",
@@ -12577,7 +12577,7 @@
     "level": "A2",
     "theme": "Наука",
     "text": "Wir füllen drei Flaschen mit verschieden viel Wasser. Dann blasen wir über die Öffnungen. Aus der fast leeren Flasche kommt der tiefste Ton. Meine Freundin spielt mit den drei Tönen eine kleine Melodie.",
-    "translation": "Мы наливаем в три бутылки разное количество воды. Потом дуем над горлышками бутылок. Почти пустая бутылка издаёт самый низкий звук. Из этих трёх звуков подруга складывает короткую мелодию.",
+    "translation": "Мы наливаем в три бутылки разное количество воды. Потом дуем над горлышками бутылок. Почти пустая бутылка издаёт самый низкий звук. Подруга играет короткую мелодию, используя эти три звука.",
     "question": "Какая бутылка звучала ниже остальных, когда дули над горлышком?",
     "answer": "Та, в которой почти не было воды.",
     "focus": "tiefste Ton",
@@ -12649,8 +12649,8 @@
     "theme": "Искусство",
     "text": "Bei der Probe im Park saßen nur zwei Spaziergänger auf der Bank. Als der eine aufstand, spielte die Geigerin einfach weiter. Er hatte ihr vor dem ersten Stück versprochen, am Kiosk für alle Eis zu holen.",
     "translation": "На репетиции в парке на скамейке сидели всего два прохожих. Когда один из них встал, скрипачка спокойно продолжила играть. Перед первой пьесой он обещал ей сходить в киоск за мороженым для всех.",
-    "question": "Почему скрипачку не встревожил уход половины публики?",
-    "answer": "Она знала, что один из двух слушателей собирался за мороженым.",
+    "question": "Почему скрипачка спокойно продолжила играть, когда один из слушателей встал?",
+    "answer": "Ещё до первой пьесы он пообещал ей сходить в киоск за мороженым для всех.",
     "focus": "versprochen",
     "lesson": {
       "title": "Das halbe Publikum",
@@ -12791,7 +12791,7 @@
     "theme": "Город",
     "text": "Die Apotheke schließt um acht, die Kneipe nebenan öffnet um acht. Jeden Abend übergibt die Apothekerin dem Wirt einen Schlüssel. Er gehört zum einzigen öffentlichen Fahrradkeller der Straße.",
     "translation": "Аптека закрывается в восемь, а бар по соседству открывается в восемь. Каждый вечер фармацевт передаёт хозяину бара ключ. Это ключ от единственного на улице подвала, где любой может оставить велосипед.",
-    "question": "В чём практический смысл передачи ключа ровно в восемь?",
+    "question": "Зачем каждый вечер передавать ключ из аптеки в соседний бар?",
     "answer": "После закрытия аптеки за ключом от подвала можно обратиться в соседний бар.",
     "focus": "übergibt",
     "lesson": {
@@ -13217,8 +13217,8 @@
     "theme": "Путешествия",
     "text": "Auf der Rückfahrt bestand mein Großvater darauf, den schwersten Koffer zu tragen. Den leichten überließ er mir. Darin lagen die zerbrechlichen Tassen, und er wusste, dass ich im Gegensatz zu ihm jede Stufe der schmalen Treppe sehen konnte.",
     "translation": "На обратном пути дедушка настоял на том, чтобы нести самый тяжёлый чемодан. Лёгкий он оставил мне. В нём лежали хрупкие чашки, и дедушка знал, что я, в отличие от него, вижу каждую ступеньку узкой лестницы.",
-    "question": "Почему лёгкий чемодан доверили тому, кто лучше видит?",
-    "answer": "В нём были хрупкие чашки, которые могли разбиться при падении на лестнице.",
+    "question": "Почему дедушка доверил лёгкий чемодан именно рассказчику?",
+    "answer": "В чемодане лежали хрупкие чашки. Рассказчик, в отличие от дедушки, мог разглядеть каждую ступеньку узкой лестницы.",
     "focus": "zerbrechlichen",
     "lesson": {
       "title": "Der leichteste Koffer",
@@ -13231,7 +13231,7 @@
         {
           "language": "de",
           "front": "bestand",
-          "back": "настоял\n\nAuf der Rückfahrt bestand mein Großvater darauf, den schwersten Koffer zu tragen."
+          "back": "настоял (bestand darauf — настоял на этом, от bestehen auf)\n\nAuf der Rückfahrt bestand mein Großvater darauf, den schwersten Koffer zu tragen."
         },
         {
           "language": "de",
@@ -13502,7 +13502,7 @@
     "text": "Als der Marktplatz neu gepflastert wurde, bat die Tanzschule um ein Dutzend der ausgedienten Steine. Auf dem glatten Parkett, erklärte die Leiterin, ließe sich der Tanz für das jährliche Straßenfest nur unzureichend einstudieren.",
     "translation": "Когда рыночную площадь мостили заново, школа танцев попросила дюжину отслуживших свой век камней. На гладком паркете, пояснила руководительница, толком отрепетировать танец для ежегодного уличного праздника не получится.",
     "question": "Зачем школе танцев старая брусчатка?",
-    "answer": "Чтобы на репетиции приблизить покрытие пола к условиям уличного выступления.",
+    "answer": "На уличном празднике придётся танцевать на мостовой. Школа хочет разучить танец на таком же покрытии.",
     "focus": "einstudieren",
     "lesson": {
       "title": "Das geliehene Pflaster",
@@ -13714,8 +13714,8 @@
     "theme": "Искусство",
     "text": "Vom ursprünglichen Gemälde war kaum mehr als ein schmaler Streifen Himmel übrig. Jahrzehntelang hatte der Maler den Flusslauf den tatsächlichen Veränderungen der Landschaft angepasst. Nun sollte die Stadt ausgerechnet dieses Bild als Beleg für den früheren Grenzverlauf erwerben.",
     "translation": "От первоначальной картины осталась разве что узкая полоска неба. Художник десятилетиями переписывал русло реки вслед за реальными изменениями ландшафта. И именно эту картину город теперь собирался приобрести как свидетельство прежнего положения границы.",
-    "question": "Почему картина ненадёжна как исторический документ о реке?",
-    "answer": "Художник много раз переписывал русло реки, поэтому по картине трудно восстановить его прежнее положение.",
+    "question": "Почему по картине трудно установить, где раньше проходила граница?",
+    "answer": "Художник десятилетиями переписывал русло реки вслед за изменениями на местности. От первоначальной картины осталась лишь узкая полоска неба.",
     "focus": "Flusslauf",
     "lesson": {
       "title": "Das übermalte Ufer",
@@ -13857,7 +13857,7 @@
     "text": "Seit der Bach unter die Straße verlegt worden war, erinnerte nur noch ein Straßenname an seinen Lauf. Bei der Sanierung des Rathauses stieß man auf eine steinerne Treppe, deren unterste Stufe selbst im trockensten Sommer feucht blieb.",
     "translation": "С тех пор как ручей отвели под дорогу, о его русле напоминало лишь название улицы. При ремонте ратуши обнаружили каменную лестницу, нижняя ступенька которой оставалась влажной даже в самое засушливое лето.",
     "question": "Какую находку можно связать со старым ручьём?",
-    "answer": "Лестницу, одна из ступенек которой никогда не просыхала.",
+    "answer": "Каменную лестницу, нижняя ступенька которой оставалась влажной даже в самое засушливое лето.",
     "focus": "feucht",
     "lesson": {
       "title": "Der Fluss im Keller",
@@ -14141,7 +14141,7 @@
     "text": "Dem Segelmacher war es ein Leichtes, den Riss spurlos auszubessern. Der Kapitän bestand gleichwohl auf einer weithin sichtbaren roten Naht, damit auch der unerfahrenste Matrose auf Anhieb erkenne, welche Stelle bei aufkommendem Sturm im Auge zu behalten sei.",
     "translation": "Парусному мастеру было совсем нетрудно незаметно заделать разрыв. Капитан всё же настоял на красном шве, видном издалека, чтобы даже самый неопытный матрос сразу понял, за каким местом нужно следить при надвигающейся буре.",
     "question": "Зачем капитану понадобился заметный красный шов?",
-    "answer": "Он показывает даже новичкам, за каким участком паруса нужно следить в бурю.",
+    "answer": "По красному шву даже неопытный матрос сразу поймёт, за каким участком паруса следить, когда поднимается буря.",
     "focus": "Naht",
     "lesson": {
       "title": "Die Naht im Segel",

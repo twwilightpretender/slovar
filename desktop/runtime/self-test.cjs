@@ -31,7 +31,7 @@ async function freeSpace(profile,statfs=fs.statfs){
 }
 
 // Read only known local files. Reject links and empty files, including links
-// in the subdirectories. Never treat a manifest entry as a path.
+// in the subdirectories. Only literal paths and allowlisted chunk names pass.
 async function resource(base,name,text=false){
   const parts=name.split('/');
   const leaf=parts.pop();
@@ -49,30 +49,40 @@ async function resource(base,name,text=false){
   }finally{await handle.close();}
 }
 
+const chunk=/^assets\/[\w.-]+\.(?:m?js|css|wasm)$/;
+const worker=/^assets\/(?:pdf\.worker\.min-[\w-]+\.mjs|reader-ocr\.worker-[\w-]+\.js)$/;
+async function intact(base,name,files){
+  if(!Object.hasOwn(files,name))return false;
+  await resource(base,name);
+  return await digest(join(base,name))===files[name];
+}
 async function shell(assets,bundled){
   await resource(bundled,'quick.html');
-  for(const name of ['help.html','help.en.html','app-icon-512.png'])await resource(assets,name);
+  const {files}=JSON.parse(await resource(assets,'licenses/inventory.json',true));
+  for(const name of ['index.html','help.html','help.en.html','app-icon-512.png']){
+    if(!await intact(assets,name,files))return false;
+  }
   const html=await resource(assets,'index.html',true);
   const refs=[...html.matchAll(/(?:src|href)="\.\/assets\/([\w-]+\.(?:js|css))"/g)].map(m=>m[1]);
   if(!['js','css'].every(ext=>refs.some(name=>name.startsWith('index-')&&name.endsWith('.'+ext))))return false;
-  for(const name of refs)await resource(assets,'assets/'+name);
+  if(!refs.every(name=>Object.hasOwn(files,'assets/'+name)))return false;
+  for(const name of Object.keys(files)){
+    if(chunk.test(name)&&!worker.test(name)&&!await intact(assets,name,files))return false;
+  }
   return true;
 }
 
 async function reader(assets){
-  await resource(assets,'assets/pdf-support/wasm/openjpeg.wasm');
-  const files=await fs.readdir(join(assets,'assets'));
-  for(const pattern of [/^pdf\.worker\.min-[\w-]+\.mjs$/,/^reader-ocr\.worker-[\w-]+\.js$/]){
-    const worker=files.find(name=>pattern.test(name));
-    if(!worker)return false;
-    await resource(assets,'assets/'+worker);
+  const {files}=JSON.parse(await resource(assets,'licenses/inventory.json',true));
+  if(!await intact(assets,'assets/pdf-support/wasm/openjpeg.wasm',files))return false;
+  const workers=Object.keys(files).filter(name=>worker.test(name));
+  for(const prefix of ['assets/pdf.','assets/reader-ocr.']){
+    const matches=workers.filter(name=>name.startsWith(prefix));
+    if(matches.length!==1||!await intact(assets,matches[0],files))return false;
   }
-  const inventory=JSON.parse(await resource(assets,'licenses/inventory.json',true));
   for(const name of ['worker.min.js','tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm.js',
     'tesseract-core-relaxedsimd-lstm.wasm.js','eng.traineddata.gz','rus.traineddata.gz','fra.traineddata.gz','deu.traineddata.gz']){
-    const relative='assets/ocr/'+name;
-    await resource(assets,relative);
-    if(await digest(join(assets,relative))!==inventory.files[relative])return false;
+    if(!await intact(assets,'assets/ocr/'+name,files))return false;
   }
   return true;
 }
@@ -97,7 +107,7 @@ function resultDialog({write,space,app,readerFiles,archive},{version,client,plat
   const t=text=>label(text,language);
   const ok=write&&space==='ok'&&app&&readerFiles&&['ok','optional'].includes(archive);
   const product=['Platinum Dict Preview','Platinum Dict Beta'].includes(name)?name:'Platinum Dict';
-  const release=value=>/^\d+\.\d+\.\d+$/.test(value)?value:'?';
+  const release=value=>typeof value==='string'&&/^\d+\.\d+\.\d+(?:-rc\.[1-9]\d{0,2})?$/.test(value)?value:'?';
   const system=platform==='darwin'?'macOS':platform==='win32'?'Windows':platform==='linux'?'Linux':'?';
   const cpu=['x64','arm64','ia32'].includes(arch)?arch:'?';
   const component=(text,pass)=>t(text)+' — '+(pass?'OK':t('Проверьте файлы установки'));

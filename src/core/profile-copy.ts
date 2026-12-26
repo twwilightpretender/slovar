@@ -17,7 +17,23 @@ function tutorSettings(raw:string){
  // never turn that fallback into a successful export of empty progress.
  const value=JSON.parse(raw);
  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid tutor progress');
- return readTutor(raw);
+ const tutor=readTutor(raw);
+ // Missing fields are normal in older copies. A present counter, missed
+ // word or course must not silently disappear in the tolerant startup parser.
+ for(const k of ['sessions','perfect','exams'] as const)
+  if(value[k]!==undefined&&value[k]!==tutor[k])throw Error('Invalid tutor counter');
+ if(value.misses!==undefined&&JSON.stringify(value.misses)!==JSON.stringify(tutor.misses))
+  throw Error('Invalid tutor mistakes');
+ if(value.courses!==undefined){
+  if(!Array.isArray(value.courses)||value.courses.length!==tutor.courses.length)throw Error('Invalid tutor course');
+  for(const [i,course] of tutor.courses.entries()){
+   const original=value.courses[i];
+   if(original.last!==undefined&&original.last!==course.last||
+     original.read!==undefined&&JSON.stringify(original.read)!==JSON.stringify(course.read))
+    throw Error('Invalid tutor history');
+  }
+ }
+ return tutor;
 }
 function check(value:unknown):Pair[]{
  if(!Array.isArray(value)||value.length>keys.size)throw Error('Invalid settings');
@@ -102,8 +118,13 @@ export function recoverProfile(store:Store,isStudy:StudyKey,active:boolean){
   if(!Array.isArray(before)||!before.every(r=>Array.isArray(r)&&r.length===2&&typeof r[0]==='string'&&
     (isStudy(r[0])?(r[1]===null||r[1]==='[]'):keys.has(r[0])&&(r[1]===null||typeof r[1]==='string'))))
    throw Error('Invalid recovery journal');
-  for(const [key] of before)store.removeItem(key);
-  for(const [key,value] of before)if(value!==null)store.setItem(key,value);
+  if(new Set(before.map(([key])=>key)).size!==before.length)throw Error('Duplicate recovery key');
+  // Undo the writes in reverse. Never delete an intact setting just to put
+  // it back, especially when that exact key is failing to accept writes.
+  for(const [key,value] of before.reverse()){
+   if(store.getItem(key)===value)continue;
+   if(value===null)store.removeItem(key);else store.setItem(key,value);
+  }
  }
  store.removeItem(journal);
 }

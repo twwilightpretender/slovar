@@ -96,7 +96,7 @@ test('desktop · individually valid imports cannot merge into a collection too b
 test('desktop · merge rechecks skipped lessons and unmodified FSRS data before writing',async()=>{
  const m=await desktop,store=new Store(),now=Date.now();
  const initial=m.reviewCard(card(1),'good',now);
- const lesson=m.reviewCard(m.lessonCards(m.lessons[0],now)[0],'good',now);
+ const lesson=m.reviewCard(m.lessonCards(m.lessons.find(l=>l.code==='101'),now)[0],'good',now);
  m.planStudyImport(store,archive([initial,lesson])).apply();
  const incoming=archive([card(1,'old answer'),lesson,card(2)]);
  const plan=m.planStudyImport(store,incoming);
@@ -128,4 +128,64 @@ test('web · preserves hosted v1 size and count limits',async()=>{
  assert.equal(m.lessonBytes,1024*1024);
  assert.throws(()=>m.planStudyImport(store,archive(Array.from({length:1001},(_,i)=>card(i,'ok')))));
  assert.equal(store.size,0);
+});
+test('desktop · interruption at every import write rolls back cards, FSRS and lessons before startup',async()=>{
+ const m=await desktop,store=new Store(),now=Date.now();
+ const local=m.reviewCard(m.reviewCard(card(1),'hard',now),'easy',now,'reverse');
+ m.planStudyImport(store,archive([local])).apply();
+ store.set('pd-new-limit','20');
+ const prior=new Map(store);
+ const incoming=m.reviewCard(card(2),'good',now);
+ const lesson=m.reviewCard(m.lessonCards(m.lessons.find(l=>l.code==='101'),now)[0],'good',now);
+ const block=m.reviewCard(m.lessonCards(m.lessons.find(l=>l.code==='134'),now)[0],'good',now);
+ const mixed=archive([card(1,'old answer'),incoming,lesson,block]);
+ const snapshots=[];
+ const plan=m.planStudyImport(store,mixed);
+ store.setItem=(key,value)=>{
+  store.set(key,value);
+  snapshots.push(new Store(store));
+ };
+ plan.apply();
+ const recovered=m.readStudy(store);
+ assert.deepEqual(recovered,[local,incoming,lesson,block]);
+ assert.equal(snapshots.length,6); // journal, two lists, two histories and a compact block
+ for(const state of snapshots){
+  assert.throws(()=>m.exportStudy(state),/Pending study import/);
+  assert.throws(()=>m.updateStudy(state,local.id,null),/Pending study import/);
+  assert.throws(()=>m.planStudyImport(state,mixed),/Pending study import/);
+  m.recoverStudyImport(state);
+  m.recoverStudyImport(state);
+  assert.deepEqual(new Map(state),prior);
+ }
+ m.recoverStudyImport(store);
+ assert.deepEqual(m.readStudy(store),recovered);
+});
+test('desktop · failed rollback retries on startup and invalid import journals cannot change data',async()=>{
+ const m=await desktop,now=Date.now(),store=new Store();
+ const old=m.reviewCard(card(1),'good',now),added=m.reviewCard(card(2),'again',now);
+ m.planStudyImport(store,archive([old])).apply();
+ const original=new Map(store),memory='study-memory-v1:'+m.CARD_KEY;
+ store.failKey=m.CARD_KEY;
+ store.setItem=(key,value)=>{
+  if(key===m.CARD_KEY||key===memory&&value===original.get(memory))throw Error('quota');
+  store.set(key,value);
+ };
+ assert.throws(m.planStudyImport(store,archive([added])).apply,/quota/);
+ assert.throws(()=>m.exportStudy(store),/Pending study import/);
+ const startup=new Store(store);
+ m.recoverStudyImport(startup);
+ assert.deepEqual(new Map(startup),original);
+ const journal='platinum-study-import-pending-v1';
+ for(const rows of [
+  [[m.CARD_KEY,null],['pd-new-limit',null]],
+  [[m.CARD_KEY,null],[m.CARD_KEY,null]],
+  [[m.CARD_KEY,null],[memory,'bad']],
+  [[m.CARD_KEY,'[{"id":"invalid"}]'],[memory,null]],
+ ]){
+  const corrupt=new Store(original);
+  corrupt.set(journal,JSON.stringify(rows));
+  const before=new Map(corrupt);
+  assert.throws(()=>m.recoverStudyImport(corrupt));
+  assert.deepEqual(new Map(corrupt),before);
+ }
 });

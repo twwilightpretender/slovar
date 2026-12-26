@@ -33,6 +33,15 @@ def sections(data):
     return result
 
 
+def check_pe_version(resources, version):
+    # VS_FIXEDFILEINFO stores file and product versions as two packed DWORDs each.
+    major, minor, patch, build = map(int, pack.native_versions(version).windows.split('.'))
+    offset = resources.index(struct.pack('<I', 0xfeef04bd)) + 8
+    expected = 2 * struct.pack('<4H', minor, major, build, patch)
+    assert resources[offset:offset+16] == expected, 'Unexpected numeric Windows file or product version'
+    assert (version + '\0').encode('utf-16le') in resources, 'Missing Windows display version'
+
+
 def branded(before, after, version):
     original, release = sections(before), sections(after)
     assert original.keys() == release.keys()
@@ -41,7 +50,7 @@ def branded(before, after, version):
             assert original[key] == release[key], f'Unexpected PE change in {key}'
     resources = bytes(release['.rsrc'])
     assert 'Platinum Dict.exe'.encode('utf-16le') in resources
-    assert version.encode('utf-16le') in resources
+    check_pe_version(resources, version)
     ico = (pack.ROOT / 'icons/platinum.ico').read_bytes()
     for i in range(struct.unpack_from('<H', ico, 4)[0]):
         size, start = struct.unpack_from('<II', ico, 6 + i * 16 + 8)
@@ -94,7 +103,8 @@ def check(zip_path, base, app, target, version):
             info = plistlib.loads(bundle.read(root + 'Contents/Info.plist'))
             assert info['CFBundleIdentifier'] == 'org.platinumdict.desktop'
             assert info['CFBundleExecutable'] == pack.NAME
-            assert info['CFBundleShortVersionString'] == version
+            assert info['CFBundleShortVersionString'] == version.partition('-')[0]
+            assert info['CFBundleVersion'] == version.replace('-rc.', 'fc')
             assert all(t['LSHandlerRank'] == 'Alternate' and t['CFBundleTypeRole'] == 'Viewer'
                        for t in info['CFBundleDocumentTypes'])
             assert {t['CFBundleTypeExtensions'][0] for t in info['CFBundleDocumentTypes']} == {'pdf', 'epub', 'txt'}
@@ -124,8 +134,10 @@ def main():
             print(f'{target}: verified DMG against ZIP', flush=True)
         if options.installer and target.startswith('win32-'):
             with (options.out / (stem + '-Installer.exe')).open('rb') as exe:
-                assert machine(exe.read(4096)) == 0x8664
-            print(f'{target}: verified installer architecture', flush=True)
+                # The NSIS payload follows the PE sections and can be hundreds of MB.
+                header = exe.read(4 * 1024 * 1024)
+                check_pe_version(bytes(sections(header)['.rsrc']), version)
+            print(f'{target}: verified installer architecture and versions', flush=True)
 
 
 if __name__ == '__main__':

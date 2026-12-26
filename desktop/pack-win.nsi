@@ -22,7 +22,7 @@ OutFile "PlatinumDictWizard.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APP}"
 SetCompressor zlib
 BrandingText "Platinum Dict   ·   ${VERSION}"
-VIProductVersion "${VERSION}.0"
+VIProductVersion "${NUMERIC_VERSION}"
 VIAddVersionKey "ProductName" "${APP}"
 VIAddVersionKey "FileDescription" "${APP} Setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
@@ -121,7 +121,13 @@ Function .onInit
   ${EndIf}
   ReadRegStr $Existing HKCU "${REG}" "DisplayVersion"
   ${If} $Existing != ""
-    ${VersionCompare} "$Existing" "${VERSION}" $0
+    ; VersionCompare understands dotted integers only. Keep the unmodified
+    ; display version in $Existing for the exact old-asset cleanup list.
+    ${WordReplace} "$Existing" "-rc." "." "+1" $0
+    ${If} $0 == $Existing
+      StrCpy $0 "$Existing.${FINAL_BUILD}"
+    ${EndIf}
+    ${VersionCompare} "$0" "${NUMERIC_VERSION}" $0
     ${If} $0 == 1
       MessageBox MB_OK|MB_ICONSTOP "$(Downgrade)" /SD IDOK
       Abort

@@ -1,4 +1,4 @@
-# Platinum Dict Desktop 0.8.6
+# Platinum Dict Desktop 1.0.0-rc.1
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
@@ -10,7 +10,7 @@ When cleaning dictionary markup, Platinum now preserves entry text in four Latin
 
 Choose **Help → Check installation…** to check profile access, free disk space, app files, PDF and OCR resources, and the bundled dictionary archive. If less than 500 MiB is available, consider making room before a large import. **Copy result** copies versions, platform, architecture and results without paths or personal records. This check is offline.
 
-The 200 built-in texts include 2,000 cards. You can stop the search for examples in other books and keep the results already found. Automatic sync is available only in the separate 0.9.3 Preview. In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
+The 200 built-in texts include 2,000 cards. You can stop the search for examples in other books and keep the results already found. Automatic sync is available only in the separate 0.9.4 Preview. In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
 
 ## First session
 
@@ -102,9 +102,9 @@ Keep your backup on another drive. An encrypted export protects that particular 
 1. Open **Data → Password-protected backup…**. Select **Full learning profile**. Confirm a password of at least 12 characters and save the .pdbak on another drive. Keep the password safe. It cannot be recovered.
 2. On the new computer, select **Open or restore a backup**. Choose the file, enter the password and check the preview. A combined restore requires an empty reader with no cards. **Restore profile** restores your books, notes, reading positions, cards, review history and preferences. The app reloads automatically.
 3. Reconnect your dictionaries separately. Cloud keys and sync credentials stay on your device. Check restored books and review dates before retiring the old copies.
-4. For separate card or reader backups, including those from 0.4.3, the same dialog saves the verified plaintext JSON or .slovar-archive to a private location. Open **Data → Transfer data → Import from the website** and select these files.
+4. After checking a full or separate backup, choose **Restore only books and notes** if your reader is empty, or **Add only missing cards** for a card transfer. Existing cards keep their grades and schedules. Separate backups can also be exported using **Save without a password…**. Store the resulting JSON or reader archive somewhere private.
 
-**Moving from the browser.** In My bookshelf, download a copy of cards and progress. In the reader, open the personal research archive menu and download the archive. Transfer these files using step 4. Automatic desktop backups cover cards only. Find them under **Data → Show backups**.
+**Moving from the browser.** In My bookshelf, download a copy of cards and progress. In the reader, open the personal research archive menu and download the archive. Choose **Data → Transfer data → Import from the website** and select the downloaded files. Automatic desktop backups cover cards only. Find them under **Data → Show backups**.
 
 ## Troubleshooting
 

@@ -206,5 +206,95 @@
     "quote": "Having been denied permission to photograph the collection, the critic sketched the visitors instead.",
     "previous": "получив отказ в разрешении",
     "current": "отказали в разрешении (be denied permission — не получить разрешения)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "Die Eiche und das Schwein",
+    "language": "de",
+    "front": "gefräßiges",
+    "quote": "Ein gefräßiges Schwein mästete sich unter einer hohen Eiche mit der herabgefallenen Frucht.",
+    "previous": "прожорливое (gefräßig)",
+    "current": "прожорливая (gefräßig, здесь с существительным среднего рода das Schwein)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "La faute du faussaire",
+    "language": "fr",
+    "front": "hésité",
+    "quote": "Sa fille n’a pourtant pas hésité.",
+    "previous": "колебалась",
+    "current": "колебалась (n’a pas hésité — не колебалась, от hésiter)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "La monnaie exacte",
+    "language": "fr",
+    "front": "tiré de l’eau",
+    "quote": "Il se trouva fort dépourvu le jour où une inconnue, après l’avoir tiré de l’eau, se fondit dans la foule sans lui laisser son nom.",
+    "previous": "вытащив из воды",
+    "current": "вытащила из воды (après l’avoir tiré de l’eau — вытащив его из воды)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "Das zweite Foto",
+    "language": "de",
+    "front": "dieselbe",
+    "quote": "Beide Bilder zeigen dieselbe Uhrzeit.",
+    "previous": "то же самое",
+    "current": "то же самое (dieselbe Uhrzeit — одно и то же время)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "Die geliehene Zeit",
+    "language": "de",
+    "front": "Steine",
+    "quote": "Wir saßen am Fluss und ließen Steine über das Wasser springen.",
+    "previous": "камни",
+    "current": "камни (Steine über das Wasser springen lassen — пускать камешки по воде «блинчиками»)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "Der gespiegelte Abdruck",
+    "language": "de",
+    "front": "Lehrling",
+    "quote": "Erst der Lehrling, der als Einziger im Betrieb noch Stempel schnitt, bemerkte die seitenverkehrte Anordnung der feinen Linien.",
+    "previous": "подмастерье",
+    "current": "ученик мастера (der Lehrling)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "Le parapluie de voyage",
+    "language": "fr",
+    "front": "première traversée",
+    "quote": "Lors de ma première traversée en bateau, mes vêtements ont pris l’eau.",
+    "previous": "первое путешествие по воде",
+    "current": "первая переправа (здесь — на лодке)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "Sans escale",
+    "language": "fr",
+    "front": "à deux rues",
+    "quote": "Le brouillard nous a obligés à atterrir à Lyon, à deux rues de chez mon frère, que je n’avais pas vu depuis dix ans.",
+    "previous": "в двух кварталах",
+    "current": "в двух улицах (à deux rues de chez mon frère — в двух улицах от дома моего брата)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "La part du copiste",
+    "language": "fr",
+    "front": "ne comportait aucune",
+    "quote": "Le manuscrit ne comportait aucune indication de tempo.",
+    "previous": "не содержала ни одной",
+    "current": "не содержала ни одного (aucune indication — ни одного указания)"
+  },
+  {
+    "edition": "1.0-rc",
+    "title": "Der leichteste Koffer",
+    "language": "de",
+    "front": "bestand",
+    "quote": "Auf der Rückfahrt bestand mein Großvater darauf, den schwersten Koffer zu tragen.",
+    "previous": "настоял",
+    "current": "настоял (bestand darauf — настоял на этом, от bestehen auf)"
   }
 ]

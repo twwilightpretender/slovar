@@ -78,6 +78,27 @@ def merge_cards(pw,home,file,expected,memory):
         expect(status).to_contain_text('Новых карточек — 0, уже есть — 10')
         expect(add).to_be_hidden()
         assert not list(dest.glob('Platinum-*.json'))
+        # A previous card transfer must not occupy the reader. A word learned
+        # while the preview is open must block publication of the library.
+        books=page.locator('#profile-restore-reader')
+        expect(books).to_be_visible()
+        page.evaluate("""localStorage.setItem('reader-known-v1:en','["saved"]')""")
+        books.click()
+        expect(status).to_contain_text('не завершено')
+        assert page.evaluate("localStorage['reader-known-v1:en']")=='["saved"]'
+        assert not page.evaluate("localStorage['reader-archive-active-v1']")
+        inspect(page,file)
+        expect(status).to_contain_text('Новых карточек — 0')
+        expect(books).to_be_hidden()
+        page.evaluate("localStorage.removeItem('reader-known-v1:en')")
+        inspect(page,file)
+        with page.expect_navigation():
+            books.click()
+        wait(page,'window.__dbg && document.querySelector("#desktop-welcome")')
+        assert page.evaluate("!!localStorage['reader-archive-active-v1']")
+        assert page.evaluate("JSON.parse(localStorage['pd-tutor-v1']).sessions===7")
+        assert page.evaluate("localStorage['pd-cat-name']==='Марс'&&localStorage['pd-new-limit']==='20'")
+        assert not list(dest.glob('Platinum-*.slovar-archive'))
     with launch(pw,dest) as (page,_,_):
         assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==merged
         assert page.evaluate("localStorage['study-memory-v1:flashcards-v1']")==memory
@@ -135,7 +156,9 @@ def run(pw,home):
         expect(page.locator('#pd-locked .pt-feedback')).to_contain_text('Не удалось')
         inspect(page,file)
         expect(page.locator('#profile-restore')).to_be_visible()
-        expect(page.locator('#profile-add-cards')).to_be_hidden()
+        expect(page.locator('#profile-add-cards')).to_be_visible()
+        expect(page.locator('#profile-restore-reader')).to_be_visible()
+        expect(page.locator('#lock-download')).to_be_hidden()
         expect(page.locator('#pd-locked .pt-feedback')).to_contain_text('карточек — 10')
         assert not page.evaluate("localStorage['flashcards-v1']")
         # Fail at the last possible write after IndexedDB and FSRS have been staged.

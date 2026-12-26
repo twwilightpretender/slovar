@@ -6,18 +6,35 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2] / 'src/editions'
 base_digest = '92fd97dd8fc773bec19391f7b766b8ec7b5428e46e9795bc3e455c81b701f7de'
+reviewed_digest = '15e59f3b52e18436b5c6db727ae24c532f2eb915e7e32c676b9d379f9727236d'
+
+
+def reviewed_catalogue():
+    # Keep this report specific to 0.4.3 (43d8f34) even after later reviews.
+    # The first hundred lessons were unchanged from 0.4.3 through 0.8.6.
+    works = json.loads((root / 'catalogue.json').read_bytes())[:100]
+    fields = json.loads(Path(__file__).with_name('pre-rc.json').read_bytes())
+    revisions = json.loads((root / 'revisions-09.json').read_bytes())
+    for work in works:
+        work.update(fields.get(work['id'], {}))
+        for revision in revisions:
+            if revision.get('edition') != '1.0-rc' or revision['title'] != work['title']:
+                continue
+            card = next(c for c in work['lesson']['cards'] if c['front'] == revision['front'])
+            if card['back'] != revision['current']+'\n\n'+revision['quote']:
+                raise ValueError('Unexpected RC correction in '+work['id'])
+            card['back'] = revision['previous']+'\n\n'+revision['quote']
+    raw = (json.dumps(works, ensure_ascii=False, indent=2)+'\n').encode()
+    if sha256(raw).hexdigest() != reviewed_digest:
+        raise ValueError('Cannot reproduce the 0.4.3 catalogue')
+    return works
 
 
 def compare(previous):
     if sha256(previous.read_bytes()).hexdigest() != base_digest:
         raise ValueError('Expected the original 0.4.2 catalogue, commit 6a8199c')
     old = json.loads(previous.read_bytes())
-    new = json.loads((root / 'catalogue.json').read_bytes())
-    # 0.8.1 appends another 100 works after the original release.
-    # Only the first 100 have 0.4.2 counterparts.
-    if len(new) not in (100,200):
-        raise ValueError('Expected the original catalogue or its 0.8.1 extension')
-    new = new[:100]
+    new = reviewed_catalogue()
     rows, revisions, changes = [], [], []
     labels = {'translation': 'перевод', 'question': 'вопрос', 'answer': 'ответ', 'focus': 'выражение'}
     totals = dict.fromkeys(labels, 0)
@@ -63,7 +80,6 @@ def main():
     elif table.read_bytes() != payload:
         raise ValueError('Edition corrections and compatibility table do not match')
     if args.report:
-        digest = sha256((root / 'catalogue.json').read_bytes()).hexdigest()
         report = [
             '# Platinum Readers · Редактура 0.4.3',
             '',
@@ -114,7 +130,7 @@ def main():
             'Контрольные суммы SHA-256 относятся к src/editions/catalogue.json.',
             '',
             f'- 0.4.2 (6a8199c) `{base_digest}`',
-            f'- 0.4.3 `{digest}`',
+            f'- 0.4.3 `{reviewed_digest}`',
             ''
         ]
         args.report.write_text('\n'.join(report), encoding='utf-8')

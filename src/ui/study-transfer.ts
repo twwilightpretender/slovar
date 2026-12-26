@@ -46,7 +46,7 @@ export function studyTransfer(english:boolean,onRestore:()=>void,importOnly=fals
   if(!file)return;
   if(file.size>archiveLimit){status.textContent=say('Размер файла превышает 16 МБ.','File exceeds 16 MB.');return;}
   try{
-   const raw=await file.text();
+   const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
    if(ticket!==revision||!section.isConnected)return;
    const plan=planStudyImport(localStorage,raw);
    status.textContent=say('Новых карточек — ','New cards · ')+plan.added+

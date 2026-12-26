@@ -1,9 +1,7 @@
 import {label as t} from './reader-appearance';
-import {inspectProfile,makeProfile} from './desktop-profile';
+import {inspectCopy,makeCopy} from './desktop-profile';
 import {protect,unlock} from '../core/locked-backup';
-import {decodeArchive} from './reader-archive-format';
-import {createResearchArchive} from './reader-archive';
-import {exportStudy,planStudyImport,StudyConflict} from '../core/study-storage';
+import {type planStudyImport,StudyConflict} from '../core/study-storage';
 function el<K extends keyof HTMLElementTagNameMap>(tag:K,text='',cls=''){
   return Object.assign(document.createElement(tag),{textContent:text,className:cls});
 }
@@ -34,11 +32,21 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
   status.setAttribute('role','status');
   progress.hidden=true;progress.max=1;
   const clear=()=>{pass.value=repeat.value=file.value='';status.textContent='';};
-  const restore=el('button',t('Восстановить профиль','Restore profile'),'pt-primary');
-  const add=el('button',t('Добавить только недостающие карточки','Add only missing cards'),'pt-primary');
-  go.id='lock-submit';restore.type='button';restore.id='profile-restore';restore.hidden=true;
-  add.type='button';add.id='profile-add-cards';add.hidden=true;
-  const resetPreview=()=>{restore.hidden=add.hidden=true;restore.onclick=add.onclick=null;};
+  go.id='lock-submit';
+  const actions=el('div','','pt-buttons');
+  function previewAction(id:string,title:string){
+    const button=el('button',title);
+    button.type='button';button.id=id;button.hidden=true;
+    actions.append(button);
+    return button;
+  }
+  const full=previewAction('profile-restore',t('Восстановить профиль','Restore profile'));
+  const add=previewAction('profile-add-cards',t('Добавить только недостающие карточки','Add only missing cards'));
+  const reader=previewAction('profile-restore-reader',t('Восстановить только книги и заметки','Restore only books and notes'));
+  const save=previewAction('lock-download',t('Сохранить без пароля…','Save without a password…'));
+  const resetPreview=()=>{
+    for(const button of [full,add,reader,save]){button.hidden=true;button.onclick=null;}
+  };
   file.onchange=pass.oninput=()=>{resetPreview();status.textContent='';};
   let busy=false;
   const update=()=>{
@@ -47,8 +55,8 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
     file.hidden=!open;repeat.hidden=open;
     pass.autocomplete=open?'off':'new-password';
     go.textContent=open?t('Проверить копию','Check backup'):t('Создать защищённую копию','Create encrypted backup');
-    help.textContent=open?t('В пустой профиль можно вернуть всю копию. Если уже есть данные, из полной копии можно добавить недостающие карточки. Для отдельных копий программа предложит сохранить расшифрованный файл.',
-      'Restore a full backup into an empty profile or add missing cards to an existing one. Separate backups open as decrypted files.'):
+    help.textContent=open?t('После проверки выберите, что перенести. Для книг нужна пустая читалка. Существующие карточки и оценки сохранятся.',
+      'After checking the backup, choose what to restore. Books require an empty reader. Existing cards and grades are kept.'):
       (mode.value==='profile'?t('Книги, заметки, позиции, карточки, прогресс и настройки в одном файле. Словари и ключи доступа остаются на устройстве. ',
         'Books, notes, positions, cards, progress and settings in one file. Dictionaries and access keys stay on this device. '):'')+
       t('Забытый пароль восстановить нельзя. Автоматические копии остаются без шифрования.',
@@ -59,8 +67,6 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
     status.textContent+=t(` Новых карточек — ${plan.added}, уже есть — ${plan.skipped}.`,
       ` New cards · ${plan.added}. Already here · ${plan.skipped}.`);
     if(!plan.added)return;
-    status.textContent+=t(' Существующие карточки, оценки, книги и настройки сохранятся.',
-      ' Existing cards, grades, books and settings will be kept.');
     add.hidden=false;
     add.onclick=()=>{
       if(busy)return;
@@ -77,6 +83,68 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
       window.dispatchEvent(new Event('pd-study-restored'));
     };
   }
+  function offerRestore(button:HTMLButtonElement,apply:()=>Promise<void>){
+    button.hidden=false;
+    button.onclick=async()=>{
+      if(busy)return;
+      busy=true;body.inert=true;resetPreview();
+      status.textContent=t('Восстанавливаем данные…','Restoring data…');
+      try{
+        if(!await flush())throw Error();
+        await apply();
+      }catch{
+        status.textContent=button===reader?
+          t('Восстановление не завершено. Проверьте свободное место и убедитесь, что читалка пуста.',
+            'Restore did not complete. Check available space and make sure the reader is empty.'):
+          t('Восстановление не завершено. Проверьте свободное место и убедитесь, что профиль пуст.',
+            'Restore did not complete. Check available space and make sure the profile is empty.');
+      }finally{body.inert=false;busy=false;}
+    };
+  }
+  function preview(copy:Awaited<ReturnType<typeof inspectCopy>>,kind:'profile'|'reader'|'study',bytes:Blob){
+    const {counts,count,restore,restoreReader,merge}=copy;
+    const info:string[]=[];
+    if(counts){
+      const {books,texts,notes,marks,days}=counts;
+      info.push(t(`Книг — ${books}, текстов — ${texts}, заметок — ${notes}.`,`${books} books, ${texts} texts, ${notes} notes.`));
+      if(marks||days)info.push(t(`Отметок слов — ${marks}, дней чтения — ${days}.`,`Word choices · ${marks}. Reading days · ${days}.`));
+    }
+    if(count!==undefined)info.push(t(`Всего карточек — ${count}.`,`Total cards · ${count}.`));
+    if(copy.studyIssue)info.push(t('Копия проверена. Перенос недоступен для карточек. Проверьте текущий профиль и размер коллекции.',
+      'Backup verified. Cannot import cards. Check your current profile and collection size.'));
+    if(copy.readerIssue)info.push(t('Не удалось проверить местную библиотеку. Перенос книг недоступен.',
+      'Cannot check the local library. Book transfer is unavailable.'));
+    if(restore){
+      info.push(t('При восстановлении всего профиля настройки из копии заменят текущие.',
+        'Restoring the full profile will replace current settings.'));
+      offerRestore(full,restore);
+    }else if(kind==='profile'&&!copy.studyIssue&&!copy.readerIssue){
+      info.push(copy.tutorBusy?
+        t('Полное восстановление перезапишет ваш прогресс занятий с преподавателем. Данные не изменены.',
+          'A full restore would overwrite local tutor progress. Nothing changed.'):
+        t('Для полного восстановления нужен пустой профиль без книг, заметок и карточек. Данные не изменены.',
+          'Full restore requires an empty profile without books, notes or cards. Nothing changed.'));
+    }
+    if(restoreReader){
+      offerRestore(reader,restoreReader);
+      info.push(t('При переносе книг вернутся тексты, заметки, позиции чтения и отметки слов.',
+        'Restoring books includes texts, notes, reading positions and word choices.'));
+    }else if(kind==='reader'&&!copy.readerIssue){
+      info.push(counts&&Object.values(counts).some(Boolean)?
+        t('В читалке уже есть данные. Ничего не изменено.','The reader already contains data. Nothing changed.'):
+        t('В копии нет данных для переноса.','There is nothing to transfer.'));
+    }
+    if(restore||restoreReader)info.push(t('После восстановления профиля или книг приложение перезапустится.',
+      'The app will restart after restoring a profile or books.'));
+    status.textContent=info.join(' ');
+    if(merge)offerCards(merge);
+    if(kind!=='profile'){
+      save.hidden=false;
+      save.onclick=()=>download(bytes,kind==='reader'?'.slovar-archive':'.json');
+    }
+    const primary=[full,add,reader].find(button=>!button.hidden);
+    for(const button of [full,add,reader])button.classList.toggle('pt-primary',button===primary);
+  }
   body.onsubmit=async e=>{
     e.preventDefault();if(busy)return;
     resetPreview();
@@ -91,59 +159,19 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
     try{
       if(open&&input){
         const {bytes,kind}=await unlock(input,secret,step);
-        if(kind==='profile'){
-          const preview=await inspectProfile(bytes,step);
-          const {count,books,notes}=preview;
-          status.textContent=t(`Книг — ${books}, заметок — ${notes}, карточек — ${count}. `,
-            `${books} books, ${notes} notes, ${count} cards. `);
-          if(preview.localIssue){
-            status.textContent+=t('Копия проверена. Перенос недоступен. Проверьте текущий профиль и размер коллекции. Данные не изменены.',
-              'Backup verified. Cannot import. Check your current profile and collection size. Nothing changed.');
-            return;
-          }
-          if(!preview.available){
-            status.textContent+=preview.tutorBusy?
-              t('Полное восстановление перезапишет ваш прогресс занятий с преподавателем. Данные не изменены.',
-                'A full restore would overwrite local tutor progress. Nothing changed.'):
-              t('Для полного восстановления нужен пустой профиль без книг, заметок и карточек. Данные не изменены.',
-                'Full restore requires an empty profile without books, notes or cards. Nothing changed.');
-            if(preview.merge)offerCards(preview.merge);
-            return;
-          }
-          status.textContent+=t('Настройки из копии заменят текущие. Приложение перезапустится.',
-            'Backup settings will replace current choices. The app will reload.');
-          restore.hidden=false;
-          restore.onclick=async()=>{
-            if(busy)return;
-            busy=true;body.inert=true;resetPreview();
-            status.textContent=t('Восстанавливаем профиль…','Restoring profile…');
-            try{
-              if(!await flush())throw Error();
-              await preview.restore();
-            }
-            catch{
-              status.textContent=t('Восстановление не завершено. Проверьте свободное место и убедитесь, что профиль пуст.',
-                'Restore did not complete. Check available space and make sure the profile is empty.');
-            }finally{body.inert=false;busy=false;}
-          };
-          return;
-        }
-        if(kind==='reader')await decodeArchive(bytes);
-        else planStudyImport({getItem:()=>null,setItem:()=>{},removeItem:()=>{}},await bytes.text());
-        download(bytes,kind==='reader'?'.slovar-archive':'.json');
-      }else{
-        const reader=mode.value==='reader',profile=mode.value==='profile';
-        if((reader||profile)&&!(await flush()))throw Error();
-        const bytes=profile?await makeProfile():reader?await createResearchArchive():new Blob([exportStudy(localStorage)]);
-        download(await protect(bytes,profile?'profile':reader?'reader':'study',secret,step),'.pdbak');
+        preview(await inspectCopy(bytes,kind,step),kind,bytes);
+        return;
       }
+      const kind=mode.value==='profile'?'profile':mode.value==='reader'?'reader':'study';
+      if(kind!=='study'&&!(await flush()))throw Error();
+      download(await protect(await makeCopy(kind),kind,secret,step),'.pdbak');
       status.textContent=t('Файл готов. Подтвердите сохранение в системном окне.','File prepared. Confirm saving in the system dialog.');
     }catch{
       status.textContent=open?t('Не удалось открыть копию. Проверьте пароль и целостность файла.','Check the password and the file.'):
         t('Копия не создана. Проверьте данные и завершите редактирование.','Backup failed. Finish editing and check your data.');
     }finally{body.inert=false;progress.hidden=true;busy=false;}
   };
-  body.append(mode,help,file,pass,repeat,go,progress,status,restore,add);
+  body.append(mode,help,file,pass,repeat,go,progress,status,actions);
   box.append(body);
   box.oncancel=e=>{if(busy)e.preventDefault();};
   box.querySelector<HTMLButtonElement>('.pt-close')!.onclick=()=>{if(!busy)box.close();};

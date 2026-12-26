@@ -311,7 +311,7 @@ seitdem = с тех пор
 nichts als = одни лишь, всего лишь
 
 de-07
-gefräßiges = прожорливое (gefräßig)
+gefräßiges = прожорливая (gefräßig, здесь с существительным среднего рода das Schwein)
 Schwein = свинья (das Schwein)
 mästete sich = откармливалась, отъедалась (sich mästen)
 Eiche = дуб (die Eiche)

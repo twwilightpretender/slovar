@@ -8,9 +8,15 @@ const {createGunzip}=require('node:zlib');
 const {createReadStream,createWriteStream}=require('node:fs');
 const {pipeline}=require('node:stream/promises');
 const releaseKey=require('./release-key.cjs');
-const version=/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
+const version=/^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})(?:-rc\.([1-9]\d{0,2}))?$/;
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-const rank=v=>version.test(v)?v.split('.').map(Number).reduce((n,c)=>n*1000000n+BigInt(c),0n):-1n;
+function rank(v){
+  const parts=typeof v==='string'&&version.exec(v);
+  if(!parts||Number(parts[4])>255)return -1n;
+  // Match native builds: rc.1 .. rc.255, then final, then the next patch.
+  const core=parts.slice(1,4).reduce((n,c)=>n*1000000n+BigInt(c),0n);
+  return core*256n+BigInt(parts[4]||256);
+}
 const maximum=96*1024*1024;
 function check(condition){if(!condition)throw Error('Invalid client update');}
 function manifest(bytes,key,engine){
@@ -19,7 +25,7 @@ function manifest(bytes,key,engine){
   check(typeof payload==='string'&&typeof signature==='string'&&
     verify(null,Buffer.from(payload),key,Buffer.from(signature,'base64')));
   const m=JSON.parse(payload);
-  check(m.product==='platinum-renderer-v1'&&m.engine===engine&&typeof m.version==='string'&&rank(m.version)>=rank(engine));
+  check(m.product==='platinum-renderer-v1'&&m.engine===engine&&rank(engine)>=0n&&rank(m.version)>=rank(engine));
   check(Array.isArray(m.files)&&m.files.length<3000&&/^[a-f0-9]{64}$/.test(m.sha256));
   const names=new Set();
   let total=0,size=0;
@@ -66,6 +72,7 @@ async function download(url,limit){
   return Buffer.concat(parts);
 }
 function updates(profile,engine,bundled,{key=releaseKey,get=download}={}){
+  check(rank(engine)>=0n);
   const root=path.join(profile,'Client Updates',engine);
   const url='https://twwilightpretender.github.io/slovar/desktop/updates/'+engine+'/';
   const stateFile=path.join(root,'state.json');

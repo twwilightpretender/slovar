@@ -23,6 +23,7 @@ from playwright.sync_api import sync_playwright
 
 NAME = 'Platinum Dict'
 WIN = sys.platform == 'win32'
+UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\PlatinumDict'
 OLD = {
     'win32-x64': ('Windows-x64-Installer.exe', '136e65e415bf06f97c60a3864a622a94a910a86d44f19ac022ca58b1ee822b08'),
     'darwin-arm64': ('macOS-arm64.zip', '4f270cdaed5a4346c02c469a5d66ecf98ae72f2b7bf0261e6a244e5b62d16441'),
@@ -218,9 +219,8 @@ def install_mac(image, work):
 
 def installed_version():
     import winreg
-    key = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\PlatinumDict'
     try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as handle:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL) as handle:
             return winreg.QueryValueEx(handle, 'DisplayVersion')[0]
     except FileNotFoundError:
         return None
@@ -242,6 +242,31 @@ def windows_defaults():
 def install_windows(setup, version):
     subprocess.run([setup, '/S'], check=True, timeout=180)
     assert installed_version() == version
+
+
+def check_downgrade(old, setup, version):
+    import winreg
+
+    def rejected(installer, installed):
+        assert subprocess.run([installer, '/S'], timeout=180).returncode != 0
+        assert installed_version() == installed
+
+    rejected(old, version)
+    core, _, rc = version.partition('-rc.')
+    if rc:
+        # On this disposable runner model future installations at the point
+        # where .onInit reads DisplayVersion, before it touches any files.
+        newer = [core]
+        if int(rc) < 255:
+            newer.append(f'{core}-rc.{max(10, int(rc) + 1)}')
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL, 0, winreg.KEY_SET_VALUE) as key:
+            try:
+                for display in newer:
+                    winreg.SetValueEx(key, 'DisplayVersion', 0, winreg.REG_SZ, display)
+                    rejected(setup, display)
+            finally:
+                winreg.SetValueEx(key, 'DisplayVersion', 0, winreg.REG_SZ, version)
+    print('PASS Windows installer rejects downgrades', flush=True)
 
 
 def exercise(pw, work, target):
@@ -270,6 +295,7 @@ def exercise(pw, work, target):
     assert copies
     if WIN:
         install_windows(installer,version)
+        check_downgrade(old, installer, version)
         assert windows_defaults() == defaults
         assert sentinel.read_text(encoding='utf-8') == 'leave this file'
     else:
@@ -285,14 +311,14 @@ def exercise(pw, work, target):
         port = sock.getsockname()[1]
     password = secrets.token_hex(18)
     preview_command = [unpack(preview, work/'preview')]
-    with launch(pw, preview_command, isolated, '0.9.3', port) as page:
+    with launch(pw, preview_command, isolated, '0.9.4', port) as page:
         assert not any(snapshot(page))
         preview_study = study(page, 200)
         # Reopen the main menu after the card session.
         page.reload()
         owner = check_host(page, password, port, create=True)
     assert (isolated/'Sync/host/relay.sqlite').is_file()
-    with launch(pw, preview_command, isolated, '0.9.3', port) as page:
+    with launch(pw, preview_command, isolated, '0.9.4', port) as page:
         assert snapshot(page) == preview_study
         assert check_host(page, password, port, create=False) == owner
     print('PASS Preview local server, probe, lock, restart and unlock', flush=True)

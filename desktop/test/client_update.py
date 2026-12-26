@@ -10,7 +10,10 @@ from smoke import cmd, desktop, launch, wait
 from lesson import first_lesson, reviewed_card
 
 current=json.loads((desktop/'package.json').read_text())['version']
-target=current.rsplit('.',1)[0]+'.'+str(int(current.split('.')[-1])+1)
+# Stage the final renderer above an RC, or the next patch above a final.
+core, _, rc = current.partition('-rc.')
+series, patch = core.rsplit('.', 1)
+target = core if rc else f'{series}.{int(patch) + 1}'
 fixture = """
 const fs=require('node:fs');
 const {generateKeyPairSync}=require('node:crypto');

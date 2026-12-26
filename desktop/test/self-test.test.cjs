@@ -19,9 +19,9 @@ function fixture(t){
   put(join(bundled,'quick.html'));
   put(join(bundled,'licenses/inventory.json'),JSON.stringify({dictionaries:0,files:{}}));
   put(join(assets,'index.html'),'<script src="./assets/index-Ab1.js"></script><link href="./assets/index-xyz.css">');
-  const files={};
+  const files={'index.html':require('node:crypto').createHash('sha256').update(fs.readFileSync(join(assets,'index.html'))).digest('hex')};
   for(const name of ['help.html','help.en.html','app-icon-512.png','assets/index-Ab1.js','assets/index-xyz.css',
-    'assets/pdf.worker.min-xyz.mjs','assets/reader-ocr.worker-xyz.js','assets/pdf-support/wasm/openjpeg.wasm',
+    'assets/study-storage-abc.js','assets/pdf.worker.min-xyz.mjs','assets/reader-ocr.worker-xyz.js','assets/pdf-support/wasm/openjpeg.wasm',
     'assets/ocr/worker.min.js','assets/ocr/tesseract-core-lstm.wasm.js','assets/ocr/tesseract-core-simd-lstm.wasm.js',
     'assets/ocr/tesseract-core-relaxedsimd-lstm.wasm.js',...['eng','rus','fra','deu'].map(lang=>'assets/ocr/'+lang+'.traineddata.gz')]){
     put(join(assets,name));
@@ -60,6 +60,17 @@ test('missing chunks, corrupt OCR data and broken starter archives are reported 
   assert.equal(fs.readFileSync(join(paths.profile,'.platinum-check-existing'),'utf8'),'keep');
 });
 
+test('lazy chunks and workers with valid filenames but damaged content are reported',async t=>{
+  const paths=fixture(t);
+  put(join(paths.assets,'assets/study-storage-abc.js'),'oops');
+  put(join(paths.assets,'assets/pdf.worker.min-xyz.mjs'),'oops');
+  put(join(paths.assets,'assets/pdf.worker.min-other.mjs'),'data');
+  const result=await inspectInstallation(paths);
+  assert.equal(result.app,false);
+  assert.equal(result.readerFiles,false);
+  assert.equal(result.archive,'optional');
+});
+
 test('disk space is a coarse advisory and an unavailable volume is not a pass',async()=>{
   const free=blocks=>freeSpace('secret',async()=>({bavail:blocks,bsize:1024n*1024n}));
   assert.equal(await free(500n),'ok');
@@ -77,6 +88,8 @@ test('localized results display only allowed metadata and default to closing',()
   assert.match(en.detail,/Platinum Dict Preview 0\.9\.2 .*0\.9\.3 .*macOS arm64/);
   assert.equal(en.buttons[en.defaultId],'Close');
   assert.equal(en.cancelId,0);
+  const rc=resultDialog(checks,{...info,version:'1.0.0-rc.1',client:'1.0.0-rc.2'},'Platinum Dict','en');
+  assert.ok(rc.detail.includes('Platinum Dict 1.0.0-rc.1 / UI 1.0.0-rc.2'));
   assert.doesNotMatch(JSON.stringify(en),/[а-яё]|secret/i);
   for(const failure of [{write:false},{space:'low'},{space:'unknown'},{archive:'bad'},{readerFiles:false},{app:false}]){
     const ru=resultDialog({...checks,...failure},{version:'secret',client:'secret',platform:'secret',arch:'secret'},'secret','ru');

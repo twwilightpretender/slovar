@@ -74,7 +74,7 @@ def snippet(text, term):
     return text[left:stop].strip()
 
 
-def catalogue(root):
+def catalogue(works):
     terms = {}
     for block in (here/'lessons.txt').read_text(encoding='utf-8').strip().split('\n\n'):
         name,*rows=block.splitlines()
@@ -88,18 +88,17 @@ def catalogue(root):
             raise ValueError('Duplicate question '+name)
         questions[name]=dict(question=question,answer=answer,focus=focus)
     items=[]
-    for lang in books:
-        for work in pieces(root, lang):
-            cards=[]
-            for row in terms.pop(work['id']):
-                front,gloss=row.split(' = ')
-                quote=snippet(work['text'],front)
-                cards.append(dict(language=lang,front=front,back=gloss+'\n\n'+quote))
-            work.update(questions.pop(work['id']))
-            if not any(card['front']==work['focus'] for card in cards):
-                raise ValueError('Missing focus word in '+work['id'])
-            work['lesson']=dict(title=work['title'],cards=cards)
-            items.append(work)
+    for work in works:
+        cards=[]
+        for row in terms.pop(work['id']):
+            front,gloss=row.split(' = ')
+            quote=snippet(work['text'],front)
+            cards.append(dict(language=work['language'],front=front,back=gloss+'\n\n'+quote))
+        work.update(questions.pop(work['id']))
+        if not any(card['front']==work['focus'] for card in cards):
+            raise ValueError('Missing focus word in '+work['id'])
+        work['lesson']=dict(title=work['title'],cards=cards)
+        items.append(work)
     if terms or questions:
         raise ValueError('Unmatched lessons')
     return items
@@ -153,7 +152,24 @@ def extend(items):
     return items+list(added_works())
 
 
+def check_sources():
+    # Keep only the packaged public-domain texts and attribution, independently
+    # pinned by check.mjs. Rebuild all teaching material from the four TXT files.
+    packaged = json.loads(destination.read_text(encoding='utf-8'))
+    keys = ('id', 'title', 'language', 'author', 'year', 'source', 'rights', 'text')
+    classics = ({k: work[k] for k in keys} for work in packaged[:30])
+    rebuilt = extend(catalogue(classics))
+    for work, expected in zip(rebuilt, packaged, strict=True):
+        if work != expected:
+            raise ValueError('Teaching material differs from catalogue.json in '+work['id'])
+    print(f'Checked all {len(rebuilt)} lessons against local TXT sources.')
+
+
 if __name__ == '__main__':
-    data=extend(catalogue(Path(sys.argv[1])))
-    destination.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-    print(f'{len(data)} stories written to {destination.name}')
+    if sys.argv[1:] == ['--check']:
+        check_sources()
+    else:
+        root = Path(sys.argv[1])
+        data=extend(catalogue(work for lang in books for work in pieces(root, lang)))
+        destination.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        print(f'{len(data)} stories written to {destination.name}')
