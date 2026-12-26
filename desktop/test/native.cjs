@@ -15,7 +15,7 @@ if(!process.versions.electron){
     assert.equal(child.status,0);
   }finally{fs.rmSync(dir,{recursive:true,force:true,maxRetries:5,retryDelay:200});}
 }else{
-  const {app,dialog,Menu,BrowserWindow}=require('electron');
+  const {app,dialog,Menu,BrowserWindow,clipboard}=require('electron');
   const dir=process.env[env];
   if(!dir||app.isPackaged)throw Error('Use node desktop/test/native.cjs');
   const folder=join(dir,'Été');
@@ -37,7 +37,16 @@ if(!process.versions.electron){
     return {canceled:false,filePaths:[o.properties.includes('openDirectory')?folder:selected]};
   };
   dialog.showSaveDialog=async()=>({canceled:false,filePath:report});
-  dialog.showMessageBox=async(_win,o)=>{console.log('Dialog',o.message);return {response:0};};
+  let result,copyResult=false,copied;
+  clipboard.writeText=async text=>{copied=text;};
+  dialog.showMessageBox=async(_win,o)=>{
+    console.log('Dialog',o.message);
+    if(['Copy result','Скопировать результат'].includes(o.buttons?.[1])){
+      result=o;
+      return {response:copyResult?1:0};
+    }
+    return {response:0};
+  };
   const delay=ms=>new Promise(r=>setTimeout(r,ms));
   async function check(win){
     const run=js=>win.webContents.executeJavaScript(js,true);
@@ -47,6 +56,23 @@ if(!process.versions.electron){
     };
     const command=(group,index)=>Menu.getApplicationMenu().items.find(i=>i.label===group).submenu.items[index].click();
     const menu=title=>Menu.getApplicationMenu().items.find(item=>item.label===title);
+    async function checkInstallation(en){
+      result=copied=undefined;
+      copyResult=en;
+      const item=menu(en?'Help':'Справка').submenu.items.find(item=>item.label===(en?'Check installation…':'Проверить установку…'));
+      assert.ok(item);
+      item.click();
+      for(let i=0;i<150&&!result;i++)await delay(60);
+      assert.ok(result,'Missing installation check dialog');
+      assert.match(result.detail,en?/Profile read and write access — OK/:/Запись и чтение в папке профиля — OK/);
+      assert.match(result.detail,en?/PDF and OCR components — OK/:/Модули PDF и распознавания текста — OK/);
+      assert.match(result.detail,en?/App and help files — OK/:/Приложение и справка — OK/);
+      assert.doesNotMatch(result.detail,/Check installation files|Проверьте файлы установки|Глава|secret|bad-idx|platinaaa/);
+      assert.equal(result.detail.includes(dir),false);
+      assert.equal(copied,en?result.message+'\n'+result.detail:undefined);
+      assert.ok(!fs.readdirSync(dir).some(f=>f.startsWith('.platinum-check-')));
+      console.log('PASS offline installation check',en?'EN copy':'RU close');
+    }
     async function switchLanguage(target){
       await wait('document.querySelector("#desktop-welcome[open] #desktop-language")');
       const loaded=new Promise(r=>win.webContents.once('did-finish-load',r));
@@ -58,6 +84,7 @@ if(!process.versions.electron){
       assert.ok(menu(target==='en'?'File':'Файл'));
     }
     await switchLanguage('en');
+    await checkInstallation(true);
     for(const name of ['File','Edit','View','Reading','Data','Help']){
       assert.ok(menu(name),name);
       for(const entry of menu(name).submenu.items)assert.doesNotMatch(entry.label||'',/[а-яё]/i);
@@ -89,6 +116,7 @@ if(!process.versions.electron){
     await wait('document.querySelector("#pd-launcher[open]")');
     assert.equal(await run('localStorage.getItem("pd-lang")'),'ru');
     assert.ok(menu('Файл'));
+    await checkInstallation(false);
     if(process.env.PLATINUM_NATIVE_ROOM_TEST==='1'){
       await wait('document.querySelector("#pd-launcher[open] #pd-studio-open")');
       await run('document.querySelector("#pd-studio-open").click()');

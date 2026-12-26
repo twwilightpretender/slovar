@@ -14,12 +14,34 @@ export function validOrigin(url){
   }catch{return false;}
 }
 export const random=()=>randomBytes(32).toString('hex');
-export function device(file,{account,device,token,key,origin}){
+function recordCodec({account,device,key}){
   check(Buffer.isBuffer(key)&&key.length===32);
   const enc=hkdfSync('sha256',key,account,'Platinum record v1',32);
   const tag=hkdfSync('sha256',key,account,'Platinum object v1',32);
   const objectId=name=>createHmac('sha256',tag).update(name).digest('hex');
   const aad=({object,op,parent})=>Buffer.from(JSON.stringify(['Platinum lab v1',account,object,op,parent]));
+  const identity=objectId('device/'+device);
+  function unpack(item){
+    const row=frame(item),bytes=Buffer.from(row.payload,'base64');
+    const decipher=createDecipheriv('aes-256-gcm',enc,bytes.subarray(0,12));
+    decipher.setAAD(aad(row));decipher.setAuthTag(bytes.subarray(-16));
+    const data=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(12,-16)),decipher.final()]).toString());
+    check(typeof data.name==='string'&&data.name.length<1024&&objectId(data.name)===row.object&&Object.hasOwn(data,'value'));
+    // Prior clients included a local book name with each note. Strip that
+    // field before comparing either a downloaded or a persisted revision.
+    if(data.name.startsWith('note/')&&data.value?.data)delete data.value.data.title;
+    return {...data,op:row.op,conflict:!!item.conflict};
+  }
+  return {identity,unpack,objectId,aad,enc};
+}
+// Restore can authenticate a snapshot with the normal reader without
+// opening, initializing or updating the local journal.
+export function eventReader(options){
+  const {identity,unpack}=recordCodec(options);
+  return {identity,unpack};
+}
+export function device(file,{account,device,token,key,origin}){
+  const {identity,unpack,objectId,aad,enc}=recordCodec({account,device,key});
   const db=new DatabaseSync(file);
   db.exec(`PRAGMA journal_mode=WAL;PRAGMA synchronous=FULL;
    CREATE TABLE IF NOT EXISTS state(identity TEXT, cursor INTEGER);
@@ -27,7 +49,6 @@ export function device(file,{account,device,token,key,origin}){
    CREATE TABLE IF NOT EXISTS events(ord INTEGER PRIMARY KEY,op TEXT UNIQUE,object TEXT,parent TEXT,
      payload TEXT,seq INTEGER UNIQUE,conflict INTEGER);
    CREATE INDEX IF NOT EXISTS byObject ON events(object,ord);`);
-  const identity=objectId('device/'+device);
   const old=db.prepare('SELECT identity FROM state').get();
   if(!old)db.prepare('INSERT INTO state VALUES(?,0)').run(identity);
   else if(old.identity!==identity){db.close();throw Error('Wrong device or key');}
@@ -42,17 +63,6 @@ export function device(file,{account,device,token,key,origin}){
   const insert=db.prepare('INSERT INTO events(op,object,parent,payload,seq,conflict) VALUES(?,?,?,?,?,?)');
   const position=db.prepare('SELECT cursor FROM state');
   const recent=db.prepare('SELECT * FROM events WHERE seq IS NOT NULL ORDER BY seq DESC LIMIT 2');
-  function unpack(item){
-    const row=frame(item),bytes=Buffer.from(row.payload,'base64');
-    const decipher=createDecipheriv('aes-256-gcm',enc,bytes.subarray(0,12));
-    decipher.setAAD(aad(row));decipher.setAuthTag(bytes.subarray(-16));
-    const data=JSON.parse(Buffer.concat([decipher.update(bytes.subarray(12,-16)),decipher.final()]).toString());
-    check(typeof data.name==='string'&&data.name.length<1024&&objectId(data.name)===row.object&&Object.hasOwn(data,'value'));
-    // Prior clients included a local book name with each note. Strip that
-    // field before comparing either a downloaded or a persisted revision.
-    if(data.name.startsWith('note/')&&data.value?.data)delete data.value.data.title;
-    return {...data,op:row.op,conflict:!!item.conflict};
-  }
   function queue(name,value,{restore=false,expected}={}){
     check(typeof name==='string'&&name.length>0&&name.length<1024&&value!==undefined);
     const object=objectId(name),last=head.get(object);

@@ -110,5 +110,101 @@
     "quote": "Der Kapitän bestand gleichwohl auf einer weithin sichtbaren roten Naht, damit auch der unerfahrenste Matrose auf Anhieb erkenne, welche Stelle bei aufkommendem Sturm im Auge zu behalten sei.",
     "previous": "далеко вокруг",
     "current": "издалека (в выражении weithin sichtbar)"
+  },
+  {
+    "title": "Bread at Five",
+    "language": "en",
+    "front": "makes",
+    "quote": "She makes six small loaves and one big loaf.",
+    "previous": "готовит",
+    "current": "печёт (о хлебе)"
+  },
+  {
+    "title": "The Sleeping Lake",
+    "language": "en",
+    "front": "held it up",
+    "quote": "Dad bought a postcard at the café and held it up.",
+    "previous": "поднял её перед собой",
+    "current": "поднял её, чтобы показать"
+  },
+  {
+    "title": "The Sleeping Lake",
+    "language": "en",
+    "front": "view",
+    "quote": "For once the whole family agreed on the view.",
+    "previous": "вид",
+    "current": "вид, пейзаж"
+  },
+  {
+    "title": "Two Lunch Boxes",
+    "language": "en",
+    "front": "lunch box",
+    "quote": "The ice in my metal lunch box melted first.",
+    "previous": "коробка для завтрака",
+    "current": "коробка для обеда, ланчбокс"
+  },
+  {
+    "title": "A Pocket Inside",
+    "language": "en",
+    "front": "take it off",
+    "quote": "I wanted to take it off, but my aunt slipped a note into it.",
+    "previous": "убрать его",
+    "current": "убрать его (здесь — отпороть карман)"
+  },
+  {
+    "title": "A Garden on Wheels",
+    "language": "en",
+    "front": "pushed",
+    "quote": "When the trucks finally arrived, a dozen neighbours pushed the entire harvest down the street to a schoolyard.",
+    "previous": "толкая, покатили",
+    "current": "покатили перед собой"
+  },
+  {
+    "title": "The Uncounted Bees",
+    "language": "en",
+    "front": "for each",
+    "quote": "The new volunteer had drawn a little star for each bumblebee.",
+    "previous": "за каждого",
+    "current": "на каждого (по звёздочке на каждого шмеля)"
+  },
+  {
+    "title": "A Question of Balance",
+    "language": "en",
+    "front": "apprentice",
+    "quote": "The apprentice could carve a spoon as thin as a leaf.",
+    "previous": "подмастерье",
+    "current": "ученик мастера"
+  },
+  {
+    "title": "Open All Night",
+    "language": "en",
+    "front": "keeps",
+    "quote": "Families waiting for news have discovered that the owner keeps a kettle boiling.",
+    "previous": "поддерживает",
+    "current": "поддерживает (keeps a kettle boiling — у него всегда кипит чайник)"
+  },
+  {
+    "title": "An Unreliable Guide",
+    "language": "en",
+    "front": "a scattering of",
+    "quote": "The guidebook dismissed the village as a scattering of sheds.",
+    "previous": "немного разбросанных тут и там",
+    "current": "россыпь, несколько разбросанных тут и там"
+  },
+  {
+    "title": "A Misleading Average",
+    "language": "en",
+    "front": "scarcely",
+    "quote": "The average temperature of the pond scarcely varied throughout the trial.",
+    "previous": "едва ли",
+    "current": "почти не (scarcely varied — почти не менялась)"
+  },
+  {
+    "title": "Catalogue of Absences",
+    "language": "en",
+    "front": "denied permission",
+    "quote": "Having been denied permission to photograph the collection, the critic sketched the visitors instead.",
+    "previous": "получив отказ в разрешении",
+    "current": "отказали в разрешении (be denied permission — не получить разрешения)"
   }
 ]

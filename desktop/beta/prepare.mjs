@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 const room=process.env.VITE_PLATINUM_ROOM==='1';
 const profile=room?'Platinum Dict Preview':'Platinum Dict Beta';
 const appId=room?'org.platinumdict.desktop.preview':'org.platinumdict.desktop.beta';
-const label=room?'0.9.2 preview.1':'0.5.0 beta.2';
+const label=room?'0.9.3 preview.1':'0.5.0 beta.2';
 const output=resolve(process.argv[2]||'desktop/dist-beta');
 if(existsSync(output))throw Error('Choose a new, empty staging directory');
 const stage=join(output,'desktop');
@@ -46,6 +46,31 @@ function wireFiles(){
     async chooseFolder(){
       const result=await dialog.showOpenDialog(window,{title:language==='en'?'Choose a folder for the private server backup':'Папка для резервной копии сервера',properties:['openDirectory','createDirectory']});
       return result.canceled?null:result.filePaths[0];
+    },
+    async chooseSnapshot(){
+      const result=await dialog.showOpenDialog(window,{
+        title:language==='en'?'Open a Platinum-Sync backup folder':'Откройте папку с копией Platinum-Sync',
+        properties:['openDirectory']});
+      return result.canceled?null:result.filePaths[0];
+    },
+    async confirmRestore({events,devices,sha256,previous}){
+      const en=language==='en';
+      const detail=[
+        (en?'Changes in backup · ':'Изменений в копии · ')+events,
+        (en?'Devices in backup · ':'Устройств в копии · ')+devices,
+        'SHA-256 · '+sha256,'',
+        previous==='healthy'?(en?'The current database will be archived.':'Текущая база останется в архиве.'):
+        previous==='damaged'?(en?'The current database is damaged. Its files will be archived.':'Текущая база повреждена. Её файлы останутся в архиве.'):
+          (en?'The current database is missing.':'Текущая база не найдена.'),
+        en?'Only this owner will retain access. Automatic sync will be turned off. Invite your other devices again.':
+          'Доступ останется только у владельца на этом компьютере. Автообмен выключится. Другие устройства нужно пригласить заново.',
+        en?'Changes from other devices that were never received and are missing from the backup cannot be recovered here.':
+          'Если база потеряна, чужие изменения, которые не попали в копию и не были получены здесь, восстановить из неё нельзя.'
+      ].join('\\n');
+      const result=await dialog.showMessageBox(window,{type:'warning',detail,
+        message:en?'Restore the built-in server?':'Восстановить встроенный сервер?',
+        buttons:en?['Cancel','Restore server']:['Отмена','Восстановить сервер'],defaultId:0,cancelId:0,noLink:true});
+      return result.response===1;
     },
     async confirmOrigin(endpoint){
       const en=language==='en';

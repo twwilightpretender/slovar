@@ -178,6 +178,16 @@ def check_host(page, password, port, create):
     click('home')
     click('lock')
     page.wait_for_selector('#pbs-unlock')
+    if create:
+        # A wrong password must fail before any native folder prompt opens.
+        click('restore-server')
+        page.fill('#pbs-restore-pass', 'wrong-password-for-test')
+        click('choose-snapshot')
+        assert page.input_value('#pbs-restore-pass') == ''
+        assert 'Пароль не подошёл' in page.inner_text('.pbs-status') or 'Incorrect password' in page.inner_text('.pbs-status')
+        click('home')
+        page.wait_for_selector('#pbs-unlock')
+        print('PASS locked owner restore rejects wrong password without opening a file dialog', flush=True)
     with socket.socket() as sock:
         sock.settimeout(2)
         assert sock.connect_ex(('127.0.0.1', port)) != 0
@@ -275,14 +285,14 @@ def exercise(pw, work, target):
         port = sock.getsockname()[1]
     password = secrets.token_hex(18)
     preview_command = [unpack(preview, work/'preview')]
-    with launch(pw, preview_command, isolated, '0.9.2', port) as page:
+    with launch(pw, preview_command, isolated, '0.9.3', port) as page:
         assert not any(snapshot(page))
         preview_study = study(page, 200)
         # Reopen the main menu after the card session.
         page.reload()
         owner = check_host(page, password, port, create=True)
     assert (isolated/'Sync/host/relay.sqlite').is_file()
-    with launch(pw, preview_command, isolated, '0.9.2', port) as page:
+    with launch(pw, preview_command, isolated, '0.9.3', port) as page:
         assert snapshot(page) == preview_study
         assert check_host(page, password, port, create=False) == owner
     print('PASS Preview local server, probe, lock, restart and unlock', flush=True)

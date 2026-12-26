@@ -2,12 +2,13 @@
 // second half of a QR invitation. A non-local origin must be explicitly configured and is bound to the identity.
 import {randomBytes,createCipheriv,createDecipheriv,scrypt} from 'node:crypto';
 import {promisify} from 'node:util';
-import {mkdirSync,existsSync,writeFileSync,readFileSync,renameSync} from 'node:fs';
+import {mkdirSync,existsSync,writeFileSync,readFileSync,renameSync,unlinkSync} from 'node:fs';
 import {join} from 'node:path';
 import {device,validOrigin} from './device.mjs';
 import {groups,group} from './groups.mjs';
 import {check,relay} from './relay.mjs';
 import {backupServer} from './server-snapshot.mjs';
+import {recoverHostSwitch,restoreHostSnapshot} from './host-restore.mjs';
 import {httpsAddress} from './pairing.mjs';
 import {digest,randomToken} from './members.mjs';
 
@@ -65,6 +66,7 @@ export function session(dir,port=50431,origin='',ui={}){
     checkBinding(next);
     if(next.hosted){
       check(!next.custom&&(next.role==='owner'||next.role==='waiting'));
+      recoverHostSwitch(dir,next);
       await startHost(false,next);
     }
   }
@@ -76,11 +78,40 @@ export function session(dir,port=50431,origin='',ui={}){
   const file=join(dir,'account.dat');
   let vaultKey,salt,user,store,retryController,recovery,flight,ending;
   const invitations=new Map();
-  function save(next,backup=recovery){
+  function writeAccount(raw){
     const tmp=file+'.'+randomToken();
-    writeFileSync(tmp,JSON.stringify({salt,body:seal(vaultKey,next,vaultLabel),backup}),{mode:0o600,flag:'wx',flush:true});
-    renameSync(tmp,file);
+    writeFileSync(tmp,raw,{mode:0o600,flag:'wx',flush:true});
+    try{renameSync(tmp,file);}
+    catch(error){try{unlinkSync(tmp);}catch{}throw error;}
+  }
+  function save(next,backup=recovery){
+    writeAccount(JSON.stringify({salt,body:seal(vaultKey,next,vaultLabel),backup}));
     user=next;recovery=backup;
+  }
+  const canRestore=()=>!user&&!origin&&existsSync(file)&&!!ui.chooseSnapshot&&!!ui.confirmRestore;
+  async function restoreHost({password,sha256}){
+    if(!canRestore())return {error:'owner'};
+    await closing;
+    let key;
+    try{
+      const raw=readFileSync(file,'utf8'),encrypted=JSON.parse(raw);
+      let owner;
+      try{
+        key=await derive(password,encrypted.salt);
+        owner=open(key,encrypted.body,vaultLabel);
+      }catch{return {error:'password'};}
+      if(!owner.hosted||owner.custom||owner.role!=='owner'||owner.origin!==local)return {error:'owner'};
+      return await restoreHostSnapshot({dir,owner,ui,sha256,commit(id){
+        check(!ending&&readFileSync(file,'utf8')===raw);
+        // Keep the password and recovery code, but require a new opt-in
+        // before any automatic exchange with the replacement server.
+        const next={...owner,last:undefined,automatic:null,restoreStage:id};
+        const staged=JSON.stringify({...encrypted,body:seal(key,next,vaultLabel)});
+        writeAccount(staged);
+        return ()=>{if(readFileSync(file,'utf8')===staged)writeAccount(raw);};
+      }});
+    }catch{return {error:'storage'};}
+    finally{key?.fill(0);}
   }
   function close(){
     retryController?.abort();
@@ -103,7 +134,7 @@ export function session(dir,port=50431,origin='',ui={}){
     return {linked:existsSync(file),unlocked:!!user,ready:!!store,role:user?.role,name:user?.name,
       id:user?.id,code:user?.id.slice(-8),last:user?.last,port,origin:base===local?'':base,
       hosted:!!host,canChooseServer:!!ui.confirmOrigin&&!origin,canBackup:!!host&&!!ui.chooseFolder,
-      automatic:user?.automatic??null,
+      canRestore:canRestore(),automatic:user?.automatic??null,
       recovery:!!(user?recovery:existsSync(file)&&JSON.parse(readFileSync(file,'utf8')).backup)};
   }
   async function enroll({code,password,name,endpoint},hosted=false){
@@ -188,6 +219,7 @@ export function session(dir,port=50431,origin='',ui={}){
       }catch{return 'offline';}
     }
     if(action==='lock'){await close();return status();}
+    if(action==='restoreServer')return restoreHost(data);
     if(action==='enroll'||action==='host'){
       check(!user&&!existsSync(file));
       try{await enroll(data,action==='host');return status();}

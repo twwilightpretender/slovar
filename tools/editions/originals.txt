@@ -428,7 +428,7 @@ en-36 A1 Путешествия The Last Stop
 We ride a bus to the sea. At the last stop I take off my shoes. The driver laughs. There are still six streets between us and the beach.
 Мы едем на автобусе к морю. На конечной я снимаю обувь. Водитель смеётся. До пляжа нам ещё шесть улиц.
 ride=едем на транспорте|sea=море|last stop=конечная остановка|take off=снимаю|shoes=обувь|driver=водитель|laughs=смеётся|still=ещё|streets=улицы|beach=пляж
-Почему пассажир слишком рано разулся?|От конечной остановки ещё довольно далеко до пляжа.|last stop
+Почему пассажир слишком рано разулся?|Между конечной остановкой и пляжем ещё шесть улиц.|last stop
 
 en-37 A1 Наука Four Beans
 I put four beans on wet paper in a jar. I draw them every day. On Friday one bean has a tiny white tail. Mum calls it a root.
@@ -445,7 +445,7 @@ paints=рисует красками|cat=кот|wall=стена|too short=сли
 en-39 A1 Мастерская Bread at Five
 Our baker gets up at five. She makes six small loaves and one big loaf. Who eats the big one? All twelve of us at the fire station.
 Наш пекарь встаёт в пять. Она печёт шесть маленьких буханок и одну большую. Кто съедает большую? Все двенадцать человек из нашей пожарной части.
-baker=пекарь|gets up=встаёт|at five=в пять|makes=готовит|small=маленькие|loaves=буханки|big=большая|eats=ест|twelve=двенадцать|fire station=пожарная часть
+baker=пекарь|gets up=встаёт|at five=в пять|makes=печёт (о хлебе)|small=маленькие|loaves=буханки|big=большая|eats=ест|twelve=двенадцать|fire station=пожарная часть
 Для кого пекут большую буханку?|Для двенадцати человек из пожарной части.|fire station
 
 en-40 A2 Город Saturday Rent
@@ -456,14 +456,14 @@ borrow=берём во временное пользование|garden=сад|n
 
 en-41 A2 Путешествия The Sleeping Lake
 We walked uphill for an hour to see a famous lake. A white cloud covered everything. Dad bought a postcard at the café and held it up. For once the whole family agreed on the view.
-Мы час поднимались в гору, чтобы увидеть знаменитое озеро. Белое облако закрыло всё вокруг. Папа купил в кафе открытку и поднял её перед нами. На этот раз вся семья сошлась во мнении о виде.
-walked=шли пешком|uphill=в гору|for an hour=целый час|famous=знаменитое|covered=закрыло|postcard=открытка|held it up=поднял её перед собой|For once=хоть на этот раз|agreed=сошлись во мнении|view=вид
+Мы час поднимались в гору, чтобы увидеть знаменитое озеро. Белое облако закрыло всё вокруг. Папа купил в кафе открытку и поднял её перед нами. В кои-то веки вся семья сошлась во мнении насчёт пейзажа.
+walked=шли пешком|uphill=в гору|for an hour=целый час|famous=знаменитое|covered=закрыло|postcard=открытка|held it up=поднял её, чтобы показать|For once=хоть на этот раз|agreed=сошлись во мнении|view=вид, пейзаж
 Где семья увидела озеро?|На открытке, поскольку облако скрыло само озеро.|postcard
 
 en-42 A2 Наука Two Lunch Boxes
 The ice in my metal lunch box melted first. Before lunch my friend wrapped hers in a thick towel. We used the same boxes and the same amount of ice. Next time I will pack a towel too.
-Лёд в моей металлической коробке для завтрака растаял первым. Перед обедом подруга обернула свою коробку толстым полотенцем. Коробки были одинаковые, льда мы взяли поровну. В следующий раз я тоже возьму полотенце.
-ice=лёд|metal=металлическая|lunch box=коробка для завтрака|melted=растаял|wrapped=обернула|thick=толстое|towel=полотенце|the same=одинаковые|amount=количество|pack=возьму с собой
+Лёд в моей металлической коробке для обеда растаял первым. Перед обедом подруга обернула свою коробку толстым полотенцем. Коробки были одинаковые, льда мы взяли поровну. В следующий раз я тоже возьму полотенце.
+ice=лёд|metal=металлическая|lunch box=коробка для обеда, ланчбокс|melted=растаял|wrapped=обернула|thick=толстое|towel=полотенце|the same=одинаковые|amount=количество|pack=возьму с собой
 Чем различались условия для двух порций льда?|Одну из одинаковых коробок обернули полотенцем.|wrapped
 
 en-43 A2 Искусство The Silent Part
@@ -474,8 +474,8 @@ play=спектакль|needs=требуется|rain=дождь|dry peas=сух
 
 en-44 A2 Мастерская A Pocket Inside
 My first dress had a pocket on the wrong side. I wanted to take it off, but my aunt slipped a note into it. Now I sew a secret pocket inside every coat I make.
-На первом платье, которое я сшила, карман оказался с изнанки. Я хотела его отпороть, но тётя сунула туда записку. Теперь я пришиваю потайной карман к подкладке каждого пальто.
-dress=платье|pocket=карман|wrong side=изнанка|take it off=убрать его|aunt=тётя|slipped=незаметно сунула|note=записка|sew=пришиваю|secret=потайной|coat=пальто
+На моём первом платье карман оказался с изнанки. Я хотела его отпороть, но тётя сунула туда записку. Теперь я пришиваю потайной карман с внутренней стороны каждого пальто, которое шью.
+dress=платье|pocket=карман|wrong side=изнанка|take it off=убрать его (здесь — отпороть карман)|aunt=тётя|slipped=незаметно сунула|note=записка|sew=пришиваю|secret=потайной|coat=пальто
 Как тётя подсказала новое назначение кармана?|Она спрятала в нём записку.|slipped
 
 en-45 B1 Город After the Flood
@@ -486,9 +486,9 @@ reached=добралась до|doorstep=порог|librarian=библиотек
 
 en-46 B1 Путешествия Platform Four
 My ticket said platform four, but the station only had two tracks. A porter pointed across the square. There, behind the fruit stalls, another station bore exactly the same name. The town had grown around both.
-В билете значилась четвёртая платформа, но на станции было всего два пути. Носильщик указал на другую сторону площади. Там, за фруктовыми рядами, стоял ещё один вокзал с точно таким же названием. Город вырос вокруг обоих.
+В билете значилась четвёртая платформа, но на станции было всего два пути. Носильщик указал на другую сторону площади. Там, за фруктовыми рядами, была ещё одна станция с точно таким же названием. Город вырос вокруг обеих.
 ticket=билет|platform=платформа|tracks=железнодорожные пути|porter=носильщик|pointed=указал|across the square=на другую сторону площади|fruit stalls=фруктовые прилавки|exactly=в точности|name=название|had grown=вырос к тому времени
-Почему название на вокзале не помогло найти платформу?|На площади два одноимённых вокзала с разными платформами.|name
+Почему по названию станции нельзя было понять, где искать четвёртую платформу?|По разные стороны площади находились две станции с одинаковым названием.|name
 
 en-47 B1 Наука A Map of the Wind
 We tied strips of ribbon to the school fence. At the top of the hill they all streamed east. Near the corner shop two of them pointed back at us. Our map needed more than one arrow.
@@ -504,51 +504,51 @@ fair=ярмарка|offered=предлагал|portraits=портреты|coin=�
 
 en-49 B1 Мастерская Spare Parts
 A bicycle arrived in pieces, each screw sealed in its own envelope. The owner had numbered the envelopes in pencil. On the last one he had written a question. Could we teach him to put it back together?
-Велосипед привезли по частям, каждый винтик был запечатан в отдельном конверте. Хозяин пронумеровал конверты карандашом. На последнем он написал вопрос. Не могли бы мы научить его снова собирать велосипед?
+Велосипед привезли в разобранном виде, каждый винтик был запечатан в отдельном конверте. Хозяин пронумеровал конверты карандашом. На последнем он написал вопрос. Не могли бы мы научить его, как собрать велосипед заново?
 in pieces=в разобранном виде|screw=винт|sealed=запечатан|its own=свой отдельный|owner=владелец|numbered=пронумеровал|in pencil=карандашом|last one=последний конверт|teach=научить|put it back together=собрать его заново
 О какой услуге просит владелец велосипеда?|Он хочет сам научиться собирать велосипед из деталей.|put it back together
 
 en-50 B1 Город A Garden on Wheels
 The council lent us a vacant lot until building work began. We grew tomatoes in old shopping carts. When the trucks finally arrived, a dozen neighbours pushed the entire harvest down the street to a schoolyard.
 Муниципалитет разрешил нам пользоваться пустырём до начала стройки. Мы выращивали помидоры в старых магазинных тележках. Когда наконец приехали грузовики, дюжина соседей покатила весь урожай по улице в школьный двор.
-council=муниципалитет|lent=предоставил на время|vacant lot=пустырь|building work=строительные работы|shopping carts=магазинные тележки|trucks=грузовики|a dozen=дюжина|pushed=толкая, покатили|entire harvest=весь урожай|schoolyard=школьный двор
-Как соседям удалось быстро перевезти огород?|Помидоры с самого начала росли в тележках на колёсах.|shopping carts
+council=муниципалитет|lent=предоставил на время|vacant lot=пустырь|building work=строительные работы|shopping carts=магазинные тележки|trucks=грузовики|a dozen=дюжина|pushed=покатили перед собой|entire harvest=весь урожай|schoolyard=школьный двор
+Как соседям удалось перевезти огород в школьный двор?|Помидоры с самого начала росли в тележках на колёсах.|shopping carts
 
 en-51 B2 Путешествия A Cabin Facing West
 We had paid extra for a cabin facing west so that we could watch the sunset in private. Halfway through dinner the ferry turned round to pick up a stranded sailor. The cheapest seats on board had the finest view.
-Мы доплатили за каюту с окнами на запад, чтобы полюбоваться закатом вдвоём. Посреди ужина паром развернулся, чтобы подобрать моряка, терпевшего бедствие. Лучший вид открылся с самых дешёвых мест на борту.
+Мы доплатили за каюту с окнами на запад, чтобы полюбоваться закатом без посторонних. Посреди ужина паром развернулся, чтобы подобрать моряка, терпевшего бедствие. Лучший вид открылся с самых дешёвых мест на борту.
 paid extra=доплатили|cabin=каюта|facing west=выходящая на запад|sunset=закат|in private=без посторонних|Halfway through=в середине|turned round=развернулся|pick up=подобрать|stranded sailor=моряк, терпящий бедствие|on board=на борту
 Почему доплата за вид на закат оказалась напрасной?|Паром развернулся ради спасения моряка, и закат стал виден с другой стороны.|turned round
 
 en-52 B2 Наука The Uncounted Bees
 Our survey showed a sharp decline in visitors to the lavender. Before blaming the cold, we checked the observation sheets. The new volunteer had drawn a little star for each bumblebee. Our spreadsheet had counted only numbers.
 Наше исследование показало резкое сокращение числа насекомых, прилетавших на лаванду. Прежде чем винить холода, мы проверили листы наблюдений. Новый доброволец отмечал каждого шмеля маленькой звёздочкой. Электронная таблица учитывала только числа.
-survey=исследование|sharp decline=резкое сокращение|visitors=посетители, здесь насекомые|lavender=лаванда|blaming=винить|observation sheets=листы наблюдений|volunteer=доброволец|for each=за каждого|bumblebee=шмель|spreadsheet=электронная таблица
-Почему пока рано говорить об уменьшении числа шмелей?|Программа пропустила наблюдения, отмеченные звёздочками.|spreadsheet
+survey=исследование|sharp decline=резкое сокращение|visitors=посетители, здесь насекомые|lavender=лаванда|blaming=винить|observation sheets=листы наблюдений|volunteer=доброволец|for each=на каждого (по звёздочке на каждого шмеля)|bumblebee=шмель|spreadsheet=электронная таблица
+Почему исследование могло занизить число насекомых, прилетавших на лаванду?|Таблица учитывала только числа, а доброволец отмечал шмелей звёздочками.|spreadsheet
 
 en-53 B2 Искусство Under the Varnish
 While cleaning the portrait, a conservator uncovered a second hand beneath the varnish. It rested on the sitter’s shoulder. The museum had called the picture Solitude for nearly a century. The label is now blank.
 Очищая портрет, реставратор обнаружила под лаком ещё одну руку. Она лежала на плече модели. Почти целое столетие в музее называли картину «Одиночество». Теперь на табличке пусто.
 conservator=реставратор|uncovered=обнаружила|beneath=под|varnish=лак|rested=лежала|sitter’s shoulder=плечо модели|shoulder=плечо|nearly=почти|label=табличка|blank=без надписи
-Почему прежнее название картины вызвало сомнения?|Рука на плече модели указывает на присутствие ещё одного человека.|shoulder
+Почему прежнее название картины вызвало сомнения?|Судя по руке на плече модели, на картине мог быть и другой человек.|shoulder
 
 en-54 B2 Мастерская A Question of Balance
 The apprentice could carve a spoon as thin as a leaf. Yet every sample slid into the soup. His master gave him a bowl and a blunt knife. By supper he had learnt to leave more wood in the handle.
-Подмастерье умел вырезать ложку тонкую, как лист. И всё же каждый образец соскальзывал в суп. Мастер дал ему миску и тупой нож. К ужину юноша научился оставлять в ручке больше дерева.
-apprentice=подмастерье|carve=вырезать из дерева|spoon=ложка|as thin as=такая же тонкая, как|sample=образец|slid=соскальзывал|bowl=миска|blunt=тупой|supper=ужин|handle=ручка ложки
-Как подмастерье изменил конструкцию ложки?|Он оставил ручку более массивной, чтобы изменить равновесие ложки.|handle
+Ученик умел вырезать ложку толщиной с листок. И всё же каждый образец соскальзывал в суп. Мастер дал ему миску и тупой нож. К ужину ученик научился оставлять в ручке больше дерева.
+apprentice=ученик мастера|carve=вырезать из дерева|spoon=ложка|as thin as=такая же тонкая, как|sample=образец|slid=соскальзывал|bowl=миска|blunt=тупой|supper=ужин|handle=ручка ложки
+Как ученик изменил конструкцию ложки?|Он стал оставлять в ручке больше дерева, и она стала тяжелее.|handle
 
 en-55 B2 Город Open All Night
 A laundrette near the hospital never locks its doors. At three in the morning the machines are usually idle, yet every chair is taken. Families waiting for news have discovered that the owner keeps a kettle boiling.
-Прачечная самообслуживания рядом с больницей никогда не закрывается. В три часа ночи машины обычно простаивают, а все стулья заняты. Семьи, ожидающие новостей, узнали, что у хозяина всегда наготове горячий чайник.
-laundrette=прачечная самообслуживания|near=рядом с|locks=запирает|machines=стиральные машины|idle=неработающие в данный момент|every chair is taken=все стулья заняты|waiting for=ожидающие|have discovered=узнали|keeps=поддерживает|kettle=чайник
-Почему прачечная полна даже при выключенных машинах?|Родственники пациентов приходят туда ждать новостей за горячим чаем.|waiting for
+Прачечная самообслуживания рядом с больницей никогда не закрывается. В три часа ночи стиральные машины обычно простаивают, а все стулья заняты. Семьи, ожидающие новостей, узнали, что у хозяина всегда кипит чайник.
+laundrette=прачечная самообслуживания|near=рядом с|locks=запирает|machines=стиральные машины|idle=неработающие в данный момент|every chair is taken=все стулья заняты|waiting for=ожидающие|have discovered=узнали|keeps=поддерживает (keeps a kettle boiling — у него всегда кипит чайник)|kettle=чайник
+Почему ночью в прачечной заняты все стулья, хотя машины обычно простаивают?|Семьи ждут там вестей из больницы. У хозяина всегда кипит чайник.|waiting for
 
 en-56 B2 Путешествия The Wrong Shore
 On arriving at the island, I realised that my suitcase had stayed on the mainland. The boatman promised to fetch it at dawn. Meanwhile the innkeeper found me a shirt embroidered with the name of a rival inn.
 Добравшись до острова, я понял, что мой чемодан остался на материке. Лодочник пообещал привезти его на рассвете. Тем временем хозяин гостиницы нашёл мне рубашку с вышитым названием гостиницы конкурента.
 On arriving=по прибытии|realised=понял|suitcase=чемодан|mainland=материк|boatman=лодочник|fetch=съездить и привезти|at dawn=на рассвете|Meanwhile=тем временем|innkeeper=хозяин гостиницы|embroidered=с вышивкой
-Почему путешественнику понадобилась чужая рубашка?|Его багаж остался на материке до следующего утра.|mainland
+Почему путешественнику понадобилась чужая рубашка?|Его чемодан остался на материке, а лодочник обещал привезти его только на рассвете.|mainland
 
 en-57 B1 Наука The Distant Hammer
 At the other end of the field a worker struck a metal post. We saw his hammer rise again before we heard the first blow. Walking towards him, we watched the gap between sight and sound grow shorter.
@@ -558,7 +558,7 @@ other end=противоположный конец|field=поле|struck=уда
 
 en-58 C1 Искусство The Understudy
 A sudden loss of voice thrust an understudy into the spotlight. She delivered every line flawlessly, including a whispered reminder intended for the leading man. Within a week the audience had come to expect that small kindness from the queen.
-Из-за внезапной потери голоса у актрисы в центре внимания оказалась дублёрша. Она безупречно произнесла все реплики, включая подсказку шёпотом для исполнителя главной роли. Через неделю зрители уже ждали от королевы этого маленького проявления доброты.
+Из-за внезапной потери голоса у актрисы в центре внимания оказалась дублёрша. Она безупречно произнесла все реплики, включая подсказку шёпотом для исполнителя главной мужской роли. Уже на первой неделе зрители привыкли ждать от королевы этого маленького проявления доброты.
 loss of voice=потеря голоса|thrust=внезапно выдвинула|understudy=дублёрша|spotlight=центр внимания|delivered=произнесла|line=реплика|flawlessly=безупречно|whispered reminder=подсказка шёпотом|leading man=исполнитель главной мужской роли|had come to expect=уже привыкли ожидать
 Как служебная подсказка превратилась в часть роли?|Зрители приняли её за добрый поступок королевы и стали каждый раз его ждать.|whispered reminder
 
@@ -572,31 +572,31 @@ en-60 C1 Город A Public Shortcut
 For decades commuters had cut through the hotel lobby. When a new manager barred the passage, the florist at the entrance lost half her trade. She offered to pay for a strip of carpet, precisely as wide as the vanished stream of feet.
 Десятилетиями горожане по пути на работу срезали дорогу через вестибюль гостиницы. Когда новый управляющий перекрыл проход, цветочница у входа лишилась половины выручки. Она предложила оплатить ковровую дорожку шириной ровно с исчезнувший поток пешеходов.
 For decades=десятилетиями|commuters=люди, ездящие на работу|cut through=срезали путь через|lobby=вестибюль|barred=перекрыл|passage=проход|florist=цветочница|trade=выручка от торговли|strip of carpet=ковровая дорожка|vanished=исчезнувший
-Зачем цветочнице предлагать гостинице ковровую дорожку?|Она надеется вернуть проходивших через вестибюль покупателей.|trade
+Зачем цветочница предложила оплатить ковровую дорожку для гостиницы?|Она надеется вернуть проходивших через вестибюль покупателей.|trade
 
 en-61 C1 Путешествия An Unreliable Guide
 The guidebook dismissed the village as a scattering of sheds. Stranded there by a landslide, we found a violin school, a thriving press and the very printer whose name appeared in small type beneath that dismissive paragraph.
-Путеводитель отмахнулся от деревни, назвав её горсткой сараев. Застряв там из-за оползня, мы обнаружили школу скрипичной игры, процветающее издательство и того самого печатника, чьё имя стояло мелким шрифтом под пренебрежительным абзацем.
-guidebook=путеводитель|dismissed=пренебрежительно охарактеризовал|a scattering of=немного разбросанных тут и там|sheds=сараи|Stranded=вынужденно задержавшись|landslide=оползень|thriving=процветающее|press=издательство|small type=мелкий шрифт|dismissive=пренебрежительный
-В чём ирония встречи с печатником?|Его имя напечатано под абзацем, отрицающим, что в деревне есть что-то интересное.|small type
+Путеводитель пренебрежительно назвал деревню россыпью сараев. Застряв там из-за оползня, мы обнаружили школу скрипичной игры, процветающее издательство и того самого печатника, чьё имя стояло мелким шрифтом под пренебрежительным абзацем.
+guidebook=путеводитель|dismissed=пренебрежительно охарактеризовал|a scattering of=россыпь, несколько разбросанных тут и там|sheds=сараи|Stranded=вынужденно задержавшись|landslide=оползень|thriving=процветающее|press=издательство|small type=мелкий шрифт|dismissive=пренебрежительный
+В чём ирония встречи с печатником?|Имя печатника из этой деревни стояло под абзацем, где её назвали всего лишь россыпью сараев.|small type
 
 en-62 C1 Наука A Misleading Average
 The average temperature of the pond scarcely varied throughout the trial. A closer look at the readings revealed that the shallow end had warmed by precisely as much as the shaded end had cooled. Our single reassuring figure concealed two quite different habitats.
 Средняя температура пруда почти не менялась на протяжении опыта. При внимательном изучении показаний выяснилось, что вода на мелководье нагрелась ровно настолько, насколько остыла в затенённой части. За одной успокоительной цифрой скрывались две совершенно разные среды обитания.
-average temperature=средняя температура|scarcely=едва ли|throughout=на протяжении|trial=опыт|readings=показания приборов|shallow end=мелководная часть|shaded=затенённый|reassuring=успокоительный|concealed=скрывала|habitats=среды обитания
+average temperature=средняя температура|scarcely=почти не (scarcely varied — почти не менялась)|throughout=на протяжении|trial=опыт|readings=показания приборов|shallow end=мелководная часть|shaded=затенённый|reassuring=успокоительный|concealed=скрывала|habitats=среды обитания
 Почему средняя температура почти не менялась?|Одинаковые по величине потепление и охлаждение в разных частях пруда компенсировали друг друга.|average temperature
 
 en-63 C1 Искусство Catalogue of Absences
 Having been denied permission to photograph the collection, the critic sketched the visitors instead. The set of a jaw, a hand arrested halfway to a pocket, a child on tiptoe. The curator identified every painting from its effect on a stranger.
 Не получив разрешения фотографировать коллекцию, критик принялся зарисовывать посетителей. Сжатая челюсть, рука, застывшая на полпути к карману, ребёнок на цыпочках. Куратор узнал каждую картину по тому, как она подействовала на незнакомого человека.
-denied permission=получив отказ в разрешении|critic=критик|sketched=делал наброски|instead=вместо этого|jaw=челюсть|arrested=застывшая|halfway=на полпути|on tiptoe=на цыпочках|curator=куратор|identified=опознал
+denied permission=отказали в разрешении (be denied permission — не получить разрешения)|critic=критик|sketched=делал наброски|instead=вместо этого|jaw=челюсть|arrested=застывшая|halfway=на полпути|on tiptoe=на цыпочках|curator=куратор|identified=опознал
 Что помогло куратору узнать картины, которых не было на рисунках?|Позы и выражения лиц смотревших на них посетителей.|identified
 
 en-64 C1 Мастерская A Bell for Snow
 The foundry received an unusual order from a mountain parish. Its bell had to carry through a blizzard without startling the cattle in the adjoining yard. The founder spent a winter listening at successive bends in the road before he ventured to cast it.
 Из горного прихода в литейную мастерскую поступил необычный заказ. Звон колокола должен был пробиваться сквозь метель и при этом не пугать скот в соседнем дворе. Литейщик целую зиму прислушивался к звукам на каждом повороте дороги, прежде чем решился отлить колокол.
 foundry=литейная мастерская|parish=церковный приход|carry=быть слышным вдали|blizzard=метель|startling=пугая неожиданным звуком|cattle=скот|adjoining=соседний|founder=литейщик|bends=повороты|cast=отлить из металла
-Какие два условия было трудно совместить?|Колокол должно быть слышно в метель, но вблизи он не должен пугать скот.|carry
+Какие два условия было трудно совместить?|Звон должен быть слышен сквозь метель и при этом не пугать скот в соседнем дворе.|carry
 
 en-65 C2 Город The Unofficial Address
 The lane had been duly renamed, the enamel plaques affixed and the municipal registers amended. Yet an ambulance dispatched to the new address had to be waved down by the very greengrocer whose defunct stall, until that morning, had served as the district’s sole unambiguous landmark.
@@ -606,13 +606,13 @@ lane=переулок|duly=в установленном порядке|plaques=
 
 en-66 C2 Путешествия Customs Declaration
 Asked to declare anything of value, my grandmother produced a handful of soil wrapped in a crumbling railway timetable. The official, constrained by quarantine regulations, confiscated the soil. He then spent the better part of an hour painstakingly reassembling the timetable with transparent tape.
-Когда бабушку попросили предъявить все ценности, она достала горсть земли, завёрнутую в рассыпающееся расписание поездов. Чиновник, связанный карантинными правилами, изъял землю. Затем он потратил почти час, кропотливо склеивая расписание прозрачной лентой.
+Когда бабушку попросили задекларировать всё ценное, она достала горсть земли, завёрнутую в рассыпающееся расписание поездов. Чиновник, связанный карантинными правилами, изъял землю. Затем он бо́льшую часть часа кропотливо склеивал расписание прозрачной лентой.
 declare=задекларировать|produced=достала и предъявила|handful=горсть|soil=земля, почва|crumbling=рассыпающееся|railway timetable=расписание поездов|constrained by=связанный требованиями|confiscated=изъял|the better part of=бо́льшую часть|painstakingly=кропотливо
-Как чиновник проявил участие, соблюдая правила?|Он изъял землю, но аккуратно восстановил памятное расписание.|painstakingly
+Как чиновник проявил участие, соблюдая правила?|Он изъял землю, а затем сам аккуратно склеил рассыпавшееся расписание.|painstakingly
 
 en-67 C2 Наука The Wrong Silence
 What the astronomers had provisionally construed as a lull in solar activity coincided, to the minute, with the caretaker’s rounds. To spare his neighbours the incessant hum, he had taken to switching off the amplifier whenever he swept the stairwell.
-То, что астрономы предварительно сочли затишьем в солнечной активности, с точностью до минуты совпадало с обходами смотрителя. Чтобы избавить соседей от непрестанного гула, он повадился выключать усилитель всякий раз, когда подметал лестничную клетку.
+То, что астрономы предварительно сочли затишьем в солнечной активности, с точностью до минуты совпадало с обходами смотрителя. Чтобы избавить соседей от непрестанного гула, он взял за привычку выключать усилитель всякий раз, когда подметал лестничную клетку.
 provisionally=предварительно|construed as=истолковали как|lull=затишье|coincided=совпадало|rounds=обходы|spare=избавить от|incessant hum=непрестанный гул|had taken to=взял за привычку|amplifier=усилитель|stairwell=лестничная клетка
 Что заставляет сомневаться в астрономическом объяснении пауз?|Они в точности совпадали с отключением усилителя во время уборки.|amplifier
 

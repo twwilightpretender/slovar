@@ -63,13 +63,13 @@ jobs:
           bash desktop/pack-tools/ci-package.sh
           python3 desktop/test/verify_release_test.py
           python3 desktop/pack-tools/verify_release.py --version "$(node -p "require('./desktop/package.json').version")" --target "$TARGET" "$RUNNER_TEMP/preview"
-      - name: Verify the isolated 0.9.2 sync preview
+      - name: Verify the isolated 0.9.3 sync preview
         env:
           TARGET: ${{ matrix.target }}
           VITE_PLATINUM_ROOM: '1'
         run: |
           set -euo pipefail
-          node --test sync/pairing.test.mjs sync/lab.test.mjs sync/beta.test.mjs sync/automatic.test.mjs sync/server-backup.test.mjs sync/host.test.mjs
+          node --test sync/pairing.test.mjs sync/lab.test.mjs sync/beta.test.mjs sync/automatic.test.mjs sync/server-backup.test.mjs sync/host.test.mjs sync/host-restore.test.mjs
           beta="$RUNNER_TEMP/isolated-beta"
           node desktop/beta/prepare.mjs "$beta"
           cmp desktop/packs/Platinum-Start-8.zip "$beta/desktop/dist/Platinum-Start-8.zip"
@@ -82,11 +82,11 @@ jobs:
           for file in *.zip; do mv -- "$file" "${file%.zip}-preview.1-unsigned.zip"; done
           sha256sum -- *.zip > SHA256SUMS
           sha256sum --check --strict SHA256SUMS
-          python3 "$GITHUB_WORKSPACE/desktop/pack-tools/verify_release.py" --version 0.9.2-preview.1 --target "$TARGET" "$RUNNER_TEMP/beta"
-      - name: Save the 0.9.2 preview separately for seven days
+          python3 "$GITHUB_WORKSPACE/desktop/pack-tools/verify_release.py" --version 0.9.3-preview.1 --target "$TARGET" "$RUNNER_TEMP/beta"
+      - name: Save the 0.9.3 preview separately for seven days
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: Platinum-0.9.2-preview.1-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
+          name: Platinum-0.9.3-preview.1-${{ matrix.target }}-unsigned-${{ steps.starter.outputs.edition }}
           path: ${{ runner.temp }}/beta
           if-no-files-found: error
           retention-days: 7

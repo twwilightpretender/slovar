@@ -13,6 +13,9 @@ async function digest(file){
   for await(const data of createReadStream(file))hash.update(data);
   return hash.digest('hex');
 }
+async function validStarter(file){
+  return (await fs.stat(file)).size===50719736&&await digest(file)===sha;
+}
 async function installStarter(profile,assets,choose){
   const root=path.join(profile,'Dictionaries','Platinum-Start');
   // Never update in place. If the user modified files in this folder, keep them.
@@ -24,7 +27,7 @@ async function installStarter(profile,assets,choose){
   let zip=path.join(assets,name);
   if(!await fs.stat(zip).catch(()=>null))zip=await choose();
   if(!zip)return;
-  if((await fs.stat(zip)).size!==50719736||await digest(zip)!==sha)
+  if(!await validStarter(zip))
     throw Error('Нужен оригинальный архив Platinum-Start-8.zip. Контрольная сумма не совпала.');
   const parent=path.dirname(root);
   await fs.mkdir(parent,{recursive:true});
@@ -43,4 +46,4 @@ async function installStarter(profile,assets,choose){
     return root;
   }finally{await fs.rm(tmp,{recursive:true,force:true});}
 }
-module.exports={installStarter};
+module.exports={installStarter,validStarter,starterName:name,digest};

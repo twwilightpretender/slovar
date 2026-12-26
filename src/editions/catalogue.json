@@ -7183,7 +7183,7 @@
     "text": "We ride a bus to the sea. At the last stop I take off my shoes. The driver laughs. There are still six streets between us and the beach.",
     "translation": "Мы едем на автобусе к морю. На конечной я снимаю обувь. Водитель смеётся. До пляжа нам ещё шесть улиц.",
     "question": "Почему пассажир слишком рано разулся?",
-    "answer": "От конечной остановки ещё довольно далеко до пляжа.",
+    "answer": "Между конечной остановкой и пляжем ещё шесть улиц.",
     "focus": "last stop",
     "lesson": {
       "title": "The Last Stop",
@@ -7419,7 +7419,7 @@
         {
           "language": "en",
           "front": "makes",
-          "back": "готовит\n\nShe makes six small loaves and one big loaf."
+          "back": "печёт (о хлебе)\n\nShe makes six small loaves and one big loaf."
         },
         {
           "language": "en",
@@ -7536,7 +7536,7 @@
     "level": "A2",
     "theme": "Путешествия",
     "text": "We walked uphill for an hour to see a famous lake. A white cloud covered everything. Dad bought a postcard at the café and held it up. For once the whole family agreed on the view.",
-    "translation": "Мы час поднимались в гору, чтобы увидеть знаменитое озеро. Белое облако закрыло всё вокруг. Папа купил в кафе открытку и поднял её перед нами. На этот раз вся семья сошлась во мнении о виде.",
+    "translation": "Мы час поднимались в гору, чтобы увидеть знаменитое озеро. Белое облако закрыло всё вокруг. Папа купил в кафе открытку и поднял её перед нами. В кои-то веки вся семья сошлась во мнении насчёт пейзажа.",
     "question": "Где семья увидела озеро?",
     "answer": "На открытке, поскольку облако скрыло само озеро.",
     "focus": "postcard",
@@ -7576,7 +7576,7 @@
         {
           "language": "en",
           "front": "held it up",
-          "back": "поднял её перед собой\n\nDad bought a postcard at the café and held it up."
+          "back": "поднял её, чтобы показать\n\nDad bought a postcard at the café and held it up."
         },
         {
           "language": "en",
@@ -7591,7 +7591,7 @@
         {
           "language": "en",
           "front": "view",
-          "back": "вид\n\nFor once the whole family agreed on the view."
+          "back": "вид, пейзаж\n\nFor once the whole family agreed on the view."
         }
       ]
     }
@@ -7607,7 +7607,7 @@
     "level": "A2",
     "theme": "Наука",
     "text": "The ice in my metal lunch box melted first. Before lunch my friend wrapped hers in a thick towel. We used the same boxes and the same amount of ice. Next time I will pack a towel too.",
-    "translation": "Лёд в моей металлической коробке для завтрака растаял первым. Перед обедом подруга обернула свою коробку толстым полотенцем. Коробки были одинаковые, льда мы взяли поровну. В следующий раз я тоже возьму полотенце.",
+    "translation": "Лёд в моей металлической коробке для обеда растаял первым. Перед обедом подруга обернула свою коробку толстым полотенцем. Коробки были одинаковые, льда мы взяли поровну. В следующий раз я тоже возьму полотенце.",
     "question": "Чем различались условия для двух порций льда?",
     "answer": "Одну из одинаковых коробок обернули полотенцем.",
     "focus": "wrapped",
@@ -7627,7 +7627,7 @@
         {
           "language": "en",
           "front": "lunch box",
-          "back": "коробка для завтрака\n\nThe ice in my metal lunch box melted first."
+          "back": "коробка для обеда, ланчбокс\n\nThe ice in my metal lunch box melted first."
         },
         {
           "language": "en",
@@ -7749,7 +7749,7 @@
     "level": "A2",
     "theme": "Мастерская",
     "text": "My first dress had a pocket on the wrong side. I wanted to take it off, but my aunt slipped a note into it. Now I sew a secret pocket inside every coat I make.",
-    "translation": "На первом платье, которое я сшила, карман оказался с изнанки. Я хотела его отпороть, но тётя сунула туда записку. Теперь я пришиваю потайной карман к подкладке каждого пальто.",
+    "translation": "На моём первом платье карман оказался с изнанки. Я хотела его отпороть, но тётя сунула туда записку. Теперь я пришиваю потайной карман с внутренней стороны каждого пальто, которое шью.",
     "question": "Как тётя подсказала новое назначение кармана?",
     "answer": "Она спрятала в нём записку.",
     "focus": "slipped",
@@ -7774,7 +7774,7 @@
         {
           "language": "en",
           "front": "take it off",
-          "back": "убрать его\n\nI wanted to take it off, but my aunt slipped a note into it."
+          "back": "убрать его (здесь — отпороть карман)\n\nI wanted to take it off, but my aunt slipped a note into it."
         },
         {
           "language": "en",
@@ -7891,9 +7891,9 @@
     "level": "B1",
     "theme": "Путешествия",
     "text": "My ticket said platform four, but the station only had two tracks. A porter pointed across the square. There, behind the fruit stalls, another station bore exactly the same name. The town had grown around both.",
-    "translation": "В билете значилась четвёртая платформа, но на станции было всего два пути. Носильщик указал на другую сторону площади. Там, за фруктовыми рядами, стоял ещё один вокзал с точно таким же названием. Город вырос вокруг обоих.",
-    "question": "Почему название на вокзале не помогло найти платформу?",
-    "answer": "На площади два одноимённых вокзала с разными платформами.",
+    "translation": "В билете значилась четвёртая платформа, но на станции было всего два пути. Носильщик указал на другую сторону площади. Там, за фруктовыми рядами, была ещё одна станция с точно таким же названием. Город вырос вокруг обеих.",
+    "question": "Почему по названию станции нельзя было понять, где искать четвёртую платформу?",
+    "answer": "По разные стороны площади находились две станции с одинаковым названием.",
     "focus": "name",
     "lesson": {
       "title": "Platform Four",
@@ -8104,7 +8104,7 @@
     "level": "B1",
     "theme": "Мастерская",
     "text": "A bicycle arrived in pieces, each screw sealed in its own envelope. The owner had numbered the envelopes in pencil. On the last one he had written a question. Could we teach him to put it back together?",
-    "translation": "Велосипед привезли по частям, каждый винтик был запечатан в отдельном конверте. Хозяин пронумеровал конверты карандашом. На последнем он написал вопрос. Не могли бы мы научить его снова собирать велосипед?",
+    "translation": "Велосипед привезли в разобранном виде, каждый винтик был запечатан в отдельном конверте. Хозяин пронумеровал конверты карандашом. На последнем он написал вопрос. Не могли бы мы научить его, как собрать велосипед заново?",
     "question": "О какой услуге просит владелец велосипеда?",
     "answer": "Он хочет сам научиться собирать велосипед из деталей.",
     "focus": "put it back together",
@@ -8176,7 +8176,7 @@
     "theme": "Город",
     "text": "The council lent us a vacant lot until building work began. We grew tomatoes in old shopping carts. When the trucks finally arrived, a dozen neighbours pushed the entire harvest down the street to a schoolyard.",
     "translation": "Муниципалитет разрешил нам пользоваться пустырём до начала стройки. Мы выращивали помидоры в старых магазинных тележках. Когда наконец приехали грузовики, дюжина соседей покатила весь урожай по улице в школьный двор.",
-    "question": "Как соседям удалось быстро перевезти огород?",
+    "question": "Как соседям удалось перевезти огород в школьный двор?",
     "answer": "Помидоры с самого начала росли в тележках на колёсах.",
     "focus": "shopping carts",
     "lesson": {
@@ -8220,7 +8220,7 @@
         {
           "language": "en",
           "front": "pushed",
-          "back": "толкая, покатили\n\nWhen the trucks finally arrived, a dozen neighbours pushed the entire harvest down the street to a schoolyard."
+          "back": "покатили перед собой\n\nWhen the trucks finally arrived, a dozen neighbours pushed the entire harvest down the street to a schoolyard."
         },
         {
           "language": "en",
@@ -8246,7 +8246,7 @@
     "level": "B2",
     "theme": "Путешествия",
     "text": "We had paid extra for a cabin facing west so that we could watch the sunset in private. Halfway through dinner the ferry turned round to pick up a stranded sailor. The cheapest seats on board had the finest view.",
-    "translation": "Мы доплатили за каюту с окнами на запад, чтобы полюбоваться закатом вдвоём. Посреди ужина паром развернулся, чтобы подобрать моряка, терпевшего бедствие. Лучший вид открылся с самых дешёвых мест на борту.",
+    "translation": "Мы доплатили за каюту с окнами на запад, чтобы полюбоваться закатом без посторонних. Посреди ужина паром развернулся, чтобы подобрать моряка, терпевшего бедствие. Лучший вид открылся с самых дешёвых мест на борту.",
     "question": "Почему доплата за вид на закат оказалась напрасной?",
     "answer": "Паром развернулся ради спасения моряка, и закат стал виден с другой стороны.",
     "focus": "turned round",
@@ -8318,8 +8318,8 @@
     "theme": "Наука",
     "text": "Our survey showed a sharp decline in visitors to the lavender. Before blaming the cold, we checked the observation sheets. The new volunteer had drawn a little star for each bumblebee. Our spreadsheet had counted only numbers.",
     "translation": "Наше исследование показало резкое сокращение числа насекомых, прилетавших на лаванду. Прежде чем винить холода, мы проверили листы наблюдений. Новый доброволец отмечал каждого шмеля маленькой звёздочкой. Электронная таблица учитывала только числа.",
-    "question": "Почему пока рано говорить об уменьшении числа шмелей?",
-    "answer": "Программа пропустила наблюдения, отмеченные звёздочками.",
+    "question": "Почему исследование могло занизить число насекомых, прилетавших на лаванду?",
+    "answer": "Таблица учитывала только числа, а доброволец отмечал шмелей звёздочками.",
     "focus": "spreadsheet",
     "lesson": {
       "title": "The Uncounted Bees",
@@ -8362,7 +8362,7 @@
         {
           "language": "en",
           "front": "for each",
-          "back": "за каждого\n\nThe new volunteer had drawn a little star for each bumblebee."
+          "back": "на каждого (по звёздочке на каждого шмеля)\n\nThe new volunteer had drawn a little star for each bumblebee."
         },
         {
           "language": "en",
@@ -8390,7 +8390,7 @@
     "text": "While cleaning the portrait, a conservator uncovered a second hand beneath the varnish. It rested on the sitter’s shoulder. The museum had called the picture Solitude for nearly a century. The label is now blank.",
     "translation": "Очищая портрет, реставратор обнаружила под лаком ещё одну руку. Она лежала на плече модели. Почти целое столетие в музее называли картину «Одиночество». Теперь на табличке пусто.",
     "question": "Почему прежнее название картины вызвало сомнения?",
-    "answer": "Рука на плече модели указывает на присутствие ещё одного человека.",
+    "answer": "Судя по руке на плече модели, на картине мог быть и другой человек.",
     "focus": "shoulder",
     "lesson": {
       "title": "Under the Varnish",
@@ -8459,9 +8459,9 @@
     "level": "B2",
     "theme": "Мастерская",
     "text": "The apprentice could carve a spoon as thin as a leaf. Yet every sample slid into the soup. His master gave him a bowl and a blunt knife. By supper he had learnt to leave more wood in the handle.",
-    "translation": "Подмастерье умел вырезать ложку тонкую, как лист. И всё же каждый образец соскальзывал в суп. Мастер дал ему миску и тупой нож. К ужину юноша научился оставлять в ручке больше дерева.",
-    "question": "Как подмастерье изменил конструкцию ложки?",
-    "answer": "Он оставил ручку более массивной, чтобы изменить равновесие ложки.",
+    "translation": "Ученик умел вырезать ложку толщиной с листок. И всё же каждый образец соскальзывал в суп. Мастер дал ему миску и тупой нож. К ужину ученик научился оставлять в ручке больше дерева.",
+    "question": "Как ученик изменил конструкцию ложки?",
+    "answer": "Он стал оставлять в ручке больше дерева, и она стала тяжелее.",
     "focus": "handle",
     "lesson": {
       "title": "A Question of Balance",
@@ -8469,7 +8469,7 @@
         {
           "language": "en",
           "front": "apprentice",
-          "back": "подмастерье\n\nThe apprentice could carve a spoon as thin as a leaf."
+          "back": "ученик мастера\n\nThe apprentice could carve a spoon as thin as a leaf."
         },
         {
           "language": "en",
@@ -8530,9 +8530,9 @@
     "level": "B2",
     "theme": "Город",
     "text": "A laundrette near the hospital never locks its doors. At three in the morning the machines are usually idle, yet every chair is taken. Families waiting for news have discovered that the owner keeps a kettle boiling.",
-    "translation": "Прачечная самообслуживания рядом с больницей никогда не закрывается. В три часа ночи машины обычно простаивают, а все стулья заняты. Семьи, ожидающие новостей, узнали, что у хозяина всегда наготове горячий чайник.",
-    "question": "Почему прачечная полна даже при выключенных машинах?",
-    "answer": "Родственники пациентов приходят туда ждать новостей за горячим чаем.",
+    "translation": "Прачечная самообслуживания рядом с больницей никогда не закрывается. В три часа ночи стиральные машины обычно простаивают, а все стулья заняты. Семьи, ожидающие новостей, узнали, что у хозяина всегда кипит чайник.",
+    "question": "Почему ночью в прачечной заняты все стулья, хотя машины обычно простаивают?",
+    "answer": "Семьи ждут там вестей из больницы. У хозяина всегда кипит чайник.",
     "focus": "waiting for",
     "lesson": {
       "title": "Open All Night",
@@ -8580,7 +8580,7 @@
         {
           "language": "en",
           "front": "keeps",
-          "back": "поддерживает\n\nFamilies waiting for news have discovered that the owner keeps a kettle boiling."
+          "back": "поддерживает (keeps a kettle boiling — у него всегда кипит чайник)\n\nFamilies waiting for news have discovered that the owner keeps a kettle boiling."
         },
         {
           "language": "en",
@@ -8603,7 +8603,7 @@
     "text": "On arriving at the island, I realised that my suitcase had stayed on the mainland. The boatman promised to fetch it at dawn. Meanwhile the innkeeper found me a shirt embroidered with the name of a rival inn.",
     "translation": "Добравшись до острова, я понял, что мой чемодан остался на материке. Лодочник пообещал привезти его на рассвете. Тем временем хозяин гостиницы нашёл мне рубашку с вышитым названием гостиницы конкурента.",
     "question": "Почему путешественнику понадобилась чужая рубашка?",
-    "answer": "Его багаж остался на материке до следующего утра.",
+    "answer": "Его чемодан остался на материке, а лодочник обещал привезти его только на рассвете.",
     "focus": "mainland",
     "lesson": {
       "title": "The Wrong Shore",
@@ -8743,7 +8743,7 @@
     "level": "C1",
     "theme": "Искусство",
     "text": "A sudden loss of voice thrust an understudy into the spotlight. She delivered every line flawlessly, including a whispered reminder intended for the leading man. Within a week the audience had come to expect that small kindness from the queen.",
-    "translation": "Из-за внезапной потери голоса у актрисы в центре внимания оказалась дублёрша. Она безупречно произнесла все реплики, включая подсказку шёпотом для исполнителя главной роли. Через неделю зрители уже ждали от королевы этого маленького проявления доброты.",
+    "translation": "Из-за внезапной потери голоса у актрисы в центре внимания оказалась дублёрша. Она безупречно произнесла все реплики, включая подсказку шёпотом для исполнителя главной мужской роли. Уже на первой неделе зрители привыкли ждать от королевы этого маленького проявления доброты.",
     "question": "Как служебная подсказка превратилась в часть роли?",
     "answer": "Зрители приняли её за добрый поступок королевы и стали каждый раз его ждать.",
     "focus": "whispered reminder",
@@ -8886,7 +8886,7 @@
     "theme": "Город",
     "text": "For decades commuters had cut through the hotel lobby. When a new manager barred the passage, the florist at the entrance lost half her trade. She offered to pay for a strip of carpet, precisely as wide as the vanished stream of feet.",
     "translation": "Десятилетиями горожане по пути на работу срезали дорогу через вестибюль гостиницы. Когда новый управляющий перекрыл проход, цветочница у входа лишилась половины выручки. Она предложила оплатить ковровую дорожку шириной ровно с исчезнувший поток пешеходов.",
-    "question": "Зачем цветочнице предлагать гостинице ковровую дорожку?",
+    "question": "Зачем цветочница предложила оплатить ковровую дорожку для гостиницы?",
     "answer": "Она надеется вернуть проходивших через вестибюль покупателей.",
     "focus": "trade",
     "lesson": {
@@ -8956,9 +8956,9 @@
     "level": "C1",
     "theme": "Путешествия",
     "text": "The guidebook dismissed the village as a scattering of sheds. Stranded there by a landslide, we found a violin school, a thriving press and the very printer whose name appeared in small type beneath that dismissive paragraph.",
-    "translation": "Путеводитель отмахнулся от деревни, назвав её горсткой сараев. Застряв там из-за оползня, мы обнаружили школу скрипичной игры, процветающее издательство и того самого печатника, чьё имя стояло мелким шрифтом под пренебрежительным абзацем.",
+    "translation": "Путеводитель пренебрежительно назвал деревню россыпью сараев. Застряв там из-за оползня, мы обнаружили школу скрипичной игры, процветающее издательство и того самого печатника, чьё имя стояло мелким шрифтом под пренебрежительным абзацем.",
     "question": "В чём ирония встречи с печатником?",
-    "answer": "Его имя напечатано под абзацем, отрицающим, что в деревне есть что-то интересное.",
+    "answer": "Имя печатника из этой деревни стояло под абзацем, где её назвали всего лишь россыпью сараев.",
     "focus": "small type",
     "lesson": {
       "title": "An Unreliable Guide",
@@ -8976,7 +8976,7 @@
         {
           "language": "en",
           "front": "a scattering of",
-          "back": "немного разбросанных тут и там\n\nThe guidebook dismissed the village as a scattering of sheds."
+          "back": "россыпь, несколько разбросанных тут и там\n\nThe guidebook dismissed the village as a scattering of sheds."
         },
         {
           "language": "en",
@@ -9042,7 +9042,7 @@
         {
           "language": "en",
           "front": "scarcely",
-          "back": "едва ли\n\nThe average temperature of the pond scarcely varied throughout the trial."
+          "back": "почти не (scarcely varied — почти не менялась)\n\nThe average temperature of the pond scarcely varied throughout the trial."
         },
         {
           "language": "en",
@@ -9108,7 +9108,7 @@
         {
           "language": "en",
           "front": "denied permission",
-          "back": "получив отказ в разрешении\n\nHaving been denied permission to photograph the collection, the critic sketched the visitors instead."
+          "back": "отказали в разрешении (be denied permission — не получить разрешения)\n\nHaving been denied permission to photograph the collection, the critic sketched the visitors instead."
         },
         {
           "language": "en",
@@ -9171,7 +9171,7 @@
     "text": "The foundry received an unusual order from a mountain parish. Its bell had to carry through a blizzard without startling the cattle in the adjoining yard. The founder spent a winter listening at successive bends in the road before he ventured to cast it.",
     "translation": "Из горного прихода в литейную мастерскую поступил необычный заказ. Звон колокола должен был пробиваться сквозь метель и при этом не пугать скот в соседнем дворе. Литейщик целую зиму прислушивался к звукам на каждом повороте дороги, прежде чем решился отлить колокол.",
     "question": "Какие два условия было трудно совместить?",
-    "answer": "Колокол должно быть слышно в метель, но вблизи он не должен пугать скот.",
+    "answer": "Звон должен быть слышен сквозь метель и при этом не пугать скот в соседнем дворе.",
     "focus": "carry",
     "lesson": {
       "title": "A Bell for Snow",
@@ -9311,9 +9311,9 @@
     "level": "C2",
     "theme": "Путешествия",
     "text": "Asked to declare anything of value, my grandmother produced a handful of soil wrapped in a crumbling railway timetable. The official, constrained by quarantine regulations, confiscated the soil. He then spent the better part of an hour painstakingly reassembling the timetable with transparent tape.",
-    "translation": "Когда бабушку попросили предъявить все ценности, она достала горсть земли, завёрнутую в рассыпающееся расписание поездов. Чиновник, связанный карантинными правилами, изъял землю. Затем он потратил почти час, кропотливо склеивая расписание прозрачной лентой.",
+    "translation": "Когда бабушку попросили задекларировать всё ценное, она достала горсть земли, завёрнутую в рассыпающееся расписание поездов. Чиновник, связанный карантинными правилами, изъял землю. Затем он бо́льшую часть часа кропотливо склеивал расписание прозрачной лентой.",
     "question": "Как чиновник проявил участие, соблюдая правила?",
-    "answer": "Он изъял землю, но аккуратно восстановил памятное расписание.",
+    "answer": "Он изъял землю, а затем сам аккуратно склеил рассыпавшееся расписание.",
     "focus": "painstakingly",
     "lesson": {
       "title": "Customs Declaration",
@@ -9382,7 +9382,7 @@
     "level": "C2",
     "theme": "Наука",
     "text": "What the astronomers had provisionally construed as a lull in solar activity coincided, to the minute, with the caretaker’s rounds. To spare his neighbours the incessant hum, he had taken to switching off the amplifier whenever he swept the stairwell.",
-    "translation": "То, что астрономы предварительно сочли затишьем в солнечной активности, с точностью до минуты совпадало с обходами смотрителя. Чтобы избавить соседей от непрестанного гула, он повадился выключать усилитель всякий раз, когда подметал лестничную клетку.",
+    "translation": "То, что астрономы предварительно сочли затишьем в солнечной активности, с точностью до минуты совпадало с обходами смотрителя. Чтобы избавить соседей от непрестанного гула, он взял за привычку выключать усилитель всякий раз, когда подметал лестничную клетку.",
     "question": "Что заставляет сомневаться в астрономическом объяснении пауз?",
     "answer": "Они в точности совпадали с отключением усилителя во время уборки.",
     "focus": "amplifier",

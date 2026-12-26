@@ -318,6 +318,49 @@ export function installBeta(flush){
         'The built-in server will stop for all devices and its database will move to the archive. Back up your server first.'))]:[]),
       ...(pending?[help(t('Не отправлено · ','Unsent · ')+pending),consent.box]:[]),password.box,row(save,home()));
   }
+  function restoreForm(){
+    const pass=field('restore-pass',t('Местный пароль владельца','Owner’s local password'),'password');
+    pass.input.maxLength=512;
+    const hash=field('restore-sha',t('SHA-256 из отдельной квитанции, если есть','SHA-256 from a separate receipt, if available'));
+    hash.input.spellcheck=false;hash.input.maxLength=80;
+    const choose=button('choose-snapshot',t('Проверить копию…','Check backup…'),async()=>{
+      const password=pass.input.value,sha256=hash.input.value.trim().toLowerCase();
+      if(password.length<12){
+        status.textContent=t('Введите пароль от 12 символов.','Enter at least 12 characters.');return;
+      }
+      if(sha256&&!/^[a-f0-9]{64}$/.test(sha256)){
+        status.textContent=t('В SHA-256 должно быть 64 шестнадцатеричных знака.','SHA-256 must contain 64 hexadecimal digits.');return;
+      }
+      pass.input.value='';
+      const result=await call('restoreServer',{password,sha256:sha256||undefined});
+      if(!result){status.textContent=t('Восстановление отменено.','Restore cancelled.');return;}
+      if(result.error){
+        status.textContent=({
+          stale:t('Копия старее известной истории или расходится с ней. Найдите последнюю копию этого сервера.',
+            'The backup predates or conflicts with known changes. Find the latest backup from this server.'),
+          owner:t('Нужны профиль владельца и копия его встроенного сервера.','Use the owner profile and its own built-in server backup.'),
+          invalid:t('Проверьте папку Platinum-Sync, целостность копии и SHA-256.','Check the Platinum-Sync folder, backup integrity and SHA-256.'),
+          password:t('Пароль не подошёл.','Incorrect password.'),
+          queue:t('Не удалось сверить местную очередь. Сохраните профиль и проверьте его целостность.',
+            'Could not verify the local queue. Back up your profile and check its integrity.')
+        })[result.error]||t('Не удалось завершить восстановление. Проверьте доступ к файлам и место на диске.',
+          'Restore did not complete. Check file access and available storage.');
+        return;
+      }
+      const heading=el('h3',t('Сервер восстановлен','Server restored'));heading.id='pbs-restored';
+      show(heading,help(t('Изменений в копии · ','Changes in backup · ')+result.events),
+        ...(result.archive?[help(t('Предыдущие файлы в папке Sync','Previous files in Sync')),el('code',result.archive)]:[]),
+        help(t('Разблокируйте обмен обычным паролем. Проверьте изменения вручную и пригласите другие устройства заново. Автообмен выключен.',
+          'Unlock with your usual password. Review changes manually and invite your other devices again. Automatic sync is off.')),
+        row(button('home',t('К разблокировке','Go to unlock'),dashboard,true)));
+    },true);
+    show(el('h3',t('Копия встроенного сервера','Built-in server backup')),
+      help(t('На компьютере владельца выберите папку Platinum-Sync с manifest.json и snapshot.sqlite. Сначала сохраните отдельную копию учебного профиля.',
+        'On the owner’s computer choose the Platinum-Sync folder containing manifest.json and snapshot.sqlite. Back up your study profile separately first.')),
+      help(t('Сверьте SHA-256 с сохранённым отдельно значением. Только после проверки появится окно подтверждения.',
+        'Compare SHA-256 with the value saved separately. A confirmation dialog will appear after the checks.')),
+      pass.box,hash.box,row(choose,home()));
+  }
   async function dashboard(){
     if(stopRetry||outcome)return retryView();
     const user=await call('status');
@@ -328,7 +371,8 @@ export function installBeta(flush){
         const unlock=button('unlock',t('Разблокировать','Unlock'),async()=>{
           await call('unlock',{password:pass.input.value});await dashboard();
         },true);
-        show(help(local),pass.box,row(unlock,...(user.recovery?[button('forgot',t('У меня есть код восстановления','Use recovery code'),recover)]:[])));return;
+        show(help(local),pass.box,row(unlock,...(user.recovery?[button('forgot',t('У меня есть код восстановления','Use recovery code'),recover)]:[])),
+          ...(user.canRestore?[row(button('restore-server',t('Восстановить встроенный сервер…','Restore built-in server…'),restoreForm))]:[]));return;
       }
       const endpoint=field('endpoint',t('Адрес частного сервера HTTPS','Private HTTPS server URL'),'url');
       endpoint.input.placeholder='https://sync.example.org';endpoint.input.spellcheck=false;
@@ -595,7 +639,7 @@ export function installBeta(flush){
   }
   const launch=()=>{
     if(!dialog.open){
-      title.textContent=t('Синхронизация · 0.9.2','Sync · 0.9.2');close.setAttribute('aria-label',t('Закрыть','Close'));
+      title.textContent=t('Синхронизация · 0.9.3','Sync · 0.9.3');close.setAttribute('aria-label',t('Закрыть','Close'));
       ++epoch;
       dialog.showModal();
       run(async()=>{

@@ -1,5 +1,5 @@
 'use strict';
-const {app, BrowserWindow, Menu, dialog, ipcMain, session, net, screen, shell} = require('electron');
+const {app, BrowserWindow, Menu, dialog, ipcMain, session, net, screen, shell, clipboard} = require('electron');
 const path = require('node:path');
 const {label,exportDialogs}=require('./runtime/locale.cjs');
 let language='ru';
@@ -10,6 +10,7 @@ const {savePdf}=require('./runtime/save.cjs');
 const {backups}=require('./runtime/backups.cjs');
 const {windowState}=require('./runtime/session.cjs');
 const {installStarter}=require('./runtime/starter.cjs');
+const {inspectInstallation,resultDialog}=require('./runtime/self-test.cjs');
 const {updates}=require('./runtime/updates.cjs');
 const version=require('./package.json').version;
 const mac=process.platform==='darwin';
@@ -224,6 +225,23 @@ async function exportReport(){
   const report=health.report(version,updater.info().version,app.getAppMetrics());
   await require('node:fs/promises').writeFile(choice.filePath,JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
 }
+let checkingInstallation=false;
+async function checkInstallation(){
+  if(checkingInstallation)return;
+  checkingInstallation=true;
+  const prompt=options=>window&&!window.isDestroyed()?dialog.showMessageBox(window,options):dialog.showMessageBox(options);
+  try{
+    const checks=await inspectInstallation({profile:app.getPath('userData'),assets,bundled:path.join(__dirname,'dist')});
+    const info=health.report(version,updater.info().version,[]);
+    const result=resultDialog(checks,info,app.getName(),language);
+    if((await prompt(result)).response===1){
+      await clipboard.writeText(result.message+'\n'+result.detail)
+        .catch(()=>prompt({type:'warning',message:t('Не удалось скопировать результат.')}));
+    }
+  }catch{
+    await prompt({type:'warning',message:t('Не удалось завершить проверку.')}).catch(()=>{});
+  }finally{checkingInstallation=false;}
+}
 function menu(){
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(mac?[{role:'appMenu'}]:[]),
@@ -265,6 +283,7 @@ function menu(){
       {label:t('Знакомство и перенос данных'),click:()=>command('welcome')},
       {label:t('Руководство'),accelerator:'F1',click:helpWindow},
       {label:t('Сохранить отчёт диагностики…'),click:()=>exportReport().catch(()=>report(Error('Выберите новое имя файла отчёта.')))},
+      {label:t('Проверить установку…'),click:checkInstallation},
       {label:t('О программе'),click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:t('Предварительная версия для компьютера. Словари и книги открываются на этом устройстве.')})}
     ]}
   ]));

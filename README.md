@@ -10,7 +10,7 @@
 | [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
 | [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 170 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
 
-### Настольная версия 0.8.3
+### Настольная версия 0.8.4
 
 В рабочей ветке доступно [добавление недостающих карточек из полной копии](docs/profile-recovery.ru.md). При совпадении идентификаторов остаются местные оценки и расписание. Для разового переноса не нужен сервер.
 
@@ -25,7 +25,11 @@
 
 [Что изменилось в 34 уроках](docs/readers-review-09.ru.md) · [Инструкция по установке](desktop/PACKAGING.md)
 
-### Автообмен 0.9.2 Preview
+В меню **Справка → Проверить установку…** можно без сети проверить доступ к профилю, место на диске, компоненты PDF и OCR, файлы приложения и стартовый архив. В английском сборнике [уточнены 22 урока](docs/readers-review-en.ru.md). При повторном импорте сохраняются оценки и заметки.
+
+### Автообмен 0.9.3 Preview
+
+Владелец встроенного сервера может восстановить его из папки Platinum-Sync через окно заблокированного обмена. Понадобятся исходный профиль и пароль владельца. Другие устройства придётся пригласить заново.
 
 [Подключение устройств](desktop/beta/README.md) теперь поддерживает приглашения с адресом HTTPS, отмену приглашения и автоматическую проверку заявки. Владелец подтверждает устройство по восьми знакам. Если в очереди остались правки из снятой категории, отправка останавливается.
 
@@ -37,7 +41,7 @@
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.8.3 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **0.8.4 desktop preview** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 

@@ -196,13 +196,19 @@ assert.equal(digest(additions.map(e=>[e.id,e.title,e.source,e.text])),
   'feecf8b831db9e66e6610a6d015528845c45fa9ab1cb5217ee83c205874d1cea');
 const additionalChanges=JSON.parse(readFileSync('src/editions/revisions-09.json','utf8'));
 const previousLessons=structuredClone(additions.map(e=>e.lesson));
-for(const {title,language,front,quote,previous,current} of additionalChanges){
-  const lesson=previousLessons.find(l=>l.title===title);
-  const old=lesson.cards.find(c=>c.front===front&&c.language===language);
-  assert.notEqual(current,previous);
-  assert.equal(old.back,current+'\n\n'+quote);
-  old.back=previous+'\n\n'+quote;
+function undoCorrections(changes){
+  for(const {title,language,front,quote,previous,current} of changes){
+    const lesson=previousLessons.find(l=>l.title===title);
+    const old=lesson.cards.find(c=>c.front===front&&c.language===language);
+    assert.notEqual(current,previous);
+    assert.equal(old.back,current+'\n\n'+quote);
+    old.back=previous+'\n\n'+quote;
+  }
 }
+// 0.9.2 (6e53e97) already included the French and German review.
+undoCorrections(additionalChanges.filter(c=>c.language==='en'));
+assert.equal(digest(previousLessons),'78d1e35fb98cc25b43fc119fe75b118ca120a1a3eb05a64bf246d9d4309576ed');
+undoCorrections(additionalChanges.filter(c=>c.language!=='en'));
 assert.equal(digest(previousLessons),'29d960425fce35a58df0bb6d6dcdff876a924cafe73358d8d821e12f29d1c44f');
 const affected=new Set(additionalChanges.map(c=>c.title));
 const priorProfile=new Store();
@@ -210,9 +216,15 @@ for(const lesson of previousLessons.filter(l=>affected.has(l.title))){
   assert.equal(m.planLesson(store,lesson).added,0);
   browser.planLesson(priorProfile,lesson).apply();
 }
-const upgradedCard=m.readStudy(priorProfile).find(c=>c.deck===additionalChanges[0].title&&c.front===additionalChanges[0].front);
-const grade=m.reviewCard(upgradedCard,'good',Date.now());
-m.updateStudy(priorProfile,upgradedCard.id,grade,upgradedCard);
+const originalCards=m.readStudy(priorProfile);
+const gradedIds=new Set();
+for(const {title,front} of additionalChanges){
+  const card=originalCards.find(c=>c.deck===title&&c.front===front);
+  assert.ok(card,title+' / '+front);
+  m.updateStudy(priorProfile,card.id,m.reviewCard(card,'good',Date.now()),card);
+  gradedIds.add(card.id);
+}
+assert.equal(gradedIds.size,additionalChanges.length);
 const beforeUpgrade=[...priorProfile];
 for(const {lesson} of additions.filter(e=>affected.has(e.title))){
   const plan=browser.planLesson(priorProfile,lesson);
@@ -221,13 +233,17 @@ for(const {lesson} of additions.filter(e=>affected.has(e.title))){
   plan.apply();
 }
 assert.deepEqual([...priorProfile],beforeUpgrade);
-const personal=structuredClone(additions.find(e=>e.title===upgradedCard.deck).lesson);
-personal.cards.find(c=>c.front===upgradedCard.front).back+=' (личная помета)';
-const unique=browser.planLesson(priorProfile,personal);
-assert.equal(unique.added,1);
-unique.apply();
+for(const language of ['en','fr','de']){
+  const {title,front}=additionalChanges.find(c=>c.language===language);
+  const personal=structuredClone(additions.find(e=>e.title===title).lesson);
+  personal.cards.find(c=>c.front===front).back+=' (личная помета)';
+  const unique=browser.planLesson(priorProfile,personal);
+  assert.equal(unique.added,1);
+  unique.apply();
+  assert.equal(browser.planLesson(priorProfile,personal).added,0);
+}
 const saved=m.readStudy(priorProfile);
-assert.equal(saved.find(c=>c.id===upgradedCard.id).reviews,1);
-assert.ok(saved.some(c=>c.back.endsWith('(личная помета)')));
-console.log('PASS exact 0.8.1 originals and lesson exports, '+additionalChanges.length+
+for(const id of gradedIds)assert.equal(saved.find(c=>c.id===id).reviews,1);
+assert.equal(saved.filter(c=>c.back.endsWith('(личная помета)')).length,3);
+console.log('PASS exact 0.8.1 originals and 0.8.1 / 0.9.2 lesson exports, '+additionalChanges.length+
   ' revised glosses, prior reviews and personal notes preserved');
