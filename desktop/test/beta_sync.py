@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile, os, subprocess, time
 from playwright.sync_api import sync_playwright,expect
 from smoke import launch,desktop,wait,cmd
+from automatic import finish_approval
 
 password='Sample test only 9753'
 def run(pw,root,owner,relay):
@@ -102,7 +103,7 @@ def run(pw,root,owner,relay):
             a.fill('#pbs-match',b.locator('#pt-beta h3').inner_text()[-8:])
             click(a,'approve')
             photo(a,'devices')
-            click(b,'check')
+            finish_approval(b)
             # Even a cards-only restart must stop when the open reader
             # cannot save to disk. Restore storage and retry the same plan.
             b.check('#pbs-cards')

@@ -15,6 +15,8 @@
 .reader-pdf-pin:focus {outline:3px solid #1e6fd1;outline-offset:1px}
 .reader-pdf-markup {
   flex:none;display:flex;align-items:center;gap:3px;border-top:1px solid var(--line);position:relative;
+  /* The palette opens over selectable PDF text (1) and annotation pins (2). */
+  z-index:3;
   padding:4px 8px;container-type:inline-size;
 }
 .reader-pdf-markup[hidden],.reader-pdf-swatches[hidden],.reader-pdf-tip[hidden] {display:none}

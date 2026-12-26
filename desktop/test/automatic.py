@@ -49,6 +49,22 @@ def enroll(page, name, ticket, password):
         page.fill('#pbs-'+key, value)
     click(page,'enroll')
 
+def finish_approval(page):
+    # A background poll can replace the pending view between locating the
+    # button and clicking it. Wait for an idle panel, check in that same
+    # renderer task only if necessary, then require a connected dashboard.
+    page.bring_to_front()
+    page.wait_for_function("""() => {
+        const panel = document.querySelector('#pt-beta[open]:not([aria-busy])')
+        if (!panel) return false
+        if (panel.querySelector('#pbs-connection')) return true
+        const button = panel.querySelector('#pbs-check')
+        if (!button) return false
+        button.click()
+        return true
+    }""", timeout=14000)
+    page.wait_for_selector('#pt-beta[open]:not([aria-busy]) #pbs-connection', timeout=14000)
+
 def pair(a,b,owner,password):
     enroll(a,'Studio',owner,password)
     click(a,'devices')
@@ -58,7 +74,7 @@ def pair(a,b,owner,password):
     click(a,'refresh')
     a.fill('#pbs-match',b.locator('#pt-beta h3').inner_text()[-8:])
     click(a,'approve')
-    click(b,'check')
+    finish_approval(b)
     click(a,'home')
 
 def enable(page, categories=('room','tutor')):
