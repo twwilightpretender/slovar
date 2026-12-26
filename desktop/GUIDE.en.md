@@ -1,16 +1,21 @@
-# Platinum Dict Desktop 1.0.0-rc.2
+# Platinum Dict Desktop 1.0.0-rc.3
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
 [Installation](#installation) · [First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
 
+## Changes in RC3
+
+- **Quick start.** Press **Esc** on the sample or website import screen to return to the first set of choices. Press **Esc** again to close Quick start and keep the main menu open.
+- **Buy me a coffee.** Choose **Save QR** to save a PNG with the same transfer link as before. The SBP payment page lists a limited number of banks. If your bank is missing, try opening the PNG in your banking app’s QR scanner if it supports photos. Some banks do not accept these transfers. Check the recipient and amount before confirming.
+
 ## Installation
 
-The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows the published version. For this release candidate, look for the `desktop-1.0.0-rc.2` tag in [GitHub Releases](https://github.com/twwilightpretender/slovar/releases). The main app uses your regular **Platinum Dict** profile. The separate [0.9.5-preview.1 sync build](beta/README.md) uses **Platinum Dict Preview**.
+The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows the published version. For this release candidate, look for the `desktop-1.0.0-rc.3` tag in [GitHub Releases](https://github.com/twwilightpretender/slovar/releases). The main app uses your regular **Platinum Dict** profile. The separate [0.9.6-preview.1 sync build](beta/README.md) uses **Platinum Dict Preview**.
 
 **Before updating**, save a [full learning profile](#back-up-and-restore) and check that you can open the backup. If your version predates full backups, export the reader archive and your cards separately. Quit the app, using ⌘Q on a Mac. Keep the backup until you have checked your books, grades and review dates after the update.
 
-**Choose one file** starting with `Platinum-Dict-1.0.0-rc.2-`. Download `SHA256SUMS.txt` from the same release. On Windows, check **Settings → System → About → System type**. On a Mac, check **Apple menu → About This Mac** for the chip or processor.
+**Choose one file** starting with `Platinum-Dict-1.0.0-rc.3-`. Download `SHA256SUMS.txt` from the same release. On Windows, check **Settings → System → About → System type**. On a Mac, check **Apple menu → About This Mac** for the chip or processor.
 
 | Computer | Installer or disk image | ZIP archive |
 | --- | --- | --- |
@@ -20,7 +25,7 @@ The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows
 
 **Check the download before opening it.** In Windows PowerShell, type `Get-FileHash -Algorithm SHA256`. In Terminal on a Mac, type `shasum -a 256`. Add a space, drag the downloaded package into the window and press Enter. Compare all 64 characters with the entry for that filename in `SHA256SUMS.txt`, ignoring case. Stop if the filename is missing or the values differ.
 
-These packages lack publisher signatures and Apple notarization. A matching checksum can detect a damaged download but cannot verify the publisher. If SmartScreen or Gatekeeper blocks the app, keep system protections enabled. You can use the [web app](https://twwilightpretender.github.io/slovar/) with its own local library.
+These packages lack publisher signatures and Apple notarization. A matching checksum can detect a damaged download but cannot verify the publisher. Windows or macOS may ask you to confirm the first launch. Continue only if you have verified the file and trust the source. If SmartScreen or Gatekeeper blocks the app, keep system protections enabled. You can use the [web app](https://twwilightpretender.github.io/slovar/) with its own local library.
 
 - **Windows.** Run the EXE installer for your user account and open Platinum Dict from Start. For ZIP, choose **Extract All** in File Explorer, use a fresh folder and open `Platinum Dict.exe` inside it. Both versions use the same local profile.
 - **Mac.** Open the DMG, drag Platinum Dict to Applications and eject the disk image. For ZIP, double-click the archive in Finder and move the app to Applications. Launch it from Applications in either case.
@@ -118,7 +123,7 @@ Keep your backup on another drive. An encrypted export protects that particular 
 - **Possible duplicates.** Open **Data → Duplicates and data integrity**. The report compares both card sides and language, section text in books and loaded dictionary files. Large dictionary samples can give preliminary matches. Run a full check to read matching-size files, verify quotation positions and inspect PDF originals and backup checksums. The report leaves files and review history intact.
 - **Interrupted session.** A crashed window can reopen once. Check the last saved work. If dictionaries were skipped after a crash, refresh them from the File menu. The Help menu can save a local diagnostic report for your review.
 - **Updates.** Update checks are optional. A compatible signed interface update takes effect on a subsequent launch. This release candidate may have no public update feed. Native components require a new application package. An unavailable update service leaves the installed version usable.
-- **Other devices.** This release candidate uses manual transfer. Automatic sync is available only in the separate [0.9.5-preview.1 build](beta/README.md). In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
+- **Other devices.** This release candidate uses manual transfer. Automatic sync is available only in the separate [0.9.6-preview.1 build](beta/README.md). In Sync, choose **Host on this computer** for a local server. A second computer needs an SSH tunnel or a separate HTTPS server. Under **My server**, back up the log separately from your study profile.
 
 ## Run from source
 

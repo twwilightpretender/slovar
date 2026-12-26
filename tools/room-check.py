@@ -46,6 +46,13 @@ def check(page):
         assert support.locator('.ps-note').inner_text() == 'Если словарь тебе нравится, то буду рад твоей поддержке!'
         support.locator('img').evaluate('img => img.decode()')
         assert support.locator('a').get_attribute('href') == support.locator('textarea').input_value()
+        assert 'Сбер' in support.locator('.ps-help summary').inner_text()
+        with page.expect_download() as downloading:
+            support.locator('.ps-save').press('Enter')
+        saved = downloading.value
+        assert saved.suggested_filename == 'Platinum-SBP.png'
+        assert saved.path().read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+        saved.delete()
         page.keyboard.press('Escape')
         page.wait_for_selector('#pd-support', state='detached')
         assert coffee.evaluate('b => document.activeElement === b')

@@ -10,15 +10,15 @@
 | [В программе для Windows и macOS](desktop/README.md) | Выберите «Чтение → Что почитать сегодня?», язык и время. Откройте текст с русским переводом и нажмите «Учить слова». |
 | [С учебным сборником](src/editions/README.md) | Возьмите любую из 30 классических или 170 учебных миниатюр. У каждой есть русский перевод, вопрос и десять карточек с цитатами. [Собрать тетрадь для телефона](tools/editions/README.md). |
 
-### Platinum Dict для Windows и macOS · 1.0.0-rc.2
+### Platinum Dict для Windows и macOS · 1.0.0-rc.3
 
-[Страница скачивания](https://twwilightpretender.github.io/slovar/desktop/) · [Установка и первый запуск](desktop/README.md#установка-и-обновление) · [Что изменилось в RC2](docs/release-1.0-rc2.ru.md)
+[Страница скачивания](https://twwilightpretender.github.io/slovar/desktop/) · [Установка и первый запуск](desktop/README.md#установка-и-обновление) · [Что изменилось в RC3](docs/release-1.0-rc3.ru.md)
 
-Страница скачивания показывает опубликованную версию. Для второго кандидата в релиз ищите тег `desktop-1.0.0-rc.2` в [выпусках на GitHub](https://github.com/twwilightpretender/slovar/releases). В программе есть восемь словарей, 200 коротких текстов с переводом и 2 000 карточек. Читать и заниматься можно без сети.
+Страница скачивания показывает опубликованную версию. Для третьего кандидата в релиз ищите тег `desktop-1.0.0-rc.3` в [выпусках на GitHub](https://github.com/twwilightpretender/slovar/releases). В программе есть восемь словарей, 200 коротких текстов с переводом и 2 000 карточек. Читать и заниматься можно без сети.
 
-В RC2 на маленьких экранах книги в главном меню обходят кнопки. При проверке резервной копии программа показывает имя файла и переводит фокус на результат. Кнопки в настройках получили пояснения для экранного диктора.
+В RC3 клавиша **Esc** возвращает с примера или переноса данных к первому экрану быстрого старта. Повторное нажатие оставляет главное меню открытым. В окне **Автору на кофе** можно сохранить QR-код в PNG. Адрес перевода остался прежним. Список доступных банков ограничен.
 
-**Перед обновлением** сохраните [полную копию с паролем](docs/profile-recovery.ru.md). RC2 открывает ваш обычный профиль. Пакеты без подписи издателя и нотариального заверения Apple. Сверьте SHA-256 по списку из того же выпуска. Если система блокирует запуск, оставьте защиту включённой и пользуйтесь веб-версией.
+**Перед обновлением** сохраните [полную копию с паролем](docs/profile-recovery.ru.md). RC3 открывает ваш обычный профиль. Пакеты без подписи издателя и нотариального заверения Apple. Сверьте SHA-256 по списку из того же выпуска. При первом запуске система может показать предупреждение. Подтвердите запуск, только если проверили файл и доверяете источнику. Если система блокирует запуск, оставьте защиту включённой и пользуйтесь веб-версией.
 
 - **Личный преподаватель.** Откройте занятие из главного меню или нажмите на кота. Выберите книгу, язык и 5, 15, 30 или 60 минут. Потренируйте слова, прочитайте главу и пройдите контрольную. Без своей книги можно попробовать один из трёх коротких рассказов.
 - **Чтение.** В меню «Чтение» можно продолжить книгу с сохранённого места, настроить стартовый экран и подобрать рассказ под запас знакомых слов. Для одновременного поиска в подключённых словарях, книгах, карточках и заметках нажмите **Ctrl+Shift+P** в Windows или **⌘⇧P** на Mac.
@@ -31,7 +31,7 @@
 
 В меню **Справка → Проверить установку…** можно без сети проверить доступ к профилю, место на диске, компоненты PDF и OCR, файлы приложения и стартовый архив. В английском сборнике [уточнены 22 урока](docs/readers-review-en.ru.md). При повторном импорте сохраняются оценки и заметки.
 
-### Обмен между компьютерами · 0.9.5-preview.1
+### Обмен между компьютерами · 0.9.6-preview.1
 
 Владелец встроенного сервера может восстановить его из папки Platinum-Sync через окно заблокированного обмена. Понадобятся исходный профиль и пароль владельца. Другие устройства придётся пригласить заново.
 
@@ -45,7 +45,7 @@
 
 ### English
 
-Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **1.0.0-rc.2 desktop release candidate** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
+Open a book, look up a word across your dictionaries and study the sentence where you found it. The [web app](https://twwilightpretender.github.io/slovar/) stores your personal library in the current browser profile. The **1.0.0-rc.3 desktop release candidate** for Windows and macOS adds a starter dictionary pack, offline OCR, side-by-side translations and 200 short readings with 2,000 contextual cards. The translations and comprehension activities in this collection are in Russian.
 
 [Read the English guide](desktop/GUIDE.en.md) · [Build from source](desktop/GUIDE.en.md#run-from-source) · [Back up or migrate](desktop/GUIDE.en.md#back-up-and-restore)
 

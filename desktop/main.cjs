@@ -354,7 +354,8 @@ else{
       const url=item.getURL();
       if(source!==window?.webContents||!url.startsWith('blob:'+home)){event.preventDefault();return;}
       const name=path.basename(item.getFilename());
-      if(!/\.(txt|json|slovar-archive|pdbak|csv|zip|html|tsv|md)$/i.test(name)){event.preventDefault();return;}
+      const supportQR=name==='Platinum-SBP.png'&&item.getMimeType()==='image/png';
+      if(!/\.(txt|json|slovar-archive|pdbak|csv|zip|html|tsv|md)$/i.test(name)&&!supportQR){event.preventDefault();return;}
       item.setSaveDialogOptions({title:t('Сохранить копию'),defaultPath:path.join(app.getPath('documents'),name)});
     });
     wireFiles();menu();started=true;create();

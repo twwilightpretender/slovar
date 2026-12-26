@@ -33,6 +33,7 @@ export function authorSupport(file?:string){
   }
  }
  if(jsQR(rgba,width,width)?.data!==raw)throw Error('Payment code failed its local round trip.');
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+side+' '+side+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+d+'"/></svg>';
+ // The PNG export uses the intrinsic dimensions so every module lands on whole pixels.
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+side*16+'" height="'+side*16+'" viewBox="0 0 '+side+' '+side+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+d+'"/></svg>';
  return JSON.stringify({url:raw,image:'data:image/svg+xml;base64,'+Buffer.from(svg).toString('base64')});
 }

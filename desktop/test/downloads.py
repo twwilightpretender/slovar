@@ -85,14 +85,15 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('SLOVAR_BROWSER') or '/usr/bin/chromium')
     if len(sys.argv) > 1:
         root = Path(sys.argv[1]).resolve()
-        version = candidate if os.getenv('PLATINUM_SITE_RC') == '1' else published
+        version = published if os.getenv('PLATINUM_SITE_RC') == '0' else candidate
         check(browser, root, version, screenshots=Path(sys.argv[2]) if len(sys.argv)>2 else None)
     else:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             mirror = 'https://example.org/downloads/'
             for flag, option, version, base in [
-                ('', '--published', published, None),
+                ('0', '--published', published, None),
+                ('', '--published', candidate, None),
                 ('1', '--published', candidate, None),
                 ('', './', candidate, url),
                 ('', mirror, candidate, mirror),

@@ -35,11 +35,33 @@ export function supportButton(room:HTMLElement,launcher:HTMLDialogElement,en:boo
    'If you like the dictionary, I’d appreciate your support!'),'ps-note');
   notice.id='pd-support-note';
   dialog.setAttribute('aria-describedby',notice.id);
-  const hint=el('p',t('Отсканируй QR-код в приложении банка. Проверь получателя и сумму.',
-   'Scan the QR code in your banking app. Check the recipient and amount.'),'ps-hint');
+  const hint=el('p',t('Сканируй код в приложении банка. Проверь получателя и сумму.',
+   'Scan in your banking app. Check the recipient and amount.'),'ps-hint');
+  const help=el('details','','ps-help');
+  help.append(el('summary',t('Нет Сбера или другого банка?','Sber or another bank missing?')),
+   el('p',t('Список банков показывает СБП. Не все банки принимают такие переводы. Если в приложении банка есть сканер с выбором из галереи, попробуй открыть сохранённый код. Если банк его не распознаёт, понадобится другой способ перевода.',
+    'SBP lists the banks for this transfer. If your banking app can scan an image from your photos, try opening the saved code there. If the bank does not accept this code, you’ll need a different transfer method.')));
   const field=el('textarea');field.readOnly=true;field.hidden=true;field.value=url;
   field.setAttribute('aria-label',t('Ссылка на перевод','Transfer link'));
   const status=el('div','','ps-status');status.setAttribute('role','status');
+  const save=button(t('Сохранить QR','Save QR'),async()=>{
+   status.textContent='';
+   try{
+    await code.decode();
+    const canvas=el('canvas');
+    canvas.width=code.naturalWidth;canvas.height=code.naturalHeight;
+    const ctx=canvas.getContext('2d');
+    if(!ctx||!canvas.width||!canvas.height)throw Error();
+    ctx.drawImage(code,0,0);
+    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob)throw Error();
+    if(!dialog.open)return;
+    const link=el('a');link.download='Platinum-SBP.png';link.href=URL.createObjectURL(blob);
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+   }catch{
+    status.textContent=t('Не удалось сохранить QR. Сделай снимок экрана.','Could not save the QR code. Take a screenshot instead.');
+   }
+  },'ps-save');
   const copy=button(t('Скопировать ссылку','Copy link'),async()=>{
    try{
     await navigator.clipboard.writeText(url);
@@ -53,11 +75,12 @@ export function supportButton(room:HTMLElement,launcher:HTMLDialogElement,en:boo
   const scan=el('div','','ps-scan');scan.append(code,host);
   dialog.append(close,heading,notice,scan,hint);
   if(!desktop){
-   const go=el('a',t('Открыть в банке','Open in banking app'));
+   const go=el('a',t('Выбрать банк в СБП','Choose a bank via SBP'));
    go.href=url;go.target='_blank';go.rel='noreferrer noopener';go.referrerPolicy='no-referrer';
    dialog.append(go);
   }
-  dialog.append(copy,field,status);
+  const actions=el('div','','ps-actions');actions.append(save,copy);
+  dialog.append(actions,field,status,help);
   const stop=()=>dialog.close();
   launcher.addEventListener('close',stop,{once:true});
   dialog.addEventListener('close',()=>{

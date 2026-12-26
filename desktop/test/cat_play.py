@@ -12,7 +12,7 @@ def picture(dialog, name):
         dialog.screenshot(path=str(Path(folder)/('Platinum-07-'+name+'.png')))
 
 
-def exercise(page):
+def exercise(page, profile):
     page.click('#desktop-skip')
     desk = page.locator('#pd-launcher[open] .pd-desk')
     menu = page.locator('#pd-cat-dialog')
@@ -31,6 +31,16 @@ def exercise(page):
         coffee.click()
         expect(page.locator('#pd-support-note')).to_have_text('Если словарь тебе нравится, то буду рад твоей поддержке!')
         page.locator('#pd-support .ps-scan img').evaluate('img=>img.decode()')
+        expect(page.locator('#pd-support .ps-help')).to_contain_text('Сбер')
+        cdp = page.context.browser.new_browser_cdp_session()
+        cdp.send('Browser.setDownloadBehavior', {'behavior': 'default'})
+        page.click('#pd-support .ps-save')
+        png = profile/'Platinum-SBP.png'
+        for _ in range(80):
+            if png.exists() and png.stat().st_size:
+                break
+            page.wait_for_timeout(100)
+        assert png.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
         page.click('#pd-support .ps-close')
         expect(page.locator('#pd-support')).to_have_count(0)
     page.set_viewport_size(dict(width=1280, height=720))
@@ -148,5 +158,5 @@ if folder := os.getenv('PLATINUM_ROOM_STAGE'):
     cmd[1] = str(Path(folder)/'test/boot.cjs')
 with sync_playwright() as pw, TemporaryDirectory() as name:
     with launch(pw, Path(name)) as (page, _, _):
-        exercise(page)
+        exercise(page, Path(name))
     print('PASS menu covers, tutor via cat, feather, reduced motion, keyboard, replay, brush drag, trust and studio')

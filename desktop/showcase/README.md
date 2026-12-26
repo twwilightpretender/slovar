@@ -1,4 +1,4 @@
-# Автономный анонс Platinum Dict 1.0.0-rc.2
+# Автономный анонс Platinum Dict 1.0.0-rc.3
 
 Запустите из корня репозитория. Сборщику нужен только Python 3.10+.
 
@@ -14,7 +14,7 @@ python3 desktop/showcase/check.py /path/to/Platinum-Preview.html
 * `Platinum-Readers-Mobile.html`
 * `Platinum-Readers-200.zip`
 * `Platinum-Readers-Review.md`
-* `Platinum-Downloads-1.0.0-rc.2.html`
+* `Platinum-Downloads-1.0.0-rc.3.html`
 * `Checks.md`
 
 Вторая команда требует Playwright для Python и Chromium (можно задать путь в `SLOVAR_BROWSER`). Она проверяет воспроизводимость, якоря, имена ссылок, шесть размеров окна, ввод касанием и мышью, вопросы с ответами, 30 цитат и карточек, сохранение состояния между языками и режим без JavaScript. Chromium загружает содержимое из памяти с отключённой сетью. Запуск из системного файлового менеджера и переходы по локальным ссылкам зависят от браузера и ОС.

@@ -311,14 +311,14 @@ def exercise(pw, work, target):
         port = sock.getsockname()[1]
     password = secrets.token_hex(18)
     preview_command = [unpack(preview, work/'preview')]
-    with launch(pw, preview_command, isolated, '0.9.5', port) as page:
+    with launch(pw, preview_command, isolated, '0.9.6', port) as page:
         assert not any(snapshot(page))
         preview_study = study(page, 200)
         # Reopen the main menu after the card session.
         page.reload()
         owner = check_host(page, password, port, create=True)
     assert (isolated/'Sync/host/relay.sqlite').is_file()
-    with launch(pw, preview_command, isolated, '0.9.5', port) as page:
+    with launch(pw, preview_command, isolated, '0.9.6', port) as page:
         assert snapshot(page) == preview_study
         assert check_host(page, password, port, create=False) == owner
     print('PASS Preview local server, probe, lock, restart and unlock', flush=True)

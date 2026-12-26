@@ -15,8 +15,8 @@ for(const file of files){
   if(source.split('href="'+file+'"').length!==2)throw Error('Expected one download link for '+file);
 }
 if(base==='--published'){
-  // Pages must keep offering the available packages until the RC assets go live.
-  const candidate=process.env.PLATINUM_SITE_RC==='1';
+  // Release the listed files before publishing Pages. Keep an explicit stable fallback.
+  const candidate=process.env.PLATINUM_SITE_RC!=='0';
   const published=candidate?version:'0.8.0';
   const tag='desktop-'+published;
   const repo='https://github.com/twwilightpretender/slovar';
