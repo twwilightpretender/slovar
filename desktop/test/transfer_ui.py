@@ -38,9 +38,24 @@ def check(page, backup, english):
     if english:
         with page.expect_navigation():
             page.click('#desktop-language')
+    # Both dialogs are open on first launch. Returning from a second page
+    # must not dismiss the welcome screen or the launcher underneath it.
+    welcome = page.locator('#desktop-welcome[open]')
+    expect(welcome.locator('#desktop-heading')).to_be_focused()
+    page.keyboard.press('Tab')
+    expect(welcome.locator('#desktop-example')).to_be_focused()
+    page.keyboard.press('Enter')
+    expect(welcome.locator('[data-word=feather]')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(welcome.locator('#desktop-transfer')).to_be_visible()
     page.click('#desktop-transfer')
     expect(page.locator('#desktop-reader-archive')).to_be_in_viewport(ratio=1)
-    page.click('#desktop-skip')
+    page.keyboard.press('Escape')
+    expect(welcome.locator('#desktop-transfer')).to_be_visible()
+    expect(welcome.locator('#desktop-heading')).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(welcome).to_have_count(0)
+    expect(page.locator('#pd-launcher[open]')).to_be_visible()
     page.wait_for_selector('#start-edit')
     page.evaluate('document.fonts.ready')
     wait(page, """[...document.querySelectorAll('.pd-book-float')].every(book=>{
@@ -95,4 +110,4 @@ if __name__ == '__main__':
             fresh.mkdir()
             with launch(pw, fresh) as (page, _, _):
                 check(page, backup, language == 'en')
-            print('PASS', language, 'short window, backup chooser and keyboard preview')
+            print('PASS', language, 'repeated Escape, short window, backup chooser and keyboard preview')

@@ -256,10 +256,17 @@ export function installDesktopWelcome(actions:Actions){
   language.lang=uiEnglish()?'ru':'en';
   header.insertBefore(language,header.lastChild);
  }
- dialog.oncancel=event=>{
-  event.preventDefault();
+ function backOrClose(){
   if(dialog.dataset.screen==='home')skip();else home();
+ }
+ // Chromium can send a non-cancelable dialog cancel event on a second
+ // Escape and dismiss the launcher underneath. Handle the key first.
+ dialog.onkeydown=event=>{
+  if(event.key!=='Escape'||event.defaultPrevented||event.isComposing)return;
+  event.preventDefault();event.stopPropagation();
+  if(!event.repeat)backOrClose();
  };
+ dialog.oncancel=event=>{event.preventDefault();backOrClose();};
  const row=el('div','','srow');
  const label=el('span',say('Быстрый старт','Quick start'));
  const hint=el('small',say('Рассказ, подключение словарей и перенос с сайта','Sample story, dictionary folder and website import'));
