@@ -58,9 +58,12 @@ export async function relay(file,devices=[],{beta=false,port=0,now,expectedOwner
   }
   const server=createServer({requestTimeout:5000},async(req,res)=>{
     const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','Connection':'close'});res.end(JSON.stringify(value));};
+    if(directory&&req.url==='/v1/status'&&req.method==='HEAD'&&!req.headers.origin){
+      res.writeHead(204,{'Cache-Control':'no-store','Connection':'close','X-Platinum-Sync':'1'});res.end();return;
+    }
     const auth=digest((req.headers.authorization??'').replace(/^Bearer /,''));
     const identity=()=>registry.get(auth)??directory?.lookup(auth);
-    const route=/^\/v1\/(link|identity|devices|approve|invite|revoke|received)$/.exec(req.url)?.[1];
+    const route=/^\/v1\/(link|identity|devices|approve|invite|withdraw|revoke|received)$/.exec(req.url)?.[1];
     const canJoin=directory&&(route==='link'||route==='identity');
     if(!/^Bearer [a-f0-9]{64}$/.test(req.headers.authorization??'')||(!canJoin&&!identity()))return send(403,{error:'access'});
     if(req.headers.origin||req.method!=='POST'||req.headers['content-type']!=='application/json')return send(400,{error:'format'});

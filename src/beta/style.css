@@ -35,3 +35,16 @@
 #pt-beta code{display:block;padding:10px;background:#85929320;border-radius:6px;user-select:text;font:14px/1.45 monospace;overflow-wrap:anywhere}
 #pt-beta #pbs-host{align-self:flex-start}
 #pt-beta .pbs-status{overflow-wrap:anywhere}
+#pt-beta [hidden]{display:none!important}
+#pt-beta #pbs-destination,#pt-beta #pbs-probe-result{overflow-wrap:anywhere}
+#pt-beta #pbs-tunnel[data-ready=true]{user-select:all}
+#pt-beta #pbs-countdown{font-variant-numeric:tabular-nums}
+#pt-beta #pbs-probe-result[data-state=ready]{border-inline-start:3px solid #498475;padding-inline-start:8px}
+#pt-beta .pbs-body>details{border-block-start:1px solid #85929345;padding-block-start:10px}
+#pt-beta input:not([type=checkbox]){min-width:0;width:100%;box-sizing:border-box}
+#pt-beta label.pbs-photo{display:inline-flex;align-items:center;justify-content:center;position:relative;cursor:pointer;padding:8px 12px;border:1px dashed #89999c;border-radius:8px;min-height:40px;box-sizing:border-box}
+#pt-beta .pbs-photo input[type=file]{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;padding:0}
+#pt-beta .pbs-photo:focus-within{outline:2px solid currentColor;outline-offset:2px}
+#pt-beta .pbs-row>.pbs-row{flex:1}
+#pt-beta #pbs-probe-result:empty{display:none}
+#pt-beta #pbs-receipt code{user-select:all}

@@ -15,23 +15,37 @@ function validated(value:unknown,isStudy:Check):Item[]{
   (row[2]===null||typeof row[2]==='string')))throw Error('Invalid sync journal');
  return value;
 }
-export function recoverSync(store:StorageAPI,reader:StorageAPI,isStudy:Check){
- const raw=store.getItem(journal);
- if(raw===null)return;
- const items=validated(JSON.parse(raw),isStudy);
+function rollback(store:StorageAPI,reader:StorageAPI,items:Item[]){
  for(const [scoped,key] of items)(scoped?reader:store).removeItem(key);
  for(const [scoped,key,old] of items)if(old!==null)(scoped?reader:store).setItem(key,old);
  store.removeItem(journal);
 }
-export function stageSync(store:StorageAPI,reader:StorageAPI,isStudy:Check,changes:Row[]){
+export function recoverSync(store:StorageAPI,reader:StorageAPI,isStudy:Check,committed?:(batch:string)=>Promise<boolean>){
+ const raw=store.getItem(journal);
+ if(raw===null)return;
+ const value=JSON.parse(raw);
+ if(Array.isArray(value))return rollback(store,reader,validated(value,isStudy));
+ if(value?.version!==2||typeof value.batch!=='string'||!committed)throw Error('Invalid sync journal');
+ const before=validated(value.before,isStudy);
+ // A mixed batch writes storage first. Its durable IndexedDB receipt is
+ // the commit point, even when the renderer died before journal cleanup.
+ return committed(value.batch).then(done=>{
+  if(store.getItem(journal)!==raw)throw Error('Sync journal changed');
+  if(done)store.removeItem(journal);
+  else rollback(store,reader,before);
+ });
+}
+export function stageSync(store:StorageAPI,reader:StorageAPI,isStudy:Check,changes:Row[],withNotes=false){
  if(store.getItem(journal)!==null)throw Error('Unfinished sync');
  const before=validated(changes.map(([target,k,old])=>{
   if((target!==store&&target!==reader)||target.getItem(k)!==old)throw Error('busy');
   return [target===reader,k,old];
  }),isStudy);
- if(before.length)store.setItem(journal,JSON.stringify(before));
+ const batch=before.length&&withNotes?crypto.randomUUID():undefined;
+ if(before.length)store.setItem(journal,JSON.stringify(batch?{version:2,batch,before}:before));
  return {
+  batch,
   commit:()=>store.removeItem(journal),
-  rollback:()=>recoverSync(store,reader,isStudy)
+  rollback:()=>rollback(store,reader,before)
  };
 }

@@ -1,4 +1,4 @@
-import {commitProfile,packProfile,profileSettings,unpackProfile} from '../core/profile-copy';
+import {commitProfile,packProfile,profileSettings,tutorConflict,unpackProfile} from '../core/profile-copy';
 import {exportStudy,isStudyStorageKey,planStudyImport,readStudy} from '../core/study-storage';
 import {createResearchArchive} from './reader-archive';
 import {readerIsEmpty,reviewReaderArchive} from './reader-archive-restore';
@@ -36,8 +36,16 @@ export async function inspectProfile(bytes:Blob,step:(n:number)=>void){
  // A cards-only transfer should not consume the one available library restore.
  const blank=!notes.length&&JSON.stringify(reader.manifest.library)===JSON.stringify(defaultLibrary)
   &&reader.manifest.storage.every(([key,v])=>key==='reader-view-v1'||key==='reader-text-v1'&&!v);
- const available=await readerIsEmpty()&&!readStudy(localStorage).length;
- return {available,books,notes:notes.length,count,async restore(){
+ const tutorBusy=tutorConflict(localStorage,settings);
+ // Only offer the alternative after validating the entire protected profile.
+ // The plan holds no file handles and writes nothing until confirmation.
+ let available=false,localIssue=false;
+ let merge:ReturnType<typeof planStudyImport>|undefined;
+ try{
+  available=!tutorBusy&&await readerIsEmpty()&&!readStudy(localStorage).length;
+  if(!available&&count)merge=planStudyImport(localStorage,study);
+ }catch{localIssue=true;} // Local data or capacity, not a bad password.
+ return {available,localIssue,tutorBusy,merge,books,notes:notes.length,count,async restore(){
   requireNoCards();
   if(blank){
    if(!await readerIsEmpty())throw new ProfileInUse();

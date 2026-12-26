@@ -127,16 +127,22 @@ export function device(file,{account,device,token,key,origin}){
     });
   }
   const pendingRows=db.prepare('SELECT * FROM events WHERE seq IS NULL');
-  function canSend(selected){
+  function queuedGroups(){
+    const categories=new Set();
     for(const row of pendingRows.iterate()){
-      const {name}=unpack(row);
+      let {name}=unpack(row);
       if(name.startsWith('resolved/')){
         const conflict=seen.get(name.slice(9));
-        if(!conflict||!selected[group(unpack(conflict).name)])return false;
-      }else if(!selected[group(name)])return false;
+        check(conflict);
+        name=unpack(conflict).name;
+      }
+      const category=group(name);
+      check(category);
+      categories.add(category);
     }
-    return true;
+    return [...categories];
   }
+  const canSend=selected=>queuedGroups().every(category=>selected[category]);
   let busy=false;
   async function exchange(url,{transport=fetch,signal}={}){
     // Never follow a redirect with credentials, nor accept cleartext remote origins.
@@ -202,7 +208,7 @@ export function device(file,{account,device,token,key,origin}){
     return {records,conflicts:[...alternate.values()],pending:queued(),cursor:position.get().cursor};
   }
   return {
-    exchange,state,queue,capture,queued,canSend,
+    exchange,state,queue,capture,queued,canSend,queuedGroups,
     previouslySeen(name){return !!baseline.get(objectId(name));},
     queueAll(entries){return atomic(db,()=>Array.from(entries,([k,v])=>queue(k,v)));},
     resolve(op,alternate){

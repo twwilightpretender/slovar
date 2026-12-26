@@ -190,11 +190,12 @@ export function planStudyImport(store:Store,raw:string){
  const seen=new Set<string>(),buckets=new Map(keys.map(k=>[k,readBucket(store,k)]));
  const local=new Set([...buckets.values()].flatMap(b=>b.cards.map(c=>c.id)));
  let added=0;
- const changed=new Set<string>();
+ const changed=new Set<string>(),consulted=new Set<string>();
  for(const c of archive.cards){
   if(!validCard(c)||seen.has(c.id))throw Error('Invalid or duplicate card');
   seen.add(c.id);
   const key=bucketOf(c.id);
+  consulted.add(key);
   if(key!==CARD_KEY){
    const canonical=restoreProgress(toProgress(c));
    if(c.front!==canonical.front||c.back!==canonical.back||c.sourceId!==canonical.sourceId||
@@ -206,5 +207,17 @@ export function planStudyImport(store:Store,raw:string){
  }
  const writes=[...changed].flatMap(k=>changes(buckets.get(k)!));
  checkCapacity(store,writes);
- return {added,skipped:seen.size-added,apply:()=>commit(store,writes)};
+ // Duplicate decisions and FSRS companions may depend on rows the merge
+ // does not rewrite. Recheck those, too, before committing any changes.
+ const snapshot=[...consulted].map(key=>{
+  const {base,extra}=buckets.get(key)!;
+  return {key,base,extra};
+ });
+ return {added,skipped:seen.size-added,apply(){
+  for(const {key,base,extra} of snapshot){
+   if(store.getItem(key)!==base||!compactBlock(key)&&store.getItem(memoryKey(key))!==extra)
+    throw new StudyConflict();
+  }
+  commit(store,writes);
+ }};
 }

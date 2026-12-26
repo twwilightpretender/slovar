@@ -53,6 +53,18 @@ def run(pw,root,owner,relay):
         synced(a)
         loads=[]
         b.on('load',lambda _:loads.append(1))
+        # Interrupt cleanup in the gap between a committed IndexedDB batch
+        # and deleting the localStorage journal. Reload must keep both.
+        b.evaluate("""() => {
+          const remove=Storage.prototype.removeItem;
+          Storage.prototype.removeItem=function(key){
+            if(key==='platinum-sync-undo-v1'&&JSON.parse(this.getItem(key))?.version===2){
+              sessionStorage.mixedInterruption='yes';
+              throw Error('Simulated interruption after notes');
+            }
+            return remove.call(this,key);
+          };
+        }""")
         enable(b,groups)
         # Wait for the settled status after reload. Local storage can update
         # while the old document is still alive and about to unload.
@@ -68,6 +80,7 @@ def run(pw,root,owner,relay):
             with b.expect_navigation(wait_until='load'):
                 b.click('#pbs-apply')
         synced(b)
+        assert b.evaluate("sessionStorage.mixedInterruption==='yes'&&!localStorage['platinum-sync-undo-v1']")
         assert stored(b,'flashcards-v1')==cards
         assert stored(b,'study-memory-v1:flashcards-v1')==trace
         assert stored(b,'reader-known-v1:en')==['bridge','dog']

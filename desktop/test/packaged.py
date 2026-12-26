@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 import platform
+import secrets
+import socket
 import subprocess
 import sys
 import tempfile
@@ -74,13 +76,16 @@ def previous(work, target):
 
 
 @contextmanager
-def launch(pw, command, profile, version, preview=False):
+def launch(pw, command, profile, version, preview_port=None):
     # Electron chooses a free loopback port and writes it into its profile.
     # The test never opens the developer endpoint on a network interface.
     port = profile/'DevToolsActivePort'
     port.unlink(missing_ok=True)
+    env = os.environ.copy()
+    if preview_port is not None:
+        env.update(PLATINUM_BETA_PORT=str(preview_port), PLATINUM_SYNC_ORIGIN='')
     process = subprocess.Popen([*command, '--remote-debugging-address=127.0.0.1',
-                                '--remote-debugging-port=0'])
+                                '--remote-debugging-port=0'], env=env)
     page = None
     try:
         def devtools_ready():
@@ -98,7 +103,7 @@ def launch(pw, command, profile, version, preview=False):
         page.wait_for_selector('#desktop-welcome[open], #pd-launcher[open]')
         assert page.url.startswith('https://platinum.invalid/')
         assert page.evaluate('isSecureContext && typeof require==="undefined" && typeof process==="undefined"')
-        assert page.evaluate('!!window.platinumBeta') == preview
+        assert page.evaluate('!!window.platinumBeta') == (preview_port is not None)
         assert page.evaluate('async()=> (await window.platinumDesktop.updateInfo()).version') == version
         state = profile/'desktop-session.json'
         wait_for(lambda: state.is_file() and json.loads(state.read_text(encoding='utf-8')) == dict(starting=False, running=True))
@@ -140,6 +145,43 @@ def study(page, count):
     assert traces and library['active']
     wait_for(lambda: page.evaluate('async()=> (await window.platinumDesktop.checkBackups()).valid > 0'))
     return [cards, traces, library]
+
+
+def check_host(page, password, port, create):
+    def click(key):
+        page.click('#pbs-' + key)
+        page.wait_for_selector('#pt-beta[open]:not([aria-busy])')
+
+    def fill(key):
+        # Playwright can include the literal value in a failed fill's call log.
+        try:
+            page.fill('#pbs-' + key, password)
+        except Exception:
+            raise RuntimeError(f'Cannot fill Preview field {key}') from None
+
+    click('open')
+    if create:
+        click('host')
+        page.fill('#pbs-host-name', 'Test computer')
+        fill('host-pass')
+        fill('host-repeat')
+        click('start-host')
+    else:
+        page.wait_for_selector('#pbs-unlock')
+        fill('pass')
+        click('unlock')
+    identity = page.inner_text('#pt-beta h3')
+    assert identity.startswith('Test computer · ')
+    click('connection')
+    click('probe')
+    page.wait_for_selector('#pbs-probe-result[data-state=ready]')
+    click('home')
+    click('lock')
+    page.wait_for_selector('#pbs-unlock')
+    with socket.socket() as sock:
+        sock.settimeout(2)
+        assert sock.connect_ex(('127.0.0.1', port)) != 0
+    return identity
 
 
 def unpack(archive, parent):
@@ -228,11 +270,25 @@ def exercise(pw, work, target):
             page.evaluate("window.dispatchEvent(new CustomEvent('platinum-editions',{detail:{id:'en-01'}}))")
             wait_for(lambda: page.locator('#pd-editions .pt-edition').count() == 200)
     print(f'PASS {version} installer and ZIP preserved book, grades and FSRS', flush=True)
-    with launch(pw,[unpack(preview,work/'preview')],isolated,'0.9.1',preview=True) as page:
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    password = secrets.token_hex(18)
+    preview_command = [unpack(preview, work/'preview')]
+    with launch(pw, preview_command, isolated, '0.9.2', port) as page:
         assert not any(snapshot(page))
-        study(page,200)
+        preview_study = study(page, 200)
+        # Reopen the main menu after the card session.
+        page.reload()
+        owner = check_host(page, password, port, create=True)
+    assert (isolated/'Sync/host/relay.sqlite').is_file()
+    with launch(pw, preview_command, isolated, '0.9.2', port) as page:
+        assert snapshot(page) == preview_study
+        assert check_host(page, password, port, create=False) == owner
+    print('PASS Preview local server, probe, lock, restart and unlock', flush=True)
     with launch(pw,[binary],profile,version) as page:
         assert snapshot(page) == expected
+    assert not (profile/'Sync').exists()
     print('PASS isolated Preview and reopening main profile', flush=True)
     if WIN:
         subprocess.run([program/'Uninstall.exe','/S'], check=True, timeout=120)

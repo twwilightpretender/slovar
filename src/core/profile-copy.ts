@@ -11,6 +11,14 @@ const room=[tutorKey,designKey,recordKey,woodKey,'pd-cat-name','pd-cat-friendshi
  'platinum-start-v1','platinum-discover-v1'];
 const keys=new Set<string>([...platinumPreferences,...room]);
 type Pair=[string,string];
+function tutorSettings(raw:string){
+ if(raw.length>180000)throw Error('Invalid tutor progress size');
+ // readTutor tolerates a broken preference at app startup. A backup must
+ // never turn that fallback into a successful export of empty progress.
+ const value=JSON.parse(raw);
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid tutor progress');
+ return readTutor(raw);
+}
 function check(value:unknown):Pair[]{
  if(!Array.isArray(value)||value.length>keys.size)throw Error('Invalid settings');
  const seen=new Set<string>();
@@ -19,10 +27,7 @@ function check(value:unknown):Pair[]{
   const [key,raw]=row;
   if(!keys.has(key)||seen.has(key)||typeof raw!=='string')throw Error('Unknown preference');
   seen.add(key);
-  if(key===tutorKey){
-   if(raw.length>180000)throw Error('Invalid tutor progress size');
-   return [key,encodeTutor(readTutor(raw))];
-  }
+  if(key===tutorKey)return [key,encodeTutor(tutorSettings(raw))];
   if(room.includes(key)){
    if(raw.length>2048)throw Error('Invalid preference size');
    if(key===designKey)return [key,JSON.stringify(readDesign(raw))];
@@ -77,6 +82,18 @@ const journal='platinum-profile-pending-v1';
 type Store=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 type StudyKey=(k:string)=>boolean;
 type Original=[string,string|null];
+// Sample lessons can be completed without adding a single card or book.
+// Older profiles that omit the tutor key leave that local progress intact.
+export function tutorConflict(store:Pick<Storage,'getItem'>,settings:Pair[]){
+ const incoming=settings.find(([k])=>k===tutorKey);
+ if(!incoming)return false;
+ const raw=store.getItem(tutorKey);
+ if(raw===null||incoming[1]===raw)return false;
+ try{
+  const t=tutorSettings(raw);
+  return !!(t.sessions||t.perfect||t.exams||t.misses.length||t.courses.some(c=>c.read.length||c.last));
+ }catch{return true;} // Preserve a damaged local record for recovery.
+}
 export function recoverProfile(store:Store,isStudy:StudyKey,active:boolean){
  const raw=store.getItem(journal);
  if(raw===null)return;
@@ -92,7 +109,9 @@ export function recoverProfile(store:Store,isStudy:StudyKey,active:boolean){
 }
 export function commitProfile(store:Store,isStudy:StudyKey,study:Map<string,string>,settings:Pair[],activate?:()=>void){
  if(store.getItem(journal)!==null)throw Error('Pending profile');
- const writes=[...study,...check(settings)];
+ const choices=check(settings);
+ if(tutorConflict(store,choices))throw Error('Occupied tutor progress');
+ const writes=[...study,...choices];
  const before:Original[]=writes.map(([k])=>{
   const v=store.getItem(k);
   if(study.has(k)&&(!isStudy(k)||v!==null&&v!=='[]'))throw Error('Occupied study slot');

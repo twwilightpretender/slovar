@@ -1,3 +1,4 @@
+import {httpsAddress,readInvitation,invitationText,tunnelCommand} from '../../sync/pairing.mjs';
 import {automaticSync} from './automatic.js';
 import {total} from '../../sync/groups.mjs';
 import {call,capture,plan} from './bridge.js';
@@ -35,22 +36,44 @@ function description(name,value,titles){
 }
 export function installBeta(flush){
   const dialog=el('dialog'),header=el('header'),body=el('div','','pbs-body'),status=el('div','','pbs-status');
-  let busy=false,hideCode=0;
+  let busy=false,hideCode=0,watchTimer=0,clock=0,view=0;
+  function stopWatching(){
+    view++;clearTimeout(hideCode);clearTimeout(watchTimer);clearInterval(clock);
+  }
+  // Serialize with the panel's manual actions. Do not steal focus while a
+  // code is being entered, or keep polling after navigation or a timeout.
+  function watch(check,until){
+    const token=view;
+    function tick(){
+      if(token!==view||!dialog.open||Date.now()>=until)return;
+      watchTimer=setTimeout(tick,3500);
+      if(busy||document.hidden)return;
+      run(async()=>{
+        try{await check();}
+        catch{
+          if(token===view)status.textContent=t('Проверка не удалась. Проверьте подключение или создайте новое приглашение.',
+            'Could not check. Check the connection or create another invitation.');
+          clearTimeout(watchTimer);
+        }
+      },true);
+    }
+    watchTimer=setTimeout(tick,3500);
+  }
   dialog.id='pt-beta';dialog.setAttribute('aria-labelledby','pbs-title');
   status.setAttribute('role','status');
   const title=el('h2');title.id='pbs-title';
   const close=el('button','×');close.type='button';close.onclick=()=>{if(!busy)dialog.close();};
   header.append(title,close);dialog.append(header,body,status);document.body.append(dialog);
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-  dialog.onclose=()=>{clearTimeout(hideCode);body.replaceChildren();status.textContent='';void resume();};
+  dialog.onclose=()=>{stopWatching();body.replaceChildren();status.textContent='';void resume();};
   function show(...items){
-    clearTimeout(hideCode);
+    stopWatching();
     body.replaceChildren(...items);body.scrollTop=0;status.textContent='';
   }
-  function run(fn){
+  function run(fn,quiet=false){
     if(busy)return;
-    busy=true;dialog.setAttribute('aria-busy','true');body.inert=true;close.disabled=true;
-    status.textContent=t('Подождите…','Working…');
+    busy=true;dialog.setAttribute('aria-busy','true');body.inert=!quiet;close.disabled=true;
+    if(!quiet)status.textContent=t('Подождите…','Working…');
     Promise.resolve().then(fn).then(()=>{
       if(status.textContent===t('Подождите…','Working…'))status.textContent='';
     }).catch(e=>{
@@ -221,24 +244,57 @@ export function installBeta(flush){
         'The server listens only on this computer. A second computer requires an SSH tunnel. Automatic sync is opt-in.')),
       name.box,pass.box,again.box,row(start,home()));
   }
+  function probe(user){
+    const result=help('');result.id='pbs-probe-result';result.setAttribute('role','status');
+    const test=button('probe',t('Проверить связь','Test connection'),async()=>{
+      const state=await call('probe');
+      result.dataset.state=state;
+      result.textContent=state==='ready'?t('Сервер отвечает. Код и данные не отправлялись.','Server reached. No code or study data was sent.'):
+        state==='unknown'?t('Ответ не распознан. Проверьте адрес и версию сервера.','Unrecognized response. Check the address and server version.'):
+        user.origin?t('Нет связи. Проверьте адрес, сеть и сертификат HTTPS.','Offline. Check the address, network and HTTPS certificate.'):
+        t('Нет связи. Разблокируйте обмен на первом компьютере и проверьте SSH-туннель.','Offline. Unlock sync on the first computer and check the SSH tunnel.');
+    });
+    return row(test,result);
+  }
+  function tunnel(port){
+    const box=el('details');
+    const login=field('ssh-name',t('Имя пользователя SSH','SSH login'));
+    const address=field('ssh-host',t('Имя или IPv4 первого компьютера','First computer name or IPv4'));
+    login.input.placeholder='alex';address.input.placeholder='studio.local';
+    login.input.spellcheck=address.input.spellcheck=false;
+    const command=el('code');command.id='pbs-tunnel';
+    function update(){
+      const text=tunnelCommand(login.input.value.trim(),address.input.value.trim(),port);
+      command.textContent=text||t('Укажите логин и адрес без пробелов.','Enter a login and host without spaces.');
+      command.dataset.ready=String(!!text);
+    }
+    address.input.oninput=login.input.oninput=update;update();
+    box.append(el('summary',t('Команда SSH для второго компьютера','SSH command for the second computer')),
+      help(t('Нужен настроенный доступ SSH к этому компьютеру. Логин и адрес используются только для составления команды.',
+        'SSH access to this computer must already work. The login and address only format the command.')),
+      login.box,address.box,command,help(t('Выполните команду в терминале второго компьютера. Сверьте отпечаток ключа хоста. Оставьте терминал открытым и нажмите «Проверить связь».',
+        'Run this in a terminal on the second computer. Verify the host fingerprint. Keep the terminal open and use Test connection.')));
+    return box;
+  }
   async function connection(user){
     const selected=user.origin||'127.0.0.1:'+user.port;
     const block=el('div','','pbs-item');
     block.append(el('strong',user.hosted?t('Сервер работает на этом компьютере','Server running on this computer'):t('Адрес сервера','Server address')),help(selected));
-    if(user.hosted){
-      const command='ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:50431:127.0.0.1:'+user.port+' user@host';
-      block.append(help(t('На втором компьютере подключитесь через SSH, заменив user@host именем пользователя и адресом этого компьютера. Проверьте отпечаток ключа хоста. Затем откройте «Устройства» и создайте приглашение.',
-        'On the second computer, use SSH with the username and address of this computer in place of user@host. Verify the host fingerprint. Then create an invitation in Devices.')),el('code',command));
-    }
-    const items=[block];
+    const items=[block,probe(user)];
+    if(user.hosted)items.push(tunnel(user.port),button('join-other',t('Подключить второй компьютер','Pair another computer'),()=>manage(user)));
     if(user.canBackup){
+      const receipt=el('div','','pbs-item');receipt.hidden=true;receipt.id='pbs-receipt';
       items.push(help(t('Копия сервера хранит журнал и список устройств. Держите её в закрытой папке. Отдельно сохраните учебный профиль с паролем через «Данные».',
         'The server backup contains the log and device list. Choose a private folder. Save a separate encrypted study profile from Data.')),
         button('save-server',t('Сохранить копию сервера…','Back up server…'),async()=>{
           const copy=await call('backupServer');
-          if(copy)status.textContent=t('Папка · ','Folder · ')+copy.folder+t(' · Записей · ',' · Records · ')+copy.events;
-          else status.textContent=t('Сохранение отменено.','Backup cancelled.');
-        },true));
+          if(!copy){status.textContent=t('Сохранение отменено.','Backup cancelled.');return;}
+          receipt.hidden=false;
+          receipt.replaceChildren(el('strong',copy.folder),help(t('Сохраните SHA-256 отдельно для проверки при восстановлении.',
+            'Keep this SHA-256 separately to check the backup during recovery.')),el('code',copy.sha256));
+          receipt.scrollIntoView({block:'nearest'});
+          status.textContent=t('Копия проверена. Записей · ','Backup verified. Records · ')+copy.events;
+        },true),receipt);
     }
     if(user.automatic)items.push(help(t('Чтобы сменить подключение, выключите автообмен.','Turn off automatic sync to change the connection.')));
     else items.push(button('change-server',t('Сменить подключение…','Change connection…'),()=>archiveForm(user)));
@@ -279,39 +335,85 @@ export function installBeta(flush){
       const more=el('details');more.append(el('summary',t('Подключиться по HTTPS','Connect over HTTPS')),
         help(t('Только для своего сервера. Укажите адрес без пути. Программа запомнит адрес для этого подключения.',
           'Only use a trusted server. Enter its address without a path. This connection will stay bound to it.')),endpoint.box);
-      const code=field('code',t('Код владельца или приглашение','Owner code or invitation'));
-      code.input.spellcheck=false;code.input.maxLength=150;
-      const image=field('png',t('Или откройте изображение QR','Or open a QR image'),'file');
-      image.input.accept='image/png,image/jpeg';
+      const code=field('code',t('Приглашение или код владельца','Invitation or owner code'));
+      code.input.spellcheck=false;code.input.maxLength=451;
+      code.input.placeholder='PL5-…';
+      const image=field('png',t('Открыть QR из файла…','Open QR from file…'),'file');
+      image.input.accept='image/png,image/jpeg';image.box.className='pbs-photo';
+      const hint=help('');hint.id='pbs-destination';
+      const localTest=probe(user);
+      function target(){
+        if(!busy)status.textContent='';
+        const ticket=readInvitation(code.input.value);
+        const manual=more.open?endpoint.input.value.trim().replace(/\/$/,''):'';
+        const chosen=user.origin||manual||ticket?.endpoint||'';
+        const mismatch=!!ticket?.endpoint&&ticket.endpoint!==chosen;
+        localTest.hidden=!!chosen&&!user.origin;
+        hint.textContent=mismatch?t('Адрес в приглашении отличается. Сверьте сервер с владельцем.','Invitation server differs. Check it with the owner.'):
+          chosen?t('Сверьте с владельцем · ','Check with the owner · ')+chosen:
+          t('Локальный сервер или SSH-туннель · порт ','Local server or SSH tunnel · port ')+user.port;
+        return {ticket,chosen,mismatch};
+      }
+      code.input.oninput=endpoint.input.oninput=more.ontoggle=target;target();
       image.input.onchange=()=>run(async()=>{
-        code.input.value='';code.input.value=await decode(image.input.files[0]);
-        status.textContent=t('Код распознан на этом устройстве.','Code read on this device.');
+        code.input.value='';target();
+        try{
+          code.input.value=await decode(image.input.files[0]);target();
+          status.textContent=t('QR распознан. Проверьте адрес перед подключением.','QR read. Verify the address before connecting.');
+        }catch{status.textContent=t('Нужен QR приглашения в PNG или JPEG до 2 МБ.','Choose an invitation QR in PNG or JPEG up to 2 MB.');}
+        finally{image.input.value='';}
       });
-      const name=field('name',t('Имя устройства','Device name'));name.input.maxLength=48;
+      const name=field('name',t('Имя этого компьютера','This computer’s name'));name.input.maxLength=48;
       const repeat=field('again',t('Повторите пароль','Repeat password'),'password');
+      repeat.input.maxLength=512;
       const enroll=button('enroll',t('Подключить','Connect'),async()=>{
+        const {ticket,chosen,mismatch}=target();
+        if(!ticket){status.textContent=t('Вставьте код целиком или выберите QR приглашения.','Paste the complete code or choose an invitation QR.');return;}
+        if(mismatch||chosen&&!httpsAddress(chosen)||more.open&&!chosen){
+          status.textContent=t('Проверьте адрес HTTPS и его совпадение с приглашением.','Check the HTTPS address against the invitation.');return;
+        }
+        if(!name.input.value.trim()){status.textContent=t('Укажите имя компьютера.','Name this computer.');return;}
         if(pass.input.value!==repeat.input.value||pass.input.value.length<12){
           status.textContent=t('Проверьте длину и совпадение паролей.','Check password length and confirmation.');return;
         }
-        const target=more.open?endpoint.input.value.trim().replace(/\/$/,''):'';
-        if(more.open&&!/^https:\/\//.test(target)){status.textContent=t('Укажите адрес HTTPS.','Enter an HTTPS address.');return;}
-        await call('enroll',{endpoint:target,name:name.input.value.trim(),password:pass.input.value,code:code.input.value.trim()});
+        try{
+          await call('enroll',{endpoint:user.origin?'':chosen,name:name.input.value.trim(),password:pass.input.value,code:ticket.code});
+        }catch{
+          const now=await call('status');
+          if(now.linked){await dashboard();return;}
+          status.textContent=t('Подключение не завершено. Проверьте соединение и срок приглашения. Если код уже использован, запросите новый.',
+            'Connection not completed. Check the connection and expiration time. Request a new code if already used.');return;
+        }
         await dashboard();
       },true);
-      show(help(local),...(!user.origin?[button('host',t('Создать сервер на этом компьютере','Host on this computer'),()=>hostForm(user.port),true)]:[]),
-        el('h3',t('Подключиться к серверу','Connect to a server')),
-        help(user.origin||t('Локальный сервер или SSH-туннель · порт ','Local server or SSH tunnel · port ')+user.port),
-        ...(user.canChooseServer?[more]:[]),
-        code.box,image.box,name.box,pass.box,repeat.box,help(t('Пароль защищает ключ на этом устройстве. После подключения сохраните код восстановления.','This password protects the key on this device. Save a recovery code after pairing.')),enroll);
+      const intro=el('div','','pbs-item');
+      if(!user.origin)intro.append(el('h3',t('Первый компьютер','First computer')),
+        help(t('Создайте свою библиотеку. Для второго компьютера понадобится доступ по SSH.','Host your library here. A second computer needs SSH access.')),
+        button('host',t('Создать сервер на этом компьютере','Host on this computer'),()=>hostForm(user.port)));
+      const offline=el('details');
+      offline.append(el('summary',t('Как перенести карточки без сервера?','How do I move cards without a server?')),
+        help(t('На первом компьютере откройте «Данные → Копия с паролем → Весь учебный профиль». Перенесите файл .pdbak на второй компьютер. В «Данных» проверьте копию и добавьте недостающие карточки. В пустом профиле можно восстановить всё.',
+        'On the first computer choose Data → Password-protected backup → Full learning profile. Transfer the .pdbak file. Check it under Data and add the missing cards. An empty profile can restore everything.')));
+      show(...(!user.origin?[intro]:[]),el('h3',t('У меня есть приглашение','I have an invitation')),
+        code.box,row(image.box,localTest),hint,...(user.canChooseServer?[more]:[]),name.box,pass.box,repeat.box,
+        help(t('Пароль защищает ключ на этом устройстве. После подключения сохраните код восстановления.','This password protects your local key. Save a recovery code after pairing.')),enroll,offline,help(local));
       return;
     }
     const identity=el('h3',user.name+' · '+user.code);
     if(!user.ready){
+      const check=async()=>{
+        const updated=await call('check');
+        if(updated.ready){
+          await dashboard();
+          status.textContent=t('Компьютер подключён. Выберите данные для обмена.','Device paired. Select what to sync.');
+        }else if(updated.role!==user.role)await dashboard();
+      };
       show(identity,help(user.hosted?t('Сервер уже создан на этом компьютере. Проверьте доступ, чтобы завершить подключение. При отмене сервер и настройки переместятся в архив.',
-        'The server was created on this computer. Check access to finish linking. Cancelling archives the server and settings together.'):t('Сверьте этот номер с владельцем. После подтверждения проверьте доступ до истечения приглашения.',
-        'Compare this number with the owner. Check access after approval, before the invitation expires.')),
-        row(button('check',t('Проверить доступ','Check approval'),async()=>{await call('check');await dashboard();},true),
+        'The server was created on this computer. Check access to finish linking. Cancelling archives the server and settings together.'):t('Введите последние 8 знаков на первом компьютере. После подтверждения это окно обновится само. Если приглашение истекло, отмените запрос и получите новое.',
+        'Enter the last 8 characters on the first computer. This window updates after approval. If the invitation expired, cancel and request a new one.')),
+        row(button('check',t('Проверить доступ','Check approval'),check,true),
         button('cancel',t('Отменить запрос','Cancel request'),async()=>{await call('cancel');await dashboard();})));
+      if(user.role==='pending')watch(check,Date.now()+600000);
       return;
     }
     const choices=[['cards',t('Карточки и оценки','Flashcards and reviews')],['reading',t('Позиции, закладки и объединение «Знаю»','Positions, bookmarks and merging known words')],['notes',t('Заметки с цитатами','Notes with quotations')],
@@ -322,6 +424,14 @@ export function installBeta(flush){
       const choice=field(key,label,'checkbox');choice.input.checked=prefs[key]===true;choice.input.disabled=!!user.automatic;return choice;
     });
     const selection=()=>Object.fromEntries(choices.map(([key],i)=>[key,boxes[i].input.checked]));
+    const queued=await call('queuedGroups');
+    function includesQueue(selected){
+      const missing=choices.filter(([key])=>queued.includes(key)&&!selected[key]);
+      if(!missing.length)return true;
+      status.textContent=t('В очереди есть правки. Чтобы отправить их, отметьте также «',
+        'Some changes are queued. To send them, also select “')+missing.map(([,label])=>label).join(' · ')+t('». Пока ничего не отправлено.','”. Nothing sent yet.');
+      return false;
+    }
     const needed=()=>{status.textContent=t('Выберите данные для обмена.','Select the data to exchange.');};
     const auto=button('auto',user.automatic?t('Выключить автообмен','Turn off automatic sync'):t('Настроить автообмен','Set up automatic sync'),async()=>{
       if(user.automatic){
@@ -329,6 +439,7 @@ export function installBeta(flush){
       }
       const selected=selection();
       if(!Object.values(selected).some(Boolean))return needed();
+      if(!includesQueue(selected))return;
       const enable=button('enable',t('Включить автообмен','Enable automatic sync'),async()=>{
         localStorage.setItem('beta-options',JSON.stringify(selected));
         await call('setAutomatic',{selected});feedback=null;await dashboard();
@@ -344,6 +455,7 @@ export function installBeta(flush){
     const sync=button('sync',t('Отправить и проверить входящие','Send and review incoming'),async()=>{
       const agreed=selection();
       if(!Object.values(agreed).some(Boolean)){status.textContent=t('Выберите данные для обмена.','Select the data to exchange.');return;}
+      if(!includesQueue(agreed))return;
       localStorage.setItem('beta-options',JSON.stringify(agreed));
       const original=await capture(flush,agreed);
       const data=await call('exchange',{entries:original.entries,selected:agreed});
@@ -355,8 +467,8 @@ export function installBeta(flush){
     mode.classList.toggle('active',!!user.automatic);
     const server=button('connection',user.hosted?t('Мой сервер','My server'):t('Подключение','Connection'),()=>connection(user));
     show(row(identity,mode),row(server,help(user.last?t('Последний обмен · ','Last exchange · ')+format(user.last):t('Обмена ещё не было.','No exchange yet.'))),
-      ...boxes.map(b=>b.box),help(t('Книги и словари остаются здесь. Для заметок откройте то же издание на втором устройстве. Карточки могут содержать цитаты. Ранее поставленные в очередь изменения отправятся при следующем обмене.',
-      'Books and dictionaries stay here. Open the same edition on both devices for notes. Cards may include quotations. Previously queued changes will be sent on the next exchange.')),
+      ...boxes.map(b=>b.box),help(t('Книги и словари остаются здесь. Для заметок откройте то же издание на втором устройстве. Карточки могут содержать цитаты. Для отправки очереди отметьте все её категории.',
+      'Books and dictionaries stay here. Open the same edition on both devices for notes. Cards may include quotations. Select all queued categories to send pending changes.')),
       row(sync,auto),row(devices,button('backup-code',t('Код восстановления','Recovery code'),issueCode),lock));
     if(feedback)body.prepend(help(autoText()));
     const snap=await call('summary');
@@ -366,16 +478,19 @@ export function installBeta(flush){
   }
   async function manage(user,invite){
     const devices=await call('devices');
+    if(invite&&devices.some(d=>d.ref===invite.ref))invite=null;
     show(row(home(),button('refresh',t('Обновить список','Refresh'),()=>manage(user,invite))));
+    let pendingIndex=0;
     for(const device of devices){
       const block=el('div','','pbs-item');
       block.append(el('strong',device.name+(device.role==='pending'?'':' · '+device.code)),
         help(device.role==='pending'?t('Ждёт подтверждения','Pending approval'):device.role==='owner'?t('Владелец','Owner'):t('Подключено','Connected')));
       if(user.role==='owner'&&device.id!==user.id){
         if(device.canApprove){
-          const match=field('match',t('Введите 8 знаков со второго устройства','Enter the 8 characters from the other device'));
+          const suffix=pendingIndex++?'-'+pendingIndex:'';
+          const match=field('match'+suffix,t('Введите 8 знаков со второго устройства','Enter the 8 characters from the other device'));
           match.input.maxLength=8;match.input.spellcheck=false;
-          block.append(match.box,button('approve',t('Подтвердить устройство','Approve device'),async()=>{
+          block.append(match.box,button('approve'+suffix,t('Подтвердить устройство','Approve device'),async()=>{
             if(match.input.value.trim().toLowerCase()!==device.code){
               status.textContent=t('Номера не совпадают. Доступ пока закрыт.','Codes differ. Access is still blocked.');return;
             }
@@ -395,8 +510,8 @@ export function installBeta(flush){
       body.append(button('invite',t('Добавить устройство','Add device'),async()=>manage(user,await call('invite')),true));return;
     }
     const code=field('invite-code',t('Одноразовый код','One-time code'));
-    code.input.readOnly=true;code.input.value=invite.code;code.input.onclick=()=>code.input.select();
-    const qr=el('img');qr.src=encode(invite.code);qr.alt=t('QR приглашения','Invitation QR');
+    code.input.readOnly=true;code.input.spellcheck=false;code.input.value=invitationText(invite.code,user.origin);code.input.onclick=()=>code.input.select();
+    const qr=el('img');qr.src=encode(code.input.value);qr.alt=t('QR приглашения','Invitation QR');
     const save=el('a',t('Сохранить QR в PNG','Save QR as PNG'));
     save.download='Platinum-Invite.png';save.href='#';
     save.onclick=()=>{
@@ -405,11 +520,41 @@ export function installBeta(flush){
       save.href=url;
       setTimeout(()=>URL.revokeObjectURL(url),30000);
     };
-    body.append(help(t('Действует до ','Valid until ')+format(invite.expires)+'. '+t(
-      'Покажите только своему устройству. После ввода обновите список и сверьте номера.','Share privately. After entry, refresh the list and compare the numbers.')),qr,save,code.box);
-    hideCode=setTimeout(()=>{if(dialog.open&&!busy)run(()=>manage(user));},Math.max(1,invite.expires-Date.now()));
+    const time=el('span','','pbs-mode');time.id='pbs-countdown';
+    const withdraw=button('withdraw',t('Отменить приглашение','Withdraw invitation'),async()=>{
+      const ok=await call('withdraw',{ref:invite.ref});
+      await dashboard();
+      status.textContent=ok?t('Приглашение отменено.','Invitation withdrawn.'):
+        t('Приглашение заблокировано здесь. Сервер не подтвердил отмену. Не одобряйте старый запрос.','Blocked locally. Server did not confirm withdrawal. Do not approve the old request.');
+    });
+    const details=el('details');
+    details.append(el('summary',t('Код для старой версии','Code for an older version')),el('code',invite.code));
+    body.append(row(el('h3',t('Приглашение','Invitation')),time),
+      help(t('Откройте QR или вставьте код на втором компьютере. Этот экран обновится сам. Сверьте 8 знаков перед подтверждением.',
+        'Open the QR or paste this code on the second computer. This screen updates automatically. Compare 8 characters before approval.')),
+      qr,save,code.box,...(user.origin?[help(user.origin),details]:[]),withdraw);
+    function tick(){
+      const seconds=Math.max(0,Math.ceil((invite.expires-Date.now())/1000));
+      time.textContent=t('Осталось ','Expires in ')+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+      if(!seconds){
+        clearInterval(clock);clearTimeout(watchTimer);
+        qr.remove();save.remove();code.box.remove();details.remove();withdraw.remove();
+        time.textContent=t('Приглашение истекло. Создайте новое.','Invitation expired. Create a new one.');
+        body.append(button('invite',t('Новое приглашение','New invitation'),async()=>manage(user,await call('invite')),true));
+      }
+    }
+    clock=setInterval(tick,1000);tick();
+    watch(async()=>{
+      const next=await call('devices');
+      if(next.some(d=>d.ref===invite.ref)||next.some(d=>d.canApprove&&!devices.some(old=>old.id===d.id)))await manage(user);
+    },invite.expires);
   }
   async function review(original,data){
+    if(data.blocked){
+      await dashboard();
+      status.textContent=t('Очередь изменилась. Проверьте выбранные категории.','Queue changed. Check the categories.');
+      return;
+    }
     if(data.offline){
       show(help(data.historyChanged?historyWarning:data.revoked?t('Устройство отключено владельцем.','The owner revoked this device.'):
       data.retryable?t('Сервер недоступен. Повторите обмен после подключения.','Server unavailable. Try again when connected.'):
@@ -450,7 +595,7 @@ export function installBeta(flush){
   }
   const launch=()=>{
     if(!dialog.open){
-      title.textContent=t('Синхронизация · 0.9.1','Sync · 0.9.1');close.setAttribute('aria-label',t('Закрыть','Close'));
+      title.textContent=t('Синхронизация · 0.9.2','Sync · 0.9.2');close.setAttribute('aria-label',t('Закрыть','Close'));
       ++epoch;
       dialog.showModal();
       run(async()=>{

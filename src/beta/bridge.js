@@ -9,7 +9,7 @@ import {libraryKey} from '../ui/reader-files';
 import {createResearchArchive} from '../ui/reader-archive';
 import {decodeArchive} from '../ui/reader-archive-format';
 import {stageSync} from '../core/sync-journal';
-import {allNotes,exchangeNotes} from '../ui/reader-research-store';
+import {allNotes,exchangeNotes,forgetNoteReceipt} from '../ui/reader-research-store';
 import {withBookOperationLock} from '../ui/reader-book-journal';
 
 export async function call(action,data={}){
@@ -116,8 +116,7 @@ export async function plan(original,remote){
         for(const [old,item] of notes)if(!jsonEqual(current.get(item.id),old))throw Error('busy');
       }
       if(!guard())throw Error('busy');
-      const undo=stageSync(localStorage,readerStorage,isStudyStorageKey,mutations);
-      let notesWritten=false;
+      const undo=stageSync(localStorage,readerStorage,isStudyStorageKey,mutations,notes.length>0);
       const launcher=document.getElementById('pd-launcher');
       const wasInert=launcher?.inert;
       if(launcher)launcher.inert=true;
@@ -125,17 +124,21 @@ export async function plan(original,remote){
         for(const [store,k,,next] of mutations){
           if(next===null)store.removeItem(k);else store.setItem(k,next);
         }
-        if(notes.length){await exchangeNotes(notes);notesWritten=true;}
+        if(notes.length)await exchangeNotes(notes,undo.batch);
         // The local commit must precede the SQLite acknowledgement. On a
         // lost reply a new capture recognises the identical remote head.
         // Reverting after acknowledgement could upload a stale local copy.
-        undo.commit();
+        if(!notes.length)undo.commit();
       }catch(error){
         try{
           undo.rollback();
-          if(notesWritten)await exchangeNotes(notes,true);
         }finally{if(launcher)launcher.inert=wasInert;}
         throw error;
+      }
+      if(undo.batch){
+        // All writes have committed. If cleanup fails, the receipt lets
+        // startup finish safely without rolling back just the cards.
+        try{undo.commit();await forgetNoteReceipt();}catch{console.warn('Sync cleanup deferred to restart.');}
       }
       if(mutations.some(([store])=>store===readerStorage))finishSyncedReader();
       try{await call('applied',{entries,cursor:remote.cursor});}

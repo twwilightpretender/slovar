@@ -16,6 +16,73 @@ def inspect(page,file,pwd=password):
     page.fill('#lock-password',pwd)
     page.click('#lock-submit')
 
+def merge_cards(pw,home,file,expected,memory):
+    dest=home/'existing'
+    dest.mkdir()
+    with launch(pw,dest) as (page,_,_):
+        page.click('#desktop-skip')
+        # A lesson in the built-in tutor leaves no book and no required cards.
+        page.evaluate("""() => {
+          localStorage.setItem('pd-tutor-v1',JSON.stringify({sessions:7}));
+          localStorage.setItem('pd-cat-name','Марс');
+          localStorage.setItem('pd-new-limit','20');
+        }""")
+        open_copies(page)
+        status=page.locator('#pd-locked .pt-feedback')
+        add=page.locator('#profile-add-cards')
+        inspect(page,file)
+        expect(status).to_contain_text('прогресс занятий')
+        expect(page.locator('#profile-restore')).to_be_hidden()
+        expect(add).to_be_visible()
+        page.fill('#lock-password','Different password')
+        expect(add).to_be_hidden()
+        page.evaluate("localStorage.setItem('flashcards-v1','{')")
+        inspect(page,file)
+        expect(status).to_contain_text('Копия проверена. Перенос недоступен')
+        expect(add).to_be_hidden()
+        assert page.evaluate("localStorage['flashcards-v1']")=='{'
+        local=dict(next(c for c in expected if not c['reviews']),back='Свой перевод')
+        page.evaluate("c=>localStorage.setItem('flashcards-v1',JSON.stringify([c]))",local)
+        inspect(page,file)
+        expect(status).to_contain_text('Новых карточек — 9, уже есть — 1')
+        local['back']='Последняя правка'
+        page.evaluate("c=>localStorage.setItem('flashcards-v1',JSON.stringify([c]))",local)
+        add.click()
+        expect(status).to_contain_text('Карточки изменились')
+        assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==[local]
+        inspect(page,file)
+        expect(add).to_be_visible()
+        page.evaluate("""() => {
+          const set=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){
+            if(k==='flashcards-v1')throw new DOMException('Full','QuotaExceededError');
+            set.call(this,k,v);
+          };
+          window.revert=()=>{Storage.prototype.setItem=set};
+        }""")
+        add.click()
+        expect(status).to_contain_text('Не удалось добавить')
+        page.evaluate('window.revert()')
+        assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==[local]
+        assert not page.evaluate("localStorage['study-memory-v1:flashcards-v1']")
+        inspect(page,file)
+        add.click()
+        expect(status).to_contain_text('Добавлено карточек — 9')
+        merged=[local]+[c for c in expected if c['id']!=local['id']]
+        assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==merged
+        assert page.evaluate("localStorage['study-memory-v1:flashcards-v1']")==memory
+        assert page.evaluate("JSON.parse(localStorage['pd-tutor-v1']).sessions===7")
+        assert page.evaluate("localStorage['pd-cat-name']==='Марс'&&localStorage['pd-new-limit']==='20'")
+        assert not page.evaluate("localStorage['reader-archive-active-v1']")
+        inspect(page,file)
+        expect(status).to_contain_text('Новых карточек — 0, уже есть — 10')
+        expect(add).to_be_hidden()
+        assert not list(dest.glob('Platinum-*.json'))
+    with launch(pw,dest) as (page,_,_):
+        assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==merged
+        assert page.evaluate("localStorage['study-memory-v1:flashcards-v1']")==memory
+    print('PASS missing cards only, tutor guard, stale preview, quota rollback, FSRS, repeated open and restart')
+
 def run(pw,home):
     first=home/'original'
     second=home/'fresh'
@@ -34,11 +101,14 @@ def run(pw,home):
         page.evaluate("""() => {
           localStorage.setItem('pd-new-limit','unlimited');
           localStorage.setItem('pd-cat-name','Василий');
+          localStorage.setItem('pd-tutor-v1',JSON.stringify({sessions:3}));
           localStorage.setItem('gkey','do-not-export');
           localStorage.setItem('beta-options','do-not-export');
         }""")
         expected=page.evaluate("JSON.parse(localStorage['flashcards-v1'])")
         assert len(expected)==10 and sum(c['reviews'] for c in expected)==1
+        memory=page.evaluate("localStorage['study-memory-v1:flashcards-v1']")
+        assert memory
         open_copies(page)
         expect(page.locator('#lock-mode')).to_have_value('profile')
         page.fill('#lock-password',password)
@@ -57,6 +127,7 @@ def run(pw,home):
         expect(page.locator('#pd-locked .pt-feedback')).to_contain_text('Данные не изменены')
         expect(page.locator('#profile-restore')).to_be_hidden()
         assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==expected
+    merge_cards(pw,home,file,expected,memory)
     with launch(pw,second) as (page,_,_):
         page.click('#desktop-skip')
         open_copies(page)
@@ -64,6 +135,7 @@ def run(pw,home):
         expect(page.locator('#pd-locked .pt-feedback')).to_contain_text('Не удалось')
         inspect(page,file)
         expect(page.locator('#profile-restore')).to_be_visible()
+        expect(page.locator('#profile-add-cards')).to_be_hidden()
         expect(page.locator('#pd-locked .pt-feedback')).to_contain_text('карточек — 10')
         assert not page.evaluate("localStorage['flashcards-v1']")
         # Fail at the last possible write after IndexedDB and FSRS have been staged.
@@ -86,6 +158,7 @@ def run(pw,home):
         wait(page,'window.__dbg && document.querySelector("#desktop-welcome")')
         assert page.evaluate("JSON.parse(localStorage['flashcards-v1'])")==expected
         assert page.evaluate("localStorage['pd-cat-name']==='Василий'&&localStorage['pd-new-limit']==='unlimited'")
+        assert page.evaluate("JSON.parse(localStorage['pd-tutor-v1']).sessions===3")
         assert page.evaluate("!localStorage.gkey&&!localStorage['beta-options']&&!localStorage['platinum-profile-pending-v1']")
         assert page.evaluate("Object.keys(localStorage).some(k=>k.startsWith('study-memory-'))")
         page.click('[data-shortcut=continueBook]')

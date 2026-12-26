@@ -42,8 +42,22 @@ async function run<T>(mode:IDBTransactionMode, fn:(store:IDBObjectStore)=>IDBReq
   });
 }
 export const readNotes=(id:string)=>run<ReaderNote[]>('readonly',s=>s.index('documentId').getAll(id));
-export const countNotes=()=>run<number>('readonly',s=>s.count());
-export const allNotes=()=>run<ReaderNote[]>('readonly',s=>s.getAll());
+// Notes always have string keys. Keep the one private transaction receipt
+// outside that range and outside the documentId index, including on export.
+const receipt=['platinum-sync-commit-v1'];
+const noteRange=()=>import.meta.env?.MODE==='desktop'&&import.meta.env?.VITE_PLATINUM_BETA==='1'
+  ? IDBKeyRange.bound('',[],false,true):undefined;
+export const countNotes=()=>run<number>('readonly',s=>s.count(noteRange()));
+export const allNotes=()=>run<ReaderNote[]>('readonly',s=>s.getAll(noteRange()));
+export async function notesCommitted(batch:string){
+  const saved=await run<{batch:string}|undefined>('readonly',s=>s.get(receipt));
+  return saved?.batch===batch;
+}
+export async function forgetNoteReceipt(){
+  // Only after the local journal is gone. A leftover receipt is ignored
+  // by new batches and never treated as an annotation.
+  try{await run('readwrite',s=>s.delete(receipt));}catch{/* Retry on next batch. */}
+}
 // A reattached original may already have local edits. Never replace them with
 // the original comments or index the same native object twice.
 export async function importPdfNotes(sections:ReaderDocument[],language:string,marks:ImportedMark[]){
@@ -51,7 +65,7 @@ export async function importPdfNotes(sections:ReaderDocument[],language:string,m
   const database=await db();
   return new Promise<void>((resolve,reject)=>{
     const tx=database.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);
-    const ids=new Set(sections.map(d=>d.id)),existing=store.getAll();
+    const ids=new Set(sections.map(d=>d.id)),existing=store.getAll(noteRange());
     existing.onsuccess=()=>{
       const refs=new Set((existing.result as ReaderNote[]).filter(n=>ids.has(n.documentId)).map(n=>n.pdf?.ref));
       for(const {part,text,start,quote,comment,pdf} of marks){
@@ -82,24 +96,22 @@ async function mutateNote(note:ReaderNote, remove:boolean, expected?:number):Pro
     tx.onerror=()=>reject(tx.error??new Error('Note storage error'));
   });
 }
-// A sync batch either commits every note or none. Check revisions within
-// the write transaction, including during rollback after an IPC failure.
-export async function exchangeNotes(changes:[ReaderNote|undefined,ReaderNote][],rollback=false){
+// A mixed batch commits its receipt and every note in the same transaction.
+export async function exchangeNotes(changes:[ReaderNote|undefined,ReaderNote][],batch?:string){
   if(!changes.length)return;
   const database=await db();
   return new Promise<void>((resolve,reject)=>{
-    const tx=database.transaction(STORE,'readwrite'),store=tx.objectStore(STORE);
+    const tx=database.transaction(STORE,'readwrite',{durability:'strict'}),store=tx.objectStore(STORE);
     let conflict=false;
+    if(batch)store.put({id:receipt,batch});
     for(const [prev,next] of changes){
       const lookup=store.get(next.id);
       lookup.onsuccess=()=>{
         const incoming={...next,revision:(prev?.revision??0)+1};
-        if(JSON.stringify(lookup.result)!==JSON.stringify(rollback?incoming:prev)){
+        if(JSON.stringify(lookup.result)!==JSON.stringify(prev)){
           conflict=true;tx.abort();return;
         }
-        if(!rollback)store.put(incoming);
-        else if(prev)store.put(prev);
-        else store.delete(next.id);
+        store.put(incoming);
       };
     }
     tx.oncomplete=()=>resolve();

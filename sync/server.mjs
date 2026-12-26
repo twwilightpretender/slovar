@@ -2,10 +2,13 @@
 import {relay} from './relay.mjs';
 import {mkdirSync,lstatSync,readdirSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
 process.umask(0o077);
 const folder=resolve(process.argv[2]||'Platinum-Beta-Data');
 const port=Number(process.env.PLATINUM_BETA_PORT||50431);
 const codeFile=process.env.PLATINUM_OWNER_FILE;
+const interactive=process.stdin.isTTY===true&&process.stdout.isTTY===true;
+const ownerFileRequired='Set PLATINUM_OWNER_FILE to a new private file for first registration outside an interactive terminal';
 let api;
 try{
   if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid port');
@@ -19,8 +22,19 @@ try{
     const info=lstatSync(join(folder,name));
     if(!info.isFile()||info.nlink!==1||name==='relay.sqlite'&&!info.size)throw Error('Invalid database file');
   }
-  api=await relay(join(folder,'relay.sqlite'),[],{beta:true,port});
+  const database=join(folder,'relay.sqlite');
+  if(!codeFile&&!interactive){
+    // A service may restart a provisioned relay. Never rotate an outstanding
+    // owner ticket just because a first launch has no private output channel.
+    if(!items.includes('relay.sqlite'))throw Error(ownerFileRequired);
+    const db=new DatabaseSync(database,{readOnly:true});
+    try{
+      if(!db.prepare("SELECT 1 FROM members WHERE role='owner'").get())throw Error(ownerFileRequired);
+    }finally{db.close();}
+  }
+  api=await relay(database,[],{beta:true,port});
   const ticket=api.bootstrap();
+  if(ticket&&!codeFile&&!interactive)throw Error(ownerFileRequired);
   if(ticket&&codeFile)writeFileSync(codeFile,'PL5-'+ticket.secret+'\n',{flag:'wx',mode:0o600,flush:true});
   // The launcher may stop this instance as soon as it sees the status.
   let closing=false;
@@ -37,7 +51,7 @@ try{
   if(api)await api.close();
   const reason=error.code==='EADDRINUSE'?'Port already in use':
     error.code==='EEXIST'?'Owner code file must be new':
-    ['Invalid port','Use a private directory (0700)','Expected empty directory or existing relay','Invalid database file'].includes(error.message)?error.message:
+    [ownerFileRequired,'Invalid port','Use a private directory (0700)','Expected empty directory or existing relay','Invalid database file'].includes(error.message)?error.message:
     'Check the database, private directory and file permissions';
   console.error('Server failed to start. '+reason);
   process.exitCode=1;

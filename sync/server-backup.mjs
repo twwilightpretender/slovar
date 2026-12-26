@@ -1,12 +1,20 @@
 import {backupServer,verifyServer,restoreServer} from './server-snapshot.mjs';
 async function main(){
   process.umask(0o077);
-  const [action,src,dst,flag,...extra]=process.argv.slice(2);
-  if(action==='verify'&&src&&process.argv.length===4)return verifyServer(src);
-  if(action==='backup'&&src&&dst&&process.argv.length===5)return backupServer(src,dst);
-  if(action==='restore'&&src&&dst&&!extra.length&&(flag===undefined||flag==='--keep-devices'))
-    return restoreServer(src,dst,{keepDevices:flag==='--keep-devices'});
-  throw Error('Usage: backup DATA NEW-SNAPSHOT | verify SNAPSHOT | restore SNAPSHOT EMPTY-DATA [--keep-devices]');
+  const [action,src,...args]=process.argv.slice(2);
+  const usage='Usage: backup DATA NEW-SNAPSHOT | verify SNAPSHOT [--sha256 HEX] | restore SNAPSHOT EMPTY-DATA [--sha256 HEX] [--keep-devices]';
+  if(!src)throw Error(usage);
+  const dst=action==='verify'?null:args.shift();
+  if(action==='backup'&&dst&&!args.length)return backupServer(src,dst);
+  if(action!=='verify'&&(action!=='restore'||!dst||dst.startsWith('--')))throw Error(usage);
+  const options={};
+  while(args.length){
+    const flag=args.shift();
+    if(flag==='--keep-devices'&&action==='restore'&&!options.keepDevices)options.keepDevices=true;
+    else if(flag==='--sha256'&&options.sha256===undefined&&args.length)options.sha256=args.shift();
+    else throw Error(usage);
+  }
+  return action==='verify'?verifyServer(src,options):restoreServer(src,dst,options);
 }
 try{
   const {events,devices,sha256}=await main();

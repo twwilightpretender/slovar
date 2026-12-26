@@ -69,3 +69,30 @@ test('the profile carries tutor progress without any extra properties or book te
  assert.deepEqual(tutor.courses[0].passed,['c1']);
  assert.equal(tutor.courses[0].text,undefined);
 });
+test('full restore protects tutor sessions even without cards and rechecks after preview',async()=>{
+ const {commitProfile,tutorConflict,profileSettings}=await api;
+ const {store,state}=memory(),key='pd-tutor-v1';
+ const source=memory().store;
+ source.setItem(key,JSON.stringify({sessions:5}));
+ const settings=profileSettings(source);
+ store.setItem(key,JSON.stringify({minutes:30}));
+ assert.equal(tutorConflict(store,settings),false);
+ for(const raw of ['{','[1]',...[{sessions:1},{exams:2},{perfect:3},{misses:[['fr:venir',2]]},
+  {courses:[{book:':sample',language:'de',read:['page1']}]}].map(v=>JSON.stringify(v))]){
+  store.setItem(key,raw);
+  const before=new Map(state);
+  assert.equal(tutorConflict(store,settings),true);
+  assert.throws(()=>commitProfile(store,k=>k==='cards',new Map([['cards','new']]),settings,()=>assert.fail()),/Occupied tutor/);
+  assert.deepEqual(state,before);
+ }
+ // Older backups that omit the tutor must not prevent a restore.
+ const last=store.getItem(key);
+ commitProfile(store,()=>false,new Map(),[['pd-new-limit','40']]);
+ assert.equal(store.getItem(key),last);
+ store.setItem(key,'{');
+ assert.throws(()=>profileSettings(store));
+ store.setItem(key,JSON.stringify({minutes:15}));
+ commitProfile(store,()=>false,new Map(),settings);
+ assert.equal(JSON.parse(store.getItem(key)).sessions,5);
+ assert.equal(tutorConflict(store,settings),false);
+});

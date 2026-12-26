@@ -50,6 +50,15 @@ export function members(db,now=Date.now){
           check(row);return row;
         }
         if(route==='invite')return ticket(owner(user).account,'guest');
+        if(route==='withdraw'){
+          const {account}=owner(user);
+          check(valid(data.ticket));
+          // Never revoke an approved member. An enrolment racing with
+          // withdrawal is either prevented here or removed while pending.
+          query("DELETE FROM tickets WHERE account=? AND hash=? AND role='guest'").run(account,data.ticket);
+          query("DELETE FROM members WHERE account=? AND ticket=? AND role='pending'").run(account,data.ticket);
+          return {ok:true};
+        }
         if(route==='devices'){
           check(user);
           return query('SELECT id,name,role,ticket,expires FROM members WHERE account=? ORDER BY rowid').all(user.account);

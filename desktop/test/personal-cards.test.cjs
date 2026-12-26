@@ -93,6 +93,34 @@ test('desktop · individually valid imports cannot merge into a collection too b
  assert.throws(()=>m.planStudyImport(store,archive(more)),/Archive too large/);
  assert.deepEqual(new Map(store),before);
 });
+test('desktop · merge rechecks skipped lessons and unmodified FSRS data before writing',async()=>{
+ const m=await desktop,store=new Store(),now=Date.now();
+ const initial=m.reviewCard(card(1),'good',now);
+ const lesson=m.reviewCard(m.lessonCards(m.lessons[0],now)[0],'good',now);
+ m.planStudyImport(store,archive([initial,lesson])).apply();
+ const incoming=archive([card(1,'old answer'),lesson,card(2)]);
+ const plan=m.planStudyImport(store,incoming);
+ assert.equal(plan.added,1);
+ assert.equal(plan.skipped,2);
+ m.updateStudy(store,lesson.id,null,lesson);
+ const afterDelete=new Map(store);
+ assert.throws(plan.apply,m.StudyConflict);
+ assert.deepEqual(new Map(store),afterDelete);
+ m.updateStudy(store,lesson.id,lesson,null);
+ const memoryOnly=m.planStudyImport(store,incoming);
+ const extra='study-memory-v1:'+m.CARD_KEY;
+ const trace=store.getItem(extra);
+ assert.ok(trace);
+ store.removeItem(extra);
+ const changed=new Map(store);
+ assert.throws(memoryOnly.apply,m.StudyConflict);
+ assert.deepEqual(new Map(store),changed);
+ store.setItem(extra,trace);
+ m.planStudyImport(store,incoming).apply();
+ assert.deepEqual(m.readStudy(store).find(c=>c.id===initial.id),initial);
+ assert.equal(store.getItem(extra),trace);
+ assert.equal(m.planStudyImport(store,incoming).added,0);
+});
 test('web · preserves hosted v1 size and count limits',async()=>{
  const m=await study('production'),store=new Store();
  assert.equal(m.CARD_LIMIT,1000);

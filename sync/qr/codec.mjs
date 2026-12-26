@@ -1,3 +1,4 @@
+import {readInvitation} from '../pairing.mjs';
 import qr from 'qrcode-generator';
 import jsQR from 'jsqr';
 export function encode(code){
@@ -19,7 +20,7 @@ export async function decode(file){
     const canvas=document.createElement('canvas'),w=canvas.width=src.width,h=canvas.height=src.height;
     const g=canvas.getContext('2d');g.drawImage(src,0,0);
     const code=jsQR(g.getImageData(0,0,w,h).data,w,h)?.data;
-    if(!/^PL5-[a-f0-9]{64}-[a-f0-9]{64}$/.test(code))throw Error('format');
+    if(readInvitation(code)?.owner!==false)throw Error('format');
     return code;
   }finally{src.close();}
 }

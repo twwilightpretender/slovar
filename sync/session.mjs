@@ -8,6 +8,7 @@ import {device,validOrigin} from './device.mjs';
 import {groups,group} from './groups.mjs';
 import {check,relay} from './relay.mjs';
 import {backupServer} from './server-snapshot.mjs';
+import {httpsAddress} from './pairing.mjs';
 import {digest,randomToken} from './members.mjs';
 
 function seal(key,value,aad){
@@ -117,9 +118,9 @@ export function session(dir,port=50431,origin='',ui={}){
       code='PL5-'+owner.secret;
     }
     const match=/^PL5-([0-9a-f]{64})(?:-([0-9a-f]{64}))?$/.exec(code);
-    check(match&&typeof name==='string'&&name.trim()&&name.length<=48);
+    check(typeof code==='string'&&match&&typeof name==='string'&&name.trim()&&name.length<=48);
     if(endpoint){
-      check(!origin&&ui.confirmOrigin&&validOrigin(endpoint)&&endpoint.startsWith('https://'));
+      check(!origin&&ui.confirmOrigin&&httpsAddress(endpoint));
       check(await ui.confirmOrigin(endpoint));
       base=endpoint;
     }
@@ -158,7 +159,8 @@ export function session(dir,port=50431,origin='',ui={}){
   }
   async function list(){
     return (await send('devices')).map(({id,name,role,ticket,expires})=>({
-      id,name,role,code:id.slice(-8),canApprove:invitations.has(ticket)&&expires>Date.now()
+      id,name,role,code:id.slice(-8),canApprove:role==='pending'&&invitations.has(ticket)&&expires>Date.now(),
+      ref:role==='pending'?invitations.get(ticket)?.ref:undefined
     }));
   }
   function validate(entries){
@@ -175,6 +177,16 @@ export function session(dir,port=50431,origin='',ui={}){
   }
   async function run(action,data){
     if(action==='status')return status();
+    if(action==='probe'){
+      // An unlinked device can only probe its configured server or the
+      // loopback tunnel. Never use an address from the renderer or a QR here.
+      check(!existsSync(file)||user);
+      try{
+        const res=await fetch(base+'/v1/status',{method:'HEAD',credentials:'omit',
+          redirect:'error',signal:AbortSignal.timeout(3500)});
+        return res.status===204&&res.headers.get('x-platinum-sync')==='1'?'ready':'unknown';
+      }catch{return 'offline';}
+    }
     if(action==='lock'){await close();return status();}
     if(action==='enroll'||action==='host'){
       check(!user&&!existsSync(file));
@@ -211,7 +223,12 @@ export function session(dir,port=50431,origin='',ui={}){
       finally{key.fill(0);}
     }
     check(user);
-    if(action==='check'&&!store){await finish(await send('identity'));return status();}
+    if(action==='check'&&!store){
+      const identity=await send('identity');
+      if(identity.role!=='pending'||user.role!=='pending')await finish(identity);
+      else check(identity.account===user.account);
+      return status();
+    }
     if(action==='cancel'&&!store){
       if(user.hosted){
         // A lost owner enrolment reply can leave an owner in the local
@@ -230,8 +247,8 @@ export function session(dir,port=50431,origin='',ui={}){
       const parent=await ui.chooseFolder();
       if(!parent)return null;
       const folder='Platinum-Sync-'+new Date().toISOString().replaceAll(':','-');
-      const {events,devices}=await backupServer(hostDir,join(parent,folder));
-      return {events,devices,folder};
+      const {events,devices,sha256}=await backupServer(hostDir,join(parent,folder));
+      return {events,devices,folder,sha256};
     }
     if(action==='archive'){
       // An old journal belongs to its original account. Re-enrolment always
@@ -265,8 +282,19 @@ export function session(dir,port=50431,origin='',ui={}){
     if(action==='invite'){
       for(const [id,item] of invitations)if(item.expires<Date.now())invitations.delete(id);
       const {secret,expires}=await send('invite'),wrap=randomToken();
-      invitations.set(digest(secret),{wrap,expires});
-      return {code:'PL5-'+secret+'-'+wrap,expires};
+      check(/^[0-9a-f]{64}$/.test(secret)&&Number.isSafeInteger(expires));
+      const ref=randomToken();
+      invitations.set(digest(secret),{wrap,expires,ref});
+      return {code:'PL5-'+secret+'-'+wrap,expires,ref};
+    }
+    if(action==='withdraw'){
+      const ticket=[...invitations].find(([,item])=>item.ref===data.ref)?.[0];
+      check(user.role==='owner'&&ticket);
+      // Even if an older server doesn't support withdrawal, stop this
+      // client from ever releasing the account key for that invitation.
+      invitations.delete(ticket);
+      try{return (await send('withdraw',{ticket})).ok===true;}
+      catch{return false;}
     }
     if(action==='devices')return list();
     if(action==='revoke'){await send('revoke',{id:data.id});return list();}
@@ -286,6 +314,7 @@ export function session(dir,port=50431,origin='',ui={}){
     }
     if(action==='snapshot')return result();
     if(action==='summary')return summary();
+    if(action==='queuedGroups')return store.queuedGroups();
     if(action==='previewConflicts'){
       const {records,conflicts}=store.state();
       return conflicts.filter(c=>allowed.test(c.name)).slice(0,100)
@@ -309,11 +338,13 @@ export function session(dir,port=50431,origin='',ui={}){
     }
     const automatic=action==='automatic';
     const selected=automatic?user.automatic:data.selected?preferences(data.selected):null;
+    if(selected&&!automatic&&(action==='exchange'||action==='resolve')&&!store.canSend(selected))
+      return {blocked:true};
     if(action==='exchange'||automatic){
       validate(data.entries);
+      check(!selected||data.entries.every(([name])=>selected[group(name)]));
       if(automatic){
-        check(selected&&JSON.stringify(selected)===JSON.stringify(preferences(data.selected))&&
-          data.entries.every(([name])=>selected[group(name)]));
+        check(selected&&JSON.stringify(selected)===JSON.stringify(preferences(data.selected)));
         if(!store.canSend(selected))return {blocked:true};
       }
       store.capture(data.entries);
