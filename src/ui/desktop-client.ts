@@ -81,7 +81,10 @@ export function desktopClient(actions:Actions){
     if(folder.skipped)alert(say('Пропущено недоступных файлов или папок','Skipped inaccessible files or folders')+' — '+folder.skipped);
   }
   let pending=Promise.resolve();
-  function enqueue(action:()=>Promise<void>){pending=pending.then(action).catch(failed);}
+  function enqueue(action:()=>Promise<void>){
+    pending=pending.then(action).catch(failed);
+    return pending;
+  }
   function open(file:File){
     if(file.size>100*1024*1024)throw Error(say('Выберите книгу до 100 МиБ.','Choose a book up to 100 MiB.'));
     leave();
@@ -116,5 +119,5 @@ export function desktopClient(actions:Actions){
       if(launcher?.open&&!document.querySelector('#desktop-welcome[open],#desktop-recovery'))await (await extras).start();
     }
   }
-  return {init,pick:()=>enqueue(()=>pick()),drop:(file:File)=>enqueue(async()=>{await finishEdits();await open(file);}),leave};
+  return {init,pick:()=>enqueue(()=>pick()),starter:()=>enqueue(()=>pick('starter')),drop:(file:File)=>enqueue(async()=>{await finishEdits();await open(file);}),leave};
 }

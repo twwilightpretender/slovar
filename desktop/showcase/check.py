@@ -9,7 +9,7 @@ from build import build, repo
 
 files = {
     'Platinum-Readers-Mobile.html', 'Platinum-Readers-200.zip', 'Platinum-Readers-Review.md',
-    'Platinum-Downloads-0.8.5.html', 'Checks.md'
+    'Platinum-Downloads-0.8.6.html', 'Checks.md'
 }
 catalogue = {e['language']:e for e in json.loads((repo/'src/editions/catalogue.json').read_text(encoding='utf-8'))
              if e['id'] in {'en-16', 'fr-16', 'de-22'}}

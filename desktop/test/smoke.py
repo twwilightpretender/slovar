@@ -103,7 +103,17 @@ def run(pw,profile):
         print('PDF opened in same instance')
         pdf['annotate'](page,'pensée')
         page.click('.reader-pdf-pin[data-kind=Underline]')
-        pdf['comment'](page,'Русский комментарий')
+        draft = page.locator('.reader-pdf-comment textarea')
+        draft.fill('Русский комментарий')
+        previous_width = page.locator('#reader-pdf-original').evaluate('e=>e.clientWidth')
+        page.set_viewport_size({'width': 1060, 'height': 720})
+        wait(page, f'document.querySelector("#reader-pdf-original").clientWidth!={previous_width}')
+        # Allow the debounced ResizeObserver to run before submitting.
+        page.wait_for_timeout(350)
+        assert draft.is_visible() and draft.input_value() == 'Русский комментарий'
+        page.locator('.reader-pdf-comment button').last.click()
+        page.wait_for_selector('.reader-pdf-pin[data-kind=Underline][title="Русский комментарий"]')
+        print('PDF draft survived resizing the window')
         page.click('#reader-pdf-save')
         for _ in range(120):
             if list(profile.glob('*-annotated.pdf')) and page.is_enabled('#reader-pdf-save'):
@@ -173,6 +183,20 @@ def run(pw,profile):
         wait(page,'Object.entries(localStorage).some(([k,v])=>k.endsWith("reader-library-v1")&&v.includes("Essai fictif"))')
         assert not page.locator('#pd-launcher[open],#desktop-welcome[open]').count()
         print('EPUB passed as startup argument opened')
+        page.click('#reader-book-tools')
+        page.click('.reader-book-tabs button:nth-child(2)')
+        search=page.locator('#reader-book-dialog input[type=search]')
+        result=page.locator('#reader-book-dialog .reader-book-result')
+        search.fill('pensée')
+        search.press('Enter')
+        result.first.click()
+        page.click('#reader-book-tools')
+        page.click('.reader-book-tabs button:nth-child(2)')
+        result.first.wait_for()
+        assert search.input_value()=='pensée'
+        search.press('Escape')
+        assert search.is_visible() and not search.input_value() and not result.count()
+        print('EPUB search restored and stale hits removed')
 
 
 if __name__ == '__main__':

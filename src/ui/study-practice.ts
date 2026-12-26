@@ -1,4 +1,4 @@
-import {checkQuote,type QuoteGap} from '../core/practice-quote';
+import {checkQuote,reversePrompt,type QuoteGap} from '../core/practice-quote';
 import {listeningControls,playCard,stopCardVoice,type Listening} from './study-listening';
 import {pairContext} from './pair-context';
 import {readingLocation,reviewCard,schedule,type Direction,type Flashcard,type Rating} from '../core/flashcards';
@@ -100,7 +100,7 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
   source=(reverse?to+' → '+from:from+' → '+to)+' · '+(reverse?pair.other.title:source);
  }
  const {meaning,example}=pair?{meaning:card.back,example:''}:answerParts(card.back);
- const question=reverse?meaning:card.front,answer=reverse?card.front:meaning;
+ const question=reverse?reversePrompt(card,meaning):card.front,answer=reverse?card.front:meaning;
  if(quote)panel.classList.add('pd-quote-gap');
  const listening=!quote&&!reverse&&options.listening?.enabled?options.listening:undefined;
  const fill=card.front.includes('___');
@@ -144,7 +144,7 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
    typed.placeholder=listen.translate()?say('Введи значение','Type the meaning'):say('Напиши, что слышишь','Type what you hear');
   }
   typed.setAttribute('aria-label',typed.placeholder);
-  if(quote&&!on)face.replaceChildren(word);
+  if((quote||reverse&&question!==meaning)&&!on)face.replaceChildren(word);
   else if(listen&&!on)face.replaceChildren(listen.wave,el('span',typed.placeholder,'pd-hearing-title'));
   else{
    face.replaceChildren(byline,word);
@@ -171,6 +171,7 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
     if(!pair)solution.append(el('p',quote.original,'pd-card-example'));
    }
    if(pair)solution.append(pairContext(pair,card.sourceName,reverse));
+   if(reverse&&!quote&&question!==meaning)solution.append(el('p',meaning,'pd-card-example'));
    if(!quote&&example&&example!==note)solution.append(el('p',example,'pd-card-example'));
    if(note)solution.append(el('p',note,'pd-grammar-note'));
    if(grade){

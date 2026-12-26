@@ -33,7 +33,8 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  document.title='Platinum Dict';
  const override=new URLSearchParams(location.search).get('pixel');
  const workspaceLanguage=document.documentElement.lang;
- let lang:0|1=workspaceLanguage==='en'?1:0,pixelNav=override===null?platinumPreference('pd-pixel','1')==='1':override!=='0';
+ const applied=workspaceLanguage==='en'?1:0;
+ let lang:0|1=applied,pixelNav=override===null?platinumPreference('pd-pixel','1')==='1':override!=='0';
  let active:Action='search';let motion=platinumPreference('pd-motion','1')==='1';
  const root=document.documentElement;
  const dialog=document.createElement('dialog');dialog.id='pd-launcher';dialog.setAttribute('aria-label','Platinum Dict');
@@ -76,9 +77,9 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  scope.onclick=()=>{if(!panel.hidden){closeScope();return;}panel.hidden=false;panel.append(dictlist);scope.setAttribute('aria-expanded','true');};
  new MutationObserver(()=>{if(document.body.classList.contains('drawer'))closeScope();}).observe(document.body,{attributes:true,attributeFilter:['class']});
  const controls=document.createElement('div');controls.className='pd-controls';controls.append(scope);el('scope')?.after(controls);controls.after(panel);
- const sourceIndex=installSourceIndex(aside,out,document.querySelector<HTMLElement>('.search')!,()=>lang,onJump);
+ installSourceIndex(aside,out,document.querySelector<HTMLElement>('.search')!,()=>applied,onJump);
  const fontToggle=btn('','pd-font-toggle');
- const updateFont=()=>{root.dataset.pdChrome=pixelNav?'pixel':'editorial';fontToggle.textContent=pixelNav?(lang?'Aa · Editorial type':'Aa · Обычный шрифт'):(lang?'Aa · Pixel type':'Aa · Пиксельный шрифт');fontToggle.setAttribute('aria-pressed',String(pixelNav));const b=el('pd-settings-font');if(b)b.textContent=pixelNav?(lang?'Interface font: pixel':'Шрифт интерфейса: пиксельный'):(lang?'Interface font: editorial':'Шрифт интерфейса: обычный');};
+ const updateFont=()=>{root.dataset.pdChrome=pixelNav?'pixel':'editorial';fontToggle.textContent=pixelNav?(applied?'Aa · Editorial type':'Aa · Обычный шрифт'):(applied?'Aa · Pixel type':'Aa · Пиксельный шрифт');fontToggle.setAttribute('aria-pressed',String(pixelNav));const b=el('pd-settings-font');if(b)b.textContent=pixelNav?(applied?'Interface font: pixel':'Шрифт интерфейса: пиксельный'):(applied?'Interface font: editorial':'Шрифт интерфейса: обычный');};
  fontToggle.onclick=()=>{pixelNav=!pixelNav;savePlatinumPreference('pd-pixel',pixelNav?'1':'0');updateFont();refreshNav();};
  updateFont();aside.querySelector('.side-foot')?.before(fontToggle);
  const settingsFont=btn('Шрифт интерфейса: пиксельный','chip');settingsFont.id='pd-settings-font';settingsFont.onclick=()=>fontToggle.click();el('settings')?.querySelector('#settitle')?.after(settingsFont);updateFont();
@@ -103,10 +104,10 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    if(a==='settings')click('settingsbtn');
  };
  const item=(a:Action,cls:string)=>{
-   const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=cls==='pd-game'&&a!=='home'&&a!=='compare'?sprite(a):svg(paths[a]);const span=document.createElement('span');span.textContent=names[a][lang];b.append(span);b.title=names[a][lang];b.setAttribute('aria-label',names[a][lang]);
+   const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=cls==='pd-game'&&a!=='home'&&a!=='compare'?sprite(a):svg(paths[a]);const span=document.createElement('span');span.textContent=names[a][cls==='pd-game'?lang:applied];b.append(span);b.title=names[a][cls==='pd-game'?lang:applied];b.setAttribute('aria-label',names[a][cls==='pd-game'?lang:applied]);
    if(a===active)b.setAttribute('aria-current','page');
    if((a==='cards'&&!flashcardsAvailable())||(a==='reader'&&!readerAvailable)){b.disabled=true;b.title=a==='cards'?tr('Карточки недоступны на текущем сервере'):tr('Читалка недоступна в текущей серверной сборке');}
-   if(cls==='pd-game'||pixelNav){setPixelLabel(span,names[a][lang]);}b.onclick=()=>{audio.tone();activate(a);};return b;
+   if(cls==='pd-game'||pixelNav){setPixelLabel(span,names[a][cls==='pd-game'?lang:applied]);}b.onclick=()=>{audio.tone();activate(a);};return b;
  };
  function refreshNav(){
    nav.replaceChildren(...(['home','search','library','cards','linguistics','reader','compare',...(openCoverage?['coverage']:[]),'settings'] as Action[]).map(a=>item(a,'pd-nav-item')));
@@ -145,7 +146,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    flight.clear();const focusedIndex=[...dialog.querySelectorAll('button')].findIndex(b=>b===document.activeElement);
    const screen=dialog.dataset.screen;
    dialog.replaceChildren();const top=document.createElement('div');top.className='pd-launch-top';
-   const language=pixelButton(lang?'EN / RU':'RU / EN');language.onclick=()=>{lang=lang===0?1:0;savePlatinumPreference('pd-lang',lang?'en':'ru');updateFont();refreshNav();sourceIndex.refreshLanguage();draw();};
+   const language=pixelButton(lang?'EN / RU':'RU / EN');language.onclick=()=>{lang=lang===0?1:0;savePlatinumPreference('pd-lang',lang?'en':'ru');draw();};
    const theme=pixelButton(root.dataset.theme==='dark'?(lang?'LIGHT':'СВЕТ'):(lang?'DARK':'ТЬМА'));theme.setAttribute('aria-label',lang?(root.dataset.theme==='dark'?'Light theme':'Dark theme'):(root.dataset.theme==='dark'?'Светлая тема':'Тёмная тема'));theme.onclick=()=>{click('theme');draw();audio.sync();};
    const labels:Record<string,[string,string]>={platinum:['Platinum','Platinum'],classic:['Классика','Classic'],graphite:['Графит','Graphite'],paper:['Бумага','Paper'],forest:['Лес','Forest'],ocean:['Океан','Ocean'],sakura:['Сакура','Sakura'],sunset:['Закат','Sunset'],night:['Ночь','Night'],violet:['Пастель','Soft']};
    const sound=pixelButton(audio.enabled?(lang?'SOUND ON':'ЗВУК ВКЛ'):(lang?'SOUND OFF':'ЗВУК ВЫКЛ'));sound.setAttribute('aria-pressed',String(audio.enabled));sound.title=lang?'Menu music':'Музыка меню';sound.onclick=()=>{audio.enabled=!audio.enabled;if(audio.enabled)void audio.unlock().then(()=>{savePlatinumPreference('pd-sound',audio.enabled?'1':'0');draw();});else{savePlatinumPreference('pd-sound','0');audio.stop();draw();}};
@@ -250,7 +251,8 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
      const apply=pixelButton(lang?'Apply language':'Применить язык','pd-back');
      apply.title=lang?'Reload workspace with the chosen language':'Перезагрузить рабочее пространство с выбранным языком';
      apply.onclick=async()=>{apply.disabled=true;const ok=await flushPreferences();if(ok)location.reload();else{apply.disabled=false;apply.title=lang?'Sync failed; try again':'Не удалось сохранить настройки; повторите';}};
-     foot.append(' · ',apply);
+     if(desktop)top.append(apply);
+     else foot.append(' · ',apply);
    }
        if(!privateMode&&publicTelemetry.available)foot.append(' · ',publicAnalyticsNotice(!!lang,()=>click('settingsbtn')));
     if(countersAvailable())foot.append(counterNotice(!!lang,()=>{

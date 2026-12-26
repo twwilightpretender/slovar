@@ -1,8 +1,10 @@
-# Platinum Dict Desktop 0.8.5
+# Platinum Dict Desktop 0.8.6
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
 [First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
+
+Book sets keep your edits when you return to the options. Opening a lesson again resumes your round. When practising in reverse, fill in the missing word in the passage. PDF comments stay open as you resize the window.
 
 When cleaning dictionary markup, Platinum now preserves entry text in four Latin SLOB dictionaries, Larousse Chambers and Longman Language Activator.
 

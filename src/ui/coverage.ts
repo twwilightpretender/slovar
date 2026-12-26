@@ -28,6 +28,7 @@ interface Actions {
  sources:()=>CoverageSource[];
  library:()=>CoverageLibraryItem[];
  readBook:(id:string,check:()=>void)=>Promise<CoverageBook>;
+ setLanguage?:(id:string,language:string)=>boolean;
  current:()=>{id:string;group?:string}|undefined;
  lookup:(generation:number,ids:string[],rows:{word:string;lemmas?:string[]}[],detail?:boolean)=>Promise<{matches:Uint8Array;headings?:string[]}>;
  lemmas:(words:string[])=>Promise<import('../linguistics/en').CoverageLemmas|undefined>;
@@ -131,8 +132,14 @@ export function attachCoverage(actions:Actions){
   if(!customSources)selectDefaults();
   renderSources();
  });
+ const chosenLanguages=new Map<string,{original?:string;language:string}>();
  function setBook(value:CoverageBook,group=''){
-  book=value;const code=value.language?.toLowerCase().split(/[-_]/)[0]||'';lang.value=['en','fr','de','zh','ja',''].includes(code)?code:'other';bookLine.textContent=[value.title,value.author,value.language].filter(Boolean).join(' · ');
+  const choice=chosenLanguages.get(loadedChoice);
+  const language=choice&&choice.original===value.language?choice.language:value.language;
+  book={...value,language};
+  const code=language?.toLowerCase().split(/[-_]/)[0]||'';
+  lang.value=['en','fr','de','zh','ja',''].includes(code)?code:'other';
+  bookLine.textContent=[value.title,value.author,language].filter(Boolean).join(' · ');
   scope.replaceChildren(option('',t('Вся книга / текст','Entire book / text')));
   for(const [i,s] of value.sections.entries())scope.add(option(String(i+1),(i+1)+'. '+s.title));
   if(actions.remote&&value.sections.length>1)scope.value='1';
@@ -145,8 +152,11 @@ export function attachCoverage(actions:Actions){
  }
  function stop(){revision++;busy=false;progress.hidden=true;status.textContent=t('Операция отменена.','Operation canceled.');syncControls();}
  async function load(id:string,group=''){
+  const mine=++revision;
+  loadedChoice='';book=undefined;bookLine.textContent='';lang.value='';scope.replaceChildren();
+  busy=!!id;invalidate();status.textContent='';
   if(!id)return;
-  const mine=++revision;busy=true;book=undefined;bookLine.textContent='';scope.replaceChildren();invalidate();status.textContent=t('Читаю книгу…','Reading book…');syncControls();
+  status.textContent=t('Читаю книгу…','Reading book…');
   try{const b=await actions.readBook(id,()=>{if(mine!==revision)throw Error('Canceled');});if(mine!==revision)return;loadedChoice=id;setBook(b,group);status.textContent='';}
   catch(e){if(mine===revision)status.textContent=String(e);}
   finally{if(mine===revision){busy=false;syncControls();}}
@@ -167,7 +177,21 @@ export function attachCoverage(actions:Actions){
   }catch(e){if(mine===revision)status.textContent=String(e);}
   finally{if(mine===revision){busy=false;syncControls();}}
  };
- scope.onchange=()=>invalidate();morph.onchange=()=>invalidate();lang.onchange=()=>{selectDefaults();renderSources();invalidate();};
+ scope.onchange=()=>invalidate();morph.onchange=()=>invalidate();
+ lang.onchange=()=>{
+  if(book){
+   if(loadedChoice){
+    if(actions.setLanguage?.(loadedChoice,lang.value))chosenLanguages.delete(loadedChoice);
+    else{
+     const previous=chosenLanguages.get(loadedChoice);
+     chosenLanguages.set(loadedChoice,{original:previous?previous.original:book.language,language:lang.value});
+    }
+   }
+   book={...book,language:lang.value};
+   bookLine.textContent=[book.title,book.author,lang.value].filter(Boolean).join(' · ');
+  }
+  selectDefaults();renderSources();invalidate();status.textContent='';
+ };
  async function makeSet(words:Pick<CoverageWord,'word'|'contexts'>[],sections:CoverageSection[],added?:()=>void,preselectAll=false){
   if(!book||!actions.startDeck)return;
   const {startDeck}=actions,view=output.firstElementChild;

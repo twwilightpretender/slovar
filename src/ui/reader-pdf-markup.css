@@ -7,11 +7,11 @@
 .reader-pdf-marks path[data-mark=Highlight] {opacity:.46}
 .reader-pdf-marks path[data-mark=Underline] {stroke-width:1.75;fill:none}
 .reader-pdf-pin {
-  position:absolute;pointer-events:auto;z-index:2;cursor:pointer;transform:translate(1px,-80%);
+  position:absolute;pointer-events:auto;z-index:2;cursor:pointer;transform:translate(-50%,-50%);
   color:#182334;background:var(--pin);font:600 15px/1 system-ui;
   border:1px solid #2226;border-radius:6px 6px 6px 0;padding:0;width:18px;height:18px;
 }
-.reader-pdf-pin[data-kind=Text] {transform:translate(-50%,-50%);width:24px;height:24px}
+.reader-pdf-pin[data-kind=Text] {width:24px;height:24px}
 .reader-pdf-pin:focus {outline:3px solid #1e6fd1;outline-offset:1px}
 .reader-pdf-markup {
   flex:none;display:flex;align-items:center;gap:3px;border-top:1px solid var(--line);position:relative;

@@ -18,7 +18,9 @@ export function desktopData(reload:()=>void,starter:()=>void){
     const group=document.createElement('div'),label=document.createElement('span'),note=document.createElement('small');
     const action=document.createElement('button');
     group.className='srow';action.className='chip';action.type='button';action.id=id;
-    label.textContent=title;note.textContent=hint;label.append(note);
+    const name=document.createElement('span');name.id=id+'-label';name.textContent=title;
+    note.textContent=hint;label.append(name,note);
+    action.setAttribute('aria-labelledby',id+' '+name.id);
     action.setAttribute('aria-describedby',note.id=id+'-help');
     group.append(label,action);section.append(group);
     return {action,note,group};

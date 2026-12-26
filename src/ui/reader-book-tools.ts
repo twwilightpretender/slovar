@@ -35,6 +35,9 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
   const body=document.createElement('div');body.className='reader-book-dialog-body';dialog.append(body);
   panel.append(dialog);
   let generation=0,mode='contents';
+  // Keep the last query only in this reader instance. Never reuse results
+  // from a different book or from a search that was cancelled partway.
+  let previousSearch:{bookId:string;query:string}|undefined;
   const book=()=>current().book;
   const sections=()=>book()?documents().filter(d=>d.book?.id===book()!.id).sort((a,b)=>a.book!.number-b.book!.number):[];
   const sectionName=(d:ReaderDocument)=>d.book?d.book.chapter+(d.book.totalParts>1?' · '+d.book.part+'/'+d.book.totalParts:''):d.title;
@@ -69,6 +72,7 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
         if(d.id===current().id)el.setAttribute('aria-current','location');
         results.append(el);
       }
+      if(!results.childElementCount)results.textContent=tr('Ничего не найдено.');
     };
     filter.oninput=render;
     filter.onkeydown=event=>{
@@ -87,8 +91,14 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
     input.placeholder=tr('Слово или фраза во всей книге');input.setAttribute('aria-label',tr('Поиск по книге'));
     const submit=Object.assign(button(tr('Найти')),{type:'submit'}),status=document.createElement('p'),results=document.createElement('div');
     status.setAttribute('role','status');form.append(input,submit);body.append(form,status,results);
+    const bookId=book()!.id;
+    const invalidate=()=>{
+      generation++;previousSearch=undefined;results.replaceChildren();status.textContent='';
+    };
+    input.oninput=invalidate;
     form.onsubmit=async e=>{
-      e.preventDefault();const q=input.value.trim();if(!q)return;
+      e.preventDefault();const q=input.value.trim();if(!q){invalidate();return;}
+      previousSearch={bookId,query:q};
       const id=++generation,list=sections();results.replaceChildren();let matches=0,visited=0;
       const pattern=q.split(/\s+/u).map(s=>s.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,'\\$&')).join('\\s+');
       const re=new RegExp(pattern,'giu');
@@ -110,6 +120,10 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
         status.textContent=matches?tr('Найдено совпадений: ')+matches:tr('Ничего не найдено.');
       }catch{if(id===generation)status.textContent=tr('Не удалось прочитать один из разделов; поиск неполный.');}
     };
+    if(previousSearch?.bookId===bookId){
+      input.value=previousSearch.query;form.requestSubmit();
+    }
+    input.focus();
   }
   function changeMarks(id:string,edit:(list:Mark[])=>Mark[]){
     try{
@@ -169,6 +183,6 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
     if(!doc.book)return;
     try{readerStorage.setItem(positionsKey+doc.book.id,JSON.stringify({documentId:doc.id,fraction:Math.max(0,Math.min(1,fraction))}));}catch{/* view remains saved separately */}
   }
-  function forget(id:string){try{readerStorage.removeItem(positionsKey+id);readerStorage.removeItem(marksKey+id);}catch{/* local storage unavailable */}}
+  function forget(id:string){if(previousSearch?.bookId===id)previousSearch=undefined;try{readerStorage.removeItem(positionsKey+id);readerStorage.removeItem(marksKey+id);}catch{/* local storage unavailable */}}
   return {remember,forget,close:()=>{if(dialog.open)dialog.close();}};
 }

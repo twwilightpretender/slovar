@@ -96,7 +96,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     main.inert = overlay;
     reader.inert = overlay;
     sidebar.inert = overlay;
-    for (const handle of document.querySelectorAll<HTMLElement>('#resizer,.mrz')) handle.inert = overlay;
+    for (const handle of document.querySelectorAll<HTMLElement>('#resizer,.mrz,.pd-mobile')) handle.inert = overlay;
     for(const button of [trigger,...otherTriggers])button.setAttribute('aria-expanded',String(visible && activeTrigger()===button));
     close.textContent = compact() ? tr('К словарям') : tr('Закрыть');
     expand.textContent = mode === 'expanded' ? tr('Рядом со статьёй') : tr('Развернуть');

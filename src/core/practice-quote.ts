@@ -33,6 +33,18 @@ function mask(text:string,phrase:string){
 }
 const single=(text:string)=>/^[\p{L}\p{M}]+$/u.test(text);
 
+// Example-only cards have no separate gloss. Hide both the printed form
+// and the headword in reverse practice, without altering the stored excerpt.
+export function reversePrompt(card:Flashcard,meaning:string){
+ const ref=readingLocation(card.sourceId);
+ if(ref?.pair||!ref&&!card.sourceId.startsWith('slovar:manual:'))return meaning;
+ let prompt=meaning.normalize('NFC');
+ for(const form of new Set([trim(card.front),...(ref?[trim(card.heading)]:[])])){
+  if(form&&!form.includes('___')&&/[\p{L}\p{N}]/u.test(form))prompt=mask(prompt,form)?.prompt??prompt;
+ }
+ return prompt;
+}
+
 // A book card keeps the original surface form in heading even when its
 // displayed dictionary entry is a lemma. A teacher's lesson has a gloss,
 // then an example. Never use a dictionary article or a source label as text.

@@ -1,5 +1,6 @@
 import {type Direction,type Flashcard,isNew} from './flashcards';
 import {answerParts,checkAnswer,clozeFor,translationVariants} from './recall';
+import {reversePrompt} from './practice-quote';
 import {isGrammar} from './study';
 
 export interface ExamQuestion {
@@ -26,7 +27,7 @@ function shuffle<T>(values:T[],random:()=>number){
 function question(card:Flashcard,direction:Direction):ExamQuestion{
  const reverse=direction==='reverse',meaning=answerParts(card.back).meaning;
  const gap=!reverse&&isGrammar(card)?clozeFor(card):null;
- const prompt=gap?.prompt??(reverse?meaning:card.front);
+ const prompt=gap?.prompt??(reverse?reversePrompt(card,meaning):card.front);
  return {card,prompt,hint:gap?.hint??'',answer:gap?.answer??(reverse?card.front:meaning),options:[]};
 }
 // Avoid using alternate senses of the same word or overlapping translations

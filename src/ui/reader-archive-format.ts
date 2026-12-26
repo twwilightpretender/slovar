@@ -144,7 +144,7 @@ export function validateManifest(value:unknown):ArchiveManifest{
       if(p.size!==null&&(typeof p.size!=='number'||p.size<8||p.size>100))return fail();
       if(typeof p.width!=='number'||p.width<0||p.width>100)return fail();
     }else{
-      const p=object(parsed,[],['opened','editing','readingScroll','editorScroll','caret','wordOffset','pdfScroll','pdfZoom','french','german','english','classical']);
+      const p=object(parsed,[],['opened','editing','readingScroll','editorScroll','caret','wordOffset','pdfScroll','pdfLeft','pdfZoom','french','german','english','classical']);
       for(const [k,v] of Object.entries(p)){
         if(k==='classical'){if(v!=='la'&&v!=='grc')return fail();}
         else if(['opened','editing','french','german','english'].includes(k)){if(typeof v!=='boolean')return fail();}

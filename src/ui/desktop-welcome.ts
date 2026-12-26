@@ -29,6 +29,7 @@ export function installDesktopWelcome(actions:Actions){
  const dialog=el('dialog');dialog.id='desktop-welcome';
  dialog.setAttribute('aria-labelledby','desktop-heading');
  const room=createRoom(dialog);
+ let initialVisit=false;
  const header=el('header'),left=el('section','','dw-page dw-left'),right=el('section','','dw-page dw-right');
  const spread=el('div','','dw-spread');spread.append(left,right);
  const shell=el('div','','dw-shell');shell.append(header,spread);
@@ -78,6 +79,7 @@ export function installDesktopWelcome(actions:Actions){
  }
  function home(){
   const heading=pages('home',say('С чего начнём?','Where to start?'));
+  if(initialVisit)addLanguageSwitch();
   const logo=el('div','','dw-logo');setPixelLabel(logo,'PLATINUM DICT');logo.setAttribute('aria-hidden','true');
   const books=button(say('200 текстов с уроками  →','200 texts with lessons  →'),()=>{
     remember();window.dispatchEvent(new Event('platinum-editions'));
@@ -220,7 +222,8 @@ export function installDesktopWelcome(actions:Actions){
   remember();focus();
  }
 
- function open(){
+ function open(initial=false){
+  initialVisit=initial;
   if(settings?.open)settings.close();
   home();
  }
@@ -228,7 +231,9 @@ export function installDesktopWelcome(actions:Actions){
   let shown=false;
   try{shown=localStorage.getItem(seen)==='1';}catch{/* Keep the sample usable without storage. */}
   if(shown)return;
-  open();
+  open(true);
+ }
+ function addLanguageSwitch(){
   // Only offer the immediate language change on first launch. Returning to
   // this dialog from an edited book must never reload an unsaved workspace.
   const language=button(say('English','Русский'),async()=>{
@@ -236,6 +241,9 @@ export function installDesktopWelcome(actions:Actions){
    language.disabled=true;
    savePlatinumPreference('pd-lang',next);
    if(platinumPreference('pd-lang','')===next&&await flushPreferences()){
+    // Visiting the sample or import instructions marked this introduction
+    // as seen. Stay on its home page across the language reload.
+    try{localStorage.removeItem(seen);}catch{/* Storage is optional. */}
     location.reload();
     return;
    }
@@ -253,9 +261,10 @@ export function installDesktopWelcome(actions:Actions){
   if(dialog.dataset.screen==='home')skip();else home();
  };
  const row=el('div','','srow');
- const label=el('span',say('Быстрый старт','Quick start'));
+ const label=el('span',say('Быстрый старт','Quick start'));label.id='desktop-welcome-description';
  label.append(el('small',say('Рассказ, подключение словарей и перенос с сайта','Sample story, dictionary folder and website import')));
- const launch=button(say('Открыть','Open'),open,'chip');launch.id='desktop-welcome-open';
+ const launch=button(say('Открыть','Open'),()=>open(),'chip');launch.id='desktop-welcome-open';
+ launch.setAttribute('aria-describedby',label.id);
  row.append(label,launch);settings?.querySelector('section')?.append(row);
  return {open,close,firstRun};
 }

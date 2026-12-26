@@ -21,3 +21,18 @@ export interface ReaderLemma{lemma:string;categories:string[]}
 export type Progress=(text:string)=>void;
 export interface PackageStatus{installed:boolean;current:boolean}
 export interface LanguagePackage{status:()=>Promise<PackageStatus>;install:(progress:Progress)=>Promise<void>}
+
+// Plain TXT has no language metadata. Only override the reader's current
+// language when several distinct function words agree in the opening text.
+export function plainTextLanguage(text:string){
+ const words=new Set(text.slice(0,12000).toLowerCase().match(/\p{L}+/gu));
+ const markers={
+  en:'the and that with was were this for from to of in on have had you she they',
+  fr:'le les la des du et est dans une un avec pour sur aux que elle il qui pas',
+  de:'der die das den dem ein eine und ist war mit zu von auf sich sie er nicht im',
+ };
+ const scores=(['en','fr','de'] as const).map(lang=>({
+  lang,count:markers[lang].split(' ').filter(word=>words.has(word)).length,
+ })).sort((a,b)=>b.count-a.count);
+ if(scores[0].count>=3&&scores[0].count>=2*scores[1].count+2)return scores[0].lang;
+}

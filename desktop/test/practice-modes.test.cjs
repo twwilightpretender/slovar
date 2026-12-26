@@ -17,6 +17,16 @@ function card(i,front='write',back='писать\n\nHe wrote a book.',extra={}){
   sourceId:'slovar:manual:en',sourceName:'Book',deck:'Words',heading:front,
   front,back,createdAt:1,interval:0,reviews:0,due:1,...extra};
 }
+test('reverse study hides the printed answer in example-only cards',async()=>{
+ const {reversePrompt,readingSource}=await api;
+ const word=card(1,'key','The Borrowed Key',readingSource('en','Story','legacy',13,'Key'));
+ assert.equal(reversePrompt(word,word.back),'The Borrowed ___');
+ assert.equal(reversePrompt(word,'Key, key and monkey.'),'___, ___ and monkey.');
+ assert.equal(reversePrompt(word,'ключ'),'ключ');
+ const form=card(2,'write','She wrote.',readingSource('en','Story','legacy',4,'wrote'));
+ assert.equal(reversePrompt(form,form.back),'She ___.');
+ assert.equal(reversePrompt(card(3,'Nora'),'“Hi,” said Nora.'),'“Hi,” said ___.');
+});
 test('quotes use the exact form, mask repetitions and never impose a guess on an ambiguous context',async()=>{
  const {quoteGap,checkQuote,readingSource}=await api;
  assert.deepEqual(quoteGap(card(1)),{prompt:'He ___ a book.',answer:'wrote',original:'He wrote a book.'});

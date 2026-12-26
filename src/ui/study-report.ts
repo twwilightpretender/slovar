@@ -7,6 +7,7 @@ import {createProgressButton} from './platinum-progress';
 import {ankiExport} from './study-anki';
 
 export type Filter='due'|'all'|'hard'|'forgotten'|'new';
+export interface BrowseState {query:string;shown:number;scroll:number}
 export function deckPicker(cards:Flashcard[],deck:string,pick:(name:string)=>void){
  const picker=el('details','','pd-deck-picker'),summary=el('summary','','pd-deck-picker-current');
  summary.append(el('span',deck||tr('Все наборы'),deck?'pd-value':'pd-ui-label'),el('span','⌄'));
@@ -24,7 +25,7 @@ export function deckPicker(cards:Flashcard[],deck:string,pick:(name:string)=>voi
 }
 
 export function browse(cards:Flashcard[],direction:Direction,now:number,filter:Filter,select:(f:Filter)=>void,
- start:(rows:Flashcard[],index:number)=>void,study:(rows:Flashcard[])=>void){
+ start:(rows:Flashcard[],index:number)=>void,study:(rows:Flashcard[])=>void,state:BrowseState){
  const panel=el('section','','pd-browse');
  const tabs=el('div','','pd-study-tabs');
  const rows:Record<Filter,Flashcard[]>={
@@ -37,6 +38,7 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
   tab.append(el('small',String(rows[key].length)));tabs.append(tab);
  }
  const query=el('input');query.type='search';query.maxLength=80;
+ query.value=state.query;
  query.placeholder=say('Слово или значение','Word or definition');query.setAttribute('aria-label',query.placeholder);
  const actions=el('div','','pd-card-actions'),exportArea=el('div'),list=el('div','','pd-card-list');
  const sorted=rows[filter].slice().sort((a,b)=>a.front.localeCompare(b.front));
@@ -45,7 +47,7 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
   const matches=q?sorted.filter(c=>normalized(c.front+' '+c.back).includes(q)):sorted;
   actions.replaceChildren();exportArea.replaceChildren();list.replaceChildren();
   if(!matches.length){
-   list.append(el('p',tr('В этом режиме нет карточек.'),'pd-muted'));return;
+   list.append(el('p',q?say('По запросу ничего не найдено.','No matching cards.'):tr('В этом режиме нет карточек.'),'pd-muted'));return;
   }
   if(!q&&(filter==='due'||filter==='all'||filter==='new')&&(rows.due.length||rows.new.length))
    actions.append(button(say('Учить набор','Study deck'),()=>study(rows[filter]),'pd-card-primary'));
@@ -54,7 +56,7 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
   actions.append(anki.trigger);exportArea.append(anki.panel);
   let shown=0;
   function more(){
-   const end=Math.min(matches.length,shown+30);
+   const end=Math.min(matches.length,Math.max(shown+30,state.shown));
    for(;shown<end;shown++){
     const i=shown,c=matches[i];
     const b=button('',()=>start(matches,i),'pd-word-row');
@@ -62,6 +64,7 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
     b.append(el('strong',c.front),el('span',c.back),el('small',isNew(c,direction)?say('Новое','New'):due<=now?tr('К повторению'):dateLabel(due)));
     list.append(b);
    }
+   state.shown=shown;
    if(end<matches.length){
     const show=button(say('Показать ещё','Show more'),()=>{show.remove();more();});
     list.append(show);
@@ -69,7 +72,13 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
   }
   more();
  }
- query.oninput=draw;draw();
+ query.oninput=()=>{state.query=query.value;state.shown=0;draw();};
+ query.onkeydown=e=>{
+  if(e.key==='Escape'&&query.value&&!e.isComposing){
+   e.preventDefault();e.stopPropagation();query.value='';query.dispatchEvent(new Event('input'));
+  }
+ };
+ draw();
  panel.append(tabs,query,actions,exportArea,list);
  return panel;
 }

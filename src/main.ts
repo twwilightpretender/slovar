@@ -203,6 +203,18 @@ const favCount = () => sources.filter((s) => fav.has(s.id)).length;
 const inScope = (i: number) => !lay.scope || (lay.scope === FAV_SCOPE ? fav.has(sources[i].id) : lay.scope.startsWith('lib:') ? !!collection(lay.scope)?.members.includes(sources[i].id) : lay.of[sources[i].id] === lay.scope);
 const normalMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id,origName(i))!=='thesaurus');
 const mask = () => normalMask().map((on, i) => on && inScope(i));
+function noSearchDictionaries(){
+  return ready&&sources.length>0&&status.some(s=>s.s==='ready')&&!mask().some((on,i)=>on&&status[i]?.s==='ready');
+}
+function setDictionariesEnabled(on:boolean){
+  for(let i=0;i<sources.length;i++){
+    if(status[i]?.s!=='ready')continue;
+    enabled[i]=on;
+    if(on)off.delete(sources[i].id);else off.add(sources[i].id);
+  }
+  store.set('off',JSON.stringify([...off]));
+  applyLibraryChange();
+}
 const thesaurusMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id,origName(i))!=='dictionary');
 function academicIds(ids:string[],idx:Map<string,number>,gid:string){
   if(!gid.startsWith('auto:')||!ids.some(smartAcademic))return ids;
@@ -445,7 +457,7 @@ async function doSug() {
   cur = r.items;
   sel = cur.length ? 0 : -1;
   if (!cur.length) {
-    sug.innerHTML = '<div class="hint">'+tr('Ничего не найдено. Попробуйте без апострофа или дефиса.')+'</div>';
+    sug.innerHTML = '<div class="hint">'+(noSearchDictionaries()?tr('Для поиска не выбрано ни одного словаря.'):tr('Ничего не найдено. Попробуйте без апострофа или дефиса.'))+'</div>';
     sug.classList.add('open');
     return;
   }
@@ -532,11 +544,27 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
   shownFromReader = lookup && {exact:lookup.exact,localReader:lookup.localReader};
   cancelFt();
   clearHighlights();
-  if(!keepInput)q.value = ''; // слово найдено — строка поиска готова к следующему вводу (само слово видно в заголовке статьи)
+  const emptyScope=!lookup&&noSearchDictionaries();
+  if(!keepInput&&!emptyScope)q.value = ''; // слово найдено — строка поиска готова к следующему вводу (само слово видно в заголовке статьи)
   cur = [];
   sel = -1;
   qSeq++; // запоздавший ответ прежнего поиска не должен снова открыть список
   sug.classList.remove('open');
+  if(emptyScope){
+    out.innerHTML='<div class="result"><h1>'+esc(h)+'</h1><p class="sub">'+tr('Для поиска не выбрано ни одного словаря.')+'</p></div>';
+    if(sources.some((s,i)=>status[i]?.s==='ready'&&roleOf(s.id,origName(i))!=='thesaurus')){
+      const enable=document.createElement('button');enable.id='enable-search';enable.className='btn';
+      enable.textContent=tr('Включить все словари');
+      enable.onclick=()=>{
+        const word=q.value.trim()||h;
+        if(lay.scope){lay.scope='';saveLayout(lay);}
+        setDictionariesEnabled(true);
+        void show(word,word,undefined,undefined,true);
+      };
+      out.firstElementChild!.append(enable);
+    }
+    return;
+  }
   if(!lookup?.localReader){
     recent = [h, ...recent.filter((x) => x !== h)].slice(0, 8);
     store.set('recent', JSON.stringify(recent));
@@ -964,9 +992,10 @@ async function start() {
 }
 
 function dropScreen() {
-  out.innerHTML = `<div class="drop" id="drop"><h2>${tr('Подключите папку со словарями')}</h2>
+  out.innerHTML = `<div class="drop" id="drop"><h2>${desktopMode?tr('Подключите словари'):tr('Подключите папку со словарями')}</h2>
     <p>${desktopMode?(uiEnglish()?'Dictionaries stay in the folder you choose.':'Словари остаются в выбранной папке.'):tr('Словари не загружаются на сайт: страница читает их прямо с вашего компьютера.')}</p>
-    ${canPick() ? '<button class="btn" id="pick">'+tr('Выбрать папку…')+'</button>' : ''}
+    ${desktopMode?'<button class="btn" id="pick-starter">'+tr('Подключить 8 словарей')+'</button>':''}
+    ${canPick()||desktopMode ? '<button class="btn" id="pick">'+tr('Выбрать папку…')+'</button>' : ''}
     <button class="btn ${canPick() ? 'alt' : ''}" id="pick2">${canPick() ? tr('Другой способ') : tr('Выбрать папку…')}</button>
     <p>${tr('Или перетащите папку со словарями сюда.')}</p>
     ${cloudSupported()?'<p><button class="btn alt" id="recover-cloud">'+tr('Найти скачанные словари')+'</button></p>':''}
@@ -979,6 +1008,12 @@ function dropScreen() {
   const pk = document.getElementById('pick');
   if (pk) pk.onclick = pick;
   if(desktopMode){
+    const starter=$<HTMLButtonElement>('#pick-starter');
+    starter.onclick=async()=>{
+      starter.disabled=true;starter.textContent=tr('Устанавливаем словари…');
+      try{await desktop?.starter();}
+      finally{starter.disabled=false;starter.textContent=tr('Подключить 8 словарей');}
+    };
     $('#cloudbtn').parentElement?.remove();
     document.getElementById('recover-cloud')?.parentElement?.remove();
     $('#pick2').hidden=true;
@@ -2427,7 +2462,7 @@ for(const button of document.querySelectorAll<HTMLButtonElement>('[data-workspac
       case 'dictionary':frenchProfile.close(false);$('#reader-close').click();closeDrawer();if(!q.disabled)q.focus();break;
       case 'reader':frenchProfile.close(false);if(workspace.dataset.reader!=='reading')$('#reader-open').click();break;
       case 'fr':case 'de':case 'en':case 'la':case 'grc':frenchProfile.toggle(readerWord||q.value.trim()||morphologyQuery,button.dataset.workspaceAction);break;
-      case 'library':closeDrawer();library.open();break;
+      case 'library':frenchProfile.close(false);closeDrawer();library.open();break;
       case 'compare':closeDrawer();concept.open();break;
     }
   };
@@ -2505,6 +2540,7 @@ const coverage=readerAvailable?attachCoverage({
    });},
  library:()=>readerController?.coverageLibrary()??[],
  current:()=>readerController?.coverageCurrent(),
+ setLanguage:(id,language)=>readerController?.setCoverageLanguage(id,language)??false,
  readBook:(id,check)=>readerController?readerController.coverageBook(id,check):Promise.reject(Error('Reader not ready')),
  lookup:(generation,sourceIds,words,detail)=>call<Extract<Res,{t:'coverage'}>>({t:'coverage',generation,sourceIds,words,detail}),
  lemmas:coverageLemmas,
@@ -2526,7 +2562,7 @@ if(coverage&&coverageClassic)coverageClassic.onclick=openStudyBook;else coverage
 renderRecent();
 if(!desktopMode)installInterfaceSwitch(platinumPreview);
 if(!privateMode&&!desktopMode)installPublicAnalyticsSettings();
-installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},on=>{for(let i=0;i<sources.length;i++){if(status[i]?.s!=='ready')continue;enabled[i]=on;if(on)off.delete(sources[i].id);else off.add(sources[i].id);}store.set('off',JSON.stringify([...off]));refreshThematicMentions();renderDicts();renderScope();if(q.value.trim())void renderSug();else reshow();},setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined,()=>sources,async(id,offset,quote)=>{
+installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},setDictionariesEnabled,setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined,()=>sources,async(id,offset,quote)=>{
  if(!readerAvailable)return false;
  if(privateReader&&!readerStarting)readerStarting=initializeReader();
  const reader=await readerStarting;

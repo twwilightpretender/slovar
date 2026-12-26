@@ -36,6 +36,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
  const listening=listeningOptions();
  const options:PracticeOptions={listening,direction:'forward',advanced:platinumPreference('pd-rating','0')==='1',typed:false,article:false,motion:false};
  let page:Page='today',filter:Filter='all',deck='';
+ let browser={query:'',shown:0,scroll:0};
  let cards=new Map<string,Flashcard>(),drafts=new Map<string,Flashcard>();
  let savedRound:Checkpoint|undefined;
  let active:Round|undefined;
@@ -119,6 +120,8 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
   navigate(target);
  }
  function navigate(target:Page){
+  const returning=target==='browse'&&page==='browse'&&!!active;
+  if(!returning)browser={query:'',shown:0,scroll:0};
   delete view.dataset.fragment;
   stopSpeech();active=undefined;focusSeen.clear();preview=false;fragment=false;previous=undefined;drafts.clear();page=target;
   view.replaceChildren();view.scrollTop=0;
@@ -175,7 +178,9 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
     // storage. Its exam is unlocked on the shelf once all slots are present.
     if(deck&&selected.every(c=>!authoredLesson(c))&&examReady(selected,direction))view.append(examButton(selected,deck));
     view.append(browse(selected,direction,now,filter,key=>{filter=key;navigate('browse');},
-     (items,index)=>start(items,undefined,index,true),items=>start(dueBatch(items,Date.now(),5,5,direction))));
+     (items,index)=>{browser.scroll=view.scrollTop;start(items,undefined,index,true);},
+     items=>{browser.scroll=view.scrollTop;start(dueBatch(items,Date.now(),5,5,direction));},browser));
+    if(returning)view.scrollTop=browser.scroll;
    }else view.append(report(selected,direction,now,sourceLanguage,c=>start([c],undefined,0,true)),achievements(badges));
   }
   tabs.querySelector<HTMLButtonElement>('[aria-current]')?.focus({preventScroll:true});
@@ -404,7 +409,17 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    view.dataset.motion=options.motion?'on':'off';
    if(!view.open)view.show();
    refresh('browse');
-   start(dueBatch(available().filter(c=>c.deck===name),Date.now(),5,5));
+   if(savedRound?.deck===name&&!savedRound.lessonCode){
+    resume(savedRound);
+    return;
+   }
+   const rows=available().filter(c=>c.deck===name);
+   const batch=dueBatch(rows,Date.now(),5,5);
+   if(!batch.length&&rows.length){
+    notice(say('На сегодня всё. Можно потренироваться без оценки.','All caught up. You can practise without ratings.'));
+    return;
+   }
+   start(batch);
   },
   practiceFragment(rows:Flashcard[]){
    options.motion=platinumPreference('pd-motion','1')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;

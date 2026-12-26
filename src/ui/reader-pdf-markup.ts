@@ -118,6 +118,17 @@ export function attachMarkup(host:HTMLElement,hooks:MarkupHooks){
       if(e instanceof NoteConflict)await hooks.reload();
     }finally{changing=false;apply.disabled=false;tools();}
   }
+  function positionDialog(x:number,y:number){
+    const w=dialog.offsetWidth,h=dialog.offsetHeight;
+    dialog.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';
+    dialog.style.top=Math.max(6,Math.min(innerHeight-h-6,y))+'px';
+  }
+  window.addEventListener('resize',()=>{
+    if(dialog.open){
+      const rect=dialog.getBoundingClientRect();
+      positionDialog(rect.left,rect.top);
+    }
+  },{signal});
   function comment(n:ReaderNote,x:number,y:number){
     input.value=n.comment;message.textContent='';input.readOnly=!!n.pdf?.locked;
     apply.hidden=input.readOnly;
@@ -127,9 +138,8 @@ export function attachMarkup(host:HTMLElement,hooks:MarkupHooks){
       void commit({...n,updated:new Date().toISOString(),comment:input.value},n.revision?n:undefined);
     };
     dialog.showModal();
-    const w=dialog.offsetWidth,h=dialog.offsetHeight;
-    dialog.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';
-    dialog.style.top=Math.max(6,Math.min(innerHeight-h-6,y+h+16<innerHeight?y+10:y-h-22))+'px';
+    const h=dialog.offsetHeight;
+    positionDialog(x,y+h+16<innerHeight?y+10:y-h-22);
     input.focus({preventScroll:true});
   }
   function annotate(kind:'Highlight'|'Underline',edit=false){
@@ -187,6 +197,13 @@ export function attachMarkup(host:HTMLElement,hooks:MarkupHooks){
     },true);
   }
   function clear(){colors(false);point(false);dialog.close();page=undefined;bar.hidden=true;}
+  // Re-rendering tears down the current page. Defer it until the note has
+  // been committed or cancelled so its draft and original coordinates survive.
+  function deferResize(resize:()=>void){
+    if(!dialog.open)return false;
+    dialog.addEventListener('close',resize,{once:true,signal});
+    return true;
+  }
   function render(notes:ReaderNote[]){
     const active=current();if(!active)return;
     active.sheet.querySelector('.reader-pdf-marks')?.remove();
@@ -194,6 +211,29 @@ export function attachMarkup(host:HTMLElement,hooks:MarkupHooks){
     const {viewport}=active;
     const svg=document.createElementNS(svgNS,'svg');
     svg.setAttribute('viewBox','0 0 '+viewport.width+' '+viewport.height);overlay.append(svg);
+    // Keep an isolated pin at its exact coordinates. A small spatial grid
+    // limits collision checks to adjacent cells even on a page full of notes.
+    const pins=new Map<string,{x:number;y:number}>();
+    function placePin(x:number,y:number){
+      const step=25;
+      x=Math.max(12,Math.min(x,viewport.width-12));
+      y=Math.max(12,Math.min(y,viewport.height-12));
+      for(const dy of [0,1,-1,2,-2])for(const dx of [0,1,-1,2,-2,3,-3]){
+        const left=x+dx*step,top=y+dy*step;
+        if(left<12||left>viewport.width-12||top<12||top>viewport.height-12)continue;
+        const col=Math.floor(left/step),row=Math.floor(top/step);
+        let occupied=false;
+        for(let i=col-1;i<=col+1;i++)for(let j=row-1;j<=row+1;j++){
+          const pin=pins.get(i+','+j);
+          if(pin&&Math.abs(pin.x-left)<step&&Math.abs(pin.y-top)<step)occupied=true;
+        }
+        if(!occupied){
+          pins.set(col+','+row,{x:left,y:top});
+          return [left,top];
+        }
+      }
+      return [x,y];
+    }
     for(const n of notes){
       if(!n.pdf||n.documentId!==active.id)continue;
       const {coords,kind,color,ref}=n.pdf;
@@ -212,7 +252,9 @@ export function attachMarkup(host:HTMLElement,hooks:MarkupHooks){
       const [x,y]=position(kind==='Text'?0:2);
       const pin=button(n.comment||label('Добавить комментарий','Add a comment'));
       pin.className='reader-pdf-pin';pin.id='reader-pdf-pin-'+n.id;pin.textContent=kind==='Text'?'✎':n.comment?'…':'+';
-      pin.style.setProperty('--pin',color);pin.style.left=x+'px';pin.style.top=y+'px';
+      // Space the controls, never the underlying annotations in the PDF.
+      const [px,py]=placePin(kind==='Text'?x:x+10,kind==='Text'?y:y-5);
+      pin.style.setProperty('--pin',color);pin.style.left=px+'px';pin.style.top=py+'px';
       pin.dataset.kind=kind;pin.onclick=()=>{const r=pin.getBoundingClientRect();comment(n,r.left,r.bottom);};
       overlay.append(pin);
       const last=lastChange(n.id);
@@ -223,5 +265,5 @@ export function attachMarkup(host:HTMLElement,hooks:MarkupHooks){
     active.sheet.append(overlay);tools();
   }
   function close(){clear();lifetime.abort();bar.remove();dialog.remove();option.option.remove();}
-  return {show,clear,close,render,mark};
+  return {show,clear,close,render,mark,deferResize};
 }

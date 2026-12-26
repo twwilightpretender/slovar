@@ -212,7 +212,7 @@ aside{padding:20px 10px 16px 14px;gap:14px;overflow-y:auto;overflow-x:hidden;scr
 .side-foot .chip{padding:8px 10px;font-size:13px;text-align:center;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:7px}
 
 /* ===== окно настроек ===== */
-dialog#settings{border:1px solid var(--line);border-radius:var(--r);background:var(--bgimg),var(--bg);color:var(--text);padding:0;width:min(560px,92vw);max-height:86vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog#settings{scroll-padding-block-start:5.5em;border:1px solid var(--line);border-radius:var(--r);background:var(--bgimg),var(--bg);color:var(--text);padding:0;width:min(560px,92vw);max-height:86vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog#settings::backdrop{background:rgba(10,12,24,.45)}
 .sethead{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 6px;position:sticky;top:0;background:var(--bg);z-index:1}
 .sethead h2{margin:0;font:var(--h1w) 22px/1.2 var(--h1font)}

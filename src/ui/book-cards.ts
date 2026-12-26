@@ -157,6 +157,9 @@ export function openBookCards(options:Options){
  buttons.append(preview,back,submit);footer.append(progress,status,buttons);
  dialog.append(settings,review,footer);
  let prepared:Prepared[]=[],busy=false;
+ // Only explicit edits survive a trip back to the settings. Rebuild untouched
+ // answers from the new dictionary selection, even after changing the count.
+ const edits=new Map<string,{back?:string;include:boolean}>();
  function selected(){return [...translate.selection(),...define.selection()];}
  function update(){
   if(busy)return;
@@ -209,8 +212,14 @@ export function openBookCards(options:Options){
    const area=el('textarea');area.rows=Math.min(9,Math.max(3,row.back.split('\n').length+1));area.maxLength=1200;area.value=row.back;
    area.setAttribute('aria-label',say('Оборот · ','Card back · ')+row.front);
    area.placeholder=say('Нет статьи. Впиши ответ или пропусти слово.','No entry. Add an answer or skip this word.');
-   input.oninput=()=>{row.include=input.checked;};
-   area.oninput=()=>{row.back=area.value;input.checked=row.include=!!area.value.trim();};
+   input.oninput=()=>{
+    row.include=input.checked;
+    edits.set(row.key,{...edits.get(row.key),include:row.include});
+   };
+   area.oninput=()=>{
+    row.back=area.value;input.checked=row.include=!!area.value.trim();
+    edits.set(row.key,{back:row.back,include:row.include});
+   };
    item.append(label);
    if(row.missing)item.append(el('small',say('Не найдено статей · ','Missing entries · ')+row.missing));
    item.append(area);review.append(item);
@@ -230,9 +239,14 @@ export function openBookCards(options:Options){
      if(!dialog.open||!options.current())return;
      const row=candidate(rows[i]);
      status.textContent=say('Готовлю карточки · ','Preparing cards · ')+(prepared.length+1)+' / '+n;
-     const articles=ids.length?await options.lookup(ids,row.front):new Map<string,string[]>();
-     const answer=bookAnswer(row.front,row.draft,example.input.checked,dicts,articles);
-     prepared.push({...row,...answer,include:!!answer.back});
+     const edit=edits.get(row.key);
+     if(edit?.back!==undefined){
+      prepared.push({...row,back:edit.back,include:edit.include,missing:0});
+     }else{
+      const articles=ids.length?await options.lookup(ids,row.front):new Map<string,string[]>();
+      const answer=bookAnswer(row.front,row.draft,example.input.checked,dicts,articles);
+      prepared.push({...row,...answer,include:edit?.include??!!answer.back});
+     }
      progress.value=prepared.length;
      if(prepared.length%20===0)await new Promise(r=>setTimeout(r,0));
     }
@@ -241,7 +255,7 @@ export function openBookCards(options:Options){
      'Could not read the dictionaries. Check your connection or use examples only. Nothing was saved.');return;
    }
    if(!dialog.open||!options.current())return;
-   if(previewOnly||prepared.some(row=>row.missing||!row.back)){
+   if(previewOnly||prepared.some(row=>row.missing||!row.back.trim())||!prepared.some(row=>row.include)){
     showReview();lock(false);return;
    }
   }

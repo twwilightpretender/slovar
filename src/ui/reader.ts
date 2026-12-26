@@ -5,7 +5,7 @@ import {attachAppearance,label,type Paper} from './reader-appearance';
 import {tr} from './locale';
 import {readerStorage} from './reader-storage';
 import './reader.css';
-import {bookLanguage,type ReaderLanguage} from '../linguistics/languages';
+import {bookLanguage,plainTextLanguage,type ReaderLanguage} from '../linguistics/languages';
 import { rememberHomeDocument } from './home';
 import { attachResearch } from './reader-research';
 import { importPdfNotes } from './reader-research-store';
@@ -52,7 +52,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   let editing = true, opened = false, rendered: string | undefined;
   let textTimer = 0, positionTimer = 0, lookupTimer = 0, fileRequest = 0;
   let dirty = false, textError = '', viewError = '';
-  let originalMode=false,pdfScroll=0,zoom=1,pdfKey='',pdfSerial=0;
+  let originalMode=false,pdfScroll=0,pdfLeft=0,zoom=1,pdfKey='',pdfSerial=0;
   let pendingPdf:Promise<void>|undefined;
   let pdfViewer:ReturnType<typeof import('./reader-pdf-original').createPdfOriginal>|undefined;
   let pdfBlob:Blob|undefined,pdfBlobId='';
@@ -225,6 +225,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function setZoom(value:number){
     if(zoom===value)return;
     pdfScroll=pdfHost.scrollTop*value/zoom;
+    pdfLeft=pdfHost.scrollLeft*value/zoom;
     zoom=value;appearance.saveZoom(value);void syncPdf();saveView();
   }
   function setPdfMode(value:boolean){
@@ -254,6 +255,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     if(!opened||workspace.dataset.reader==='dictionary'||pdfHost.clientWidth<=0)return;
     const key=doc.id+':'+zoom+':'+pdfHost.clientWidth;
     if(key===pdfKey)return;
+    const scroll=pdfScroll,left=pdfLeft;
     pdfKey=key;const request=++pdfSerial;
     try{
       if(pdfBlobId!==book.id){const blob=await readPdfOriginal(book.id);if(request!==pdfSerial)return;pdfBlob=blob;pdfBlobId=book.id;}
@@ -266,11 +268,13 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       pdfViewer??=module.createPdfOriginal(pdfHost,(word:string,offset?:number)=>{
         trackPosition();if(compact())setView('dictionary');research.grammar.lookup(offset);lookup(word,language());
       },()=>{research.refresh();},{doc:currentDocument,language,error:showError,reload:research.reload});
-      const scroll=pdfScroll;
       const showing=pdfViewer.show(pdfBlob,book,doc.id,editor.value,zoom);
       pdfViewer.setPaper(paper);
       await showing;
-      if(request===pdfSerial)pdfHost.scrollTop=scroll;
+      if(request===pdfSerial){
+        pdfHost.scrollTo({top:scroll,left,behavior:'instant'});
+        pdfScroll=pdfHost.scrollTop;pdfLeft=pdfHost.scrollLeft;
+      }
     }catch(e){if(request===pdfSerial){pdfKey='';showError(tr('Не удалось открыть оригинал: ')+String(e));}}
   }
   async function indexPdfNotes(pdf:ImportedPdf,docs:ReaderDocument[],lang:string){
@@ -300,7 +304,10 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     finally{setBusy(false);}
   };
   let pdfResizeTimer=0;
-  new ResizeObserver(()=>{clearTimeout(pdfResizeTimer);pdfResizeTimer=window.setTimeout(()=>{if(originalMode)void syncPdf();},160);}).observe(pdfHost);
+  function resizePdf(){
+    if(originalMode&&!pdfViewer?.markup?.deferResize(resizePdf))void syncPdf();
+  }
+  new ResizeObserver(()=>{clearTimeout(pdfResizeTimer);pdfResizeTimer=window.setTimeout(resizePdf,160);}).observe(pdfHost);
   file.accept='.txt,.epub,.pdf,text/plain,application/epub+zip,application/pdf';
   get('import').textContent=tr('Открыть TXT / EPUB / PDF');editor.placeholder=tr('Вставьте текст или откройте TXT, EPUB или PDF…');
   function adjacent(delta:number){
@@ -375,7 +382,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     editor.value = text;
     rendered = undefined;
     readingScroll = Math.max(0, Number(state.readingScroll) || 0);
-    pdfScroll=Math.max(0,Number(state.pdfScroll)||0);zoom=Math.max(.75,Math.min(3,Number(state.pdfZoom)||1));
+    pdfScroll=Math.max(0,Number(state.pdfScroll)||0);pdfLeft=Math.max(0,Number(state.pdfLeft)||0);zoom=Math.max(.75,Math.min(3,Number(state.pdfZoom)||1));
     zoom=appearance.load(defaultSize,zoom);
     const book=currentDocument().book;originalMode=book?.format==='pdf'&&(readerStorage.getItem('reader-pdf-mode:'+book.id)==='original');pdfKey='';
     editorScroll = Math.max(0, Number(state.editorScroll) || 0);
@@ -443,7 +450,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     clearTimeout(positionTimer);
     try {
       readerStorage.setItem(viewKey(library.active), JSON.stringify({
-        opened, editing, readingScroll, editorScroll, caret, wordOffset, pdfScroll,pdfZoom:zoom,...flags(language()),
+        opened, editing, readingScroll, editorScroll, caret, wordOffset, pdfScroll,...(pdfLeft?{pdfLeft}:{}),pdfZoom:zoom,...flags(language()),
       }));
       viewError = '';
       const scrollHost=originalMode?pdfHost:page;
@@ -462,7 +469,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   function trackPosition() {
     if (opened && workspace.dataset.reader !== 'dictionary') {
       if (editing) { editorScroll = editor.scrollTop; caret = editor.selectionStart; }
-      else if(originalMode)pdfScroll=pdfHost.scrollTop;
+      else if(originalMode){
+        if(pdfViewer?.ready()&&pdfHost.clientWidth){pdfScroll=pdfHost.scrollTop;pdfLeft=pdfHost.scrollLeft;}
+      }
       else readingScroll = page.scrollTop;
     }
     clearTimeout(positionTimer);
@@ -636,7 +645,9 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     if (editing) {
       editor.setSelectionRange(caret, caret);
       editor.scrollTop = editorScroll;
-    } else if(originalMode)pdfHost.scrollTop=pdfScroll;
+    } else if(originalMode){
+      if(pdfViewer?.ready())pdfHost.scrollTo({top:pdfScroll,left:pdfLeft,behavior:'instant'});
+    }
     else page.scrollTop = readingScroll;
   }
   function setExpanded(value:boolean,quiet=false){
@@ -861,7 +872,11 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       const data=await readImportedDocument(doc);
       return request===fileRequest&&opened?apply(data):false;
     }catch(e){showError(tr('Не удалось открыть раздел книги: ')+String(e));return false;}
-    finally{setBusy(false);}
+    finally{
+      setBusy(false);
+      // The busy indicator changes the page height while the chapter loads.
+      if(library.active===id&&!originalMode){restorePosition();saveView();}
+    }
   }
   documents.onchange=()=>switchDocument(documents.value);
   get('add').onclick = async () => {
@@ -972,10 +987,12 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       const text = decodeReaderText(await selected.arrayBuffer());
       if (id !== fileRequest || !opened) return;
       const title = selected.name.replace(/\.txt$/i, '').trim().slice(0, 120) || tr('Текст для чтения');
+      const detected=plainTextLanguage(text);
       if (!editor.value && libraryRaw === null && library.active === 'legacy') {
+        if(detected){controls[detected].checked=true;languageChanged(controls[detected]);}
         replace(text, false);
         renameDocument(title);
-      } else addDocument(title, text);
+      } else addDocument(title,text,detected??language());
     } catch {
       if (id === fileRequest && opened) showError(tr('Не удалось открыть файл. Выберите PDF, EPUB без DRM или TXT в UTF-8/UTF-16.'));
     }
@@ -1132,6 +1149,14 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       return library.documents.flatMap(d=>{const id=d.book?.id??d.id;if(seen.has(id))return [];seen.add(id);return [{id,title:d.book?.title??displayTitle(d),author:d.author,language:d.book?.language}];});
     },
     coverageCurrent(){if(busy||!libraryReadable)return;const d=currentDocument();return {id:d.book?.id??d.id,group:d.book?.path};},
+    setCoverageLanguage(id:string,code:string){
+      const doc=currentDocument(),lang=bookLanguage(code);
+      if(busy||!libraryReadable||id!==(doc.book?.id??doc.id)||lang==='none')return false;
+      if(lang!==language()){
+        controls[lang].checked=true;languageChanged(controls[lang]);
+      }
+      return true;
+    },
     async coverageBook(id:string,check:()=>void):Promise<CoverageBook>{
       if(busy||!libraryReadable||readerStorage.getItem(libraryKey)!==libraryRaw)throw Error(tr('Библиотека изменилась в другой вкладке. Перезагрузите страницу.'));
       const snapshot=libraryRaw,docs=library.documents.filter(d=>(d.book?.id??d.id)===id).sort((a,b)=>(a.book?.number??0)-(b.book?.number??0));
