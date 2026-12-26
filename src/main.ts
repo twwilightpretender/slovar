@@ -252,7 +252,8 @@ let mobileLoadAttempt:{link:string;ids:string[]}|undefined;
 async function ingest(entries: Entry[], label: string, root?:FileSystemDirectoryHandle) {
   if (privateMode) return;
   const generation = ++ingestGeneration;
-  if(!label.startsWith('☁ ')){activeCloudLink=undefined;mobileSelection=undefined;mobileLoadAttempt=undefined;mobileSwitch.hidden=true;}
+  mobileSwitch.hidden=true;
+  if(!label.startsWith('☁ ')){activeCloudLink=undefined;mobileSelection=undefined;mobileLoadAttempt=undefined;}
   activeDirectory=root??(entries===lastEntries?activeDirectory:undefined);
   articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
   out.replaceChildren(); stopSound(); res.reset();
@@ -314,6 +315,7 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
     if(good){store.set(mobileGoodKey(link),JSON.stringify(ids));store.set(mobilePendingKey(link),'');}
     mobileLoadAttempt=undefined;
   }
+  mobileSwitch.hidden=!(activeCloudLink && mobileSelection && sources.length);
   finishCatalogue(r.total, r.ms);
 }
 
@@ -1112,7 +1114,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
   activeCloudLink=link;cloudDraft=undefined;store.set(CLOUD_KEY,link);store.set('src','cloud');
   const allFiles=groupSources(cached.entries),all=allFiles.filter(s=>!hidden[s.id]&&s.format!=='bgl');
   mobileSwitch.disabled=false;
-  mobileSwitch.hidden=!mobileCloud()||!all.length;
+  mobileSwitch.hidden=true;
   const label='☁ '+cached.name;
   if(!allFiles.length){
     mobileSelection=undefined;mobileLoadAttempt=undefined;
@@ -1134,11 +1136,20 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
   const [display,covers]=await Promise.all([readDisplayNames(cached.entries),readCoverPack(cached.entries,allFiles.map(s=>s.id))]);
   if(generation!==ingestGeneration)return;
   setCoverPack(covers);
+  await showMobilePicker(link,cached,label,all,display,notice);
+}
+
+// The in-session picker uses the complete, already opened snapshot. Re-reading
+// another cache or restarting the worker here would discard the current library
+// before the user has made a choice.
+async function showMobilePicker(link:string,cached:{name:string;entries:Entry[]},label:string,all:Source[],display:Map<string,string>,notice:string,dialog?:HTMLDialogElement){
+  const generation=ingestGeneration;
+  const current=()=>generation===ingestGeneration&&(!dialog||dialog.open);
   const known=parseCounts(store.get(mobileCountsKey(link)));
   const estimates=new Map<string,SourceLoad>();
   for(let i=0;i<all.length;i+=4){
     await Promise.all(all.slice(i,i+4).map(async src=>estimates.set(src.id,await estimateSource(src,known[src.id]))));
-    if(generation!==ingestGeneration)return;
+    if(!current())return;
   }
   const available=new Set(all.map(s=>s.id));
   const existing=(ids:string[])=>ids.filter(id=>available.has(id));
@@ -1146,11 +1157,17 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
   const pending=existing(setting(mobilePendingKey(link),strings,[]));
   const good=existing(setting(mobileGoodKey(link),strings,[]));
   // An interrupted startup is not automatically retried, even if the previous selection was huge.
-  const selected=new Set(pending.length?good:old);
+  const selected=new Set(dialog ? existing(sources.map(s=>s.id)) : pending.length?good:old);
   let presets=parsePresets(store.get(mobilePresetsKey(link)));
   const size=cached.entries.reduce((n,e)=>n+e.file.size,0);
-  out.innerHTML='<div class="drop mobile-cloud-picker"><h2>Скачанная библиотека</h2><p>'+esc(cached.name)+' · '+all.length+' словарей · '+mb(size)+'</p><p>Все файлы остаются на телефоне. Выбирайте любое количество словарей: в память загружаются только выбранные.</p><div id="mobile-cloud-recovery"></div><div class="mobile-summary"><div class="mobile-meter-head"><span>Оценка нагрузки</span><strong id="mobile-cloud-level"></strong></div><div class="mobile-meter" id="mobile-cloud-meter" role="meter" aria-label="Условная нагрузка на индекс" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="mobile-cloud-count" role="status"></p><p class="mobile-warning" id="mobile-cloud-warning"></p></div><div class="mobile-actions"><button class="btn" id="mobile-cloud-open">Открыть выбранные</button><button class="btn alt" id="mobile-cloud-sync">Обновить из облака</button><button class="btn alt" id="mobile-cloud-storage">Хранилище</button></div><details class="mobile-presets"><summary>Мои наборы словарей</summary><div class="mobile-actions"><select id="mobile-cloud-preset" aria-label="Сохранённые наборы"></select><button class="chip" id="mobile-cloud-use">Выбрать</button><button class="chip" id="mobile-cloud-delete">Удалить</button></div><div class="mobile-actions"><input id="mobile-cloud-name" maxlength="60" placeholder="Например, Повседневный"><button class="chip" id="mobile-cloud-save">Сохранить набор</button></div><p id="mobile-cloud-preset-status" role="status"></p></details><input class="linkin" id="mobile-cloud-filter" placeholder="Название или язык…"><div class="mobile-actions"><button class="chip" id="mobile-cloud-all">Выбрать все</button><button class="chip" id="mobile-cloud-none">Снять выбор</button></div><div id="mobile-cloud-list"></div></div>';
-  if(notice){const p=document.createElement('p');p.textContent=notice;out.querySelector('.mobile-cloud-picker')!.append(p);}
+  const container=dialog??out;
+  container.innerHTML='<div class="drop mobile-cloud-picker"><h2>Скачанная библиотека</h2><p>'+esc(cached.name)+' · '+all.length+' словарей · '+mb(size)+'</p><p>В поиск попадут только выбранные словари. Остальные останутся на устройстве.</p><div id="mobile-cloud-recovery"></div><div class="mobile-summary"><div class="mobile-meter-head"><span>Оценка нагрузки</span><strong id="mobile-cloud-level"></strong></div><div class="mobile-meter" id="mobile-cloud-meter" role="meter" aria-label="Условная нагрузка на индекс" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="mobile-cloud-count" role="status"></p><p class="mobile-warning" id="mobile-cloud-warning"></p></div><div class="mobile-actions">'+(dialog?'<button class="btn alt" id="mobile-cloud-cancel">Отмена</button>':'')+'<button class="btn" id="mobile-cloud-open">Открыть выбранные</button><button class="btn alt" id="mobile-cloud-sync">Обновить из облака</button><button class="btn alt" id="mobile-cloud-storage">Хранилище</button></div><details class="mobile-presets"><summary>Мои наборы словарей</summary><div class="mobile-actions"><select id="mobile-cloud-preset" aria-label="Сохранённые наборы"></select><button class="chip" id="mobile-cloud-use">Выбрать</button><button class="chip" id="mobile-cloud-delete">Удалить</button></div><div class="mobile-actions"><input id="mobile-cloud-name" maxlength="60" placeholder="Например, Повседневный"><button class="chip" id="mobile-cloud-save">Сохранить набор</button></div><p id="mobile-cloud-preset-status" role="status"></p></details><input class="linkin" id="mobile-cloud-filter" placeholder="Название или язык…"><div class="mobile-actions"><button class="chip" id="mobile-cloud-all">Выбрать все</button><button class="chip" id="mobile-cloud-none">Снять выбор</button></div><div id="mobile-cloud-list"></div></div>';
+  if(dialog){
+    const cancel=$('#mobile-cloud-cancel');
+    cancel.onclick=()=>dialog.close();
+    cancel.focus({preventScroll:true});
+  }
+  if(notice){const p=document.createElement('p');p.textContent=notice;container.querySelector('.mobile-cloud-picker')!.append(p);}
   const list=$('#mobile-cloud-list'),filter=$<HTMLInputElement>('#mobile-cloud-filter'),open=$<HTMLButtonElement>('#mobile-cloud-open');
   const preset=$<HTMLSelectElement>('#mobile-cloud-preset'),nameInput=$<HTMLInputElement>('#mobile-cloud-name');
   const format=(n:number)=>n.toLocaleString('ru');
@@ -1184,7 +1201,7 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
       row.append(box);if(platinumPreview){const img=document.createElement('img');img.className='pd-cover';img.alt='';img.src=coverById(src.id);row.append(img);}row.append(text);list.append(row);
     }
   }
-  if(pending.length){
+  if(!dialog&&pending.length){
     const recovery=$('#mobile-cloud-recovery');recovery.className='mobile-recovery';
     const p=document.createElement('p');p.textContent='Предыдущая загрузка не завершилась. Возможно, не хватило памяти или приложение было закрыто. '+(good.length?'Восстановлен последний успешно открытый набор.':'Выберите несколько небольших словарей.');
     const retry=document.createElement('button');retry.className='chip';retry.textContent='Вернуть предыдущий выбор';retry.onclick=()=>replaceSelection(pending);
@@ -1207,21 +1224,46 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
     presets.splice(idx,1);store.set(mobilePresetsKey(link),JSON.stringify(presets));renderPresets();$('#mobile-cloud-preset-status').textContent='Удалён только набор.';
   };
   open.onclick=()=>{
-    if(!selected.size)return;
+    if(!selected.size||!current())return;
+    if(dialog&&selected.size===sources.length&&sources.every(s=>selected.has(s.id))){
+      dialog.close();return;
+    }
     const load=summarizeLoad(selected,estimates);
     if(load.level>=2&&!confirm('Тяжёлый набор: '+format(load.count)+' заголовков. iOS может завершить приложение. Открыть всё равно?'))return;
+    dialog?.close();
     const ids=[...selected];mobileSelection=new Set(ids);mobileLoadAttempt={link,ids};
     store.set(mobileChoiceKey(link),JSON.stringify(ids));store.set(mobilePendingKey(link),JSON.stringify(ids));
     void ingest(cached.entries,label);
   };
-  $('#mobile-cloud-sync').onclick=()=>void openCloud(link);
-  $('#mobile-cloud-storage').onclick=()=>storageManager?.open();
+  $('#mobile-cloud-sync').onclick=()=>{dialog?.close();void openCloud(link);};
+  $('#mobile-cloud-storage').onclick=()=>{dialog?.close();storageManager?.open();};
   renderPresets();refresh();
 }
 const mobileSwitch=document.createElement('button');
+mobileSwitch.id='mobile-cloud-switch';
 mobileSwitch.className='chip pd-ui-label';mobileSwitch.textContent='Выбрать скачанные словари';mobileSwitch.hidden=true;
-mobileSwitch.onclick=()=>{closeDrawer();void openCachedCloud(activeCloudLink??store.get(CLOUD_KEY)).then(ok=>{if(!ok)cloudScreen('Нет сохранённой библиотеки.');});};
-if(!desktopMode)$('#dictlist').before(mobileSwitch);
+if(!desktopMode&&!privateMode){
+  $('#dictlist').before(mobileSwitch);
+  mobileSwitch.onclick=()=>{
+    if(mobileSwitch.hidden||mobileSwitch.disabled||!ready||!activeCloudLink||!mobileSelection||!lastLabel.startsWith('☁ '))return;
+    const all=groupSources(lastEntries).filter(s=>!hidden[s.id]&&s.format!=='bgl');
+    if(!all.length)return;
+    closeDrawer();
+    const dialog=document.createElement('dialog');
+    dialog.className='mobile-cloud-dialog';
+    dialog.setAttribute('aria-label','Выбрать скачанные словари');
+    dialog.textContent='Оцениваю скачанную библиотеку…';
+    document.body.append(dialog);
+    const dismiss=()=>dialog.close();
+    window.addEventListener('library-source-changed',dismiss);
+    dialog.onclose=()=>{window.removeEventListener('library-source-changed',dismiss);dialog.remove();};
+    dialog.showModal();
+    const cached={name:lastLabel.slice(2),entries:lastEntries};
+    void showMobilePicker(activeCloudLink,cached,lastLabel,all,folderNames,'',dialog).catch(()=>{
+      if(dialog.open){dialog.close();$('#status').textContent='Не удалось открыть список. Текущие словари остались в поиске.';}
+    });
+  };
+}
 function cloudScreen(msg = '', busy = false) {
   mobileSwitch.disabled=busy;
   const saved = cloudDraft??store.get(CLOUD_KEY);
@@ -2317,6 +2359,13 @@ const storageManager=privateMode||desktopMode?undefined:attachStorageManager({
 });
 if(privateMode||desktopMode)$('#storage-settings').closest('.srow')?.remove();
 else {
+  const row=document.createElement('div'),title=document.createElement('span'),link=document.createElement('a');
+  row.className='srow';
+  title.textContent=uiEnglish()?'Eight free dictionaries':'Восемь бесплатных словарей';
+  link.className='chip';link.id='starter-guide';link.href='help.html#starter';link.target='_blank';link.rel='noopener';
+  link.textContent=uiEnglish()?'View and download':'Состав и скачивание';
+  row.append(title,link);
+  $('#folder').closest('.srow')?.before(row);
  const b=document.createElement('button');b.type='button';b.className='chip pd-ui-label';b.id='library-storage';b.textContent=tr('Хранилище');b.onclick=()=>{$<HTMLDialogElement>('#library-dialog').close();storageManager?.open();};
  $<HTMLElement>('#library-dialog .library-close').before(b);
 }

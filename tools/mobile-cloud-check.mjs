@@ -77,6 +77,159 @@ try{
  assert.equal(await ev("document.querySelectorAll('#mobile-cloud-list input').length"),8);
  assert.equal(await ev("(async()=>{const r=await navigator.storage.getDirectory(),c=await r.getDirectoryHandle('cloud'),d=await c.getDirectoryHandle('d_testfixture');let n=0;for await(const _ of d.values())n++;return n})()"),9);
  console.log('Lost cloud preference recovered from existing OPFS without network or file deletion PASS');
+ // Grow the same library to 88 real, one-entry glossaries. Keep the eight original files.
+ const evaluate=(fn,...args)=>ev('('+fn+')(...'+JSON.stringify(args)+')');
+ await evaluate(async()=>{
+  const root=await navigator.storage.getDirectory(),cloud=await root.getDirectoryHandle('cloud');
+  const dir=await cloud.getDirectoryHandle('d_testfixture'),file=await dir.getFileHandle('manifest.json');
+  const manifest=JSON.parse(await (await file.getFile()).text());
+  for(let i=8;i<88;i++){
+   const path='French/Dictionary '+i+'.gls',stored='f'+i+'_0';
+   const body=new Blob(['### Glossary section:\nword'+i+'\narticle '+i+'\n']);
+   const writer=await (await dir.getFileHandle(stored,{create:true})).createWritable();
+   await writer.write(body);await writer.close();
+   manifest.items[path]={path,stored,size:body.size,md5:'',modified:'2026-01-01'};
+  }
+  const writer=await file.createWritable();await writer.write(JSON.stringify(manifest));await writer.close();
+  // Undo the deliberately inflated estimate used by the preceding warning test.
+  localStorage.removeItem('mobile-cloud-counts:'+manifest.link);
+  localStorage.setItem('pd-public-analytics-basic-v3','no');
+ });
+ const snapshot=()=>evaluate(async()=>{
+  const root=await navigator.storage.getDirectory(),cloud=await root.getDirectoryHandle('cloud');
+  const dir=await cloud.getDirectoryHandle('d_testfixture'),files={};
+  for await(const file of dir.values())files[file.name]=await (await file.getFile()).text();
+  return files;
+ });
+ const originalFiles=await snapshot();
+ assert.equal(Object.keys(originalFiles).length,89);
+ const allIds=Array.from({length:88},(_,i)=>'French/Dictionary '+i+'.gls').sort();
+ const checked=()=>ev("document.querySelectorAll('#mobile-cloud-list input:checked').length");
+ const click=id=>evaluate(id=>document.getElementById(id).click(),id);
+ async function restart(){
+  await send('Page.reload');
+  await until(()=>ev("document.querySelectorAll('#mobile-cloud-list input').length===88 && !!document.querySelector('#pd-launcher[open]')"),'88 cached dictionaries');
+  await ev("document.querySelector('#pd-launcher .pd-choice button:last-child').click();document.querySelector('#pd-launcher [data-pd-action=search]').click()");
+ }
+ async function openSelection(ids){
+  assert.equal(await checked(),ids.length);
+  await click('mobile-cloud-open');
+  await until(()=>evaluate(n=>{
+   const state=window.__dbg.state;
+   return state.ready&&state.sources.length===n&&!document.querySelector('#q').disabled&&!document.querySelector('#mobile-cloud-open');
+  },ids.length),ids.length+' sources ready');
+  assert.deepEqual(await ev('window.__dbg.state.sources.map(s=>s.id).sort()'),ids);
+  assert.ok(await ev("window.__dbg.state.status.every(st=>st.s==='ready'&&st.count===1)"));
+  assert.deepEqual(await evaluate(k=>JSON.parse(localStorage.getItem('mobile-cloud-good:'+k)).sort(),k),ids);
+  assert.equal(await evaluate(k=>localStorage.getItem('mobile-cloud-pending:'+k),k),'');
+ }
+ async function showArticle(i){
+  await evaluate(i=>window.__dbg.show('word'+i),i);
+  await until(()=>evaluate(i=>document.querySelector('.card .body')?.shadowRoot?.textContent.includes('article '+i),i),'article '+i);
+ }
+ async function switchSelection(count){
+  await click('menubtn');
+  await until(()=>evaluate(()=>{
+   const button=document.querySelector('#mobile-cloud-switch');
+   if(!button||button.hidden||button.disabled)return false;
+   button.scrollIntoView({block:'center'});
+   const r=button.getBoundingClientRect();
+   return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  }),'downloaded dictionary switch reachable in the drawer');
+  await click('mobile-cloud-switch');
+  await until(()=>ev("!!document.querySelector('dialog[open] #mobile-cloud-cancel') && document.querySelectorAll('#mobile-cloud-list input').length===88"),'modal library picker');
+  assert.equal(await checked(),count);
+  assert.ok(await evaluate(()=>{
+   const dialog=document.querySelector('#mobile-cloud-cancel').closest('dialog'),r=dialog.getBoundingClientRect();
+   return r.left>=-1&&r.right<=innerWidth+1&&dialog.scrollWidth<=dialog.clientWidth+1;
+  }),'picker fits the phone width');
+ }
+ const selectFive=()=>evaluate(()=>{
+  document.querySelector('#mobile-cloud-none').click();
+  // The picker rebuilds its rows after every change.
+  for(let i=0;i<5;i++)document.querySelectorAll('#mobile-cloud-list input')[i].click();
+ });
+ const assertPreserved=async()=>{
+  assert.ok(await evaluate(()=>{
+   const state=window.__dbg.state,old=window.beforePicker;
+   return state.ready&&!document.querySelector('#q').disabled&&!old.changed&&
+    state.sources===old.sources&&state.sources.length===88&&state.thematicGeneration===old.generation&&
+    document.querySelector('.card .body')===old.article&&old.article.shadowRoot.textContent.includes('article 87');
+  }),'the original library, search and article must remain active until confirmation');
+  assert.deepEqual(await evaluate(k=>JSON.parse(localStorage.getItem('mobile-cloud-selection:'+k)).sort(),k),allIds);
+  assert.equal(await evaluate(k=>localStorage.getItem('mobile-cloud-pending:'+k),k),'');
+ };
+ await until(()=>ev("navigator.serviceWorker.getRegistration().then(r=>r?.active?.state==='activated')"),'offline shell installed');
+ await restart();
+ await until(()=>ev('!!navigator.serviceWorker.controller'),'offline shell controls the page');
+ await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+ await click('mobile-cloud-all');
+ await openSelection(allIds);
+ await showArticle(87);
+ await evaluate(()=>{
+  const {sources,thematicGeneration:generation}=window.__dbg.state;
+  const old=window.beforePicker={sources,generation,article:document.querySelector('.card .body'),changed:false};
+  window.addEventListener('library-source-changed',()=>{old.changed=true;},{once:true});
+ });
+ await switchSelection(88);
+ await assertPreserved();
+ await selectFive();
+ assert.equal(await checked(),5);
+ await assertPreserved();
+ await click('mobile-cloud-cancel');
+ await until(()=>ev("!document.querySelector('#mobile-cloud-open')"),'picker dismissed');
+ await assertPreserved();
+ await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:true});
+ await switchSelection(88);
+ await selectFive();
+ await assertPreserved();
+ await openSelection(allIds.slice(0,5));
+ await showArticle(0);
+ await switchSelection(5);
+ await click('mobile-cloud-all');
+ await openSelection(allIds);
+ await restart();
+ assert.equal(await ev('navigator.onLine'),false);
+ await openSelection(allIds);
+ await showArticle(87);
+ assert.deepEqual(await snapshot(),originalFiles,'all 88 glossaries and the OPFS manifest stayed intact');
+ console.log('Offline mobile picker: cancel with article intact, 88 → 5 → 88, reload and OPFS contents PASS');
+ // Reproduce a local folder opened with a smaller, previously used cloud
+ // library still on disk. A hidden button must neither be visible nor usable.
+ await send('Emulation.clearDeviceMetricsOverride');
+ await send('Emulation.setTouchEmulationEnabled',{enabled:false});
+ await send('Network.setUserAgentOverride',{userAgent:'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'});
+ await evaluate(async()=>{
+  const root=await navigator.storage.getDirectory(),cloud=await root.getDirectoryHandle('cloud');
+  const dir=await cloud.getDirectoryHandle('d_testfixture'),file=await dir.getFileHandle('manifest.json');
+  const manifest=JSON.parse(await (await file.getFile()).text());
+  manifest.items=Object.fromEntries(Object.entries(manifest.items).slice(0,5));
+  const writer=await file.createWritable();await writer.write(JSON.stringify(manifest));await writer.close();
+ });
+ await send('Page.reload');
+ await until(()=>ev('window.__dbg?.state.ready && window.__dbg.state.sources.length===5'),'small saved cloud on PC');
+ const switchHidden=()=>evaluate(()=>{
+  const button=document.querySelector('#mobile-cloud-switch');
+  return !button||(button.hidden&&!button.getClientRects().length&&getComputedStyle(button).display==='none');
+ });
+ assert.ok(await switchHidden(),'desktop cloud does not offer a mobile-only action');
+ assert.equal(await ev("document.querySelector('#starter-guide').getAttribute('href')"),'help.html#starter');
+ await evaluate(()=>{
+  const transfer=new DataTransfer();
+  for(let i=0;i<88;i++){
+   const file=new File(['### Glossary section:\nlocal'+i+'\nlocal article '+i+'\n'],'Local '+i+'.gls');
+   transfer.items.add(file);
+  }
+  const input=document.querySelector('#fallback');
+  input.files=transfer.files;input.dispatchEvent(new Event('change'));
+ });
+ await until(()=>ev('window.__dbg.state.ready && window.__dbg.state.sources.length===88'),'local folder ready');
+ assert.ok(await switchHidden(),'local folder never exposes the mobile cloud button');
+ await ev("document.querySelector('#mobile-cloud-switch')?.click();window.__dbg.show('local87')");
+ await until(()=>ev("document.querySelector('.card .body')?.shadowRoot?.textContent.includes('local article 87')"),'local search unaffected');
+ assert.equal(await ev("localStorage.getItem('src')"),'dir');
+ assert.equal(await ev('window.__dbg.state.sources.length'),88);
+ console.log('PC folder of 88 cannot be replaced by an old five-dictionary cache via mobile switch PASS');
  assert.equal(cloud.length,0);assert.equal(errors.length,0,errors.join(';'));
  console.log('Mobile offline startup, selection of >6, observed counts, presets, interrupted recovery, heavy warning and preservation of OPFS: PASS');
 }finally{ws?.close();browser.kill();await new Promise(r=>srv.close(r));await wait(300);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:200});}

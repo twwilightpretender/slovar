@@ -40,6 +40,7 @@ const browserChecks = [
   ['Production analytics with a mocked receiver', ['tools/fr-browser-check.js'], { SLOVAR_PUBLIC_ANALYTICS_ONLY: '1' }],
   ['PWA update, offline reload and profile data', ['tools/fr-browser-check.js'], { SLOVAR_PWA_ONLY: '1' }],
   ['Language package download, failed update and offline lookup', ['tools/fr-browser-check.js'], { SLOVAR_EN_ONLY: '1' }],
+  ['Cloud source selection and offline recovery', ['tools/mobile-cloud-check.mjs']],
   ['Offline help and mobile layout', ['tools/fr-browser-check.js'], { SLOVAR_HELP_ONLY: '1' }],
   ['Classic palettes and reading from home', ['tools/fr-browser-check.js'], { SLOVAR_VISUAL_POLISH_ONLY: '1' }],
   ['Platinum layout and unavailable storage', ['tools/fr-browser-check.js'], { SLOVAR_PLATINUM_AUDIT_ONLY: '1' }],

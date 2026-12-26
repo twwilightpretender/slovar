@@ -22,3 +22,8 @@
 .mobile-cloud-picker .mobile-source small{display:block;color:var(--muted);font-size:.76rem;margin-top:3px}
 .mobile-cloud-picker .mobile-recovery{border-left:3px solid #ca783c;padding:8px 12px;background:var(--panel2);border-radius:var(--rs);margin:10px 0}
 .mobile-cloud-picker .mobile-recovery p{font-size:.86rem}
+#mobile-cloud-switch[hidden]{display:none!important}
+.mobile-cloud-dialog{box-sizing:border-box;width:min(760px,96vw);max-height:92vh;max-height:92dvh;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:0;overscroll-behavior:contain}
+.mobile-cloud-dialog::backdrop{background:rgba(10,12,24,.5)}
+.mobile-cloud-dialog .mobile-cloud-picker{margin:0;padding:16px;border:0;width:100%;box-sizing:border-box}
+.mobile-cloud-dialog .mobile-actions .btn{flex:1 1 125px}
