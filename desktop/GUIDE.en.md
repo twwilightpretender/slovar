@@ -1,21 +1,22 @@
-# Platinum Dict Desktop 1.0.0
+# Platinum Dict Desktop 1.0.1
 
 An offline dictionary, reader and flashcard trainer for Windows and macOS. You can try the built-in texts and lessons before adding a single dictionary. The web app and desktop app keep separate local libraries.
 
 [Installation](#installation) · [First session](#first-session) · [Dictionaries and search](#dictionaries-and-search) · [Books and notes](#books-and-notes) · [Practice](#practice) · [Progress](#progress) · [Back up and restore](#back-up-and-restore) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
 
-## Getting started with 1.0.0
+## Getting started with 1.0.1
 
+- **Search.** Click the dots beside a suggestion to see every matching dictionary. Click the word to open its entry, then choose **Analyse word** or **Compare**.
 - **Quick start.** Press **Esc** on the sample or website import screen to return to the first set of choices. Press **Esc** again to close Quick start and keep the main menu open.
 - **Buy me a coffee.** Choose **Save QR** to save a PNG with the same transfer link as before. The SBP payment page lists a limited number of banks. If your bank is missing, try opening the PNG in your banking app’s QR scanner if it supports photos. Some banks do not accept these transfers. Check the recipient and amount before confirming.
 
 ## Installation
 
-The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows the published version. The stable [desktop-1.0.0 release](https://github.com/twwilightpretender/slovar/releases/tag/desktop-1.0.0) includes eight free dictionaries and 230 texts with 2,300 flashcards. The main app uses your regular **Platinum Dict** profile. The separate [0.9.6-preview.1 sync build](beta/README.md) uses **Platinum Dict Preview**.
+The [downloads page](https://twwilightpretender.github.io/slovar/desktop/) shows the published version. The stable [desktop-1.0.1 release](https://github.com/twwilightpretender/slovar/releases/tag/desktop-1.0.1) includes eight free dictionaries and 230 texts with 2,300 flashcards. The main app uses your regular **Platinum Dict** profile. The separate [0.9.6-preview.1 sync build](beta/README.md) uses **Platinum Dict Preview**.
 
 **Before updating**, save a [full learning profile](#back-up-and-restore) and check that you can open the backup. If your version predates full backups, export the reader archive and your cards separately. Quit the app, using ⌘Q on a Mac. Keep the backup until you have checked your books, grades and review dates after the update.
 
-**Choose one file** starting with `Platinum-Dict-1.0.0-`. Download `SHA256SUMS.txt` from the same release. On Windows, check **Settings → System → About → System type**. On a Mac, check **Apple menu → About This Mac** for the chip or processor.
+**Choose one file** starting with `Platinum-Dict-1.0.1-`. Download `SHA256SUMS.txt` from the same release. On Windows, check **Settings → System → About → System type**. On a Mac, check **Apple menu → About This Mac** for the chip or processor.
 
 | Computer | Installer or disk image | ZIP archive |
 | --- | --- | --- |
