@@ -26,6 +26,7 @@ WIN = sys.platform == 'win32'
 UNINSTALL = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\PlatinumDict'
 UPGRADE_FROM = os.environ.get('PLATINUM_UPGRADE_FROM', '0.8.0')
 VERSIONS = {
+    '1.0.0': (230, 'en-01'),
     '0.8.0': (100, 'en-01'),
     # Exercise a retired lesson as well as a shared classic. Saved cards and
     # the actual text on the shelf must survive removal from the catalogue.
@@ -43,6 +44,10 @@ if UPGRADE_FROM == '1.0.0-rc.3':
         'darwin-arm64': ('macOS-arm64.zip', '88232d67bd4bd186ee6a15578834628a56f98fe2b61cb70306dbd1d6db4c11de'),
         'darwin-x64': ('macOS-x64.zip', 'e7b647a4837c6ff457a0d091bd916b5c6e8aa801cb42e88db0b497354e4a60f3'),
     }
+
+
+if UPGRADE_FROM == '1.0.0':
+    OLD = {'win32-x64': ('Windows-x64-Installer.exe', '4a36dbc392e66fb9dcd4459fdd4491736ea98e4f073aeb2269cc3e67028038bf')}
 
 
 def wait_for(predicate, seconds=30):
@@ -314,6 +319,8 @@ def exercise(pw, work, target):
     if WIN:
         install_windows(installer,version)
         check_downgrade(old, installer, version)
+        if UPGRADE_FROM == '1.0.0':
+            assert not (program/'resources/app/dist/assets/index-C9I1VlBx.js').exists()
         if UPGRADE_FROM == '1.0.0-rc.3':
             assets = program/'resources/app/dist/assets'
             assert not (assets/'index-CTIg4VFM.js').exists()
