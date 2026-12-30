@@ -116,7 +116,7 @@ Keep your backup on another drive. An encrypted export protects that particular 
 3. Reconnect your dictionaries separately. Cloud keys and sync credentials stay on your device. Check restored books and review dates before retiring the old copies.
 4. After checking a full or separate backup, choose **Restore only books and notes** if your reader is empty, or **Add only missing cards** for a card transfer. Existing cards keep their grades and schedules. Separate backups can also be exported using **Save without a password…**. Store the resulting JSON or reader archive somewhere private.
 
-**Moving from the browser.** In My bookshelf, download a copy of cards and progress. In the reader, open the personal research archive menu and download the archive. Choose **Data → Transfer data → Import from the website** and select the downloaded files. Automatic desktop backups cover cards only. Find them under **Data → Show backups**.
+**Moving from the browser.** In My progress, download a copy of cards and progress. In the reader, open the personal research archive menu and download the archive. Choose **Data → Transfer data → Import from the website** and select the downloaded files. Automatic desktop backups cover cards only. Find them under **Data → Show card backups**.
 
 ## Troubleshooting
 

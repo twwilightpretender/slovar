@@ -173,6 +173,7 @@ export const english:Record<string,string>={
  "Сбросить": "Reset",
  "Словари": "Dictionaries",
  "Назначение словарей и тезаурусов": "Dictionary and thesaurus roles",
+ "Папка на устройстве": "Local folder",
  "Папка на компьютере": "Local folder",
  "Облако": "Cloud",
  "Умный библиотекарь": "Smart Librarian",

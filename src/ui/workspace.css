@@ -24,6 +24,15 @@
 .library-controls input { accent-color:var(--accent); }
 .concept-inputs label { flex:1 1 140px;display:grid;gap:4px;color:var(--muted);font-size:.85rem; }
 .concept-inputs input { font:1.15rem var(--bodyfont); }
+.concept-offer:not([hidden]) { display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding-block:10px;overflow-wrap:anywhere }
+.concept-offer .chip { min-height:40px;white-space:normal }
+#concept-dialog .concept-inputs label { min-width:0 }
+#concept-dialog .concept-inputs input { width:100%;min-height:44px }
+@media(max-width:480px){
+  #concept-dialog .concept-inputs label { flex-basis:100% }
+  #concept-dialog .workspace-dialog-head { align-items:flex-start }
+  #concept-dialog .workspace-dialog-head h2 { font-size:21px }
+}
 .concept-results { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;align-items:start; }
 .concept-column { min-width:0;display:grid;gap:8px; }
 .concept-source { padding:12px; }

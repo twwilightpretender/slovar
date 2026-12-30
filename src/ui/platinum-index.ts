@@ -36,6 +36,8 @@ export function installSourceIndex(aside:HTMLElement,out:HTMLElement,search:HTML
  const cover=(card:HTMLElement)=>{const img=card.querySelector<HTMLImageElement>('header img.pd-cover');if(!img)return;const copy=img.cloneNode(false) as HTMLImageElement;copy.alt='';return copy;};
  function mark(i:number){
   if(i<0||i>=cards.length)return;selected=i;
+  // The position in the result list is not the dictionary's catalogue index.
+  out.dataset.pdCurrentDict=cards[i].querySelector<HTMLElement>('.body[data-dict]')!.dataset.dict;
   for(const node of [list,choices])Array.from(node.children).forEach((b,j)=>{if(j===i)b.setAttribute('aria-current','location');else b.removeAttribute('aria-current');});
   current.textContent=name(cards[i]);position.textContent=(i+1)+'/'+cards.length;summary.setAttribute('aria-label',(lang()?'Jump to dictionary article: ':'Перейти к статье словаря: ')+current.textContent+' ('+(i+1)+'/'+cards.length+')');summary.querySelector('img')?.remove();const img=cover(cards[i]);if(img)summary.prepend(img);
   prev.disabled=i===0;next.disabled=i===cards.length-1;
@@ -60,7 +62,7 @@ export function installSourceIndex(aside:HTMLElement,out:HTMLElement,search:HTML
   const nextCards=Array.from(out.querySelectorAll<HTMLElement>('.result > .card')).filter(c=>c.querySelector('header b')&&c.querySelector('.body[data-dict]'));
   const visible=!out.hidden&&nextCards.length>0;
   section.hidden=compact.hidden=!visible;
-  if(!visible){section.classList.remove('pd-index-expanded');expand.setAttribute('aria-expanded','false');out.style.removeProperty('--pd-tail');cards=[];selected=-1;list.replaceChildren();choices.replaceChildren();drop.open=false;return;}
+  if(!visible){delete out.dataset.pdCurrentDict;section.classList.remove('pd-index-expanded');expand.setAttribute('aria-expanded','false');out.style.removeProperty('--pd-tail');cards=[];selected=-1;list.replaceChildren();choices.replaceChildren();drop.open=false;return;}
   if(nextCards.length===cards.length&&nextCards.every((c,i)=>c===cards[i])&&nextCards.every((c,i)=>list.children[i]?.textContent===name(c))){schedule();return;}
   cards=nextCards;selected=-1;drop.open=false;list.replaceChildren(...cards.map(row));choices.replaceChildren(...cards.map(row));mark(0);schedule();
  }

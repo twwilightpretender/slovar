@@ -28,5 +28,6 @@ contextBridge.exposeInMainWorld('platinumQuick',{
   configure:patch=>ipcRenderer.invoke('quick:configure',patch),
   open:()=>ipcRenderer.invoke('quick:open'),
   listen:fn=>{ipcRenderer.on('quick:lookup',(_event,id,word)=>fn(id,word));},
+  select:fn=>{ipcRenderer.on('quick:selected',(_event,id,index)=>fn(id,index));},
   reply:(id,entries)=>ipcRenderer.send('quick:reply',id,entries)
 });

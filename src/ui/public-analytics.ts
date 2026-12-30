@@ -50,6 +50,6 @@ export function installPublicAnalyticsSettings(){
 export function publicAnalyticsNotice(en:boolean,open:()=>void){
  const button=document.createElement('button');button.type='button';button.className='pd-back';button.id='public-analytics-notice';
  button.textContent=text(en,publicTelemetry.enabled?'Статистика: вкл. · Конфиденциальность':'Статистика: выкл. · Конфиденциальность',publicTelemetry.enabled?'Statistics: on · Privacy':'Statistics: off · Privacy');
- button.onclick=()=>{open();document.getElementById('public-analytics-settings')?.scrollIntoView({block:'center'});document.getElementById('public-analytics-basic')?.focus({preventScroll:true});};
+ button.onclick=()=>{open();document.querySelector<HTMLButtonElement>('#settings [data-group=data]')?.click();document.getElementById('public-analytics-settings')?.scrollIntoView({block:'center'});document.getElementById('public-analytics-basic')?.focus({preventScroll:true});};
  return button;
 }

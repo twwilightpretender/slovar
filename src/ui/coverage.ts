@@ -82,8 +82,24 @@ export function attachCoverage(actions:Actions){
  if(actions.createCard)foot.append(picks);
  foot.append(run,cancel,progress);
  const note=el('p',t('Числа без букв исключены; регистр не различается. Совпадения в заголовках не подтверждают значение в контексте. В EPUB анализируется извлечённый текст, включая заголовки и возможные примечания. Сегментация китайского, японского и других текстов без пробелов пока не поддерживается.','Standalone numbers are excluded; case is ignored. Indexed matches do not establish meaning in context. EPUB analysis includes extracted headings and possible notes. Segmentation of Chinese, Japanese and other unspaced texts is not supported yet.'));note.className='coverage-note';
- controls.append(label(t('Книга из Bibliotheca','Book from Bibliotheca'),books),importBtn,file,bookLine,label(t('Объём анализа','Analysis scope'),scope),label(t('Язык текста','Text language'),lang),sourceBox,morphLabel,foot,status,note);
- const output=el('section');output.id='coverage-results';dialog.append(head,intro,controls,output);document.body.append(dialog);
+ controls.append(label(t('Книга из Bibliotheca','Book from Bibliotheca'),books),importBtn,file,bookLine,label(t('Объём анализа','Analysis scope'),scope),label(t('Язык текста','Text language'),lang),sourceBox,morphLabel,foot,note);
+ const output=el('section');output.id='coverage-results';
+ const narrow=window.matchMedia('(max-width:820px)');
+ const settings=el('div'),selection=el('span');
+ settings.className='coverage-selection';settings.hidden=true;
+ const edit=button('',()=>{setExpanded(!!controls.hidden);},'coverage-edit');
+ controls.id='coverage-controls';edit.setAttribute('aria-controls',controls.id);
+ settings.append(selection,edit);dialog.append(head,settings,intro,controls,status,output);document.body.append(dialog);
+ function setExpanded(expanded:boolean){
+  intro.hidden=controls.hidden=!expanded;
+  edit.textContent=expanded?t('Свернуть','Collapse'):t('Изменить','Edit');
+  edit.setAttribute('aria-expanded',String(expanded));
+ }
+ function showSummary(details:string,focus:HTMLElement){
+  selection.textContent=[scope.selectedOptions[0]?.text,lang.value&&lang.value.toUpperCase(),details].filter(Boolean).join(' · ');
+  settings.hidden=false;setExpanded(false);
+  dialog.scrollTop=0;focus.focus({preventScroll:true});
+ }
  if(actions.createCard)foot.before(hint);
  let book:CoverageBook|undefined,available:CoverageSource[]=[],selected=new Set<string>(),result:Result|undefined;
  let revision=0,busy=false,customSources=false,sourceGeneration:number|undefined,loadedChoice='';
@@ -101,7 +117,11 @@ export function attachCoverage(actions:Actions){
   morph.disabled=busy||lang.value!=='en';cancel.hidden=!busy;progress.hidden=!busy;
   sourceBox.querySelectorAll('input,button').forEach(e=>(e as HTMLInputElement|HTMLButtonElement).disabled=busy);
  };
- function invalidate(){result=undefined;output.replaceChildren();syncControls();}
+ function invalidate(){
+  result=undefined;narrow.onchange=null;output.replaceChildren();
+  if(!settings.hidden){settings.hidden=true;setExpanded(true);status.textContent='';}
+  syncControls();
+ }
  function selectDefaults(){
   customSources=false;
   const code=lang.value;
@@ -272,42 +292,86 @@ export function attachCoverage(actions:Actions){
    }
    const summary=summarizeCoverage(corpus,matrix,ids.length);current();
    result={book:b,sections,corpus,dicts,generation,matrix,summary,morphology};
-   renderResult(result);status.textContent=t('Анализ завершён. ','Analysis complete. ')+(morphology?t('Английские леммы — кандидаты, не подтверждённые контекстом.','English lemmas are candidates, not context-verified.'):t('Без лемматизации.','Without lemmatization.'));
-  }catch(e){if(mine===revision){result=undefined;output.replaceChildren();status.textContent=String(e);}}
+   status.textContent=t('Анализ завершён. ','Analysis complete. ')+(morphology?t('Английские леммы — кандидаты, не подтверждённые контекстом.','English lemmas are candidates, not context-verified.'):t('Без лемматизации.','Without lemmatization.'));
+   renderResult(result);
+  }catch(e){if(mine===revision){invalidate();status.textContent=String(e);}}
   finally{if(mine===revision){busy=false;syncControls();}}
  }
  function renderResult(r:Result){
   output.replaceChildren();const {corpus,summary,dicts,matrix,sections}=r,n=dicts.length;
-  const h=el('h3',r.book.title);output.append(h);
-  const metrics=el('div');metrics.className='coverage-metrics';
-  const stat=(name:string,value:string)=>{const b=el('div');b.append(el('small',name),el('strong',value));return b;};
-  metrics.append(stat(t('Словоупотребления','Word tokens'),num(corpus.tokens)),stat(t('Различные словоформы','Distinct forms'),num(corpus.words.length)),stat(t('Точное покрытие словоупотреблений','Literal token coverage'),percent(summary.exactTokens,corpus.tokens)),stat(t('Точное покрытие словоформ','Literal form coverage'),percent(summary.exactTypes,corpus.words.length)),stat(t('После нормализации · употребления','Normalized · tokens'),percent(summary.normalizedTokens,corpus.tokens)),stat(t('После нормализации · формы','Normalized · forms'),percent(summary.normalizedTypes,corpus.words.length)));
-  if(!actions.remote)metrics.append(stat(t('С кандидатами · словоупотребления','Including candidates · tokens'),percent(summary.tokens,corpus.tokens)),stat(t('С кандидатами · словоформы','Including candidates · forms'),percent(summary.types,corpus.words.length)));
-  output.append(metrics);
+  const types=corpus.words.length,missingCount=types-summary.types;
+  const h=el('h3',r.book.title);h.tabIndex=-1;
+  const metrics=el('section');metrics.className='coverage-metrics';
+  const totals=el('p',t('Вхождения · ','Tokens · '));
+  totals.append(el('strong',num(corpus.tokens)),t('   /   Разные формы · ','   /   Distinct forms · '),el('strong',num(types)));
+  const found=el('table'),columnsHead=el('tr');
+  for(const name of [t('Метод','Method'),t('Вхождения','Tokens'),t('Формы','Forms')])columnsHead.append(el('th',name));
+  found.createTHead().append(columnsHead);
+  const methods=found.createTBody();
+  function method(name:string,tokens:number,forms:number){
+   const line=el('tr');
+   line.append(el('th',name));
+   for(const [count,total] of [[tokens,corpus.tokens],[forms,types]]){
+    const value=el('td');
+    value.append(el('strong',percent(count,total)),el('small',num(count)+' / '+num(total)));
+    line.append(value);
+   }
+   methods.append(line);
+  }
+  method(t('Точно','Literal'),summary.exactTokens,summary.exactTypes);
+  method(t('С нормализацией','With normalization'),summary.normalizedTokens,summary.normalizedTypes);
+  if(r.morphology)method(t('С кандидатами','With candidates'),summary.tokens,summary.types);
+  const missing=el('p',t('Не найдено форм · ','Missing forms · ')+num(missingCount)+t(' из ',' of ')+num(types)+
+   t('. Вхождений · ','. Tokens · ')+num(corpus.tokens-summary.tokens)+t(' из ',' of ')+num(corpus.tokens));
+  const jump=button(missingCount?t('Показать ненайденные · ','Show missing · ')+num(missingCount):t('Показать все формы','Show all forms'),()=>{
+   source.value=absent.value=query.value='';kind.value=missingCount?'none':'all';page=0;renderRows();
+   matrixHeading.scrollIntoView({block:'start'});kind.focus({preventScroll:true});
+  },'coverage-show-missing');
+  jump.classList.add('coverage-primary');
+  metrics.append(missing,jump,totals,found);
+  output.append(h,metrics);
+  showSummary(t('Словари · ','Dictionaries · ')+num(n),h);
   const dictTable=el('table');dictTable.className='coverage-dict-table';
-  const dictHead=el('tr');for(const v of [t('Словарь','Dictionary'),t('Точное · формы','Literal · forms'),t('Точное · употребления','Literal · tokens'),t('Нормализованные · формы','Normalized · forms'),...(actions.remote?[]:[t('С кандидатами · формы','Including candidates · forms')]),t('Уникальный вклад · формы','Unique contribution · forms')])dictHead.append(el('th',v));const dh=el('thead');dh.append(dictHead);dictTable.append(dh);const db=el('tbody');
+  const dictHead=el('tr');for(const v of [t('Словарь','Dictionary'),t('Точное · формы','Literal · forms'),t('Точное · употребления','Literal · tokens'),t('Нормализованные · формы','Normalized · forms'),...(!r.morphology?[]:[t('С кандидатами · формы','Including candidates · forms')]),t('Уникальный вклад · формы','Unique contribution · forms')])dictHead.append(el('th',v));const dh=el('thead');dh.append(dictHead);dictTable.append(dh);const db=el('tbody');
   for(const i of dicts.map((_,i)=>i).sort((a,b)=>summary.dicts[b].exactTypes-summary.dicts[a].exactTypes)){
-   const d=dicts[i],v=summary.dicts[i],tr=el('tr'),name=el('td');const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(d.id);name.append(img,el('span',d.name));tr.append(name,el('td',percent(v.exactTypes,corpus.words.length)),el('td',percent(v.exactTokens,corpus.tokens)),el('td',percent(v.normalizedTypes,corpus.words.length)),...(actions.remote?[]:[el('td',percent(v.types,corpus.words.length))]),el('td',num(v.uniqueTypes)));db.append(tr);
+   const d=dicts[i],v=summary.dicts[i],tr=el('tr'),name=el('td');const img=el('img');img.className='pd-cover';img.alt='';img.src=coverById(d.id);name.append(img,el('span',d.name));tr.append(name,el('td',percent(v.exactTypes,corpus.words.length)),el('td',percent(v.exactTokens,corpus.tokens)),el('td',percent(v.normalizedTypes,corpus.words.length)),...(!r.morphology?[]:[el('td',percent(v.types,corpus.words.length))]),el('td',num(v.uniqueTypes)));db.append(tr);
   }dictTable.append(db);
   const scroll=(table:HTMLElement)=>{const w=el('div');w.className='coverage-scroll';w.tabIndex=0;w.append(table);return w;};
-  output.append(el('h3',t('Покрытие по словарям','Dictionary coverage')),scroll(dictTable),el('p',actions.remote?t('Уникальный вклад учитывает формы, найденные только в этом словаре среди выбранных.','Unique contribution counts forms found only in this dictionary among selected sources.'):t('Уникальный вклад: формы, найденные только в этом словаре среди выбранных (включая кандидатов).','Unique contribution: forms found only in this dictionary among selected sources (including candidates).')));
+  const sources=el('details');sources.className='coverage-chapters';
+  sources.append(el('summary',t('Покрытие по словарям','Dictionary coverage')+' · '+num(n)),scroll(dictTable),el('p',!r.morphology?t('Уникальный вклад учитывает формы, найденные только в этом словаре среди выбранных.','Unique contribution counts forms found only in this dictionary among selected sources.'):t('Уникальный вклад: формы, найденные только в этом словаре среди выбранных (включая кандидатов).','Unique contribution: forms found only in this dictionary among selected sources (including candidates).')));
+  output.append(sources);
   if(sections.length>1){
    const chapter=el('details');chapter.className='coverage-chapters';chapter.append(el('summary',t('Лексическая карта по разделам','Lexical map by section')+' · '+sections.length));
-   for(const [i,s] of sections.entries()){const v=summary.chapters[i],line=el('div');line.className='coverage-chapter';const bar=el('progress');bar.max=v.tokens||1;bar.value=v.exact;bar.setAttribute('aria-label',s.title);line.append(el('span',s.title),bar,el('small',percent(v.exact,v.tokens)+' / '+percent(v.possible,v.tokens)+' · '+num(v.tokens)));chapter.append(line);}output.append(chapter);
+   for(const [i,s] of sections.entries()){const v=summary.chapters[i],line=el('div');line.className='coverage-chapter';const bar=el('progress');bar.max=v.tokens||1;bar.value=v.exact;bar.setAttribute('aria-label',s.title);line.append(el('span',s.title),bar,el('small',t('Точно · ','Literal · ')+percent(v.exact,v.tokens)+t(' · Всего найдено · ',' · All matches · ')+percent(v.possible,v.tokens)+t(' · Вхождения · ',' · Tokens · ')+num(v.tokens)));chapter.append(line);}output.append(chapter);
   }
   const filters=el('div');filters.className='coverage-filters';const query=el('input');query.type='search';query.placeholder=t('Найти словоформу…','Find a word form…');query.setAttribute('aria-label',query.placeholder);query.id='coverage-filter';
-  const kind=el('select');kind.id='coverage-kind';kind.setAttribute('aria-label',t('Тип совпадения','Match type'));kind.replaceChildren(option('all',t('Все формы','All forms')),option('none',t('Не найдено','Not found')),...(actions.remote?[]:[option('candidate',t('Только кандидаты','Candidates only'))]),option('normalized',t('Только нормализованные','Normalized only')),option('unique',t('Только в одном словаре','Only one dictionary')),option('exact',t('Есть точное совпадение','Has literal match')));
+  const kind=el('select');kind.id='coverage-kind';kind.setAttribute('aria-label',t('Тип совпадения','Match type'));kind.replaceChildren(option('all',t('Все формы','All forms')),option('none',t('Не найдено','Not found')),...(!r.morphology?[]:[option('candidate',t('Только кандидаты','Candidates only'))]),option('normalized',t('Только нормализованные','Normalized only')),option('unique',t('Только в одном словаре','Only one dictionary')),option('exact',t('Есть точное совпадение','Has literal match')));
   const source=el('select');source.id='coverage-dict-filter';source.setAttribute('aria-label',t('Фильтр по словарю','Filter by dictionary'));source.replaceChildren(option('',t('Все словари','All dictionaries')),...dicts.map((d,i)=>option(String(i),d.name)));
   const absent=el('select');absent.id='coverage-missing-dict';absent.setAttribute('aria-label',t('Нет в словаре','Absent from dictionary'));absent.replaceChildren(option('',t('Нет в словаре…','Absent from…')),...dicts.map((d,i)=>option(String(i),d.name)));
   const columns=el('select');columns.id='coverage-columns';columns.setAttribute('aria-label',t('Столбцы словарей','Dictionary columns'));for(let i=0;i<n;i+=8)columns.add(option(String(i),(i+1)+'–'+Math.min(i+8,n)+' / '+n));columns.hidden=n<=8;
   const sort=el('select');sort.setAttribute('aria-label',t('Сортировка','Sort'));sort.replaceChildren(option('freq',t('Частые сначала','Frequent first')),option('rare',t('Редкие сначала','Rare first')),option('alpha',t('По алфавиту','Alphabetical')));
-  const csv=button(t('Экспорт CSV','Export CSV'),()=>exportCsv(r),'coverage-export');
-  filters.append(query,kind,source,absent,columns,sort,csv);
-  const make=button(t('Создать набор','Create set'),()=>{},'coverage-create-set');make.classList.add('coverage-primary');
-  if(actions.startDeck)filters.append(make);
-  const legend=el('p',codes.slice(actions.remote?2:1).reverse().map((c,i)=>c+' '+meaning(3-i)).concat('— '+meaning(0)).join('  ·  '));legend.className='coverage-note';
+  const csv=button('',()=>{},'coverage-export');
+  const full=button(t('CSV · вся матрица · ','CSV · full matrix · ')+num(types),()=>exportCsv(r),'coverage-export-all');
+  const make=button('',()=>{},'coverage-create-set');make.classList.add('coverage-primary');
+  filters.append(query,kind,source,absent,columns,sort);
+  const tools=el('div');tools.className='coverage-actions';
+  if(actions.startDeck)tools.append(make);
+  tools.append(csv,full);
+  let compact:boolean|undefined;
+  const view=button('',()=>{compact=!(compact??narrow.matches);renderRows();},'coverage-view');
+  tools.append(view);
+  const legend=el('p',codes.slice(!r.morphology?2:1).reverse().map((c,i)=>c+' '+meaning(3-i)).concat('— '+meaning(0)).join('  ·  '));legend.className='coverage-note';
   const detail=el('section');detail.id='coverage-detail';detail.hidden=true;
   const table=el('table');table.id='coverage-matrix';const body=el('tbody'),thead=el('thead');table.append(thead,body);
+  const viewport=scroll(table);
+  // Keep the full name available by touch and keyboard, including duplicate directions.
+  const short=dicts.map(d=>{
+   if(/^wordnet\b/i.test(d.name))return 'WordNet';
+   if(d.to&&d.language&&d.to!==d.language&&d.language.length<=3&&d.to.length<=3)
+    return d.language.toUpperCase()+' → '+d.to.toUpperCase();
+   return d.name.length>20?d.name.slice(0,19)+'…':d.name;
+  });
+  const labels=short.map((name,i)=>short.indexOf(name)===short.lastIndexOf(name)?name:name+' · '+(i+1));
   const pageInfo=el('span');pageInfo.id='coverage-page';let page=0,activeWord=-1;const pageSize=50;
   const prev=button('‹',()=>{page--;renderRows();});const next=button('›',()=>{page++;renderRows();});const pages=el('div');pages.className='coverage-actions';pages.append(prev,pageInfo,next);
   const matchAt=(i:number,d:number)=>matrix[i*n+d];
@@ -321,14 +385,49 @@ export function attachCoverage(actions:Actions){
     return kind.value==='none'?!max:kind.value==='candidate'?max===1:kind.value==='normalized'?max===2:kind.value==='unique'?found===1:kind.value==='exact'?max===3:true;
    });
    if(sort.value==='rare')indices.sort((a,b)=>corpus.words[a].count-corpus.words[b].count||corpus.words[a].word.localeCompare(corpus.words[b].word));else if(sort.value==='alpha')indices.sort((a,b)=>corpus.words[a].word.localeCompare(corpus.words[b].word));
-   make.disabled=!indices.length;
+   activeWord=-1;detail.hidden=true;detail.replaceChildren();
+   const list=compact??narrow.matches;
+   view.textContent=list?t('Матрица','Matrix'):t('Список','List');
+   columns.hidden=list||n<=8;legend.hidden=list;
+   viewport.classList.toggle('coverage-list',list);
+   viewport.scrollTop=0;
+   make.textContent=t('Создать набор · ','Create set · ')+num(indices.length);
+   csv.textContent=t('CSV · отобрано · ','CSV · selected · ')+num(indices.length);
+   csv.disabled=make.disabled=!indices.length;
+   csv.onclick=()=>exportCsv(r,indices);
+   full.hidden=indices.length===types&&sort.value==='freq';
    make.onclick=()=>void makeSet(indices.map(i=>corpus.words[i]),sections);
    page=Math.max(0,Math.min(page,Math.ceil(indices.length/pageSize)-1));columns.disabled=d>=0;const start=Number(columns.value)||0;const cols=d>=0?[d]:dicts.map((_,i)=>i).slice(start,start+8);
    const hr=el('tr');hr.append(el('th',t('Словоформа','Word form')),el('th',t('Частота','Frequency')));
-   for(const j of cols){const th=el('th',dicts[j].name);th.title=dicts[j].name;hr.append(th);}thead.replaceChildren(hr);body.replaceChildren();
+   if(!list)for(const j of cols){
+    const th=el('th'),name=el('details');
+    name.append(el('summary',labels[j]),el('span',dicts[j].name));th.append(name);th.title=dicts[j].name;hr.append(th);
+   }
+   thead.replaceChildren(hr);body.replaceChildren();
    for(const i of indices.slice(page*pageSize,(page+1)*pageSize)){
     const row=corpus.words[i],tr=el('tr'),td=el('td'),word=button(row.word,()=>showDetail(i));word.className='coverage-word';td.append(word);tr.append(td,el('td',num(row.count)));
-    for(const j of cols){const code=matchAt(i,j),cell=el('td');cell.className='coverage-cell';if(code){const b=button(codes[code],()=>showDetail(i,j));b.dataset.match=String(code);b.title=meaning(code)+' · '+dicts[j].name;b.setAttribute('aria-label',row.word+' · '+b.title);cell.append(b);}else cell.textContent='—';tr.append(cell);}body.append(tr);
+    if(list){
+     const preview:string[]=[];
+     const count=d>=0?1:summary.sourceCounts[i];
+     for(let j=0;j<n&&preview.length<3;j++){
+      if(d>=0&&j!==d)continue;
+      const code=matchAt(i,j);if(code)preview.push(codes[code]+' '+labels[j]+' · '+meaning(code));
+     }
+     if(count>preview.length)preview.push('+'+num(count-preview.length));
+     const info=el('small',count?preview.join('  /  '):t('Нет совпадений · 0 из ','No matches · 0 of ')+num(n));
+     info.id='coverage-match-'+i;td.append(info);word.setAttribute('aria-describedby',info.id);
+    }else for(const j of cols){
+     const code=matchAt(i,j),cell=el('td');cell.className='coverage-cell';
+     if(code){
+      const b=button(codes[code],()=>showDetail(i,j));b.dataset.match=String(code);b.title=meaning(code)+' · '+dicts[j].name;b.setAttribute('aria-label',row.word+' · '+b.title);cell.append(b);
+     }else cell.textContent='—';
+     tr.append(cell);
+    }
+    body.append(tr);
+   }
+   if(!indices.length){
+    const tr=el('tr'),empty=el('td',t('Нет форм с такими условиями.','No forms match these filters.'));
+    empty.colSpan=hr.childElementCount;tr.append(empty);body.append(tr);
    }
    pageInfo.textContent=num(indices.length)+' · '+(indices.length?page+1:0)+'/'+Math.ceil(indices.length/pageSize);prev.disabled=page<=0;next.disabled=(page+1)*pageSize>=indices.length;
   }
@@ -354,17 +453,22 @@ export function attachCoverage(actions:Actions){
    detail.scrollIntoView({block:'nearest'});
   }
   for(const e of [query,kind,source,absent,columns,sort])e.addEventListener(e===query?'input':'change',()=>{page=0;renderRows();});
-  output.append(el('h3',t('Лексическая матрица','Lexical matrix')),filters,legend,detail,scroll(table),pages);renderRows();
+  const matrixHeading=el('h3',t('Лексическая матрица','Lexical matrix'));
+  matrixHeading.className='coverage-matrix-title';
+  output.append(matrixHeading,filters,tools,legend,detail,viewport,pages);renderRows();
+  narrow.onchange=()=>{if(compact===undefined)renderRows();};
  }
- function exportCsv(r:Result){
-  if(result!==r)return;
+ function exportCsv(r:Result,indices?:number[]){
+  if(result!==r||indices?.length===0)return;
   const {dicts,corpus,matrix}=r,n=dicts.length,parts:BlobPart[]=['\ufeff'],rows=[['word_form','frequency',...dicts.map(d=>d.name+' ['+d.id+'] (0=absent;1=lemma;2=normalized;3=literal)')].map(csvCell).join(',')];
-  for(let i=0;i<corpus.words.length;i++){
+  const count=indices?.length??corpus.words.length;
+  for(let row=0;row<count;row++){
+   const i=indices?.[row]??row;
    rows.push([csvCell(corpus.words[i].word),String(corpus.words[i].count),...matrix.subarray(i*n,(i+1)*n)].join(','));
    if(rows.length>=500){parts.push(rows.join('\r\n')+'\r\n');rows.length=0;}
   }
   if(rows.length)parts.push(rows.join('\r\n')+'\r\n');
-  const url=URL.createObjectURL(new Blob(parts,{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='lexical-coverage-'+r.book.title.replace(/[^\p{L}\p{N}._-]+/gu,'-').slice(0,70)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(new Blob(parts,{type:'text/csv;charset=utf-8'}));const a=el('a');a.href=url;a.download='lexical-coverage-'+(indices&&count<corpus.words.length?'selected-':'')+r.book.title.replace(/[^\p{L}\p{N}._-]+/gu,'-').slice(0,70)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  // A queued close event can arrive after the dialog has already reopened.
  dialog.addEventListener('close',()=>{if(!dialog.open&&busy)stop();});

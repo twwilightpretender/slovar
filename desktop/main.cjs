@@ -81,7 +81,7 @@ function wireFiles(){
   });
   ipcMain.handle('platinum:speak',(event,request)=>{allowed(event);return voice.speak(request);});
   handle('silence',()=>voice.stop());
-  handle('update-info',()=>updater.info());
+  handle('update-info',()=>({...updater.info(),appVersion:version}));
   handle('update-toggle',()=>updater.toggle());
   handle('update-check',async()=>{
     try{return await updater.run();}
@@ -271,9 +271,9 @@ function menu(){
       {label:t('Прочитать вслух…'),accelerator:'CmdOrCtrl+Shift+L',click:()=>command('voice')}
     ]},
     {label:t('Данные'),submenu:[
-      {label:t('Создать копию прогресса'),click:()=>command('backup')},
+      {label:t('Сохранить карточки и оценки в JSON'),click:()=>command('backup')},
       {label:t('Копия с паролем…'),click:()=>command('locked')},
-      {label:t('Показать резервные копии'),click:()=>command('backups')},
+      {label:t('Показать копии карточек'),click:()=>command('backups')},
       {label:t('Перенести данные'),click:()=>command('welcome')},
       {type:'separator'},
       {label:t('Повторы и целостность данных'),click:()=>command('inspect')},
@@ -284,7 +284,7 @@ function menu(){
       {label:t('Руководство'),accelerator:'F1',click:helpWindow},
       {label:t('Сохранить отчёт диагностики…'),click:()=>exportReport().catch(()=>report(Error('Выберите новое имя файла отчёта.')))},
       {label:t('Проверить установку…'),click:checkInstallation},
-      {label:t('О программе'),click:()=>dialog.showMessageBox({message:'Platinum Dict '+updater.info().version,detail:t('Словари и книги открываются на этом устройстве.')})}
+      {label:t('О программе'),click:()=>dialog.showMessageBox({message:'Platinum Dict '+version,detail:t('Интерфейс')+' '+updater.info().version+'\n'+t('Словари и книги открываются на этом устройстве.')})}
     ]}
   ]));
 }

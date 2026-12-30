@@ -127,19 +127,27 @@
 }
 #pd-calendar .pd-calendar-weekdays{font-size:11px;line-height:1;align-items:center;color:var(--muted)}
 #pd-calendar .pd-calendar-grid{grid-template-columns:repeat(12,minmax(0,1fr));height:clamp(124px,24vh,176px)}
-#pd-calendar [data-level="0"]{--heat:color-mix(in srgb,var(--muted) 17%,var(--panel))}
-#pd-calendar [data-level="1"]{--heat:#b6dfbc}
-#pd-calendar [data-level="2"]{--heat:#71be92}
-#pd-calendar [data-level="3"]{--heat:#2e916d}
-#pd-calendar [data-level="4"]{--heat:#125d4e}
+#pd-calendar [data-level="0"]{--heat:transparent}
+#pd-calendar [data-level="1"]{--heat:#a9d8bd}
+#pd-calendar [data-level="2"]{--heat:#65b08c}
+#pd-calendar [data-level="3"]{--heat:#287f63}
+#pd-calendar [data-level="4"]{--heat:#064633}
+:root[data-theme=dark] #pd-calendar [data-level="1"]{--heat:#31745c}
+:root[data-theme=dark] #pd-calendar [data-level="2"]{--heat:#43a57b}
+:root[data-theme=dark] #pd-calendar [data-level="3"]{--heat:#80d2a4}
+:root[data-theme=dark] #pd-calendar [data-level="4"]{--heat:#c3f6c6}
 #pd-collection #pd-calendar button.pd-day,#pd-calendar .pd-calendar-key i{
  min-width:0;min-height:0;padding:0;box-shadow:none;background:var(--heat);border-radius:2px;
  border:1px solid color-mix(in srgb,var(--text) 13%,transparent)
 }
-#pd-collection #pd-calendar button.pd-day:is(:hover,[aria-pressed=true]){
+#pd-collection #pd-calendar button.pd-day[data-level="0"],#pd-calendar .pd-calendar-key i[data-level="0"]{
+ border:1px dashed color-mix(in srgb,var(--text) 45%,transparent)
+}
+#pd-collection #pd-calendar button.pd-day:is(:hover,:focus-visible,[aria-pressed=true]){
  outline:2px solid var(--text);outline-offset:1px;cursor:pointer
 }
-#pd-calendar .pd-calendar-key{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:13px}
+#pd-calendar .pd-calendar-key{display:flex;gap:5px 12px;flex-wrap:wrap;align-items:center;color:var(--muted);font-size:13px}
+#pd-calendar .pd-calendar-key span{display:inline-flex;align-items:center;gap:4px}
 #pd-calendar .pd-calendar-key i{display:block;width:12px;height:12px}
 #pd-collection #pd-calendar .pd-calendar-date{margin:12px 0 6px;font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 #pd-calendar small{font-size:13px;color:var(--muted);display:block;margin:8px 0}

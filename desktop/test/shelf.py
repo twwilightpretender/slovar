@@ -70,6 +70,15 @@ def run(pw,profile):
         for period,cols in [('week',7),('month',30),('year',12)]:
             page.click(f'.shelf-switch [data-period={period}]')
             assert page.locator('.shelf-graph > div').count()==cols
+            bars = page.locator('.shelf-graph button')
+            assert bars.count() == cols
+            bars.last.focus()
+            bars.last.press('Home')
+            assert bars.first.get_attribute('aria-pressed') == 'true'
+            assert page.inner_text('.shelf-chart-head strong') == bars.first.get_attribute('aria-label')
+            bars.first.press('ArrowRight')
+            assert bars.nth(1).get_attribute('aria-pressed') == 'true'
+            assert page.inner_text('.shelf-chart-head strong') == bars.nth(1).get_attribute('aria-label')
         page.wait_for_timeout(1600)
         page.set_viewport_size(dict(width=760,height=650))
         shot(page,'stats-small')

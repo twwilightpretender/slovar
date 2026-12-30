@@ -17,6 +17,18 @@ export async function checkMobileReader({send,evaluate,query,click}){
  await tap('#reader-open');await query('!document.querySelector("#reader-panel").hidden');
  await evaluate(()=>{const e=document.querySelector('#reader-text');e.value='Geist und Vernunft. '+('Ein weiterer Satz. '.repeat(100));e.dispatchEvent(new Event('input',{bubbles:true}));});
  await tap('#reader-edit');await query('!document.querySelector("#reader-page").hidden');
+ const firstWord=()=>evaluate(()=>{
+   const page=document.querySelector('#reader-page'),top=page.getBoundingClientRect().top;
+   return [...page.querySelectorAll('.reader-word')].find(word=>word.getBoundingClientRect().bottom>top)?.dataset.offset;
+ });
+ await evaluate(()=>{document.querySelector('#reader-page').scrollTop=380;});
+ await query('!!document.querySelector("#reader-show-tools").getClientRects().length');
+ const before=await firstWord();
+ assert.ok(before);
+ await tap('#reader-show-tools');
+ await query('!!document.querySelector("#reader-appearance").getClientRects().length');
+ assert.equal(await firstWord(),before,'expanding controls preserves the first visible word');
+ await evaluate(()=>{document.querySelector('#reader-page').scrollTop=0;});
  // Tap should switch in the click task. Selection and mouse double-click
  // have their own paths and still have to work afterwards.
  await evaluate(()=>document.querySelector('#reader-page').addEventListener('click',()=>{

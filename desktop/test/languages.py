@@ -56,7 +56,7 @@ def check(page, install):
         ('grc', 'λόγου', '.classical-forms h3', 'λόγος'),
         ('fr', 'résolvions', '.fr-result h3', 'résoudre'),
     ]:
-        page.click('[data-profile-language=' + language + ']')
+        page.select_option('#fr-language', language)
         query(page, word)
         if install:
             page.click('.fr-install button')

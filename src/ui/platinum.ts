@@ -1,3 +1,4 @@
+import {resumeTarget} from './reading-resume';
 import {supportButton} from './support';
 import {sprite} from './platinum-sprites';
 import {createProgressButton,launcherRoom} from './platinum-progress';
@@ -16,13 +17,13 @@ import type {installFlashcards} from './platinum-cards';
 import {configureInterface} from './interface-mode';
 export const platinumPreview=configureInterface();
 type Action='home'|'search'|'library'|'linguistics'|'reader'|'compare'|'settings'|'cards'|'coverage';
-const names:Record<Action,[string,string]>={home:['Меню','Menu'],search:['Поиск','Search'],library:['Библиотека','Library'],linguistics:['Лингвистика','Linguistics'],reader:['Читалка','Reader'],compare:['Сравнение','Compare'],settings:['Настройки','Settings'],cards:['Карточки слов','Flashcards'],coverage:['Аналитика','Analytics']};
+const names:Record<Action,[string,string]>={home:['Меню','Menu'],search:['Поиск','Search'],library:['Библиотека','Library'],linguistics:['Лингвистика','Linguistics'],reader:['Читалка','Reader'],compare:['Сравнение','Compare'],settings:['Настройки','Settings'],cards:['Карточки слов','Flashcards'],coverage:['Анализ книги','Book analysis']};
 const paths:Record<Action,string>={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',library:'M4 3h4v18H4zM11 3h4v18h-4zM18 5l3-1 2 16-3 1z',linguistics:'M3 20 9 4l6 16M5 15h8M16 8h6M19 8v12',reader:'M12 6C8 3 5 3 2 4v15c4-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-6-1-10 2zM12 6v15',compare:'M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4',settings:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',cards:'M4 5h14v16H4zM7 2h14v16M7 10h8m-8 4h6',coverage:'M3 3v18h18M7 17v-5m5 5V6m5 11v-8'};
 const svg=(p:string)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>';
 const btn=(label:string,cls='')=>{const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=label;return b;};
 const el=(id:string)=>document.getElementById(id);
 const click=(id:string)=>el(id)?.click();
-export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAll:(on:boolean)=>void,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void,librarySources:()=>readonly {id:string}[]=()=>[],visitText?:(docId?:string,offset?:number,quote?:string)=>Promise<boolean>){
+export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:()=>void,onAnalysis:()=>void,onAll:(on:boolean,ids?:ReadonlySet<string>)=>(()=>void)|undefined,onPalette:(id:string)=>void,getPalette:()=>string,onJump:(card:HTMLElement)=>void,flashcards?:ReturnType<typeof installFlashcards>,readerAvailable=!privateMode,openCoverage?:()=>void,librarySources:()=>readonly {id:string}[]=()=>[],visitText?:(docId?:string,offset?:number,quote?:string)=>Promise<boolean>){
  if(!platinumPreview)return;
  // Only the web launcher has both the download and privacy controls.
  if(import.meta.env.MODE==='production'){
@@ -53,30 +54,86 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  brand.replaceChildren();const mark=document.createElement('img');mark.src=coverReserve;mark.alt='';mark.className='pd-cover';brand.append(mark);const wordmark=document.createElement('span');wordmark.className='pd-wordmark';wordmark.textContent='Platinum Dict';brand.append(wordmark);
  brand.title=tr('Меню');brand.onclick=()=>openMenu();
  const scope=btn(tr('Словари для поиска'),'pd-scope');
- const scopeNode=el('scope');
+ const scopeNode=el('scope')!;
+ const scopeText=(ru:string,en:string)=>applied?en:ru;
+ const plural=new Intl.PluralRules(applied?'en':'ru');
+ const reset=btn(scopeText('Снять ограничение поиска','Clear search scope'),'chip');
+ reset.onclick=()=>scopeNode?.querySelector<HTMLButtonElement>('[data-scope=""]')?.click();
  const refreshScope=()=>{
    const data=scopeNode?.dataset;
    scope.textContent=tr('Словари для поиска');scope.title=scope.textContent;
    if(data?.pdScopeCount!==undefined){
      const label=document.createElement('span'),count=document.createElement('span');
-     label.textContent=data.pdScopeLabel||'';label.classList.toggle('pd-value',data.pdCustomScope==='true');
+     label.textContent=data.pdScopeActive==='true'?data.pdScopeLabel||'':scopeText('Все языки','All languages');
+     label.classList.toggle('pd-value',data.pdCustomScope==='true');
      count.className='pd-value';count.textContent=data.pdScopeCount;
-     scope.replaceChildren(label,' · ',count,' '+tr('словарей для поиска'));
+     const form=plural.select(Number(data.pdScopeCount));
+     const unit=scopeText(form==='one'?'словарь':form==='few'?'словаря':'словарей',form==='one'?'dictionary':'dictionaries');
+     scope.replaceChildren(label,' · ',count,' '+unit);
+     scope.title=scope.textContent||'';
+     reset.hidden=data.pdScopeActive!=='true';
    }
  };
- if(scopeNode)new MutationObserver(refreshScope).observe(scopeNode,{attributes:true,attributeFilter:['data-pd-scope-count','data-pd-scope-label','data-pd-custom-scope']});refreshScope();
+ if(scopeNode)new MutationObserver(refreshScope).observe(scopeNode,{attributes:true,attributeFilter:['data-pd-scope-count','data-pd-scope-label','data-pd-custom-scope','data-pd-scope-active']});refreshScope();
  const dictlist=el('dictlist')!,placeholder=document.createComment('Original dictionary-list position');dictlist.before(placeholder);
  const panel=document.createElement('section');panel.className='pd-scope-panel';panel.hidden=true;panel.id='pd-scope-panel';
  const panelHead=document.createElement('div');panelHead.className='pd-scope-head';
  const filter=document.createElement('input');filter.type='search';filter.placeholder=tr('Найти словарь…');filter.setAttribute('aria-label',tr('Фильтр словарей'));
- const all=btn(tr('Все')),none=btn(tr('Ни одного'));all.onclick=()=>onAll(true);none.onclick=()=>onAll(false);panelHead.append(filter,all,none);panel.append(panelHead);
- const applyFilter=()=>{const q=filter.value.trim().toLowerCase();for(const row of dictlist.querySelectorAll<HTMLElement>('.dict'))row.toggleAttribute('data-pd-filtered',!!q&&!row.textContent?.toLowerCase().includes(q));};
+ const all=btn(''),none=btn('');
+ panelHead.append(filter,all,none);
+ const global=document.createElement('details');global.className='pd-all-sources';
+ const globalTitle=document.createElement('summary'),allOn=btn('','chip'),allOff=btn('','chip');
+ global.append(globalTitle,allOn,allOff);
+ const notice=document.createElement('div'),message=document.createElement('span'),undo=btn(scopeText('Отменить','Undo'),'chip');
+ notice.className='pd-bulk-notice';message.setAttribute('role','status');notice.append(message,undo);
+ undo.hidden=true;panel.append(panelHead,notice,global,reset);
+ const readyRows=()=>[...dictlist.querySelectorAll<HTMLElement>('.dict[data-ready=true]')];
+ const applyFilter=()=>{
+   const q=filter.value.trim().toLowerCase();
+   for(const row of dictlist.querySelectorAll<HTMLElement>('.dict'))row.toggleAttribute('data-pd-filtered',!!q&&!row.textContent?.toLowerCase().includes(q));
+   const total=Number(scopeNode?.dataset.pdReadyCount||0);
+   const count=readyRows().filter(row=>!row.hasAttribute('data-pd-filtered')).length;
+   const subset=count!==total||!!q;
+   all.textContent=(subset?scopeText('Включить показанные','Enable shown'):scopeText('Включить все','Enable all'))+' ('+count+')';
+   none.textContent=(subset?scopeText('Выключить показанные','Disable shown'):scopeText('Выключить все','Disable all'))+' ('+count+')';
+   none.disabled=all.disabled=!count;
+   global.hidden=!subset||!total;
+   globalTitle.textContent=scopeText('Все словари, включая скрытые фильтром','All dictionaries, including hidden rows')+' ('+total+')';
+   allOn.textContent=scopeText('Включить все','Enable all')+' ('+total+')';
+   allOff.textContent=scopeText('Выключить все','Disable all')+' ('+total+')';
+ };
+ const bulk=(on:boolean,every=false)=>{
+   const ids=every?undefined:new Set(readyRows().filter(row=>!row.hasAttribute('data-pd-filtered')).map(row=>row.dataset.id!));
+   const revert=onAll(on,ids);
+   if(!revert)return;
+   message.textContent=scopeText('Выбор обновлён','Selection updated');
+   undo.hidden=false;
+   undo.onclick=()=>{undo.hidden=true;undo.onclick=null;revert();message.textContent=scopeText('Выбор восстановлен','Selection restored');filter.focus();};
+ };
+ all.onclick=()=>bulk(true);none.onclick=()=>bulk(false);
+ allOn.onclick=()=>bulk(true,true);allOff.onclick=()=>bulk(false,true);
+ const clearUndo=()=>{undo.hidden=true;undo.onclick=null;message.textContent='';};
+ window.addEventListener('library-source-changed',clearUndo);
+ dictlist.addEventListener('change',clearUndo);
  filter.oninput=applyFilter;new MutationObserver(applyFilter).observe(dictlist,{childList:true});
- const closeScope=()=>{if(panel.hidden)return;panel.hidden=true;placeholder.after(dictlist);filter.value='';applyFilter();scope.setAttribute('aria-expanded','false');};
+ const closeScope=()=>{if(panel.hidden)return;panel.hidden=true;placeholder.after(dictlist);filter.value='';global.open=false;clearUndo();applyFilter();scope.setAttribute('aria-expanded','false');};
  scope.setAttribute('aria-controls',panel.id);scope.setAttribute('aria-expanded','false');
- scope.onclick=()=>{if(!panel.hidden){closeScope();return;}panel.hidden=false;panel.append(dictlist);scope.setAttribute('aria-expanded','true');};
+ scope.onclick=()=>{if(!panel.hidden){closeScope();return;}panel.hidden=false;panel.append(dictlist);panel.scrollTop=0;applyFilter();scope.setAttribute('aria-expanded','true');};
  new MutationObserver(()=>{if(document.body.classList.contains('drawer'))closeScope();}).observe(document.body,{attributes:true,attributeFilter:['class']});
- const controls=document.createElement('div');controls.className='pd-controls';controls.append(scope);el('scope')?.after(controls);controls.after(panel);
+ const controls=document.createElement('div');controls.className='pd-controls';controls.append(scope);scopeNode.before(controls,panel);
+ panel.prepend(scopeNode);
+ panel.setAttribute('aria-label',tr('Словари для поиска'));
+ document.addEventListener('keydown',e=>{
+   if(e.key!=='Escape'||panel.hidden||document.querySelector('dialog[open]'))return;
+   if(e.target===filter&&filter.value)return;
+   if(panel.contains(e.target as Node)||e.target===scope){
+     e.preventDefault();e.stopPropagation();closeScope();scope.focus();
+   }
+ },true);
+ document.addEventListener('click',e=>{
+   if(!panel.hidden&&!e.composedPath().includes(panel)&&!e.composedPath().includes(scope))closeScope();
+ });
+ el('q')?.addEventListener('focus',closeScope);
  installSourceIndex(aside,out,document.querySelector<HTMLElement>('.search')!,()=>applied,onJump);
  const fontToggle=btn('','pd-font-toggle');
  const updateFont=()=>{root.dataset.pdChrome=pixelNav?'pixel':'editorial';fontToggle.textContent=pixelNav?(applied?'Aa · Editorial type':'Aa · Обычный шрифт'):(applied?'Aa · Pixel type':'Aa · Пиксельный шрифт');fontToggle.setAttribute('aria-pressed',String(pixelNav));const b=el('pd-settings-font');if(b)b.textContent=pixelNav?(applied?'Interface font: pixel':'Шрифт интерфейса: пиксельный'):(applied?'Interface font: editorial':'Шрифт интерфейса: обычный');};
@@ -98,16 +155,18 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
    if(a==='coverage'){openCoverage?.();return;}
    if(a==='search')onSearch();
    if(a==='library'){(el('q') as HTMLInputElement|null)?.blur();onLibrary();}
-   if(a==='linguistics'){if(el('fr-panel')?.hidden)click('fr-open');else el('fr-title')?.focus();}
+   if(a==='linguistics')onAnalysis();
    if(a==='reader'&&document.querySelector<HTMLElement>('.workspace')?.dataset.reader!=='reading')click('reader-open');
    if(a==='compare')document.querySelector<HTMLButtonElement>('[data-workspace-action=compare]')?.click();
    if(a==='settings')click('settingsbtn');
  };
  const item=(a:Action,cls:string)=>{
-   const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=cls==='pd-game'&&a!=='home'&&a!=='compare'?sprite(a):svg(paths[a]);const span=document.createElement('span');span.textContent=names[a][cls==='pd-game'?lang:applied];b.append(span);b.title=names[a][cls==='pd-game'?lang:applied];b.setAttribute('aria-label',names[a][cls==='pd-game'?lang:applied]);
+   const label=a==='reader'&&cls==='pd-game'?(lang?'Read a file':'Читать файл'):names[a][cls==='pd-game'?lang:applied];
+   const b=btn('',cls);b.dataset.pdAction=a;b.innerHTML=cls==='pd-game'&&a!=='home'&&a!=='compare'?sprite(a):svg(paths[a]);
+   const span=document.createElement('span');span.textContent=label;b.append(span);b.title=label;b.setAttribute('aria-label',label);
    if(a===active)b.setAttribute('aria-current','page');
    if((a==='cards'&&!flashcardsAvailable())||(a==='reader'&&!readerAvailable)){b.disabled=true;b.title=a==='cards'?tr('Карточки недоступны на текущем сервере'):tr('Читалка недоступна в текущей серверной сборке');}
-   if(cls==='pd-game'||pixelNav){setPixelLabel(span,names[a][cls==='pd-game'?lang:applied]);}b.onclick=()=>{audio.tone();activate(a);};return b;
+   if(cls==='pd-game'||pixelNav){setPixelLabel(span,label);}b.onclick=()=>{audio.tone();activate(a);};return b;
  };
  function refreshNav(){
    nav.replaceChildren(...(['home','search','library','cards','linguistics','reader','compare',...(openCoverage?['coverage']:[]),'settings'] as Action[]).map(a=>item(a,'pd-nav-item')));
@@ -201,12 +260,14 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
     learn.append(document.createTextNode(lang?'Lesson':'Занятие'));
     learn.onclick=tutor;extras.append(learn);
    }
-   if(import.meta.env.MODE!=='desktop'&&readerAvailable&&flashcards&&flashcardsAvailable()){
-     const books=btn('','pd-studio-button pd-ui-label');
+   let books:HTMLButtonElement|undefined;
+   if(desktop||(readerAvailable&&flashcards&&flashcardsAvailable())){
+     books=btn('','pd-game');
      books.id='pd-readers-open';books.setAttribute('aria-haspopup','dialog');
      books.innerHTML='<svg viewBox="0 0 20 20" fill="none" shape-rendering="crispEdges" aria-hidden="true"><path fill="#442835" d="M1 3h6v1h6V2h5v14h-5v1H7v-1H1Z"/><path fill="#388076" d="M2 4h4v11H2Z"/><path fill="#eaba66" d="M8 5h4v11H8Z"/><path fill="#c94c41" d="M14 3h3v12h-3Z"/><path stroke="#fff1cd" d="M2 7h4m-4 6h4m2-5h4m-4 6h4m2-8h3m-3 7h3"/></svg>';
-     books.append(document.createTextNode(lang?'Textbook':'Учебник'));
-     books.onclick=()=>void openReaders();extras.append(books);
+     const label=lang?'Textbook':'Учебник',caption=document.createElement('span');
+     setPixelLabel(caption,label);books.setAttribute('aria-label',label);books.append(caption);
+     books.onclick=()=>{audio.tone();if(desktop)window.dispatchEvent(new Event('platinum-editions'));else void openReaders();};
    }
    if(import.meta.env.PLATINUM_SUPPORT_JSON){
      extras.append(supportButton(room.view,dialog,!!lang,desktop,import.meta.env.PLATINUM_SUPPORT_JSON));
@@ -224,30 +285,54 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
          audio.tone();
          choose=false;
          dialog.dataset.layout=isMobile?'mobile':'desktop';
+         document.documentElement.toggleAttribute('data-phone-layout',isMobile);
          draw();
        };
        choices.append(b);
      }
-     main.append(choices,extras);
+     const entry=document.createElement('div');entry.className='pd-entry';
+     entry.append(choices);
+     if(books)entry.append(books);
+     main.append(entry,extras);
    }else{
-     const menu=document.createElement('div');menu.className='pd-menu';const small=dialog.dataset.layout==='mobile'||innerWidth<=820;
-     const order:Action[]=small?['search','library','cards','linguistics','reader','settings']:['search','library','linguistics','reader','cards','settings'];
-     if(openCoverage)order.splice(order.length-1,0,'coverage');
-     for(const a of order){
-       menu.append(item(a,'pd-game'));
-       if(desktop&&a==='reader'){
-         const label=lang?'My books':'Мои книги';
-         const shelf=btn('','pd-game');
-         shelf.dataset.pdAction='shelf';shelf.setAttribute('aria-label',label);
-         shelf.innerHTML=sprite('shelf');
+     const menu=document.createElement('div');menu.className='pd-menu';
+     menu.append(item('search','pd-game'));
+     if(books)menu.append(books);
+     menu.append(item('cards','pd-game'),item('reader','pd-game'),item('library','pd-game'),item('linguistics','pd-game'));
+     if(openCoverage)menu.append(item('coverage','pd-game'));
+     if(desktop){
+       const label=lang?'My books':'Мои книги';
+       const shelf=btn('','pd-game');
+       shelf.dataset.pdAction='shelf';shelf.setAttribute('aria-label',label);
+       shelf.innerHTML=sprite('shelf');
+       const caption=document.createElement('span');
+       setPixelLabel(caption,label);shelf.append(caption);
+       shelf.onclick=()=>{audio.tone();window.dispatchEvent(new Event('platinum-shelf'));};
+       menu.append(shelf);
+     }else if(readerAvailable&&visitText){
+       const target=resumeTarget(!!lang);
+       if(target){
+         const resume=btn('','pd-game pd-resume');
          const caption=document.createElement('span');
-         setPixelLabel(caption,label);shelf.append(caption);
-         shelf.onclick=()=>{audio.tone();window.dispatchEvent(new Event('platinum-shelf'));};
-         menu.append(shelf);
+         caption.textContent=(lang?'Continue · ':'Продолжить · ')+target.title;
+         resume.title=caption.textContent;resume.append(caption);
+         resume.onclick=async()=>{
+           resume.disabled=true;
+           try{
+             if(await visitText(target.id)){dialog.close();audio.stop();closeScope();}
+             else activate('reader');
+           }catch{activate('reader');}finally{resume.disabled=false;}
+         };
+         menu.append(resume);
        }
      }
-     main.append(menu,extras);
-     const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');back.onclick=()=>{choose=true;draw();};if(!desktop)main.append(back);
+     const prefs=document.createElement('div');prefs.className='pd-launch-prefs';
+     prefs.append(item('settings','pd-back'));
+     if(!desktop){
+       const back=pixelButton(lang?'Change device':'Сменить устройство','pd-back');
+       back.onclick=()=>{choose=true;draw();};prefs.append(back);
+     }
+     main.append(menu,extras,prefs);
    }
    const foot=document.createElement('div'),version=document.createTextNode(desktop?'Platinum Dict':'Platinum Dict · 1.0');
    foot.className='pd-preview-label';foot.append(version);
@@ -284,7 +369,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
        if(!privateMode&&publicTelemetry.available)foot.append(' · ',publicAnalyticsNotice(!!lang,()=>click('settingsbtn')));
     if(countersAvailable())foot.append(counterNotice(!!lang,()=>{
      // Keep the launcher open underneath the native settings dialog.
-     click('settingsbtn');
+     click('settingsbtn');document.querySelector<HTMLButtonElement>('#settings [data-group=data]')?.click();
      const row=el('settings')?.querySelector<HTMLElement>('[data-counter-control]');
      row?.querySelector('input')?.focus({preventScroll:true});row?.scrollIntoView({block:'center'});
    }));
@@ -355,6 +440,7 @@ export function installPlatinum(privateMode:boolean,onSearch:()=>void,onLibrary:
  function openMenu(){flashcards?.close();closeScope();const focused=document.activeElement;if(focused instanceof HTMLInputElement||focused instanceof HTMLTextAreaElement||focused instanceof HTMLSelectElement)focused.blur();draw();if(!dialog.open)dialog.showModal();void room.refresh();dialog.scrollTop=0;dialog.querySelector<HTMLElement>('h1')?.focus({preventScroll:true});requestAnimationFrame(layoutFlights);audio.sync();}
  dialog.addEventListener('close',()=>{audio.stop();flight.stop();});
  dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close();});
+ window.addEventListener('platinum-textbook',()=>{openMenu();void openReaders();});
  document.body.append(dialog);delete root.dataset.pdBoot;openMenu();
  if(import.meta.env.MODE!=='desktop'&&new URLSearchParams(location.search).get('readers')==='1')void openReaders();
 }

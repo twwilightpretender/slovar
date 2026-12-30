@@ -39,6 +39,7 @@ export function desktopData(reload:()=>void,starter:()=>void){
     say('В поиске после запуска. Окно и вкладки книг запоминаются отдельно.','The search screen remembers the last article. Book tabs and window size are independent.'),stamp,()=>{});
   const dictionaries=row('desktop-pack',say('8 бесплатных словарей','8 free dictionaries'),
     say('FreeDict, WordNet и Литтре. Установка без сети.','FreeDict, WordNet and Littré. Offline installation.'));
+  settings.querySelector('#folder')?.closest('.srow')?.before(dictionaries.group);
   dictionaries.action.textContent=say('Подключить','Connect');
   dictionaries.action.onclick=()=>{settings.close();starter();};
   function connected(installed:boolean){
@@ -47,10 +48,10 @@ export function desktopData(reload:()=>void,starter:()=>void){
     dictionaries.note.textContent=installed?say('Подключены. Лицензии хранятся рядом со словарями.','Connected. Licenses are in the dictionary folder.'):
       say('FreeDict, WordNet и Литтре. Установка без сети.','FreeDict, WordNet and Littré. Offline installation.');
   }
-  const intro=say('Копии JSON хранятся в профиле. Книги сохраняются отдельно в читалке.',
-    'JSON copies stay in this profile. Back up books separately in the reader.');
-  toggle('desktop-auto-backup',say('Копировать прогресс после занятий','Back up after reviews'),intro,enabled,schedule);
-  const copies=row('desktop-backups',say('Копии карточек и оценок','Cards and review backups'),intro);
+  const intro=say('Только карточки и оценки. JSON без пароля хранится в профиле. Книги и заметки в него не входят.',
+    'Only cards and ratings. The unencrypted JSON stays in your profile. Books and notes are excluded.');
+  toggle('desktop-auto-backup',say('Копировать карточки после занятий','Back up cards after reviews'),intro,enabled,schedule);
+  const copies=row('desktop-backups',say('Копии карточек и оценок','Cards and review backups'),say('Файлы JSON на этом компьютере','JSON files on this computer'));
   copies.action.textContent=say('Папка','Folder');
   const error=say('Не удалось создать копию. Проверьте место на диске.','Backup failed. Check free disk space.');
   function render(time:number|null|false){
@@ -86,9 +87,28 @@ export function desktopData(reload:()=>void,starter:()=>void){
   }
   const clients=row('desktop-update-auto',say('Обновлять интерфейс автоматически','Automatic interface updates'),
     say('При запуске и каждые 8 часов. С GitHub загружается только подписанный интерфейс.','Check GitHub at startup and every 8 hours for signed interface updates.'));
-  const check=row('desktop-update-check',say('Версия приложения','App version'),'Platinum Dict');
+  const check=row('desktop-update-check',say('Версия интерфейса','Interface version'),'Platinum Dict');
   check.action.textContent=say('Проверить','Check');
+  // The desktop sandbox blocks external navigation. Offer a selectable URL
+  // without opening a browser or sending the installed version anywhere.
+  const name=say('Установленная программа','Installed app');
+  const installer=row('desktop-installer',name,say('Для обновления скачайте установщик вручную. Сначала сохраните весь учебный профиль в копии с паролем.',
+    'Download the installer manually to update the app. Save a password-protected backup of your full learning profile first.'));
+  const address=document.createElement('input');
+  address.type='text';address.readOnly=true;address.value='https://twwilightpretender.github.io/slovar/desktop/';
+  address.id='desktop-download-url';address.setAttribute('aria-label',say('Адрес страницы скачивания в браузере','Download page URL for your browser'));
+  address.hidden=true;
+  const installed=installer.group.querySelector('#desktop-installer-label')!;
+  installer.group.after(address);
+  installer.action.textContent=say('Ссылка','Get link');
+  installer.action.setAttribute('aria-controls',address.id);installer.action.setAttribute('aria-expanded','false');
+  installer.action.onclick=()=>{
+    address.hidden=!address.hidden;
+    installer.action.setAttribute('aria-expanded',String(!address.hidden));
+    if(!address.hidden){address.focus();address.select();}
+  };
   function updates(info:UpdateInfo|null){
+    if(info?.appVersion)installed.textContent=name+' · '+info.appVersion;
     if(!info){check.note.textContent=say('Канал обновлений недоступен. Текущая версия сохранена.',
       'Update channel unavailable. Current version preserved.');return;}
     clients.action.setAttribute('aria-pressed',String(info.auto));
@@ -101,7 +121,7 @@ export function desktopData(reload:()=>void,starter:()=>void){
     try{
       const info=await api.updateCheck();
       updates(info);
-      if(info&&!info.pending)check.note.textContent+=info.busy?say(' · идёт загрузка',' · downloading'):say(' · обновлений нет',' · up to date');
+      if(info&&!info.pending)check.note.textContent+=info.busy?say(' · идёт загрузка',' · downloading'):say(' · обновлений интерфейса нет',' · interface up to date');
     }catch{updates(null);}
     finally{check.action.disabled=clients.action.disabled=false;}
   }

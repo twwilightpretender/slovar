@@ -1,3 +1,4 @@
+import type {DesktopLookup} from './desktop-find';
 import {desktopData} from './desktop-data';
 import {folderEntries,readBook} from '../storage/desktop-files';
 import type {Entry} from '../storage/folder';
@@ -10,9 +11,8 @@ type Reader=Awaited<ReturnType<typeof attachReader>>;
 interface Actions {
   reader:()=>Promise<Reader|undefined>;
   dictionaries:()=>Source[];
-  lookup:(text:string)=>Promise<{heading:string;source:string;text:string}[]|null>;
+  lookup:DesktopLookup;
   reviewOne?:(id:string)=>void;
-  showEntry:(text:string)=>void;
   language:(id:string)=>string;
   ingest:(entries:Entry[],label:string)=>Promise<void>;
   noFolder:()=>void;
@@ -119,5 +119,6 @@ export function desktopClient(actions:Actions){
       if(launcher?.open&&!document.querySelector('#desktop-welcome[open],#desktop-recovery'))await (await extras).start();
     }
   }
-  return {init,pick:()=>enqueue(()=>pick()),starter:()=>enqueue(()=>pick('starter')),drop:(file:File)=>enqueue(async()=>{await finishEdits();await open(file);}),leave};
+  const openQuick=(open:()=>Promise<void>)=>enqueue(async()=>{await finishEdits();leave();await open();});
+  return {init,openQuick,pick:()=>enqueue(()=>pick()),starter:()=>enqueue(()=>pick('starter')),drop:(file:File)=>enqueue(async()=>{await finishEdits();await open(file);}),leave};
 }

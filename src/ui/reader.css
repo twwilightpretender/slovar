@@ -268,6 +268,16 @@ body:has(.workspace[data-reader="reading"]) .search .sbox>svg { display:none; }
 
 /* Keep the dictionary's large home-screen padding out of the split view. */
 .workspace[data-reader="reading"]:not([data-reader-compact]) > main { padding-bottom:24px; }
+#reader-connect,#reader-panel #reader-show-tools,#reader-panel #reader-bookmarks{display:none}
+.workspace[data-reader=reading]:not([data-reader-compact]) #reader-connect:has(+ #out #drop){
+  display:inline-flex;align-items:center;margin:14px 0;min-height:42px;padding-inline:16px;font:600 14px/1.35 system-ui,sans-serif
+}
+.workspace[data-reader=reading]:not([data-reader-compact]) #scope:has(~ #out #drop){display:none}
+.workspace[data-reader=reading]:not([data-reader-compact]) #reader-connect[aria-expanded=false]+#out #drop:not(.over){display:none}
+.workspace[data-reader=reading]:not([data-reader-compact]) #out #drop{margin-top:0}
+#reader-panel[data-reader-mobile][data-reading-quiet] :is(.reader-quick,.reader-research,#reader-book-tools,#reader-edit){display:none}
+#reader-panel[data-reader-mobile][data-reading-quiet] :is(#reader-show-tools,#reader-bookmarks){display:inline-flex}
+#reader-panel[data-reader-mobile][data-reading-quiet] #reader-bookmarks{font-size:.82rem}
 :root .workspace[data-reader] #reader-panel :is(#reader-text,#reader-page) {
   font-family:var(--reader-font,var(--bodyfont));
   line-height:var(--reader-leading,1.65);

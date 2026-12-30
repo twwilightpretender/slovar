@@ -186,7 +186,7 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
      (items,index)=>{browser.scroll=view.scrollTop;start(items,undefined,index,true);},
      items=>{browser.scroll=view.scrollTop;start(dueBatch(items,Date.now(),5,5,direction));},browser));
     if(returning)view.scrollTop=browser.scroll;
-   }else view.append(report(selected,direction,now,sourceLanguage,c=>start([c],undefined,0,true)),achievements(badges));
+   }else view.append(report(selected,direction,now,sourceLanguage,c=>start([c],undefined,0,true),()=>navigate('today')),achievements(badges));
   }
   tabs.querySelector<HTMLButtonElement>('[aria-current]')?.focus({preventScroll:true});
  }
@@ -228,7 +228,9 @@ export function studyWorkspace(view:HTMLDialogElement,{edit,notice,openSource,so
    hero.append(button(say('Продолжить','Continue')+' · '+lessonBatch(recent,now).length,()=>startLesson(recent),'pd-card-primary pd-start'));
   }else{
    hero.append(el('p',rows.length?say('Можно потренироваться без оценки.','You can practice without a rating.'):
-    say('Пять карточек за занятие. Вспомни ответ и оцени себя.','Five cards per round. Recall the answer and rate yourself.')));
+    say('До 5 карточек за занятие. ','Up to 5 cards per round. ')+(Number.isFinite(catalog.limit)
+      ?say('Новых из наборов в день · ','New from sets per day · ')+catalog.limit
+      :say('Без дневного лимита новых слов.','No daily limit on new words.'))));
    if(rows.length)hero.append(button(say('Повторить без оценки','Practice without ratings'),()=>start(rows,undefined,0,true),'pd-card-primary'));
   }
   if(!stats.due&&next)hero.append(el('p',say('Следующее повторение · ','Next review · ')+next));

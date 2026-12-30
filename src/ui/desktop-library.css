@@ -29,6 +29,7 @@ dialog.pd-reading-tool::backdrop {background:#12122091;backdrop-filter:blur(3px)
 #pd-editions .pt-edition {display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:none;border-color:transparent;padding:10px;overflow-wrap:anywhere}
 #pd-editions .pt-edition:hover{background:var(--panel)}
 #pd-editions .pt-edition[aria-pressed=true]{background:var(--panel);border-color:var(--accent);box-shadow:var(--shadow)}
+#pd-editions .pt-edition:focus-visible{outline:2px solid var(--text);outline-offset:-4px}
 #pd-editions .pt-edition strong{font:600 16px/1.25 Georgia,serif;display:block}
 #pd-editions .pt-edition small{display:block;color:var(--muted);font:12px/1.4 system-ui;margin-top:3px}
 #pd-editions .pt-bookcode{position:relative;display:grid;place-items:center;flex:none;width:36px;height:46px;color:#ffdf9a;background:linear-gradient(90deg,#12121452 0 4px,#baa57988 4px 5px,transparent 5px),#244958;border-radius:4px 2px 2px 4px;box-shadow:0 2px #cdbfa3,0 3px #31241d;font:600 13px/1 Georgia,serif;letter-spacing:1px;padding-left:4px}
@@ -46,6 +47,7 @@ dialog.pd-reading-tool::backdrop {background:#12122091;backdrop-filter:blur(3px)
 #pd-editions .pt-lesson dt{font:600 17px/1.5 Georgia,serif;color:var(--accent)}
 #pd-editions .pt-lesson dd{margin:0 0 12px;font:14px/1.45 system-ui;white-space:pre-line}
 #pd-editions .pt-rights p{font-size:13px}
+#desktop-download-url{box-sizing:border-box;width:100%;margin-block:4px;padding:8px;font:14px/1.5 system-ui;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:var(--rs)}
 #reader-panel .reader-notes-head {flex-wrap:wrap}
 #desktop-welcome [id=desktop-editions]{border:1px solid var(--line);border-radius:22px;padding:9px 16px;background:var(--panel)}
 #desktop-welcome[data-screen=home] .dw-left{gap:clamp(10px,2vh,20px)}

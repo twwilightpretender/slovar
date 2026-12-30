@@ -74,13 +74,21 @@ export function supportButton(room:HTMLElement,launcher:HTMLDialogElement,en:boo
   },'ps-copy');
   const scan=el('div','','ps-scan');scan.append(code,host);
   dialog.append(close,heading,notice,scan,hint);
+  const phone=!desktop&&(launcher.dataset.layout==='mobile'||matchMedia('(max-width:540px)').matches);
   if(!desktop){
    const go=el('a',t('Выбрать банк в СБП','Choose a bank via SBP'));
    go.href=url;go.target='_blank';go.rel='noreferrer noopener';go.referrerPolicy='no-referrer';
-   dialog.append(go);
+   if(phone){
+     hint.textContent=t('Список банков откроется на странице СБП. Можно сохранить QR и выбрать его в приложении банка. Проверь получателя и сумму.',
+      'The bank list opens on the SBP website. You can also save the QR and select it in your banking app. Check the recipient and amount.');
+     notice.after(go);
+     dialog.append(scan);
+   }else dialog.append(go);
   }
   const actions=el('div','','ps-actions');actions.append(save,copy);
-  dialog.append(actions,field,status,help);
+  if(phone)scan.before(actions,field,status);
+  else dialog.append(actions,field,status);
+  dialog.append(help);
   const stop=()=>dialog.close();
   launcher.addEventListener('close',stop,{once:true});
   dialog.addEventListener('close',()=>{

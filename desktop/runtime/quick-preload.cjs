@@ -43,7 +43,8 @@ window.addEventListener('DOMContentLoaded',()=>{
       // Show translations first when searching between scripts, keeping
       // the original order of equally ranked articles.
       const mixed=row=>/\p{Script=Cyrillic}/u.test(model.word)!==/\p{Script=Cyrillic}/u.test(row.text);
-      for(const row of model.entries.sort((a,b)=>Number(mixed(b))-Number(mixed(a)))){
+      const hits=model.entries.map((row,index)=>({row,index}));
+      for(const {row,index} of hits.sort((a,b)=>Number(mixed(b.row))-Number(mixed(a.row)))){
         const article=document.createElement('article');
         const label=row.heading&&row.heading!==model.word?row.source+' · '+row.heading:row.source;
         const text=row.text.replace(/(\p{Script=Latin})(\p{Script=Cyrillic})/gu,'$1 $2')
@@ -66,6 +67,10 @@ window.addEventListener('DOMContentLoaded',()=>{
           };
           article.append(more);
         }
+        const open=node('button',say('Открыть полную статью','Open full entry'));
+        open.type='button';
+        open.onclick=()=>ipcRenderer.send('quick:select',model.id,index);
+        article.append(open);
         results.append(article);
       }
       return;

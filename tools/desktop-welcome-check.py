@@ -70,6 +70,7 @@ def sample(page):
     page.wait_for_selector('#pd-launcher[open] [data-pd-action=settings]')
     assert not page.locator('#desktop-welcome').is_visible()
     page.click('#pd-launcher [data-pd-action=settings]')
+    page.click('#settings [data-group=help]')
     page.click('#desktop-welcome-open')
     page.click('#desktop-example')
     page.click('[data-word=sparrow]')

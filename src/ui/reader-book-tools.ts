@@ -23,6 +23,7 @@ export function readBookMarks(id:string):Mark[]{
 export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLElement,current:()=>ReaderDocument,
   documents:()=>ReaderDocument[],navigate:(id:string)=>Promise<boolean>,jump:(offset:number,length?:number)=>boolean|Promise<boolean>,report:(s:string)=>void,originalOffset?:()=>number|undefined){
   const open=button(uiEnglish()?'Book':'Книга');open.id='reader-book-tools';nav.insertBefore(open,nav.lastElementChild);
+  const marks=button(tr('Закладки'));marks.id='reader-bookmarks';open.after(marks);
   const allBooks=button(tr('Книги'));allBooks.id='reader-all-books';
   panel.querySelector('.reader-library')?.append(allBooks);
   const dialog=document.createElement('dialog');dialog.id='reader-book-dialog';dialog.className='reader-book-dialog';
@@ -178,6 +179,7 @@ export function attachBookTools(panel:HTMLElement,nav:HTMLElement,page:HTMLEleme
   contents.onclick=showContents;search.onclick=showSearch;bookmarks.onclick=showMarks;library.onclick=showLibrary;
   close.onclick=()=>dialog.close();dialog.addEventListener('close',()=>{generation++;});
   open.onclick=()=>{if(!book())return;showContents();if(!dialog.open)dialog.showModal();};
+  marks.onclick=()=>{if(!book())return;showMarks();if(!dialog.open)dialog.showModal();};
   allBooks.onclick=()=>{showLibrary();if(!dialog.open)dialog.showModal();};
   function remember(doc:ReaderDocument,fraction:number){
     if(!doc.book)return;

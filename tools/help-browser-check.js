@@ -4,6 +4,8 @@ export async function checkHelp({send,evaluate,query,click}){
  await send('Emulation.setDeviceMetricsOverride',{width:1450,height:950,deviceScaleFactor:1,mobile:false});
  await click('#settingsbtn');
  await query('document.querySelector("#settings").open');
+ await click('#settings [data-group=help]');
+ await query('!!document.querySelector("#helplink").getClientRects().length');
  const info=await evaluate(()=>{
    const link=document.querySelector('#helplink');
    return {url:link.href,target:link.target,summary:link.parentElement.textContent};

@@ -28,7 +28,13 @@ def run(pw, profile):
         assert reviewed_card(page) == card
         wait(page, 'localStorage.getItem("reader-library-v1")?.includes("отрывок")')
         page.click('#pd-launcher [data-pd-action=settings]')
+        assert page.is_visible('#desktop-pack')
+        page.click('#settings [data-group=data]')
         assert page.locator('#desktop-update-auto').get_attribute('aria-pressed') == 'false'
+        assert page.is_visible('#desktop-locked')
+        page.click('#desktop-installer')
+        assert page.input_value('#desktop-download-url')=='https://twwilightpretender.github.io/slovar/desktop/'
+        page.click('#settings [data-group=dictionaries]')
         assert page.evaluate("window.platinumDesktop.updateInfo()")["version"]==json.loads((desktop/'package.json').read_text())['version']
         for _ in range(60):
             copies = list((profile/'Study Backups').glob('*.json'))

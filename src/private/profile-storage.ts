@@ -42,7 +42,7 @@ export function activateProfile(){
    if(section){
     const row=counterControl();section.append(row);
     if(document.documentElement.dataset.platinum!=='1'&&requestCounters)document.querySelector('main')?.prepend(counterNotice(false,()=>{
-     document.getElementById('settingsbtn')?.click();row.querySelector('input')?.focus();row.scrollIntoView({block:'center'});
+     document.getElementById('settingsbtn')?.click();document.querySelector<HTMLButtonElement>('#settings [data-group=data]')?.click();row.querySelector('input')?.focus();row.scrollIntoView({block:'center'});
     }));
    }
   }

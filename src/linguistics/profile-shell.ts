@@ -1,4 +1,4 @@
-import {tr} from '../ui/locale';
+import {tr,uiEnglish} from '../ui/locale';
 import {preferenceGet,preferenceSet,preferenceRemove} from '../private/profile-storage';
 export type ProfileMode = 'dictionary' | 'split' | 'expanded';
 
@@ -8,6 +8,8 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
   const sidebar = document.querySelector<HTMLElement>('body > aside')!;
   const expand = panel.querySelector<HTMLButtonElement>('.fr-expand')!;
   const close = panel.querySelector<HTMLButtonElement>('.fr-close')!;
+  const platinum = document.documentElement.dataset.platinum === '1';
+  let opener:HTMLElement|null=null;
   const narrow = matchMedia('(max-width: 1080px)');
   let mode: ProfileMode = 'dictionary';
   let wasOverlay = false;
@@ -98,8 +100,17 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     sidebar.inert = overlay;
     for (const handle of document.querySelectorAll<HTMLElement>('#resizer,.mrz,.pd-mobile')) handle.inert = overlay;
     for(const button of [trigger,...otherTriggers])button.setAttribute('aria-expanded',String(visible && activeTrigger()===button));
-    close.textContent = compact() ? tr('К словарям') : tr('Закрыть');
-    expand.textContent = mode === 'expanded' ? tr('Рядом со статьёй') : tr('Развернуть');
+    const expandLabel = mode === 'expanded' ? tr('Рядом со статьёй') : tr('Развернуть');
+    if(platinum){
+      close.textContent = workspace.dataset.reader==='reading' ? tr('К тексту')
+        : main.querySelector('[data-article-action=analyse]') ? (uiEnglish()?'Back to entry':'К статье') : tr('Назад');
+      expand.title=expandLabel;
+      expand.setAttribute('aria-label',expandLabel);
+      expand.textContent=mode==='expanded'?'◧':'⛶';
+    }else{
+      close.textContent = compact() ? tr('К словарям') : tr('Закрыть');
+      expand.textContent = expandLabel;
+    }
     expand.hidden = compact();
     document.documentElement.classList.toggle('profile-overlay', overlay);
     if (!overlay && window.scrollY !== articleScroll) window.scrollTo({top:articleScroll,behavior:'instant'});
@@ -110,7 +121,22 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     mode = 'dictionary';
     render();
     onClose();
-    if (restoreFocus) activeTrigger().focus({preventScroll:true});
+    const previous=opener;
+    opener=null;
+    if(!restoreFocus)return;
+    if(!platinum){activeTrigger().focus({preventScroll:true});return;}
+    // The Platinum navigation is rebuilt by a MutationObserver on close.
+    queueMicrotask(()=>{
+      if(mode!=='dictionary')return;
+      const candidates=[previous,main.querySelector<HTMLElement>('[data-article-action=analyse]'),
+        ...document.querySelectorAll<HTMLElement>('.pd-nav [data-pd-action=linguistics],.pd-mobile [data-pd-action=search],.pd-mobile-home')];
+      const target=candidates.find(node=>{
+        if(!node||node.matches(':disabled')||node.closest('[inert]'))return false;
+        const box=node.getBoundingClientRect();
+        return box.width && box.height && box.right>0 && box.left<innerWidth;
+      });
+      target?.focus({preventScroll:true});
+    });
   }
   close.onclick = () => hide();
   expand.onclick = () => {
@@ -122,7 +148,7 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
     const stops = [...panel.querySelectorAll<HTMLElement>('button,input,select,a[href],summary')]
       .filter(node => node.getClientRects().length && !node.matches(':disabled'));
     const first = stops[0], last = stops.at(-1);
-    if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+    if (event.shiftKey ? document.activeElement === first || document.activeElement?.id==='fr-title' : document.activeElement === last) {
       event.preventDefault();
       (event.shiftKey ? last : first)?.focus();
     }
@@ -148,7 +174,11 @@ export function profileShell(panel: HTMLElement, trigger: HTMLButtonElement, onC
   return {
     get visible() { return mode !== 'dictionary'; },
     get overlay() { return mode === 'expanded' || compact(); },
-    open() { mode = 'split'; render(); },
+    open() {
+      opener=document.activeElement?.closest<HTMLElement>('[data-article-action=analyse],[data-pd-action=linguistics],#reader-panel button')??null;
+      mode = 'split'; render();
+      if(platinum&&wasOverlay)panel.querySelector<HTMLElement>('#fr-title')?.focus({preventScroll:true});
+    },
     refresh:render,
     hide,
   };

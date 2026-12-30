@@ -204,9 +204,8 @@ function showStudio(view:HTMLElement,ctx:Context,library:RecordView,launcher:HTM
     if(b.disabled)b.append(el('small',earned+' / '+goal));
     wood.append(b);
    });
-   if(earned<12)content.append(el('p',import.meta.env?.MODE==='desktop'?
-    say('Новые цвета откроются за задания из «Мой прогресс».','Earn finishes by completing tasks in My progress.'):
-    say('Новые цвета откроются за задания на «Моей полке».','Earn finishes by completing tasks in My bookshelf.'),'std-note'));
+   if(earned<12)content.append(el('p',
+    say('Новые цвета откроются за задания в разделе «Мой прогресс».','Earn finishes by completing tasks in My progress.'),'std-note'));
    const fabricsGrid=group(say('Вышивка на столе','Table runner'),'std-fabrics');
    for(const [id,ru,eng,color,thread] of fabrics){
     const b=choice('fabric',id,say(ru,eng),()=>{draft.fabric=id;});

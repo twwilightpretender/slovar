@@ -1,4 +1,57 @@
 import {tr} from './locale';
+import {label} from './reader-appearance';
+
+// Keep the navigation row visible. The text viewport grows and shrinks
+// around its first visible word, including when a toolbar is restored.
+export function readingTools(panel:HTMLElement,page:HTMLElement,reflow:(change:()=>void)=>void){
+  const reveal=document.createElement('button');
+  reveal.type='button';reveal.className='chip';reveal.id='reader-show-tools';
+  reveal.textContent=label('Панели','Tools');
+  reveal.title=label('Показать инструменты чтения','Show reading tools');
+  reveal.setAttribute('aria-label',reveal.title);
+  panel.querySelector('#reader-settings-toggle')!.before(reveal);
+  let baseline=0;
+  const quiet=()=>panel.hasAttribute('data-reading-quiet');
+  function set(value:boolean){
+    if(value!==quiet())reflow(()=>panel.toggleAttribute('data-reading-quiet',value));
+    baseline=page.scrollTop;
+  }
+  const show=()=>set(false);
+  reveal.onclick=()=>{
+    show();
+    panel.querySelector<HTMLButtonElement>('#reader-appearance')?.focus({preventScroll:true});
+  };
+  page.addEventListener('scroll',()=>{
+    if(page.hidden||!page.clientHeight||!panel.hasAttribute('data-reader-mobile')||
+      panel.hasAttribute('data-reader-settings-open')||panel.hasAttribute('data-reader-focus')||
+      panel.querySelector('.reader-notes:not([hidden]),dialog[open]')||window.getSelection()?.isCollapsed===false)return;
+    const top=page.scrollTop;
+    if(quiet()){
+      if(top<60||baseline-top>32)show();
+      else baseline=Math.max(baseline,top);
+      return;
+    }
+    baseline=Math.min(baseline,top);
+    if(top<120||top-baseline<60||page.scrollHeight-page.clientHeight-top<140)return;
+    if(panel.querySelector('.reader-quick :focus-visible,.reader-research :focus-visible,#reader-edit:focus-visible'))return;
+    set(true);
+  },{passive:true});
+  page.addEventListener('click',show);
+  panel.addEventListener('focusin',event=>{
+    const target=event.target as HTMLElement;
+    // Let pointer activation of a word complete before moving its viewport.
+    if(quiet()&&target!==reveal&&!target.closest('#reader-bookmarks,dialog,.reader-word'))show();
+  });
+  panel.addEventListener('keydown',event=>{
+    if(quiet()&&event.key==='Tab'&&event.target!==reveal)show();
+  },true);
+  document.addEventListener('selectionchange',()=>{
+    const s=window.getSelection();
+    if(quiet()&&s&&!s.isCollapsed&&page.contains(s.anchorNode))show();
+  });
+  return {show,sync:()=>{baseline=page.scrollTop;}};
+}
+
 export function attachMobileReader(panel:HTMLElement,bar:HTMLElement){
   const media=matchMedia('(max-width: 700px), (max-width: 1030px) and (max-height: 500px)');
   const header=panel.querySelector<HTMLElement>('.reader-header')!;

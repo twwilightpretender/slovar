@@ -122,7 +122,7 @@ export function attachShelf(reader:ShelfReader){
   const toolbar=el('div','','shelf-controls'),stack=el('div','','shelf-stack');
   toolbar.append(search,filter,sort,add,starter);
   const hint=el('details','','shelf-hint');
-  hint.append(el('summary',t('Как оценивается сложность','How difficulty is estimated')),
+  hint.append(el('summary',t('Как считаем знакомые вхождения','How known occurrences are counted')),
     el('p',t('Сначала проще — выше доля вхождений слов с отметкой «Знаю» в лексике для карточек. При равной доле выше книги с меньшим числом разных неотмеченных слов на 100 слов текста. Учитываются английский, французский и немецкий. Язык меняется в настройках чтения. Знак ≈ означает выборку из разных частей длинной книги.',
       'Easiest first ranks books by the frequency of words marked as known in the card vocabulary. Ties favour fewer distinct unmarked words per 100 words of text. English, French and German are supported. Set the text language in reader settings. ≈ marks a sample from different parts of a long book.')));
   let entries:Item[]=[],period:Period='week',generation=0,mode='books',page=0;
@@ -172,7 +172,7 @@ export function attachShelf(reader:ShelfReader){
   function scoreElement(row:HTMLElement,item:Item){
     const score=item.score;
     const slot=row.querySelector<HTMLElement>('.shelf-score')!;
-    slot.textContent=score?(score.sampled?'≈ ':'')+t('Знаю ','Known ')+score.coverage+'%':
+    slot.textContent=score?(score.sampled?'≈ ':'')+t('Знакомые вхождения','Known occurrences')+' '+score.matched+'/'+score.terms+' · '+score.coverage+'%':
       item.scored?t('Нет оценки','Unrated'):t('Считаю…','Checking…');
     slot.title=!score?hint.lastElementChild!.textContent??'':slot.textContent+' · '+t('Без отметки в выборке из ','Unmarked in a sample of ')+
       score.sample+t(' слов — ',' words · ')+score.load.toLocaleString(t('ru','en'));
@@ -275,7 +275,10 @@ export function attachShelf(reader:ShelfReader){
     for(const [code,text] of [['week',t('7 дней','7 days')],['month',t('30 дней','30 days')],['year',t('12 месяцев','12 months')]] as const){
       const choose=button(text);
       choose.setAttribute('aria-pressed',String(period===code));choose.dataset.period=code;
-      choose.onclick=()=>{period=code;graph();};switcher.append(choose);
+      choose.onclick=()=>{
+       period=code;graph();
+       body.querySelector<HTMLButtonElement>('.shelf-switch [aria-pressed=true]')?.focus({preventScroll:true});
+      };switcher.append(choose);
     }
     row.append(el('h3',t('Время чтения','Reading time')),switcher);
     const summary=activitySummary(rows,period),metrics=el('div','','shelf-metrics');
@@ -289,19 +292,45 @@ export function attachShelf(reader:ShelfReader){
     }
     const chart=el('div','','shelf-graph');
     chart.dataset.period=period;
-    const max=Math.max(1,...summary.series.values()),locale=t('ru','en');
+    const max=Math.max(0,...summary.series.values()),locale=t('ru','en');
+    const chartHead=el('div','','shelf-chart-head');
+    const readout=el('strong');readout.setAttribute('role','status');
+    chartHead.append(el('span',t('Максимум · ','Peak · ')+time(max)),readout);
+    const points:HTMLButtonElement[]=[];
+    const activate=(point:HTMLButtonElement)=>{
+      for(const col of points){
+        col.tabIndex=point===col?0:-1;
+        col.setAttribute('aria-pressed',String(point===col));
+      }
+      readout.textContent=point.title;
+    };
     const labels=new Intl.DateTimeFormat(locale,period==='year'?{month:'short'}:period==='week'?{day:'numeric',month:'short'}:{day:'numeric'});
     const full=new Intl.DateTimeFormat(locale,period==='year'?{month:'long',year:'numeric'}:{day:'numeric',month:'long',year:'numeric'});
     for(const [date,ms] of summary.series){
       const parsed=new Date((date.length===7?date+'-01':date)+'T12:00');
-      const col=el('div'),value=el('i');
-      label(col,full.format(parsed)+' · '+time(ms));
-      value.style.height=ms?Math.max(4,Math.round(ms*100/max))+'%':'0%';
-      const track=el('div');track.append(value);col.append(track,el('span',labels.format(parsed)));chart.append(col);
+      const col=el('div'),point=button(''),value=el('i'),index=points.length;
+      label(point,full.format(parsed)+' · '+time(ms));
+      // Keep fractional values intact. A point calls attention to subpixel
+      // readings without inflating the length of the bar.
+      value.style.height=(max?ms*100/max:0)+'%';
+      if(ms&&ms/max<.01)value.className='shelf-tiny';
+      const track=el('span','','shelf-track');track.append(value);
+      point.append(track,el('span',labels.format(parsed),'shelf-tick'));col.append(point);chart.append(col);
+      point.onclick=point.onfocus=()=>activate(point);
+      point.onkeydown=e=>{
+        const target=({ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:points.length-1} as Record<string,number>)[e.key];
+        if(target===undefined)return;
+        e.preventDefault();points[target]?.focus();
+      };
+      points.push(point);
     }
+    const last=points.at(-1);
+    if(last)activate(last);
     const info=el('p',t('Считается время в активном окне чтения. При переходе в меню, сворачивании окна или после минуты без действий таймер останавливается.',
       'Only time in an active reading window counts. Menus, switching apps or one minute of inactivity pause the timer.'));
-    outer.append(row,metrics,chart,info);
+    outer.append(row,metrics,chartHead,chart,info);
+    // Keep the selected (latest) date in view on a narrow screen.
+    if(last)requestAnimationFrame(()=>{if(chart.isConnected)chart.scrollLeft=chart.scrollWidth;});
     if(!summary.elapsed)outer.append(el('p',t('Начните читать, и здесь появится время по каждой книге.','Read a book to see time by title.')));
     const lookup=new Map(entries.map(item=>[item.id,item]));
     for(const [id,ms] of [...summary.byBook].sort((a,b)=>b[1]-a[1])){

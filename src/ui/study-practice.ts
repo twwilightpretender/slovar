@@ -73,12 +73,12 @@ export function stopSpeech(){
 }
 function speaker(text:string,code:string,notice:Actions['notice']){
  const unavailable=()=>notice(say('Нет локального голоса для этого языка.','No local voice for this language.'));
- if(import.meta.env?.MODE==='desktop'&&window.platinumDesktop?.speak)return button(say('▷ Слушать','▷ Listen'),async()=>{
+ if(import.meta.env?.MODE==='desktop'&&window.platinumDesktop?.speak)return button(say('Слушать','Listen'),async()=>{
   const result=await playCard(text,code,0);
   if(result!=='ok'&&result!=='stopped')unavailable();
  },'pd-listen');
  if(!('speechSynthesis' in window)||!['en','fr','de','ru','la','grc'].includes(code))return;
- return button(say('▷ Слушать','▷ Listen'),()=>{
+ return button(say('Слушать','Listen'),()=>{
   const voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().split(/[-_]/)[0]===code);
   if(!voice){unavailable();return;}
   stopSpeech();
@@ -152,7 +152,8 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
    if(listen&&spoken!==clue&&spoken!==answer)face.append(el('span',spoken,'pd-flash-spoken'));
   }
   solution.replaceChildren();controls.replaceChildren();auxiliary.replaceChildren();
-  prompt.textContent=on?grade?say('← Снова  ·  Свайп  ·  Помню →','← Again  ·  Swipe  ·  Got it →'):say('Без оценки','Ungraded'):
+  const left=tr(options.advanced?'Снова':'Не помню'),right=tr(options.advanced?'Хорошо':'Помню');
+  prompt.textContent=on?grade?'← '+left+say('  ·  Свайп  ·  ','  ·  Swipe  ·  ')+right+' →':say('Без оценки','Ungraded'):
    say('Нажми, чтобы проверить себя','Tap to check your answer');
   if(on){
    face.append(answerText);
@@ -177,8 +178,8 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
    if(grade){
     const ratings=el('div','','pd-card-ratings'+(options.advanced?'':' pd-simple-ratings'));
     const labels:[Rating,string][]=options.advanced?
-     [['again',tr('Снова')],['hard',tr('Трудно')],['good',tr('Хорошо')],['easy',tr('Легко')]]:
-     [['again',tr('Не помню')],['good',tr('Помню')]];
+     [['again',left],['hard',tr('Трудно')],['good',right],['easy',tr('Легко')]]:
+     [['again',left],['good',right]];
     const now=Date.now();
     for(const [rating,title] of labels){
      const key=String(ratings.childElementCount+1);
@@ -235,7 +236,9 @@ export function practiceCard(card:Flashcard,source:string,language:string,option
     b.setAttribute('aria-label',delta<0?say('Предыдущая карточка','Previous card'):say('Следующая карточка','Next card'));
     return b;
    };
-   auxiliary.prepend(arrow(-1));auxiliary.append(arrow(1));
+   const secondary=el('div','','pd-practice-actions');
+   secondary.append(...auxiliary.childNodes);
+   auxiliary.replaceChildren(arrow(-1),secondary,arrow(1));
   }
   if(panel.isConnected)focus();
  }

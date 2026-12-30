@@ -74,10 +74,10 @@ export function attachStudyCoverage(picks:ReadingPick[],all:number,group:(word:s
       const metric=el('div'),chunk=el('span','','study-band-'+color);
       chunk.style.width=100*count/total+'%';
       bar.append(chunk);
-      metric.append(el('strong',share(count,total)),el('span',title+' · '+num(count)));
+      metric.append(el('strong',share(count,total)),el('span',title+' · '+num(count)+' / '+num(total)));
       metrics.append(metric);
     }
-    metric('known',say('Знаю','Known'),tokens.known);
+    metric('known',say('Знакомые вхождения','Known occurrences'),tokens.known);
     metric('cards',say('В карточках','In cards'),tokens.saved);
     metric('rest',say('Остальные','Other'),tokens.new+tokens.skip);
     scope.textContent=say(

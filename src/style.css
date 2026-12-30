@@ -424,3 +424,20 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .corpus-dialog{width:min(980px,94vw)}.corpus-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px}.corpus-result{overflow:auto}.corpus-result table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.corpus-result th,.corpus-result td{padding:.5em;border-bottom:1px solid var(--line);text-align:left}.corpus-result td:not(:first-child){white-space:nowrap}
 
 .historical-dialog input,.historical-dialog select{display:block;width:100%;margin:.5em 0;box-sizing:border-box}.historical-row{padding:.8em 0;border-top:1px solid var(--line)}.historical-row small{color:var(--muted)}
+
+/* Light accents on dark themes require dark foregrounds. */
+:root[data-theme=dark] .btn:not(.alt){color:#10251c}
+:root[data-platinum] .btn:not(.alt):hover{filter:none;box-shadow:inset 0 0 0 2px currentColor}
+:root[data-platinum] .btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+:root[data-phone-layout] .folder-drag-hint{display:none}
+#drop .web-starter{padding-bottom:18px;border-bottom:1px solid var(--line);margin:0 auto 16px}
+#drop .web-starter a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#drop .web-starter .btn{min-height:44px;margin:6px 0}
+#drop .web-starter p{font:14px/1.45 system-ui,sans-serif}
+@media(max-width:540px){
+ #drop:has(.web-starter){padding:14px 12px;margin-top:12px}
+ #drop .web-starter{margin-bottom:10px;padding-bottom:8px}
+ #drop:has(.web-starter) .btn{width:100%;max-width:100%;margin:5px 0;padding:9px 10px;min-height:44px}
+}
+#drop .web-starter a{font:600 15px/1.35 system-ui,sans-serif}
+#drop>p{font:14px/1.45 system-ui,sans-serif}

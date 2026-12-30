@@ -7,12 +7,12 @@ import {readerStorage} from './reader-storage';
 import type {attachReader} from './reader';
 
 type Reader=Awaited<ReturnType<typeof attachReader>>;
+export type DesktopLookup=(word:string)=>Promise<{heading:string;source:string;text:string;open:()=>Promise<void>}[]|null>;
 interface Actions {
   panel:(id:string,title:string)=>HTMLDialogElement;
   getReader:()=>Promise<Reader>;
   leave:()=>void;
-  lookup:(text:string)=>Promise<{heading:string;source:string;text:string}[]|null>;
-  showEntry:(text:string)=>void;
+  lookup:DesktopLookup;
   reviewOne?:(id:string)=>void;
 }
 
@@ -72,7 +72,7 @@ export function globalFind(a:Actions){
     const jobs=[
       (async()=>{
         const rows=await a.lookup(value);
-        for(const entry of rows??[])dictionaries.row(entry.heading+' · '+entry.source,snippet(entry.text,0),()=>a.showEntry(entry.heading));
+        for(const entry of rows??[])dictionaries.row(entry.heading+' · '+entry.source,snippet(entry.text,0),entry.open);
         dictionaries.done(rows?'':t('Словари не подключены','No dictionaries connected'));
       })().catch(()=>dictionaries.done(error)),
       (async()=>{

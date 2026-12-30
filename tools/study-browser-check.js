@@ -140,8 +140,18 @@ export async function checkStudy({send,evaluate,query,url}){
  await click('.reader-notes-head button:last-child');
  await click('#reader-close');
  await click('.pd-nav [data-pd-action=linguistics]');
+ assert.ok(await evaluate(()=>{
+  const panel=document.querySelector('#fr-panel');
+  const pixel=selector=>getComputedStyle(panel.querySelector(selector)).fontFamily.includes('PlatinumPixel');
+  return panel.querySelector('#fr-language').options.length===5&&
+   panel.querySelectorAll('.fr-close,[data-workspace-action=dictionary]').length===1&&
+   ['#fr-language','.fr-search button','.fr-close','.fr-compare'].every(pixel)&&!pixel('.fr-search input');
+ }));
  for(const [lang,word,lemma] of [['grc','λόγου','λόγος'],['la','puellae','puella']]){
-  await click('[data-profile-language='+lang+']');
+  await evaluate(lang=>{
+   const picker=document.querySelector('#fr-language');
+   picker.value=lang;picker.dispatchEvent(new Event('change'));
+  },lang);
   await query("!!document.querySelector('.fr-install button')");
   await click('.fr-install button');
   await query("!!document.querySelector('.classical-forms')");

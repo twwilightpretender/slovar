@@ -1,0 +1,32 @@
+.sug-announcement{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+main>.search #sug.open{
+  display:flex;flex-direction:column;max-height:min(38rem,calc(100dvh - 100% - 14px - env(safe-area-inset-bottom)));
+  overflow-x:hidden;overscroll-behavior:contain
+}
+#sug [hidden]{display:none!important}
+#sug .hint,#sug .sug-footer{flex:none}
+#sug-list,#sug-names{min-height:44px;overflow-y:auto;overscroll-behavior:contain}
+#sug-list .row{min-height:44px;gap:10px}
+#sug-list .sug-word{min-width:0;overflow-wrap:anywhere}
+#sug-list .dots{align-items:center;flex:none}
+#sug-list .sug-count{flex:none;font:13px/1.35 system-ui,sans-serif;color:var(--text);padding-block:12px;margin-block:-12px;text-decoration:underline dotted var(--muted);text-underline-offset:4px}
+#sug-list .row:not(.sel):hover{background:transparent}
+@media(hover:hover){
+  #sug-list .row:not(.sel):hover{box-shadow:inset 3px 0 var(--accent)}
+  #sug-list .sug-count:hover{text-decoration-style:solid}
+}
+#sug .sug-footer{display:flex;align-items:center;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding:4px 12px;background:var(--panel2)}
+#sug .sug-footer span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:15px/1.4 Georgia,serif}
+#sug .sug-footer button{font:500 14px/1.35 system-ui,sans-serif;flex:none;min-height:40px;padding:4px 10px;color:var(--text);border:1px solid var(--line);border-radius:var(--r);background:var(--panel);cursor:pointer}
+#sug .sug-footer button::after{content:'';display:inline-block;width:6px;height:6px;vertical-align:3px;margin-left:10px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#sug .sug-footer button[aria-expanded=true]::after{transform:rotate(-135deg);vertical-align:0}
+#sug-names{margin:0;list-style:none;padding:0 14px;max-height:min(210px,28dvh);font:14px/1.4 system-ui,sans-serif;overflow-wrap:anywhere}
+#sug-names li{display:flex;align-items:center;gap:10px;padding:9px 0}
+#sug-names li+li{border-top:1px solid var(--line)}
+#sug-names i{width:8px;height:8px;flex:none;border-radius:50%}
+#sug :is(button,#sug-names):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(max-width:480px){
+  #sug #sug-list .row{padding:10px 12px;gap:8px}
+  #sug-list .sug-count{font-size:12px}
+  #sug .sug-footer button{min-height:44px}
+}

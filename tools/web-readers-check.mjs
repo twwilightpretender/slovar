@@ -46,9 +46,22 @@ export async function checkWebReaders({send,evaluate,query,click,url}){
  await click('#pd-launcher .pd-choice button:last-child');
  await click('#pd-launcher[data-screen=menu] #pd-readers-open');
  await visible('#wr-lang');
+ assert.equal(await evaluate(()=>document.querySelector('#wr-more').hidden),true);
  await field('#wr-lang','fr');
  assert.deepEqual(await list(),books.filter(b=>b.language==='fr').map(b=>b.id).sort());
+ await field('#wr-time','5');
+ const featured=()=>evaluate(()=>document.querySelector('.wr-choice strong').textContent);
+ const first=await featured();
+ await click('.wr-another');
+ assert.notEqual(await featured(),first);
+ await click('.wr-choice');
+ assert.ok(await evaluate(()=>document.querySelector('.wr-original').lang==='fr'));
+ await click('#wr-back');
+ await field('#wr-time','');
+ await click('#wr-extra');
+ await visible('#wr-author');
  await field('#wr-author','Michel de Montaigne');
+ assert.ok(await evaluate(()=>document.querySelector('#wr-extra').textContent.endsWith('1')));
  assert.deepEqual(await list(),['fr-75-c','fr-76-c','fr-77-c']);
  await field('#wr-lang','en');
  await field('#wr-search','Шекспир');
@@ -78,6 +91,7 @@ export async function checkWebReaders({send,evaluate,query,click,url}){
  await visible(row+'[data-read=true]');
  assert.equal((await saved()).cards.length,0,'reading does not add cards');
  await click(row);
+ assert.equal(await evaluate(()=>document.querySelector('#wr-study').textContent),'Добавить 10 в карточки');
  await click('#wr-study');
  await visible('.pd-flash-face');
  const initial=await saved();
@@ -98,6 +112,7 @@ export async function checkWebReaders({send,evaluate,query,click,url}){
  await query("localStorage.getItem('pd-words-en-01')==='1000000000'");
  await click('.wr-continue');
  await visible('.wr-vocab');
+ assert.equal(await evaluate(()=>document.querySelector('#wr-study').textContent),'Открыть набор');
  assert.equal(await evaluate(()=>document.querySelector('.wr-vocab strong').textContent),'Знаю 1 / 10');
  await click('#wr-study');
  await visible('.pd-flash-face');

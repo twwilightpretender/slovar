@@ -345,6 +345,65 @@ body:has(.workspace[data-profile="split"]) .mrz { visibility: hidden; }
 
 :is(#en-open,#la-open,#grc-open)[aria-expanded="true"] { color:var(--profile-accent);background:var(--profile-selected); }
 .fr-languages [lang=grc], .classical-forms strong { font-family:Georgia,serif; }
+
+/* The profile is also a resizable side panel. Size it from the available
+   column, not the browser width. Keep lexical text out of the UI typeface. */
+:root[data-platinum] #fr-panel {
+  --profile-space: 14px;
+  --pd-ui: PlatinumPixel,system-ui,sans-serif;
+}
+:root[data-platinum] #fr-panel .fr-bar { padding-top: calc(12px + env(safe-area-inset-top)); }
+:root[data-platinum] #fr-panel .fr-actions { flex: 1; flex-wrap: nowrap; gap: 8px; }
+:root[data-platinum] #fr-panel #fr-language,
+:root[data-platinum] #fr-panel :is(.fr-bar button,.workspace-tabs button,.fr-entry-header .fr-action,.fr-copy,.fr-install .btn,.fr-footer .fr-action,.fr-footer summary) {
+  font: 400 15px/1.35 var(--pd-ui);
+  letter-spacing: .015em;
+  min-height: 44px;
+}
+:root[data-platinum] #fr-panel #fr-language,
+:root[data-platinum] #fr-panel :is(.fr-actions button,.fr-search input) {
+  border: 1px solid var(--line); border-radius: var(--rs); color: var(--text); background: var(--panel);
+  padding: 6px 10px;
+}
+:root[data-platinum] #fr-panel .fr-actions button:hover { border-color: var(--accent); }
+:root[data-platinum] #fr-panel .fr-actions .fr-close { white-space: nowrap; }
+:root[data-platinum] #fr-panel .fr-close::before { content:'‹'; font: 20px/1 system-ui,sans-serif; margin-right: 6px; vertical-align: -1px; }
+:root[data-platinum] #fr-panel .fr-actions .fr-expand { font: 22px/1 system-ui,sans-serif; width: 44px; padding: 0; }
+:root[data-platinum] #fr-panel #fr-language {
+  flex: 1 1 0; min-width: 0; padding-inline: 8px;
+}
+:root[data-platinum] #fr-panel #fr-language option { font: inherit; }
+:root[data-platinum] #fr-panel .fr-search {
+  display: flex; padding: 0; margin: 9px auto; gap: 8px;
+}
+:root[data-platinum] #fr-panel .fr-search svg { display: none; }
+:root[data-platinum] #fr-panel .fr-search input {
+  min-width: 0; flex: 1; font: 18px/1.35 var(--lex-serif);
+}
+:root[data-platinum] #fr-panel .fr-search button {
+  color: #fff; background: var(--accent); border: 0; border-radius: var(--rs);
+}
+:root[data-platinum][data-theme=dark] #fr-panel .fr-search button { color: #10251c; }
+:root[data-platinum] #fr-panel .fr-search button:hover { box-shadow: inset 0 0 0 2px currentColor; }
+:root[data-platinum] #fr-panel .fr-sections {
+  position: relative; flex-wrap: nowrap; padding: 5px; margin-block: -3px 0;
+  overflow: auto; scrollbar-width: thin;
+}
+:root[data-platinum] #fr-panel .fr-sections button {
+  flex: none; color: var(--text); padding-inline: 9px;
+}
+:root[data-platinum] #fr-panel .workspace-tabs {
+  max-width: var(--main-w); margin: 16px auto; padding: 0; gap: 8px;
+}
+:root[data-platinum] #fr-panel .workspace-tabs .fr-compare { flex-basis: 100%; }
+:root[data-platinum] #fr-panel .workspace-tabs .chip { color: var(--text); }
+:root[data-platinum] #fr-panel .fr-entry { padding-top: 15px; }
+@container (max-width: 410px) {
+  :root[data-platinum] #fr-panel .fr-actions #fr-language { font-size: 15px; padding-inline: 5px; }
+  :root[data-platinum] #fr-panel .fr-actions:has(.fr-expand:not([hidden])) #fr-language:has(option[value="grc"]:checked) { font-size: 13px; }
+  :root[data-platinum] #fr-panel .fr-actions .fr-close { padding-inline: 7px; font-size: 13px; }
+  :root[data-platinum] #fr-panel .fr-search button { padding-inline: 9px; font-size: 14px; }
+}
 .classical-forms summary { cursor:pointer; padding-block:12px; color:var(--profile-accent); }
 .classical-forms .fr-reading { grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:10px;overflow-wrap:anywhere; }
 .classical-forms .fr-reading span { font-size:.84rem; }

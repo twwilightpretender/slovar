@@ -3,6 +3,7 @@
 The browser runs against an ephemeral loopback origin with synthetic books and
 GLS dictionaries. SLOVAR_BROWSER may point to a system Chromium executable.
 """
+import csv
 import os
 import sys
 from functools import partial
@@ -60,6 +61,13 @@ def start(page, url, lang):
     page.locator('#pd-launcher .pd-choice button').last.click()
 
 
+def csv_words(page, selector):
+    with page.expect_download() as save:
+        page.click(selector)
+    with save.value.path().open(encoding='utf-8-sig', newline='') as rows:
+        return [r['word_form'] for r in csv.DictReader(rows)]
+
+
 def combined(page):
     page.click('#pd-launcher [data-pd-action=coverage]')
     upload(page, 'The castle and the bridge. The castle by the bridge. Beyond the bridge.')
@@ -98,7 +106,21 @@ def combined(page):
     page.evaluate("document.querySelector('.pd-nav [data-pd-action=coverage]').click()")
     page.click('#coverage-run')
     page.wait_for_selector('#coverage-matrix')
+    assert page.locator('#coverage-controls').is_hidden()
+    assert page.locator('#coverage-results>h3').first.evaluate('e=>e===document.activeElement')
+    assert page.locator('.coverage-list').is_visible()
+    page.click('#coverage-show-missing')
+    assert page.input_value('#coverage-kind') == 'none'
+    assert set(csv_words(page, '#coverage-export')) == {'the', 'and', 'by', 'beyond'}
+    assert len(csv_words(page, '#coverage-export-all')) == 6
+    page.select_option('#coverage-kind', 'all')
+    page.fill('#coverage-filter', 'nonexistent')
+    assert page.is_disabled('#coverage-export') and page.is_disabled('#coverage-create-set')
+    page.click('#coverage-view')
+    assert page.is_visible('#coverage-matrix') and not page.is_visible('.coverage-list')
+    fit(page, '#coverage-workspace')
     page.fill('#coverage-filter', 'bridge')
+    assert csv_words(page, '#coverage-export') == ['bridge']
     page.click('#coverage-create-set')
     page.wait_for_selector('#book-cards')
     assert 'Новых слов нет' in page.inner_text('#book-cards')

@@ -1,5 +1,7 @@
 import './ui/desktop-recover';
+import {groupSettings} from './ui/settings-groups';
 import {requestText} from './ui/request-text';
+import {searchSuggestions} from './ui/search-suggestions';
 import {attachCoverage} from './ui/coverage';
 import {coverageLemmas} from './linguistics/client';
 import {isGdosName,gdosId,gdosAux} from './core/gdos';
@@ -23,12 +25,12 @@ import {readCoverPack} from './storage/cover-pack';
 import { renderHome } from './ui/home';
 import { attachLibrary,type LibraryRow } from './ui/library';
 import {attachStorageManager} from './ui/storage-manager';
-import { attachConceptCompare,type ConceptResult } from './ui/concept-compare';
+import { attachConceptCompare,type ConceptResult,type ConceptSeed } from './ui/concept-compare';
 import { inferredMetadata,metadata,setMetadata,types } from './ui/library-meta';
 import { collections,collection } from './ui/library-collections';
 import { smartName,smartAcademic,academicCompare,applySmart,undoSmart,stopSmartAcademic } from './ui/smart-librarian';
 import { key } from './core/normalize';
-import type { ArticlePart, DictStatus, FtHit, Hit, Req, Res, Source } from './core/protocol';
+import type { ArticlePart, DictStatus, FtHit, Req, Res, Source } from './core/protocol';
 import {
   askAccess, canPick, fromDrop, fromFileList, groupSources, hasAccess, loadHandle, pickFolder, saveHandle, walkHandle,
   type Entry,
@@ -206,14 +208,24 @@ const mask = () => normalMask().map((on, i) => on && inScope(i));
 function noSearchDictionaries(){
   return ready&&sources.length>0&&status.some(s=>s.s==='ready')&&!mask().some((on,i)=>on&&status[i]?.s==='ready');
 }
-function setDictionariesEnabled(on:boolean){
+function setDictionariesEnabled(on:boolean,ids?:ReadonlySet<string>){
+  const generation=ingestGeneration,changed:number[]=[];
+  const set=(i:number,value:boolean)=>{
+    enabled[i]=value;
+    if(value)off.delete(sources[i].id);else off.add(sources[i].id);
+  };
+  const save=()=>{store.set('off',JSON.stringify([...off]));applyLibraryChange();};
   for(let i=0;i<sources.length;i++){
-    if(status[i]?.s!=='ready')continue;
-    enabled[i]=on;
-    if(on)off.delete(sources[i].id);else off.add(sources[i].id);
+    if(status[i]?.s!=='ready'||enabled[i]===on||(ids&&!ids.has(sources[i].id)))continue;
+    changed.push(i);set(i,on);
   }
-  store.set('off',JSON.stringify([...off]));
-  applyLibraryChange();
+  if(!changed.length)return;
+  save();
+  return ()=>{
+    if(ingestGeneration!==generation)return;
+    for(const i of changed)if(enabled[i]===on)set(i,!on);
+    save();
+  };
 }
 const thesaurusMask = () => enabled.map((on,i)=>on && roleOf(sources[i].id,origName(i))!=='dictionary');
 function academicIds(ids:string[],idx:Map<string,number>,gid:string){
@@ -255,7 +267,7 @@ async function ingest(entries: Entry[], label: string, root?:FileSystemDirectory
   mobileSwitch.hidden=true;
   if(!label.startsWith('☁ ')){activeCloudLink=undefined;mobileSelection=undefined;mobileLoadAttempt=undefined;}
   activeDirectory=root??(entries===lastEntries?activeDirectory:undefined);
-  articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
+  articleSeq++; dismissSuggestions(); ready=false; thematicGeneration=undefined;
   out.replaceChildren(); stopSound(); res.reset();
   res=new Resources((dict,name)=>call<Extract<Res,{t:'resource'}>>({t:'resource',dict,name}));
   streams.clear(); ftId=0; engine.restart();
@@ -338,10 +350,10 @@ function finishCatalogue(total: number, ms?: number) {
 
 /** Словари, в которых есть статья для показанного слова (подсвечиваются в списке). */
 function workerFailed(error:Error) {
-  ready=false; thematicGeneration=undefined; articleSeq++; qSeq++;
+  ready=false; thematicGeneration=undefined; articleSeq++;
   streams.clear(); ftId=0; stopSound();
   out.replaceChildren(); res.reset();
-  q.disabled=true; q.placeholder=tr('Словари недоступны'); sug.classList.remove('open');
+  q.disabled=true; q.placeholder=tr('Словари недоступны'); dismissSuggestions();
   const message=document.createElement('p'); message.setAttribute('role','alert');
   message.textContent=(privateMode ? tr('Ошибка каталога: ') : tr('Ошибка словарного worker: '))+error.message;
   const retry=document.createElement('button'); retry.className='btn'; retry.id='worker-retry'; retry.textContent=tr('Повторить загрузку словарей');
@@ -365,7 +377,7 @@ function dictRow(i: number): string {
   const language = sourceLanguage(i);
   const has = have.has(i) ? ' has' : '';
   const tip = have.size ? (have.has(i) ? tr('Перейти к статье в этом словаре') : tr('В этом словаре нет статьи для текущего слова')) : tr('Перетащите, чтобы переставить');
-  return `<div class="dict${enabled[i] && !cls ? '' : ' off'}${cls}${has}" draggable="${editingId === s.id ? 'false' : 'true'}" data-id="${esc(s.id)}" data-i="${i}" title="${tip}">${platinumPreview?pdIcon(i):`<span class="dot" style="background:${color(i)}"></span>`}<span class="nm">${editingId === s.id ? `<input class="rename" value="${esc(editValue)}" maxlength="80" spellcheck="false" aria-label="${tr('Название словаря')}">` : esc(dictName(i))}<small><span class="dict-language">${esc(language)}</span>${sub}</small>${bar}</span><button type="button" class="star${fav.has(s.id) ? ' on' : ''}" data-star="${i}" title="${fav.has(s.id) ? tr('Убрать из избранного') : tr('В избранное')}" aria-label="${tr('Избранное')}" aria-pressed="${fav.has(s.id)}">${fav.has(s.id) ? '★' : '☆'}</button><button type="button" class="pen" data-ui-icon="edit" data-pen="${i}" title="${tr('Переименовать')}" aria-label="${tr('Переименовать словарь')}">✎</button><label class="sw" title="${tr('Включить или выключить словарь')}"><input type="checkbox" aria-label="${tr('Включить словарь: ')}${esc(dictName(i))}" data-i="${i}" ${enabled[i] ? 'checked' : ''}><span></span></label></div>`;
+  return `<div class="dict${enabled[i] && !cls ? '' : ' off'}${cls}${has}" draggable="${editingId === s.id ? 'false' : 'true'}" data-id="${esc(s.id)}" data-i="${i}" data-ready="${st.s==='ready'}" title="${tip}">${platinumPreview?pdIcon(i):`<span class="dot" style="background:${color(i)}"></span>`}<span class="nm">${editingId === s.id ? `<input class="rename" value="${esc(editValue)}" maxlength="80" spellcheck="false" aria-label="${tr('Название словаря')}">` : esc(dictName(i))}<small><span class="dict-language">${esc(language)}</span>${sub}</small>${bar}</span><button type="button" class="star${fav.has(s.id) ? ' on' : ''}" data-star="${i}" title="${fav.has(s.id) ? tr('Убрать из избранного') : tr('В избранное')}" aria-label="${tr('Избранное')}" aria-pressed="${fav.has(s.id)}">${fav.has(s.id) ? '★' : '☆'}</button><button type="button" class="pen" data-ui-icon="edit" data-pen="${i}" title="${tr('Переименовать')}" aria-label="${tr('Переименовать словарь')}">✎</button><label class="sw" title="${tr('Включить или выключить словарь')}"><input type="checkbox" aria-label="${tr('Включить словарь: ')}${esc(dictName(i))}" data-i="${i}" ${enabled[i] ? 'checked' : ''}><span></span></label></div>`;
 }
 
 function renderDicts() {
@@ -397,6 +409,8 @@ function renderScopeSummary(){
   const count=mask().filter((on,i)=>on&&status[i]?.s==='ready').length;
   const data=$('#scope').dataset;
   data.pdScopeLabel=label;data.pdScopeCount=String(count);
+  data.pdReadyCount=String(status.filter(s=>s.s==='ready').length);
+  data.pdScopeActive=String(!!lay.scope);
   data.pdCustomScope=String(Boolean(group)&&lay.scope!==FAV_SCOPE);
 }
 function renderScope() {
@@ -405,80 +419,62 @@ function renderScope() {
   const have = lay.groups.filter((g) => Object.entries(lay.of).some(([id, gid]) => gid === g.id && sources.some((s) => s.id === id)));
   const favs = favCount() ? [{ id: FAV_SCOPE, name: tr('★ Избранные') }] : [];
   const saved=collections().map(c=>({id:c.id,name:c.name}));
-  if (have.length < 2 && !favs.length&&!saved.length) { el.innerHTML = ''; return; }
-  el.innerHTML = '<span class="scope-label">'+tr('Искать в:')+'</span>' + [{ id: '', name: tr('Всех') }, ...favs, ...have.map(g=>({...g,name:groupLabel(g)})),...saved].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}"><span class="${g.id&&g.id!==FAV_SCOPE?'pd-value':''}">${esc(g.name)}</span></button>`).join('');
+  if (!lay.scope && have.length < 2 && !favs.length&&!saved.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<span class="scope-label">'+tr('Искать в:')+'</span>' + [{ id: '', name: tr('Всех') }, ...favs, ...have.map(g=>({...g,name:groupLabel(g)})),...saved].map((g) => `<button class="${lay.scope === g.id ? 'on' : ''}" data-scope="${g.id}" aria-pressed="${lay.scope===g.id}"><span class="${g.id&&g.id!==FAV_SCOPE?'pd-value':''}">${esc(g.name)}</span></button>`).join('');
 }
 
 /* ---------- поиск и подсказки ---------- */
 const q = $<HTMLInputElement>('#q'), sug = $('#sug'), out = $('#out');
 const readerResult = $('#reader-lookup');
 let readerSeq = 0, readerWord = '';
+let readerWordLanguage:ReaderLanguage='none';
 function resetReaderLookup() {
   readerSeq++;
   readerWord = '';
+  readerWordLanguage='none';
   readerResult.hidden = true;
   readerResult.querySelector('p')!.textContent = '';
   readerResult.querySelector('div')!.replaceChildren();
   out.hidden = false;
 }
 const touchUI = matchMedia('(hover: none) and (pointer: coarse)').matches; // телефон или планшет без мыши
-let cur: Hit[] = [], sel = -1, qSeq = 0;
+let qSeq = 0;
 let recent: string[] = setting('recent',strings,[]);
 
-const dots = (d: number[]) => d.map((i) => `<i style="background:${color(i)}"></i>`).join('');
-function hl(h: string, qs: string): string {
-  const kk = key(qs).length;
-  let n = 0, i = 0;
-  for (; i < h.length && n < kk; i++) if (key(h[i]).length) n++;
-  return `<mark>${esc(h.slice(0, i))}</mark>${esc(h.slice(i))}`;
+const suggestions=searchSuggestions(q,sug,dictName,color,hit=>{
+  publicTelemetry.record('search_submitted');
+  void show(hit.h,q.value.trim());
+});
+function dismissSuggestions(){
+  qSeq++; // Discard pending worker replies as well as the visible choices.
+  suggestions.close();
 }
 let pending: Promise<void> = Promise.resolve(); // последний запущенный поиск; Enter ждёт его
-function renderSug(): Promise<void> {
-  pending = doSug().catch(()=>{});
+function renderSug(keepArticle=false): Promise<void> {
+  pending = doSug(keepArticle).catch(()=>{});
   return pending;
 }
 let sugExact = false; // последний поиск нашёл слово как есть (а не «возможно, вы имели в виду»)
-async function doSug() {
+async function doSug(keepArticle:boolean) {
   const mine = ++qSeq;
-  articleSeq++; // новый ввод отменяет ещё не отрисованную статью
+  if(!keepArticle)articleSeq++; // новый ввод отменяет ещё не отрисованную статью
   stopAnchor();
   sugExact = false;
-  if (textMode) { cur = []; sel = -1; sug.classList.remove('open'); return; }
-  const v = q.value.trim();
-  if (!v || !ready) { cur = []; sel = -1; sug.classList.remove('open'); return; }
+  const v=q.value.trim();
+  suggestions.close();
+  if(textMode||!v||!ready)return;
   const r = await call<Extract<Res, { t: 'search' }>>({ t: 'search', q: v, enabled: mask() }).catch(error => {
-    if (privateMode && mine === qSeq) {
-      cur = []; sel = -1;
-      sug.textContent = tr('Ошибка поиска: ') + String(error);
-      sug.classList.add('open');
-    }
+    if(privateMode&&mine===qSeq)suggestions.render([],v,tr('Ошибка поиска: ')+String(error));
     throw error;
   });
   if (mine !== qSeq) return;
   publicTelemetry.record('search_completed');
-  cur = r.items;
-  sel = cur.length ? 0 : -1;
-  if (!cur.length) {
-    sug.innerHTML = '<div class="hint">'+(noSearchDictionaries()?tr('Для поиска не выбрано ни одного словаря.'):tr('Ничего не найдено. Попробуйте без апострофа или дефиса.'))+'</div>';
-    sug.classList.add('open');
+  if (!r.items.length) {
+    suggestions.render([],v,noSearchDictionaries()?tr('Для поиска не выбрано ни одного словаря.'):tr('Ничего не найдено. Попробуйте без апострофа или дефиса.'));
     return;
   }
-  const exact = !r.fuzzy || cur.some((i) => i.k === key(v));
-  sugExact = exact;
-  sug.innerHTML =
-    (r.fuzzy && !exact ? '<div class="hint">'+tr('Возможно, вы имели в виду:')+'</div>' : '') +
-    cur.map((e, i) => `<div class="row${i === sel ? ' sel' : ''}" data-i="${i}"><span>${e.form ? `${esc(e.h)} <span class="via">← ${esc(e.form)}</span>` : r.fuzzy && !exact ? esc(e.h) : hl(e.h, v)}</span><span class="dots">${dots(e.dicts)}</span></div>`).join('');
-  sug.classList.add('open');
-  sug.scrollTop=0;
-}
-function markSel(){
-  const rows=sug.querySelectorAll<HTMLElement>('.row');
-  rows.forEach((row,i)=>row.classList.toggle('sel',i===sel));
-  const row=rows[sel];
-  if(!row)return;
-  const top=row.getBoundingClientRect().top-sug.getBoundingClientRect().top-sug.clientTop;
-  if(top<0)sug.scrollTop+=top;
-  else if(top+row.offsetHeight>sug.clientHeight)sug.scrollTop+=top+row.offsetHeight-sug.clientHeight;
+  sugExact = !r.fuzzy || r.items.some(i=>i.k===key(v));
+  suggestions.render(r.items,v,sugExact?'':tr('Возможно, вы имели в виду:'));
 }
 
 /* ---------- статья ---------- */
@@ -536,32 +532,34 @@ function anchorArticle(source: string | undefined) {
   events.forEach(event => document.addEventListener(event, stop, { capture: true, passive: true }));
   stopAnchor = stop;
 }
-async function show(h: string, original = h, source?: string, lookup?: {exact?: boolean; parts?: ArticlePart[]; current?:()=>boolean;localReader?:boolean}, keepInput=false,trackView=true) {
+async function show(h: string, original = h, source?: string, lookup?: {exact?: boolean; parts?: ArticlePart[]; current?:()=>boolean;localReader?:boolean;scoped?:boolean}, keepInput=false,trackView=true) {
   const mine = ++articleSeq;
   resetReaderLookup();
   stopAnchor();
-  morphologyQuery = original;
-  frenchProfile.follow(original);
+  // An autocomplete prefix is not a word to analyse. Keep real inflections
+  // selected in a text when we open their dictionary lemma.
+  morphologyQuery = !lookup&&h.length>original.length&&key(h).startsWith(key(original))?h:original;
+  frenchProfile.follow(morphologyQuery);
   shownWord = h;
   shownFromReader = lookup && {exact:lookup.exact,localReader:lookup.localReader};
   cancelFt();
   clearHighlights();
-  const emptyScope=!lookup&&noSearchDictionaries();
+  const scoped=!lookup||!!lookup.scoped;
+  const emptyScope=scoped&&noSearchDictionaries();
   if(!keepInput&&!emptyScope)q.value = ''; // слово найдено — строка поиска готова к следующему вводу (само слово видно в заголовке статьи)
-  cur = [];
-  sel = -1;
-  qSeq++; // запоздавший ответ прежнего поиска не должен снова открыть список
-  sug.classList.remove('open');
+  dismissSuggestions();
   if(emptyScope){
+    if(have.size){have.clear();renderDicts();}
     out.innerHTML='<div class="result"><h1>'+esc(h)+'</h1><p class="sub">'+tr('Для поиска не выбрано ни одного словаря.')+'</p></div>';
+    if(lay.scope)offerScopeReset();
     if(sources.some((s,i)=>status[i]?.s==='ready'&&roleOf(s.id,origName(i))!=='thesaurus')){
       const enable=document.createElement('button');enable.id='enable-search';enable.className='btn';
       enable.textContent=tr('Включить все словари');
       enable.onclick=()=>{
         const word=q.value.trim()||h;
-        if(lay.scope){lay.scope='';saveLayout(lay);}
-        setDictionariesEnabled(true);
-        void show(word,word,undefined,undefined,true);
+        if(lay.scope){lay.scope='';saveLayout(lay);renderScope();}
+        const changed=setDictionariesEnabled(true);
+        if(!changed||word!==h)void show(word,word,undefined,undefined,true);
       };
       out.firstElementChild!.append(enable);
     }
@@ -575,7 +573,7 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
   // Do not leave the home screen (or an unrelated old article) in place while opening.
   out.innerHTML = '<div class="empty pd-ui-label article-loading" role="status">'+tr('Открываю «')+'<span class="pd-value">'+esc(h)+'</span>»…</div>';
   let parts: ArticlePart[] = [];
-  try { parts = lookup?.parts ?? await article(h, lookup ? normalMask() : mask(), lookup?.exact); }
+  try { parts = lookup?.parts ?? await article(h, scoped ? mask() : normalMask(), lookup?.exact); }
   catch (e) { if (mine === articleSeq) out.innerHTML = `<div class="empty">${tr('Не удалось прочитать статью: ')}${esc(String(e))}</div>`; return; }
   if (mine !== articleSeq) return;
   usedInView.clear();
@@ -630,6 +628,8 @@ async function show(h: string, original = h, source?: string, lookup?: {exact?: 
 
   const cards = built.map((p) => `<section class="card"><header>${platinumPreview?pdIcon(p.dict):`<span class="dot" style="background:${color(p.dict)}"></span>`}<b>${esc(dictName(p.dict))}</b><small>${esc(sources[p.dict].folder)}</small><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></header><div class="body" data-dict="${p.dict}"></div></section>`).join('');
   out.innerHTML = `<div class="result"><h1>${esc(h)}</h1><p class="sub">${parts.length ? `${tr('Найдено в словарях: ')}${parts.length}` : tr('В выбранных словарях такого слова нет.')}</p>${cards}</div>`;
+  if(!parts.length&&scoped&&lay.scope)offerScopeReset();
+  if(platinumPreview)attachArticleActions(out.querySelector<HTMLElement>('.result h1')!);
   out.querySelectorAll<HTMLElement>('.card .body').forEach((host, i) => {
     const p = built[i];
     const root = host.attachShadow({ mode: 'open' });
@@ -813,13 +813,11 @@ async function lookupFromReader(word: string, language:ReaderLanguage) {
   if(privateReader&&(!word.trim()||word.length>256))return;
   const id = ++readerSeq;
   articleSeq++;
-  qSeq++;
-  cur = [];
-  sel = -1;
   stopAnchor();
   cancelFt();
-  sug.classList.remove('open');
+  dismissSuggestions();
   readerWord = word;
+  readerWordLanguage=language;
   const message = readerResult.querySelector('p')!;
   const choices = readerResult.querySelector('div')!;
   choices.replaceChildren();
@@ -903,8 +901,8 @@ function welcome(){
 function goHome(){
   frenchProfile.close(false);$('#reader-close').click();closeDrawer();
   if(!ready){if(out.querySelector('.home-dashboard'))refreshHome();return;}
-  articleSeq++;qSeq++;cancelFt();stopAnchor();clearHighlights();
-  q.value='';cur=[];sel=-1;sug.classList.remove('open');
+  articleSeq++;cancelFt();stopAnchor();clearHighlights();
+  q.value='';dismissSuggestions();
   if(textMode){setMode(false);q.blur();}
   resetReaderLookup();shownWord='';morphologyQuery='';shownFromReader=undefined;
   welcome();window.scrollTo({top:0,behavior:'instant'});
@@ -927,22 +925,36 @@ async function start() {
     } catch (error) { workerFailed(error instanceof Error ? error : Error(String(error))); }
     return;
   }
-  q.placeholder = platinumPreview?tr('Сначала выберите папку со словарями'):uiEnglish()?'Choose a folder…':'Выберите папку…';
+  q.placeholder = uiEnglish()?'Add dictionaries':'Добавьте словари';
   if(desktopMode){
     const {desktopClient}=await import('./ui/desktop-client');
-    desktop=desktopClient({ingest,
-      async lookup(word){
-        if(!ready||!sources.length)return null;
-        const snapshot=sources;
-        const parts=await article(word,normalMask(),false,24);
-        return snapshot!==sources?null:parts.flatMap(p=>p.entries.map(e=>({
-          source:dictName(p.dict),heading:e.h,text:articleText(e.html).slice(0,320)
-        }))).slice(0,24);
-      },
-      showEntry(text){
-        document.querySelector<HTMLButtonElement>('#pd-launcher [data-pd-action=search]')?.click();
-        q.value=text;void show(text);
-      },
+    const lookup=async(word:string,quick=false)=>{
+      if(!ready||!sources.length)return null;
+      const snapshot=sources,generation=ingestGeneration;
+      const parts=await article(word,normalMask(),false,quick?8:24);
+      if(snapshot!==sources||generation!==ingestGeneration)return null;
+      // A lookup can have several homographs from one dictionary. Keep the
+      // exact hit in the renderer, never forward file names or HTML to the popup.
+      return parts.flatMap(({dict,entries})=>entries.map(entry=>{
+        const sourceId=snapshot[dict].id;
+        return {
+          source:dictName(dict),heading:entry.h,text:articleText(entry.html).slice(0,quick?2500:320),
+          open:async()=>{
+            document.querySelector<HTMLButtonElement>('#pd-launcher [data-pd-action=search]')?.click();
+            if(generation!==ingestGeneration||!ready||sources[dict]?.id!==sourceId||!normalMask()[dict]){
+              if(!ready||q.disabled){
+                alert(uiEnglish()?'The dictionary is unavailable. Reconnect it in Library.':'Словарь недоступен. Подключите его в библиотеке.');
+                return;
+              }
+              if(confirm(uiEnglish()?'This source is unavailable. Search the current selection?':'Источник недоступен. Искать в выбранных словарях?'))await show(entry.h);
+              return;
+            }
+            await show(entry.h,entry.h,sourceId,{parts:[{dict,entries:[entry]}],exact:true,current:()=>generation===ingestGeneration});
+          }
+        };
+      })).slice(0,quick?16:24);
+    };
+    desktop=desktopClient({ingest,lookup,
       reader:async()=>readerStarting,
       dictionaries:()=>ready?sources.filter((_,i)=>status[i]?.s==='ready'):[],
       language:id=>{
@@ -962,14 +974,7 @@ async function start() {
     if(import.meta.env.VITE_PLATINUM_BETA==='1'&&'platinumBeta' in window){
       (await import('./beta/panel')).installBeta(async required=>!readerStarting&&!required||!!(await readerStarting)?.snapshot());
     }
-    (await import('./ui/desktop-quick')).installDesktopQuick(async word=>{
-      if(!ready||!sources.length)return null;
-      const snapshot=sources;
-      const parts=await article(word,normalMask(),false,8);
-      return snapshot!==sources?null:parts.flatMap(p=>p.entries.map(e=>({
-        source:dictName(p.dict),heading:e.h,text:articleText(e.html)
-      })));
-    });
+    (await import('./ui/desktop-quick')).installDesktopQuick(word=>lookup(word,true),desktop.openQuick);
     await desktop.init();
     return;
   }
@@ -994,19 +999,27 @@ async function start() {
 }
 
 function dropScreen() {
-  out.innerHTML = `<div class="drop" id="drop"><h2>${desktopMode?tr('Подключите словари'):tr('Подключите папку со словарями')}</h2>
-    <p>${desktopMode?(uiEnglish()?'Dictionaries stay in the folder you choose.':'Словари остаются в выбранной папке.'):tr('Словари не загружаются на сайт: страница читает их прямо с вашего компьютера.')}</p>
+  const en=uiEnglish(),web=!desktopMode&&!privateMode;
+  const guide=web?`<div class="web-starter">
+    <a class="btn" id="web-starter" href="help.html#starter" target="_blank" rel="noopener">${en?'How to add 8 free dictionaries (RU)':'Как добавить 8 бесплатных словарей'}</a>
+    <p>${en?'Download the ZIP, extract it, then choose the Platinum-Start folder.':'Скачайте ZIP, распакуйте и выберите папку Platinum-Start.'}</p>
+    ${platinumPreview?`<button class="btn alt" id="web-textbook">${en?'Read without dictionaries':'Почитать без словарей'}</button>`:''}
+  </div>`:'';
+  out.innerHTML = `<div class="drop" id="drop"><h2>${tr('Подключите словари')}</h2>
+    ${guide}
+    <p>${desktopMode?(en?'Dictionaries stay in the folder you choose.':'Словари остаются в выбранной папке.'):(en?'Already have dictionaries? Files stay on this device.':'Уже есть свои словари? Файлы останутся на этом устройстве.')}</p>
     ${desktopMode?'<button class="btn" id="pick-starter">'+tr('Подключить 8 словарей')+'</button>':''}
     ${canPick()||desktopMode ? '<button class="btn" id="pick">'+tr('Выбрать папку…')+'</button>' : ''}
     <button class="btn ${canPick() ? 'alt' : ''}" id="pick2">${canPick() ? tr('Другой способ') : tr('Выбрать папку…')}</button>
-    <p>${tr('Или перетащите папку со словарями сюда.')}</p>
+    ${touchUI?'':'<p class="folder-drag-hint">'+tr('Или перетащите папку со словарями сюда.')+'</p>'}
     ${cloudSupported()?'<p><button class="btn alt" id="recover-cloud">'+tr('Найти скачанные словари')+'</button></p>':''}
     ${standaloneStorageNotice()}
     <p><button class="btn alt" id="cloudbtn" style="margin-top:6px">${tr('☁ Подключить из облака по ссылке')}</button></p>
-    ${canPick() ? '' : '<p>'+tr('Этот браузер не умеет запоминать папку: придётся выбирать её при каждом запуске. В Chrome и Edge этого не нужно.')+'</p>'}
+    ${canPick()||desktopMode?'':'<p>'+(en?'You may need to select the folder again next time.':'При следующем запуске может понадобиться снова выбрать папку.')+'</p>'}
     ${import.meta.env.DEV ? `<div class="devbox">Разработка: <input id="devf" value="${esc(new URLSearchParams(location.search).get('dev') ?? 'GrandRobert')}" size="30"> <button class="btn alt" id="dev" style="margin:0">Загрузить из F:\\словари</button></div>` : ''}
   </div>`;
   appendHome();
+  document.getElementById('web-textbook')?.addEventListener('click',()=>window.dispatchEvent(new Event('platinum-textbook')));
   const pk = document.getElementById('pick');
   if (pk) pk.onclick = pick;
   if(desktopMode){
@@ -1126,10 +1139,10 @@ async function openCloudEntries(link:string,cached:{name:string;entries:Entry[]}
     if(notice)$('#status').textContent=notice+' '+$('#status').textContent;
     return;
   }
-  const generation=++ingestGeneration; articleSeq++; qSeq++; ready=false; thematicGeneration=undefined;
+  const generation=++ingestGeneration; articleSeq++; dismissSuggestions(); ready=false; thematicGeneration=undefined;
   mobileLoadAttempt=undefined;
   engine.restart(); stopSound(); res.reset(); streams.clear(); ftId=0;
-  q.disabled=true; q.placeholder='Выберите словари…'; sug.classList.remove('open');
+  q.disabled=true; q.placeholder='Выберите словари…';
   sources=[];status=[];enabled=[];renderDicts();
   window.dispatchEvent(new Event('library-source-changed'));
   out.innerHTML='<div class="empty" role="status">Оцениваю скачанную библиотеку…</div>';
@@ -1398,7 +1411,7 @@ function setMode(on: boolean) {
   b.classList.toggle('on', on);
   $('#modeAll').hidden = !on;
   q.placeholder = on ? tr('Текст статей… Enter — искать') : tr('Слово…');
-  sug.classList.remove('open');
+  dismissSuggestions();
   q.focus({ preventScroll: true });
 }
 function cancelFt() {
@@ -1425,7 +1438,7 @@ function startTextSearch(raw: string) {
   resetReaderLookup();
   const text = raw.trim();
   cancelFt();
-  sug.classList.remove('open');
+  dismissSuggestions();
   ftQuery = text;
   clearHighlights();
   ftTerms = parseTerms(text, ftAll);
@@ -1703,17 +1716,23 @@ async function showDiag() {
 /* ---------- события ---------- */
 q.addEventListener('input', () => { resetReaderLookup(); void renderSug(); });
 q.addEventListener('keydown', (e) => {
+  if(e.isComposing)return;
   if (e.key === 'Enter' && (textMode || e.shiftKey)) { e.preventDefault(); startTextSearch(q.value); return; }
-  if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, cur.length - 1); markSel(); e.preventDefault(); }
-  else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); markSel(); e.preventDefault(); }
-  else if (e.key === 'Enter') {
-    if(q.value.trim())publicTelemetry.record('search_submitted');
-    pending.then(() => { if (cur[sel]) show(cur[sel].h, q.value.trim()); else if (q.value.trim()) show(q.value.trim()); });
-  }
-  else if (e.key === 'Escape') sug.classList.remove('open');
+  if ((e.key==='ArrowDown'||e.key==='ArrowUp')&&!textMode&&q.value.trim()) {
+    e.preventDefault();
+    if(sug.classList.contains('open'))suggestions.move(e.key==='ArrowDown'?1:-1);
+    else void renderSug();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const mine=qSeq,word=q.value.trim();
+    if(word)publicTelemetry.record('search_submitted');
+    pending.then(()=>{if(word&&mine===qSeq&&q.value.trim()===word)void show(suggestions.selected?.h||word,word);});
+  } else if (e.key === 'Escape') dismissSuggestions();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === '/' && document.activeElement !== q && !document.activeElement?.closest('#fr-panel,#reader-panel') &&
+  if (e.key === '/' && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.altKey &&
+    !e.composedPath().some(node=>node instanceof HTMLElement&&(node.isContentEditable||node.matches('input,textarea,select,dialog,#fr-panel,#reader-panel'))) &&
+    !document.querySelector('dialog[open]') &&
     !q.disabled && q.getClientRects().length) { e.preventDefault(); q.focus(); q.select(); }
 });
 /* вставка слова (Ctrl+V) сразу открывает статью: ни щелчка в строку поиска, ни Enter не нужно.
@@ -1722,7 +1741,7 @@ function openPasted(text: string, source?: string) {
   const v = text.trim();
   if (!v || v.length > 60 || /[\r\n]/.test(v) || textMode || !ready) return;
   const mine = qSeq;
-  pending.then(() => { if (mine === qSeq && q.value.trim() === v && sugExact && cur[0]) void show(cur[0].h, v, source); });
+  pending.then(() => { if (mine === qSeq && q.value.trim() === v && sugExact && suggestions.first) void show(suggestions.first.h, v, source); });
 }
 q.addEventListener('paste', () => {
   const source = viewedSource(); // до асинхронного поиска и изменения фокуса
@@ -1766,12 +1785,20 @@ document.addEventListener('keydown', (e) => { // начал печатать, н
   focusSearch();
 });
 
-sug.addEventListener('mousedown', (e) => {
-  const r = (e.target as HTMLElement).closest<HTMLElement>('.row');
-  if (r) { e.preventDefault(); publicTelemetry.record('search_submitted'); show(cur[+r.dataset.i!].h, q.value.trim()); }
+q.addEventListener('focus',()=>{if(q.value.trim()&&!sug.classList.contains('open'))void renderSug();});
+const searchBox=q.closest('.sbox')!;
+function leaveSuggestions(){
+  setTimeout(()=>{
+    if(!searchBox.contains(document.activeElement)&&!sug.contains(document.activeElement))dismissSuggestions();
+  },120);
+}
+searchBox.addEventListener('focusout',leaveSuggestions);
+sug.addEventListener('focusout',leaveSuggestions);
+sug.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    e.preventDefault();q.focus({preventScroll:true});dismissSuggestions();
+  }
 });
-q.addEventListener('focus', () => { if (q.value.trim()) renderSug(); });
-q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) sug.classList.remove('open'); }, 120));
 document.addEventListener('click', (e) => {
   const t = (e.composedPath()[0] ?? e.target) as HTMLElement; // клики внутри Shadow DOM карточек
   const inHost = (t.getRootNode() as ShadowRoot).host as HTMLElement | undefined;
@@ -1820,7 +1847,7 @@ $('#dictlist').addEventListener('change', (e) => {
   if (enabled[i]) off.delete(sources[i].id); else off.add(sources[i].id);
   store.set('off', JSON.stringify([...off]));
   renderDicts();
-  if (q.value.trim()) renderSug();else if(platinumPreview)reshow();
+  refreshSearchScope();
 });
 
 /* ---------- переименование словарей в списке ---------- */
@@ -1939,9 +1966,10 @@ dl.addEventListener('click', async (e) => {
     const id = sources[+star.dataset.star!].id;
     if (fav.has(id)) fav.delete(id); else fav.add(id);
     saveFav();
+    const wasFavorites=lay.scope===FAV_SCOPE;
     if (lay.scope === FAV_SCOPE && !favCount()) lay.scope = ''; // убрали последний: режим выключается
     saveLayout(lay); renderDicts(); renderScope();
-    if (q.value.trim()) renderSug();
+    if(wasFavorites)refreshSearchScope();
     return;
   }
   const row = t.closest<HTMLElement>('.dict');
@@ -1950,13 +1978,20 @@ dl.addEventListener('click', async (e) => {
     if (!favCount()) { $('#status').textContent = tr('Отметьте нужные словари звёздочкой ☆ справа от названия.'); return; }
     lay.scope = lay.scope === FAV_SCOPE ? '' : FAV_SCOPE;
     saveLayout(lay); renderDicts(); renderScope();
-    if (q.value.trim()) renderSug();
+    refreshSearchScope();
     return;
   }
   const gmv = t.closest<HTMLElement>('[data-gmove]');
   if (gmv) { const gid = gmv.closest<HTMLElement>('.ghead')!.dataset.g!; shiftGroup(lay, gid, +gmv.dataset.gmove! as -1 | 1, visibleGroupIds()); saveRender(); return; }
   const del = t.closest<HTMLElement>('[data-del]');
-  if (del) { lay.groups = lay.groups.filter((g) => g.id !== del.dataset.del); if (lay.scope === del.dataset.del) lay.scope = ''; saveRender(); return; }
+  if (del) {
+    lay.groups = lay.groups.filter((g) => g.id !== del.dataset.del);
+    const active=lay.scope===del.dataset.del;
+    if(active)lay.scope='';
+    saveRender();
+    if(active)refreshSearchScope();
+    return;
+  }
   if (t.closest('#addgrp')) {
     const name = (await requestText(tr('Название новой группы')))?.trim();
     if (name) { lay.groups.push({ id: newGroupId(), name }); saveRender(); }
@@ -2039,15 +2074,37 @@ dl.addEventListener('drop', (e) => {
   else if (t.dataset.id !== dragId) move(lay, dragId, lay.of[t.dataset.id!], t.dataset.id!);
   dragId = '';
   saveRender();
+  if(lay.scope)refreshSearchScope();
 });
-document.addEventListener('click', (e) => {
-  const sc = (e.target as HTMLElement).closest<HTMLElement>('[data-scope]');
-  if (!sc) return;
-  lay.scope = sc.dataset.scope!;
-  saveLayout(lay);
-  renderScope();
+function refreshSearchScope(){
+  // The field normally clears after Enter. Re-run the displayed word independently
+  // of a newer, unsubmitted suggestion and keep private reader words out of history.
+  const rerun=!out.hidden&&!!shownWord&&!!out.querySelector('.result:not(.ft),.article-loading');
+  if(rerun)void show(shownWord,morphologyQuery||shownWord,undefined,
+    shownFromReader?.localReader?{...shownFromReader,scoped:true}:undefined,true,false);
+  if(q.value.trim()&&(!rerun||q.value.trim()!==shownWord))void renderSug(rerun);
+}
+function chooseSearchScope(id:string){
+  lay.scope=id;saveLayout(lay);
+  for(const button of document.querySelectorAll<HTMLElement>('#scope [data-scope]')){
+    const selected=button.dataset.scope===id;
+    button.classList.toggle('on',selected);button.setAttribute('aria-pressed',String(selected));
+  }
   renderDicts();
-  if (q.value.trim()) renderSug();
+  refreshSearchScope();
+}
+function offerScopeReset(){
+  const reset=document.createElement('button');reset.type='button';reset.className='chip';
+  const label=$('#scope').dataset.pdScopeLabel;
+  reset.textContent=(uiEnglish()?'Search all enabled':'Искать во всех включённых');
+  reset.onclick=()=>chooseSearchScope('');
+  const sub=out.querySelector('.result .sub')!;
+  if(label)sub.prepend(label+' · ');
+  sub.after(reset);
+}
+document.addEventListener('click', (e) => {
+  const sc=(e.target as HTMLElement).closest<HTMLElement>('[data-scope]');
+  if(sc)chooseSearchScope(sc.dataset.scope!);
 });
 
 /* ---------- запасной выбор папки и перетаскивание папки ---------- */
@@ -2249,6 +2306,7 @@ drawerState();
 /* ---------- окно настроек ---------- */
 const settings = $<HTMLDialogElement>('#settings');
 installArticleSettings(settings,{get:()=>fs,set:setFs,initial:touchUI?17:19});
+const prepareSettings=groupSettings(settings,privateMode);
 function renderSourceRoles() {
   const root=$('#source-roles');
   root.replaceChildren();
@@ -2268,8 +2326,7 @@ function renderSourceRoles() {
       if (isThematicSource(source)) refreshThematicMentions();
       $('#source-role-status').textContent=saved?tr('Назначение сохранено.'):tr('Не удалось сохранить назначение в браузере.');
       renderDicts();renderScope();
-      if(q.value.trim())void renderSug();
-      else reshow();
+      refreshSearchScope();
     };
     row.append(name,select);root.append(row);
   }
@@ -2287,6 +2344,7 @@ $('#settingsbtn').onclick = () => {
   $<HTMLInputElement>('#rank').checked = rankOn;
   $<HTMLInputElement>('#unifont').checked = uniFont;
   $<HTMLInputElement>('#unicolor').checked = uniColor;
+  prepareSettings();
   settings.showModal();
 };
 $('#setclose').onclick = () => settings.close();
@@ -2336,7 +2394,7 @@ function libraryRows():LibraryRow[]{
 function applyLibraryChange(){
   refreshThematicMentions();renderDicts();renderScope();
   for(const body of out.querySelectorAll<HTMLElement>('.card .body[data-dict]')){const i=Number(body.dataset.dict),b=body.closest('.card')?.querySelector('header b');if(b&&sources[i])b.textContent=dictName(i);}
-  if(q.value.trim())void renderSug();else reshow();
+  refreshSearchScope();
 }
 const storageManager=privateMode||desktopMode?undefined:attachStorageManager({
  activeLink:()=>activeCloudLink??'',
@@ -2363,7 +2421,7 @@ else {
   row.className='srow';
   title.textContent=uiEnglish()?'Eight free dictionaries':'Восемь бесплатных словарей';
   link.className='chip';link.id='starter-guide';link.href='help.html#starter';link.target='_blank';link.rel='noopener';
-  link.textContent=uiEnglish()?'View and download':'Состав и скачивание';
+  link.textContent=uiEnglish()?'View and download (RU)':'Состав и скачивание';
   row.append(title,link);
   $('#folder').closest('.srow')?.before(row);
  const b=document.createElement('button');b.type='button';b.className='chip pd-ui-label';b.id='library-storage';b.textContent=tr('Хранилище');b.onclick=()=>{$<HTMLDialogElement>('#library-dialog').close();storageManager?.open();};
@@ -2432,7 +2490,7 @@ const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,
   enabled:(id,on)=>{const i=sources.findIndex(s=>s.id===id);if(i<0)return;enabled[i]=on;if(on)off.delete(id);else off.add(id);store.set('off',JSON.stringify([...off]));applyLibraryChange();},
   favorite:id=>{if(fav.has(id))fav.delete(id);else fav.add(id);saveFav();if(lay.scope===FAV_SCOPE&&!favCount())lay.scope='';saveLayout(lay);applyLibraryChange();},
   duplicates:()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();showDups();},
-  activate:id=>{if(!collection(id))return;lay.scope=id;saveLayout(lay);renderScope();renderDicts();if(q.value.trim())void renderSug();else if(platinumPreview)reshow();},
+  activate:id=>{if(collection(id))chooseSearchScope(id);},
   collectionsChanged:()=>{
     const active=lay.scope.startsWith('lib:');
     if(active&&!collection(lay.scope)){lay.scope='';saveLayout(lay);}
@@ -2440,8 +2498,7 @@ const library=attachLibrary($<HTMLDialogElement>('#library-dialog'),libraryRows,
     if(active){
       renderDicts();refreshThematicMentions();
       // Recompute any visible/pending result using the current scope, preserving new input.
-      if(!out.hidden&&shownWord&&out.querySelector('.result,.article-loading'))void show(shownWord,morphologyQuery||shownWord,undefined,shownFromReader?.localReader?{...shownFromReader}:undefined,true);
-      if(q.value.trim())void renderSug();
+      refreshSearchScope();
     }
   }
 });
@@ -2454,7 +2511,59 @@ async function compareLookup(word:string,language:string):Promise<ConceptResult>
   if(snapshot!==sources)return {articles:[],searched,unavailable:true};
   return {searched,articles:found.flatMap(part=>part.entries.map(e=>({sourceId:snapshot[part.dict].id,source:dictName(part.dict),heading:e.h,text:articleText(e.html)})))};
 }
-const concept=attachConceptCompare($<HTMLDialogElement>('#concept-dialog'),compareLookup,w=>{frenchProfile.close(false);void show(w);});
+const concept=attachConceptCompare($<HTMLDialogElement>('#concept-dialog'),compareLookup,(w,localReader)=>{
+  frenchProfile.close(false);
+  void show(w,w,undefined,localReader?{localReader:true}:undefined);
+});
+function articleSeed():ConceptSeed|undefined{
+  if(out.hidden||!shownWord||!out.querySelector('.result:not(.ft) h1'))return;
+  const i=Number(out.dataset.pdCurrentDict??out.querySelector<HTMLElement>('.result > .card .body[data-dict]')?.dataset.dict);
+  const m=sources[i]?sourceMeta(i).value:undefined;
+  let language=m?.from??(lay.scope.startsWith('auto:')?lay.scope.slice(5):undefined);
+  if(m?.bidirectional&&m.from!==m.to){
+    const scripts:Record<string,RegExp>={ru:/\p{Script=Cyrillic}/u,grc:/\p{Script=Greek}/u};
+    const matches=(code:string)=>(scripts[code]??/\p{Script=Latin}/u).test(shownWord);
+    if(matches(m.to)&&!matches(m.from))language=m.to;
+    else if(!matches(m.from)||matches(m.to))language=undefined;
+  }
+  return {word:shownWord,language,localReader:shownFromReader?.localReader};
+}
+function searchSeed():ConceptSeed|undefined{
+  if(readerWord)return {word:readerWord,language:readerWordLanguage,localReader:privateReader};
+  const word=q.value.trim();
+  if(!word||textMode)return articleSeed();
+  const lang=lay.scope.slice('auto:'.length);
+  return {word,language:lay.scope.startsWith('auto:')?lang:undefined};
+}
+function openComparison(fromArticle=false){
+  closeDrawer();
+  const profile=fromArticle?undefined:frenchProfile.current();
+  if(profile)concept.open({...profile,localReader:privateReader&&!!(readerWord||shownFromReader?.localReader)});
+  else concept.open(fromArticle?articleSeed():searchSeed());
+}
+function openAnalysis(fromArticle=false){
+  closeDrawer();
+  const seed=fromArticle?articleSeed():searchSeed();
+  const language=isProfileLanguage(seed?.language)?seed.language:'fr';
+  const active=frenchProfile.current();
+  if(!fromArticle&&active){$('#fr-language')?.focus();return;}
+  const word=(fromArticle||seed?.word===shownWord&&!q.value.trim())?morphologyQuery||seed?.word||'':seed?.word||'';
+  if(active?.language===language&&active.word===word){
+    $('#fr-panel .fr-search input').focus();return;
+  }
+  frenchProfile.toggle(word,language,true);
+}
+function attachArticleActions(heading:HTMLElement){
+  const bar=document.createElement('div');bar.className='pd-article-tools';
+  heading.before(bar);bar.append(heading);
+  const actions=document.createElement('div');bar.append(actions);
+  for(const action of ['analyse','compare']){
+    const button=document.createElement('button');button.type='button';button.className='chip';button.dataset.articleAction=action;
+    button.textContent=action==='analyse'?(uiEnglish()?'Analyse word':'Разбор слова'):tr('Сравнить');
+    button.onclick=()=>action==='analyse'?openAnalysis(true):openComparison(true);
+    actions.append(button);
+  }
+}
 const profileTriggers=Object.fromEntries(profileLanguages.map(lang=>[lang,$<HTMLButtonElement>('#'+lang+'-open')])) as Record<ProfileLanguage,HTMLButtonElement>;
 const tableauLookup:TableauLookup={
   generation:()=>thematicGeneration,
@@ -2512,7 +2621,7 @@ for(const button of document.querySelectorAll<HTMLButtonElement>('[data-workspac
       case 'reader':frenchProfile.close(false);if(workspace.dataset.reader!=='reading')$('#reader-open').click();break;
       case 'fr':case 'de':case 'en':case 'la':case 'grc':frenchProfile.toggle(readerWord||q.value.trim()||morphologyQuery,button.dataset.workspaceAction);break;
       case 'library':frenchProfile.close(false);closeDrawer();library.open();break;
-      case 'compare':closeDrawer();concept.open();break;
+      case 'compare':openComparison();break;
     }
   };
 }
@@ -2528,7 +2637,7 @@ if (privateMode) {
     control.disabled = true;
     control.title = tr('Недоступно в серверной версии');
   }
-  $('#helplink').removeAttribute('href');
+
 }
 async function openCardSource(c:Flashcard){
  const location=readingLocation(c.sourceId);
@@ -2611,7 +2720,7 @@ if(coverage&&coverageClassic)coverageClassic.onclick=openStudyBook;else coverage
 renderRecent();
 if(!desktopMode)installInterfaceSwitch(platinumPreview);
 if(!privateMode&&!desktopMode)installPublicAnalyticsSettings();
-installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},setDictionariesEnabled,setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined,()=>sources,async(id,offset,quote)=>{
+installPlatinum(privateMode,()=>{frenchProfile.close(false);$('#reader-close').click();closeDrawer();q.blur();},()=>{closeDrawer();library.openList();},openAnalysis,setDictionariesEnabled,setLook,()=>lookId,card=>{const i=Number(card.querySelector<HTMLElement>('.body')?.dataset.dict);if(!Number.isInteger(i)||!sources[i])return;useDict(i,true);clickedCard=card;closeDrawer();anchorArticle(sourceOf(card));},flashcards,readerAvailable,coverage?openStudyBook:undefined,()=>sources,async(id,offset,quote)=>{
  if(!readerAvailable)return false;
  if(privateReader&&!readerStarting)readerStarting=initializeReader();
  const reader=await readerStarting;

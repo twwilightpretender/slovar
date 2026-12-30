@@ -1,3 +1,5 @@
+import type {DesktopLookup} from './desktop-find';
+import {resumeTarget} from './reading-resume';
 import {genreEnglish,levels,readingMinutes} from '../editions/metadata';
 import {label as t} from './reader-appearance';
 import {itemsOf} from './reader-shelf';
@@ -20,8 +22,7 @@ interface Actions {
   showShelf:(view:'books'|'stats')=>Promise<void>;
   showBooks:(id?:string)=>Promise<void>;
   leave:()=>void;
-  lookup:(text:string)=>Promise<{heading:string;source:string;text:string}[]|null>;
-  showEntry:(text:string)=>void;
+  lookup:DesktopLookup;
   reviewOne?:(id:string)=>void;
 }
 export {readingMinutes};
@@ -175,7 +176,10 @@ export function desktopStart(a:Actions){
     bar.replaceChildren();
     for(const key of labels){
       if(pref[key]==='off')continue;
-      const b=el('button',titles[key][en?1:0]);b.dataset.shortcut=key;
+      const target=key==='continueBook'?resumeTarget(en):undefined;
+      if(key==='continueBook'&&!target)continue;
+      const title=target?(en?'Continue · ':'Продолжить · ')+target.title:titles[key][en?1:0];
+      const b=el('button',title);b.dataset.shortcut=key;b.title=title;
       b.onclick=()=>void Promise.resolve(commands[key]()).catch(failed);
       bar.append(b);
     }

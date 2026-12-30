@@ -87,7 +87,7 @@
 .pd-report .pd-study-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0}
 .pd-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--line);background:var(--panel);padding:12px 0}
 .pd-week>div{align-self:end;text-align:center}
-.pd-week i{display:block;margin:4px auto;background:var(--accent);width:45%;min-height:2px}
+.pd-week i{display:block;margin:4px auto;background:var(--accent);width:45%}
 .pd-week small{color:var(--muted)}
 #pd-card-workspace[open] .pd-study-breakdown button{font:16px Georgia,serif;margin:4px}
 #pd-card-workspace[open] .pd-study-breakdown p{display:flex;flex-wrap:wrap;justify-content:space-between}
@@ -125,8 +125,14 @@
 #pd-card-workspace[open] .pd-practice-tools button{border:0;background:transparent;color:var(--muted);padding:6px;margin:0}
 #pd-card-workspace[open] .pd-practice-tools button:hover{color:var(--text);background:var(--panel)}
 #pd-card-workspace[open] .pd-practice-tools button.pd-step{font:24px/1 system-ui;min-width:44px}
-.pd-practice-tools button.pd-step:first-child{margin-right:auto!important}
-.pd-practice-tools button.pd-step:last-child{margin-left:auto!important}
+.pd-practice-actions{flex:1;min-width:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px}
+#pd-card-workspace[open] .pd-practice-tools:has(.pd-step){flex-wrap:nowrap}
+#pd-card-workspace[open] .pd-practice-actions button{white-space:normal;overflow-wrap:anywhere;min-height:40px}
+#pd-card-workspace[open] .pd-practice-tools .pd-rating-mode{flex-basis:100%}
+#pd-card-workspace[open] .pd-listen::before{
+ content:"";display:inline-block;width:17px;height:17px;vertical-align:-3px;margin-right:6px;background:currentColor;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M1 6h3l5-4v14l-5-4H1z'/%3E%3Cpath d='M11 6q3 3 0 6M13 3q6 6 0 12' stroke='black' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") center/contain no-repeat
+}
 #pd-card-workspace[open] .pd-finished{text-align:center;padding:24px}
 .pd-finished img{width:64px;height:80px}
 .pd-finished button{margin:4px}
@@ -213,3 +219,9 @@
 }
 #pd-card-workspace[open] .pd-preview dd{white-space:pre-line}
 #pd-card-workspace[open] .pd-preview dl{max-height:min(56dvh,420px);overflow:auto;padding-right:6px}
+
+#pd-card-workspace[open] .pd-report summary{cursor:pointer;padding:10px 0}
+#pd-card-workspace[open] .pd-study-stats small,#pd-card-workspace[open] .pd-study-stats strong{overflow-wrap:anywhere}
+#pd-card-workspace[open] .pd-report .pd-empty-report{margin:24px 0}
+#pd-card-workspace[open] .pd-report .pd-empty-report p{margin-block:12px}
+#pd-card-workspace[open] .pd-report .pd-empty-report button{margin-right:12px}

@@ -206,7 +206,10 @@ export function lockedCopies(box:HTMLDialogElement,flush:()=>Promise<boolean>){
   action.type='button';action.id='desktop-locked';action.onclick=open;
   action.setAttribute('aria-label',t('Открыть копию с паролем','Open password-protected backup'));
   action.setAttribute('aria-haspopup','dialog');
-  entry.append(el('span',t('Копия с паролем','Password-protected backup')),action);
-  document.getElementById('desktop-data')?.append(entry);
+  const caption=el('span',t('Копия с паролем','Password-protected backup'));
+  caption.append(el('small',t('«Весь учебный профиль» сохраняет книги, заметки, карточки, прогресс и настройки в .pdbak. Словари подключаются отдельно. Сохраните пароль.',
+    'Full learning profile saves books, notes, cards, progress and settings in a .pdbak file. Reconnect dictionaries separately. Keep the password safe.')));
+  entry.append(caption,action);
+  document.getElementById('desktop-data')?.querySelector('#desktop-auto-backup')?.closest('.srow')?.before(entry);
   return open;
 }

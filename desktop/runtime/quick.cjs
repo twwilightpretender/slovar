@@ -115,6 +115,15 @@ function installQuick({getWindow,allowed}){
     pinned=mini.isAlwaysOnTop();
     paint();
   });
+  ipcMain.on('quick:select',(event,id,index)=>{
+    const main=getWindow();
+    if(!fromPopup(event)||!main||main.isDestroyed()||model.status!=='results'||id!==request||
+      !Number.isInteger(index)||index<0||index>=model.entries.length)return;
+    if(main.isMinimized())main.restore();
+    mini.hide();
+    main.show();main.focus();
+    main.webContents.send('quick:selected',id,index);
+  });
   ipcMain.on('quick:reply',(event,id,rows)=>{
     try{allowed(event);}catch{return;}
     if(id!==request||!mini||model.status!=='loading')return;

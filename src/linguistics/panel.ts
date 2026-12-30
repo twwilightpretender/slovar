@@ -1,8 +1,8 @@
-import {packageProgress,tr} from '../ui/locale';
+import {packageProgress,tr,uiEnglish} from '../ui/locale';
 import {attachTableaux,type TableauLookup} from '../ui/robert-tableaux';
 import {showEnglishLexical,type EnglishLexSection,type UsageLookup} from './en-lex-panel';
 import { analyseLanguage, verbEvidence,deLexicon } from './client';
-import { languages,isProfileLanguage,type ProfileLanguage } from './languages';
+import { languages,isProfileLanguage,profileLanguages,type ProfileLanguage } from './languages';
 import { languagePackages } from './language-modules';
 import { englishCard } from './en-panel';
 import { englishPackage } from './en-package';
@@ -324,6 +324,28 @@ const profileSections = [
 ] as const;
 type Section = typeof profileSections[number]['id'];
 
+// Keep the full language toolbar in Classic. The compact profile uses the
+// same search form, routes and package controls as the original panel.
+function compactProfile(panel:HTMLElement,result:HTMLElement){
+  if(document.documentElement.dataset.platinum!=='1')return;
+  const picker=document.createElement('select');
+  picker.id='fr-language';
+  picker.setAttribute('aria-label',tr('Язык лингвистического профиля'));
+  for(const id of profileLanguages)picker.add(new Option(tr(languages[id].name),id));
+  panel.querySelector('.fr-languages')!.remove();
+  const actions=panel.querySelector<HTMLElement>('.fr-actions')!;
+  actions.prepend(actions.querySelector('.fr-close')!,picker);
+  panel.querySelector('.fr-search')!.classList.remove('sbox');
+  const tabs=panel.querySelector<HTMLElement>('.workspace-tabs')!;
+  tabs.querySelector('[data-workspace-action=dictionary]')!.remove();
+  const compare=tabs.querySelector<HTMLButtonElement>('[data-workspace-action=compare]')!;
+  compare.textContent=uiEnglish()?'Compare concepts':'Сравнить понятия';
+  compare.classList.add('fr-compare');
+  tabs.prepend(compare);
+  result.after(tabs);
+  return picker;
+}
+
 export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguage,HTMLButtonElement>, openLemma:(lemma:string,query:string)=>void,
   lookupThesauri:(word:string,language?:string)=>Promise<LocalThesaurusResult>, thematic: ThematicLookup, usage:UsageLookup, tableaux:TableauLookup, serverOnly=false) {
   const input=panel.querySelector('input')!;
@@ -339,6 +361,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
   let dictionaryWord='';
   let completedWord='';
   let language:ProfileLanguage='fr';
+  const picker=compactProfile(panel,result);
   const shell=profileShell(panel,triggers.fr,()=>sequence++,Object.values(triggers).filter(b=>b!==triggers.fr),()=>triggers[language]);
   const notice=panel.querySelector<HTMLElement>('.en-notice-text')!;
   for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-en-notice]'))button.onclick=async()=>{
@@ -351,6 +374,7 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
     if(language===next)return;
     sequence++; completedWord='';language=next;section='morphology';
     panel.dataset.language=next;
+    if(picker)picker.value=next;
     for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-profile-language]'))button.setAttribute('aria-pressed',String(button.dataset.profileLanguage===next));
     panel.querySelector<HTMLElement>('#fr-title')!.textContent=tr(languages[next].title);
     input.setAttribute('aria-label',tr(languages[next].input));
@@ -363,6 +387,9 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
     section=next;
     for (const button of navigation.querySelectorAll<HTMLButtonElement>('button')) {
       button.setAttribute('aria-pressed',String(button.dataset.section===section));
+      if(picker&&button.dataset.section===section){
+        navigation.scrollLeft=button.offsetLeft-(navigation.clientWidth-button.offsetWidth)/2;
+      }
     }
     for (const block of result.querySelectorAll<HTMLElement>('[data-profile-section]')) {
       block.hidden=block.dataset.profileSection!==section;
@@ -569,16 +596,20 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
       if(id===sequence)message(tr('Не удалось открыть французский пакет. ')+String(error));
     }
   }
-  for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-profile-language]'))button.onclick=()=>{
-    const next=button.dataset.profileLanguage;
+  function chooseLanguage(next?:string){
     if(!isProfileLanguage(next)||next===language)return;
     setLanguage(next);shell.refresh();void search('morphology');
-  };
+  }
+  if(picker)picker.onchange=()=>chooseLanguage(picker.value);
+  else for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-profile-language]')){
+    button.onclick=()=>chooseLanguage(button.dataset.profileLanguage);
+  }
   update.onclick=()=>{if(!update.disabled)void setup()};
   updateNeeded.onclick=update.onclick;
   panel.querySelector('form')!.onsubmit=event=>{event.preventDefault();void search(section)};
   return {
     close: shell.hide,
+    current:()=>shell.visible?{language,word:input.value.trim()}:undefined,
     openTableaux,
     analyseClassical(word:string,lang:'la'|'grc'){
       setLanguage(lang);
@@ -586,17 +617,17 @@ export function attachProfile(panel: HTMLElement, triggers:Record<ProfileLanguag
       input.value=dictionaryWord=word;
       void search('morphology');
     },
-    toggle(word: string, nextLanguage:ProfileLanguage='fr') {
-      if(shell.visible && language===nextLanguage) {shell.hide();return;}
+    toggle(word: string, nextLanguage:ProfileLanguage='fr', forceWord=false) {
+      if(shell.visible && language===nextLanguage && !forceWord) {shell.hide();return;}
       const changed=language!==nextLanguage;
       setLanguage(nextLanguage);
       if(shell.visible)shell.refresh();else shell.open();
-      const next=changed?(word || input.value):word && word!==dictionaryWord ? word : input.value || word;
+      const next=changed||forceWord?(word || input.value):word && word!==dictionaryWord ? word : input.value || word;
       dictionaryWord=word;
       input.value=next;
       if(shell.overlay && next)panel.querySelector<HTMLElement>('#fr-title')?.focus({preventScroll:true});
       else input.focus({preventScroll:true});
-      if(next.trim()!==completedWord || !completedWord)void search('morphology');
+      if(forceWord || next.trim()!==completedWord || !completedWord)void search('morphology');
     },
     follow(word: string) {
       if(!shell.visible || !word || section==='tableaux') return;

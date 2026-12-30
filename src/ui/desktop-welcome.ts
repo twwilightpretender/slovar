@@ -120,10 +120,10 @@ export function installDesktopWelcome(actions:Actions){
    'Save two backups in your browser, then open them here one at a time.')));
   const steps=el('ol');
   for(const [title,description] of [
-   [say('Карточки и прогресс','Cards and progress'),say('Моя полка → Перенос карточек и прогресса → Скачать копию.',
-    'My bookshelf → Move cards and progress → Download a copy.')],
-   [say('Книги и заметки','Books and notes'),say('Читалка → меню «⋯» → Личный исследовательский архив → Скачать архив.',
-    'Reader → “⋯” menu → Personal research archive → Download archive.')],
+   [say('Карточки и прогресс','Cards and progress'),say('Мой прогресс → Перенос карточек и прогресса → Скачать копию.',
+    'My progress → Move cards and progress → Download a copy.')],
+   [say('Книги и заметки','Books and notes'),say('Читать файл → меню «⋯» → Личный исследовательский архив → Скачать архив.',
+    'Read a file → “⋯” menu → Personal research archive → Download archive.')],
   ]){
    const item=el('li');item.append(el('strong',title),el('p',description));steps.append(item);
   }

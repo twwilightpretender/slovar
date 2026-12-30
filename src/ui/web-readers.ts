@@ -52,12 +52,13 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
    return true;
   }catch{notice.textContent=warning;return false;}
  }
- const filters=el('div','','wr-filters');
+ const filters=el('div','','wr-filters'),advanced=el('div','','wr-more');
+ advanced.id='wr-more';advanced.hidden=true;
  function select(id:string,label:string,items:string[][]){
   const field=el('select');field.id='wr-'+id;field.setAttribute('aria-label',label);
   field.add(new Option(label,''));
   for(const [key,name] of items)field.add(new Option(name,key));
-  field.onchange=()=>paint();filters.append(field);return field;
+  field.onchange=()=>paint();return field;
  }
  const lang=select('lang',t('Все языки','All languages'),[['en','English'],['fr','Français'],['de','Deutsch']]);
  const level=select('level',t('Все уровни','All levels'),levels.filter(l=>editions.some(b=>b.level===l)).map(l=>[l,'≈ '+l]));
@@ -65,8 +66,15 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
  const time=select('time',t('Время','Time'),[1,2,5,10].map(n=>[String(n),t('До '+n+' мин','≤ '+n+' min')]));
  const authors=select('author',t('Все авторы','All authors'),[...seen].sort().map(a=>[a,a]));
  const search=el('input');search.type='search';search.id='wr-search';search.maxLength=100;
- search.placeholder=t('Название или автор','Title or author');search.setAttribute('aria-label',search.placeholder);
- search.oninput=()=>paint();filters.append(search);
+ search.placeholder=t('Автор, название','Title or author');search.setAttribute('aria-label',search.placeholder);
+ search.oninput=()=>paint();
+ const more=button('',()=>{
+  advanced.hidden=!advanced.hidden;
+  more.setAttribute('aria-expanded',String(!advanced.hidden));
+ });
+ more.id='wr-extra';more.setAttribute('aria-controls',advanced.id);more.setAttribute('aria-expanded','false');
+ advanced.append(level,subject,authors);
+ filters.append(lang,time,search,more,advanced);
  const info=el('div','','wr-info'),list=el('div','','wr-list'),results=el('span'),reset=button(t('Сбросить','Reset'),()=>{
   for(const field of [lang,level,subject,time,authors,search])field.value='';
   unfinished.setAttribute('aria-pressed','false');paint();
@@ -76,11 +84,42 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
  });
  unfinished.setAttribute('aria-pressed','false');results.setAttribute('role','status');
  info.append(results,unfinished,reset);
+ const featured=el('div','','wr-featured'),choice=button('',()=>{},'wr-choice');
+ const another=button(t('Другой','Another'),()=>{},'wr-another');
+ choice.setAttribute('aria-live','polite');
+ featured.append(choice,another);
+ const day=Math.floor(Date.now()/86400000);
  const reviews=new Map<string,number>();
- let selected=initial,offset=0;
+ let selected=initial,offset=0,viaChoice=false;
+ function recommend(matches:typeof indexed){
+  featured.hidden=!matches.length;
+  choice.classList.remove('wr-continue');
+  if(!matches.length)return;
+  const last=platinumPreference('pd-readers-last','');
+  let index=matches.findIndex(({book})=>book.id===last);
+  if(index<0){
+   // Rotate the suggestion, favouring unread texts outside the first visible
+   // rows. Never change the reader's language or other filters.
+   const unread=matches.filter(({book})=>!read(book));
+   const pool=unread.length?unread:matches;
+   const start=pool.length>8?4:0;
+   index=matches.indexOf(pool[start+day%(pool.length-start)]);
+  }
+  const render=()=>{
+   const {book:b,time:m}=matches[index],resume=b.id===last;
+   const intro=resume?t('Продолжить','Continue'):t('Читать','Read now');
+   const title=el('strong',b.title);title.lang=b.language;
+   choice.classList.toggle('wr-continue',resume);
+   choice.replaceChildren(el('small',intro+' · '+b.language.toUpperCase()+' · '+b.level+' · '+m+t(' мин',' min')),title,el('span',b.author));
+   choice.onclick=()=>story(b,true);
+  };
+  another.hidden=matches.length===1;
+  another.onclick=()=>{index=(index+1)%matches.length;render();};
+  render();
+ }
  function progress(b:Edition){
   const graded=Math.min(10,reviews.get(b.lesson.title)??0),known=count(flags(b));
-  const parts=[read(b)?t('✓ Прочитано','✓ Read'):'',known?t('Знаю ','Known ')+known+'/10':'',
+  const parts=[read(b)?t('✓ Прочитано','✓ Read'):'',known?t('В тексте знаю ','Known here ')+known+'/10':'',
    graded?t('Оценено ','Rated ')+graded+'/10':''];
   return parts.filter(Boolean).join(' · ');
  }
@@ -92,9 +131,12 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
     if(option.disabled&&option.selected)field.value='';
    }
   }
+  const activeFilters=[level,subject,authors].filter(field=>field.value);
+  more.textContent=t('Ещё фильтры','More filters')+(activeFilters.length?' · '+activeFilters.length:'');
   const matches=indexed.filter(({book:b,time:m,needle})=>
    (!lang.value||b.language===lang.value)&&(!level.value||b.level===level.value)&&
    (!subject.value||b.theme===subject.value)&&(!authors.value||b.author===authors.value)&&(!time.value||m<=Number(time.value))&&(!pending||!read(b))&&(!q||needle.includes(q)));
+  recommend(q?[]:matches);
   list.replaceChildren();reset.disabled=!(q||lang.value||level.value||subject.value||time.value||authors.value||pending);
   results.textContent=t('Тексты','Texts')+' · '+matches.length;
   for(const {book:b,index,time:m} of matches){
@@ -116,19 +158,18 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
    for(const c of readFlashcards())if(c.reviews>0)reviews.set(c.deck,(reviews.get(c.deck)??0)+1);
   }catch{notice.textContent=t('Не удалось загрузить оценки карточек.','Unable to load card ratings.');}
   const summary=el('div','','wr-summary'),done=editions.filter(read).length,known=editions.reduce((n,b)=>n+count(flags(b)),0);
-  summary.append(el('span',t('Прочитано ','Read ')+done+' / '+editions.length+'  ·  '+t('Знаю ','Known ')+known+' / '+editions.length*10));
-  const last=editions.find(b=>b.id===platinumPreference('pd-readers-last',''));
-  if(last)summary.append(button(t('Продолжить · ','Continue · ')+last.title,()=>story(last),'wr-continue'));
+  summary.append(el('span',t('Прочитано ','Read ')+done+'/'+editions.length+'  ·  '+t('В уроках знаю ','Known in lessons ')+known+'/'+editions.length*10));
   const storage=privateMode?t('Прогресс сохраняется в аккаунте.','Progress is saved to your account.'):
    t('Прогресс хранится в этом браузере.','Progress stays in this browser.');
   summary.append(el('small',storage,'wr-footnote'));
-  body.replaceChildren(summary,filters,info,list);paint();
+  body.replaceChildren(summary,filters,featured,info,list);paint();
   body.scrollTop=restore?offset:0;
-  const previous=restore&&selected?list.querySelector<HTMLButtonElement>('[data-id="'+selected+'"]'):null;
+  const previous=restore&&selected?(viaChoice&&!featured.hidden?choice:list.querySelector<HTMLButtonElement>('[data-id="'+selected+'"]')):null;
   (previous||heading).focus({preventScroll:true});
   if(previous)previous.scrollIntoView({block:'nearest'});
  }
- function story(b:Edition){
+ function story(b:Edition,fromChoice=false){
+  viaChoice=fromChoice;
   selected=b.id;offset=body.scrollTop;back.hidden=false;
   heading.textContent=b.language.toUpperCase()+' · '+b.level+' · '+minutes(b)+t(' мин',' min');
   if(platinumPreference('pd-readers-last','')!==b.id)void save('pd-readers-last',b.id);
@@ -170,9 +211,15 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
    credit.append(link);
   }
   const vocab=el('section','','wr-vocab'),practice=el('div','','wr-practice');
-  const counter=el('strong'),check=button(t('Проверить слова','Practise here'),()=>train(), 'wr-check');
+  const counter=el('strong'),check=button(t('Проверить себя здесь','Practise here'),()=>train(), 'wr-check');
   check.id='wr-check';
-  const study=button(t('Учить слова','Study words')+' · 10',async()=>{
+  let missing:number|undefined;
+  // Use the importer's own exact-match rules, including earlier lesson revisions.
+  // Re-plan on click in case another tab has edited the deck.
+  try{if(flashcardsAvailable())missing=planLesson(studyStorage(),b.lesson).added;}catch{/* Reading remains available. */}
+  const caption=missing===undefined?t('К карточкам','Go to cards'):
+   missing===0?t('Открыть набор','Open deck'):t('Добавить '+missing+' в карточки','Add '+missing+' to flashcards');
+  const study=button(caption,async()=>{
    if(busy)return;
    busy=study.disabled=back.disabled=close.disabled=true;
    try{
@@ -183,7 +230,7 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
     window.dispatchEvent(new Event('pd-study-restored'));
     modal.close();start(plan.deck,b.id);
    }catch{
-    notice.textContent=t('Не удалось открыть набор. Проверь соединение и место для личных карточек. Можно тренироваться через «Проверить слова».',
+    notice.textContent=t('Не удалось открыть набор. Проверь соединение и место для личных карточек. Можно выбрать «Проверить себя здесь».',
      'Could not open this deck. Check your connection and personal card storage. You can still practise here.');
    }finally{busy=study.disabled=back.disabled=close.disabled=false;}
   },'wr-primary');
@@ -219,14 +266,20 @@ export function showReaders(launcher:HTMLDialogElement,en:boolean,privateMode:bo
    check.hidden=true;show();
   }
   refresh();
-  const headingWords=el('div','','wr-actions');headingWords.append(counter,check);
+  const headingWords=el('div','','wr-actions'),knownHere=el('div');
+  knownHere.append(el('small',t('В этом тексте','In this text')),counter);
+  headingWords.append(knownHere,check);
   const glossary=el('details'),words=el('dl');
   for(const c of b.lesson.cards){const dt=el('dt',c.front);dt.lang=b.language;words.append(dt,el('dd',c.back));}
   glossary.append(el('summary',t('Слова, переводы и цитаты','Words, translations and quotes')),words);
-  vocab.append(headingWords,practice,glossary);
+  const tracking=privateMode?t('Отметки урока хранятся в аккаунте.','Lesson marks stay in your account.'):
+    t('Отметки урока хранятся в этом браузере.','Lesson marks stay in this browser.');
+  vocab.append(headingWords,el('small',tracking+' '+t('В карточках — отдельное расписание повторений.','Flashcards have a separate review schedule.'),'wr-footnote'),practice,glossary);
   const footer=el('div','','wr-bar');
-  footer.append(el('small',t('Добавить в карточки для повторения','Save to flashcards for review')),study);
-  page.append(el('small',b.author+' · '+b.year+' · '+theme(b)),title,actions,copy,quiz,vocab,credit);
+  const status=missing===undefined?t('Повторение','Review'):missing===0?t('Все слова в наборе','All cards saved'):
+   missing===b.lesson.cards.length?t('Повторение','Review'):t('В наборе уже ','Already saved ')+(b.lesson.cards.length-missing);
+  footer.append(el('small',status),study);
+  page.append(el('small',b.author+' · '+b.year+' · '+theme(b)),title,credit,actions,copy,quiz,vocab);
   body.replaceChildren(page,footer);body.scrollTop=0;heading.focus({preventScroll:true});
  }
  document.body.append(modal);modal.showModal();

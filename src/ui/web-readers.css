@@ -28,11 +28,19 @@
 #pd-readers .wr-summary,#pd-readers .wr-info,#pd-readers .wr-actions,#pd-readers .wr-bar{
  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
 }
-#pd-readers .wr-summary{color:var(--accent);font-weight:600;margin-bottom:12px}
-#pd-readers .wr-summary .wr-footnote{font-weight:400;width:100%}
-#pd-readers .wr-summary button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pd-readers .wr-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#pd-readers .wr-filters :is(#wr-author,input){grid-column:span 2}
+#pd-readers .wr-summary{color:var(--accent);font-size:14px;font-weight:600;margin-bottom:12px;row-gap:2px}
+#pd-readers .wr-summary .wr-footnote{font-weight:400}
+#pd-readers .wr-filters,#pd-readers .wr-more{display:grid;grid-template-columns:1fr .9fr 1.6fr 1fr;gap:8px}
+#pd-readers .wr-more{grid-column:1/-1;grid-template-columns:1fr .9fr 2.6fr}
+#pd-readers #wr-extra{font-size:14px}
+#pd-readers #wr-extra[aria-expanded=true]{background:var(--accent-soft);border-color:var(--accent)}
+#pd-readers .wr-featured{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;border-left:3px solid var(--accent);background:var(--accent-soft)}
+#pd-readers .wr-choice{display:grid;gap:2px;flex:1;background:none;border:0;text-align:left;padding:4px 0}
+#pd-readers .wr-choice:hover strong{text-decoration:underline}
+#pd-readers .wr-choice strong{font:700 21px/1.2 Georgia,serif}
+#pd-readers .wr-choice span{font-size:14px;font-weight:400}
+#pd-readers .wr-choice small{font-size:13px;color:var(--accent)}
+#pd-readers .wr-another{flex:none;font-size:14px}
 #pd-readers .wr-info{margin:8px 0;font-size:14px}
 #pd-readers .wr-info span{margin-right:auto}
 #pd-readers .wr-info button{font-size:14px;background:transparent;padding:5px 8px;min-height:38px;border-color:transparent;color:var(--accent)}
@@ -66,18 +74,21 @@
 #pd-readers dt{font-weight:bold;font-family:Georgia,serif;font-size:19px}
 #pd-readers dd{white-space:pre-line;margin:0 0 14px}
 #pd-readers .wr-vocab .wr-actions{justify-content:space-between}
+#pd-readers .wr-vocab .wr-actions>div{display:grid}
+#pd-readers .wr-vocab .wr-footnote{display:block;margin-block:8px}
 #pd-readers .wr-practice:not(:empty){padding:12px 0;display:grid;gap:10px;text-align:center}
 #pd-readers .wr-practice strong{font:700 25px/1.25 Georgia,serif}
 #pd-readers .wr-practice p{margin:0;white-space:pre-line}
 #pd-readers .wr-practice button{flex:1}
-#pd-readers .wr-credit{font-size:14px}
+#pd-readers .wr-credit{font-size:14px;margin:-12px 0 6px}
 #pd-readers .wr-credit a{color:var(--accent)}
 #pd-readers .wr-bar{
  position:sticky;bottom:0;padding:10px 20px max(10px,env(safe-area-inset-bottom));background:var(--panel);
  border-top:1px solid var(--line);flex-wrap:nowrap
 }
 #pd-readers .wr-bar small{font-size:14px}
-#pd-readers button.wr-primary{flex:none;color:#fff;background:#22584e;border-color:#153e37}
+#pd-readers button.wr-primary{color:#fff;background:#22584e;border-color:#153e37}
+#pd-readers .wr-bar button{flex:0 1 auto}
 @media(min-width:730px){
  #pd-readers .wr-text:has(.wr-russian:not([hidden])){grid-template-columns:1fr 1fr}
  #pd-readers .wr-russian{padding:0 0 0 20px;margin-top:0;background:transparent;border:0;border-left:1px solid var(--line)}
@@ -97,9 +108,21 @@
  #pd-readers .wr-text{font-size:19px}
  #pd-readers .wr-actions button{padding-inline:8px;font-size:14px}
 }
-@media(max-width:585px){
- #pd-readers .wr-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
- #pd-readers select{padding-inline:6px}
+@media(max-width:730px){
+ #pd-readers .wr-filters,#pd-readers .wr-more{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pd-readers #wr-author{grid-column:1/-1}
+ #pd-readers .wr-filters :is(input,select){padding-inline:6px}
+ #pd-readers .wr-featured{padding-inline:9px}
+ #pd-readers .wr-choice strong{font-size:18px}
+ #pd-readers .wr-another{padding-inline:7px}
+ #pd-readers .wr-bar button{font-size:14px;padding-inline:8px}
+}
+@media(max-width:380px){
+ #pd-readers #wr-extra,#pd-readers #wr-search{font-size:13px;padding-inline:5px}
+ #pd-readers .wr-summary,#pd-readers .wr-summary .wr-footnote{font-size:13px}
+ #pd-readers .wr-bar{gap:4px}
+ #pd-readers .wr-vocab .wr-actions{gap:4px}
+ #pd-readers .wr-vocab{padding:10px}
 }
 @media(max-height:450px){
  #pd-readers .wr-bar,#pd-readers>header{padding-block:4px}

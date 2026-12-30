@@ -55,14 +55,14 @@ export function calendarPanel(dialog:HTMLDialogElement,english:boolean,icon:(ind
  const controls=el('div','','pd-calendar-steps');
  const today=button(say('Сегодня','Today'),()=>{offset=0;draw();});
  controls.append(range,previous,today,next);
- const legend=el('p','','pd-calendar-key');legend.append(say('Меньше','Less'));
- for(let i=0;i<5;i++){
-  const swatch=el('i');swatch.dataset.level=String(i);legend.append(swatch);
+ const legend=el('p','','pd-calendar-key');
+ for(const [i,range] of ['0','1–4','5–14','15–29','30+'].entries()){
+  const swatch=el('i'),item=el('span');swatch.dataset.level=String(i);
+  item.append(swatch,range);legend.append(item);
  }
- legend.append(say('Больше','More'));
  readout.setAttribute('role','status');
- const description=el('small',say('1 балл за оценку или минуту чтения. Квадраты темнеют при 1, 5, 15 и 30 баллах. Выбери день, чтобы узнать подробности.',
- 'One point per rating or minute read. Cells darken at 1, 5, 15 and 30 points. Select a day for details.'));
+ const description=el('small',say('1 балл за оценку или полную минуту чтения. Выбери день, чтобы узнать подробности.',
+ 'One point per rating or full minute read. Select a day for details.'));
  const note=el('small',say('Дни рассчитаны по сохранённой истории. Карточка хранит до 21 дня занятий в тематическом наборе и до 90 дней в личном. Слова считаются один раз для каждого языка. После «Снова» слово вернётся в зачёт при следующем успешном ответе.',
  'Days reflect saved history. Each topic card stores up to 21 study days and each personal card up to 90. Words count once per language. After “Again” a successful recall counts the word again.'));
  const warning=el('p',say('Некоторые записи недоступны. Показаны доступные данные.','Some records were unavailable. Showing available data.'));
@@ -70,7 +70,7 @@ export function calendarPanel(dialog:HTMLDialogElement,english:boolean,icon:(ind
  dialog.append(opener,main);
  let offset=0,data:ProgressSummary;
  function label(){
-  opener.textContent=main.hidden?say('Календарь занятий','Study calendar')+'  ·  '+say('дней ','days ')+data.history.active:say('‹ Вернуться к коллекции','‹ Back to collection');
+  opener.textContent=main.hidden?say('Календарь занятий','Study calendar')+'  ·  '+say('всего активных дней · ','total active days · ')+data.history.active:say('‹ Вернуться к коллекции','‹ Back to collection');
   opener.setAttribute('aria-expanded',String(!main.hidden));
  }
  function draw(){

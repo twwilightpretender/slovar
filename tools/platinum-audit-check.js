@@ -48,7 +48,8 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  await evaluate(()=>{document.querySelector('#pd-launcher button[aria-label=Телефон]').click();document.querySelector('#pd-launcher [data-pd-action=search]').click();document.querySelector('.pd-mobile-home').click();});
  await query("document.querySelector('#pd-launcher').open&&document.activeElement===document.querySelector('#pd-launcher h1')");
  assert.ok(await evaluate(()=>document.querySelector('#pd-palette-options').hidden));
- await evaluate(()=>document.querySelector('#pd-launcher .pd-launch-main>.pd-back').click());
+ await evaluate(()=>document.querySelector('#pd-launcher .pd-launch-prefs button[aria-label="Сменить устройство"]').click());
+ await query("!!document.querySelector('#pd-launcher .pd-choice button')");
  console.log('Mobile launcher focus, explicit palette selection and return with picker closed PASS');
 
  assert.ok(await evaluate(()=>window.indexDenials>0),JSON.stringify(await evaluate(()=>({denials:window.indexDenials,href:location.href,method:Storage.prototype.getItem.toString().slice(0,200),pd:document.documentElement.dataset.platinum}))));
@@ -167,7 +168,7 @@ export async function checkPlatinumAudit({send,evaluate,query,profile,url,click}
  if(process.env.SLOVAR_POLISH_SHOT){const {data}=await send('Page.captureScreenshot',{format:'png'});await writeFile(process.env.SLOVAR_POLISH_SHOT,Buffer.from(data,'base64'));}
 
  await evaluate(()=>document.querySelector('#settingsbtn').click());
- await fonts(['#settings .srow>span[data-ui-label]','#pd-settings-font'],['#q']);
+ await fonts(['#pd-settings-font'],['#settings [data-settings=dictionaries] .srow>span[data-ui-label]','#q']);
  await shot('08-settings');
  await evaluate(()=>document.querySelector('#pd-settings-font').click());
  assert.ok(await evaluate(()=>!getComputedStyle(document.querySelector('#settitle')).fontFamily.includes('PlatinumPixel')));

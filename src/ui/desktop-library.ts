@@ -1,3 +1,4 @@
+import type {DesktopLookup} from './desktop-find';
 import {lockedCopies} from './desktop-locked';
 import {desktopStart,genreLabel,readingMinutes} from './desktop-start';
 import type {Source} from '../core/protocol';
@@ -16,9 +17,8 @@ interface Actions {
   language:(id:string)=>string;
   startDeck?:(name:string)=>void;
   leave:()=>void;
-  lookup:(text:string)=>Promise<{heading:string;source:string;text:string}[]|null>;
+  lookup:DesktopLookup;
   reviewOne?:(id:string)=>void;
-  showEntry:(text:string)=>void;
 }
 function el<K extends keyof HTMLElementTagNameMap>(tag:K,text='',cls=''){
   return Object.assign(document.createElement(tag),{textContent:text,className:cls});
@@ -60,6 +60,9 @@ export function libraryTools(actions:Actions){
     search.type='search';search.placeholder=t('Название или автор','Title or author');search.maxLength=100;
     search.setAttribute('aria-label',search.placeholder);search.value=filter;
     const list=el('div','','pt-catalogue'),page=el('section','','pt-detail');
+    list.setAttribute('role','group');
+    list.setAttribute('aria-label',t('Тексты. Выберите стрелками, Enter — читать.','Texts. Use arrow keys to select and Enter to read.'));
+    page.tabIndex=-1;
     const choices=new Map<string,HTMLButtonElement>();
     for(const [code,label] of [['',t('Все','All')],['en','English'],['fr','Français'],['de','Deutsch']]){
       const lang=btn(label);lang.dataset.code=code;choices.set(code,lang);
@@ -137,8 +140,34 @@ export function libraryTools(actions:Actions){
         }
       };
       page.scrollTop=0;
-      for(const row of list.querySelectorAll<HTMLButtonElement>('button'))row.setAttribute('aria-pressed',String(row.dataset.id===current));
+      for(const row of list.querySelectorAll<HTMLButtonElement>('button')){
+        const selected=row.dataset.id===current;
+        row.tabIndex=selected?0:-1;
+        row.setAttribute('aria-pressed',String(selected));
+      }
     }
+    // Keep a single tab stop in the catalogue. Tab reaches the current book's
+    // actions immediately, while keyboard navigation also updates the preview.
+    list.onkeydown=e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.isComposing)return;
+      const row=(e.target as Element).closest<HTMLButtonElement>('.pt-edition');
+      if(!row)return;
+      if(e.key==='Enter'){
+        e.preventDefault();
+        if(!e.repeat){
+          if(row.dataset.id!==current)row.click();
+          page.querySelector<HTMLButtonElement>('#edition-read')?.click();
+        }
+        return;
+      }
+      const target=e.key==='Home'?list.firstElementChild:e.key==='End'?list.lastElementChild:
+        e.key==='ArrowDown'?row.nextElementSibling:e.key==='ArrowUp'?row.previousElementSibling:undefined;
+      if(target===undefined)return;
+      e.preventDefault();
+      if(target instanceof HTMLButtonElement){
+        target.click();target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});
+      }
+    };
     function paint(){
       for(const [id,b] of choices)b.setAttribute('aria-pressed',String(id===language));
       const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -162,6 +191,7 @@ export function libraryTools(actions:Actions){
     hub.replaceChildren(hub.firstElementChild!,tabs,layout);
     hub.showModal();paint();
     if(valid)hub.querySelector<HTMLDetailsElement>('.pt-lesson')!.open=true;
+    list.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({preventScroll:true});
   }
 
   async function obsidian(){

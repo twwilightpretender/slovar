@@ -77,14 +77,14 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;color:
 <p>Choose <b>Discover</b> in the main menu. Set a language, a level and the time you have for reading. Automatic suggestions take into account the books you have finished and how often words you marked as known appear in each text. Pick a cover and select <b>Read</b> or <b>With translation</b>. The Russian translation opens alongside the original as a separate editable text.</p>
 <p><b>Resume reading</b> returns to your active book. Choose <b>Reading → Start screen</b> or the gear in the main menu to change the opening view and shortcuts. A book opened from your file manager takes priority.</p>
 <h3>A story and its lesson</h3>
-<p>Go to <b>Reading → 230 texts with lessons</b>. Filter by language, topic or approximate level from A2 to C2. Read a text in English, French or German. Try the comprehension question before revealing the answer. <b>Study words</b> adds missing cards from the ten-card lesson and opens a round of up to five. Return via <b>Lesson</b> on your bookshelf.</p>
+<p>Go to <b>Reading → 230 texts with lessons</b>. Use Up and Down to select a text, Enter to read it and Tab to reach its actions. Filter by language, topic or approximate level from A2 to C2. Read a text in English, French or German. Try the comprehension question before revealing the answer. <b>Study words</b> adds missing cards from the ten-card lesson and opens a round of up to five. Return via <b>Lesson</b> on your bookshelf.</p>
 <p>Open <b>Help → Getting started and data transfer</b> to see the welcome screen again. For English, select <b>English</b> on first launch or <b>RU / EN → Apply language</b> in the main menu. To switch back to Russian, choose <b>EN / RU → Применить язык</b>. The workspace reloads. Dictionary entries, personal notes and translations keep their original language.</p>
 </section>
 <section id="transfer">
 <h2><span>02</span>Move your library and progress</h2>
 <p>Make two backups on the website or your old computer. On the new computer open <b>Data → Transfer data</b> and choose <b>Import from the website</b>. If you have a .pdbak file, open a <a href="#backup">password-protected backup</a> instead.</p>
 <h3>Cards and progress · JSON</h3>
-<ol><li>On the original device, open <b>My bookshelf</b> on the website or <b>My progress</b> in the desktop app. Choose <b>Move cards and progress → Download a copy</b>.</li>
+<ol><li>On the original device, open <b>My progress</b>. Choose <b>Move cards and progress → Download a copy</b>.</li>
 <li>On the new device select <b>Choose JSON</b>. Check the count, then choose <b>Add missing cards</b>.</li></ol>
 <p>New cards retain their review dates. Existing cards keep their local grades. Maximum file size is 16 MiB.</p>
 <h3>Books and notes · .slovar-archive</h3>
@@ -155,12 +155,18 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;color:
 </tbody></table>
 <h3>Mini dictionary</h3>
 <p>Open <b>View → Mini dictionary</b>. Pin the window above a book. In settings, optionally enable shortcuts for this session. Use Ctrl+Alt+K or ⌘⌥K to look up selected text. On macOS, grant Accessibility permission. Alternatively, enable double copy and copy the same word twice within one second. This option checks clipboard text locally and keeps no clipboard history.</p>
+<h3>What to save before updating</h3>
+<table><thead><tr><th>Goal</th><th>File and contents</th><th>Save separately</th><th>How to restore</th></tr></thead><tbody>
+<tr><td>Save your full profile</td><td>Password-protected .pdbak. Books, notes, cards, schedules, progress and settings</td><td>Dictionaries, access keys and your backup password</td><td><a href="#backup">Restore profile</a> in an empty app</td></tr>
+<tr><td>Move flashcards</td><td>JSON. Cards, ratings and schedules</td><td>Books and notes</td><td><a href="#transfer">Add missing cards</a> from JSON</td></tr>
+<tr><td>Move books</td><td>.slovar-archive. Texts, positions, PDFs and notes</td><td>Cards and ratings</td><td><a href="#transfer">Choose reader archive</a> in an empty reader</td></tr>
+</tbody></table>
 <h3 id="backup">Password-protected backups</h3>
 <ol><li>Choose <b>Data → Password-protected backup… → Full learning profile</b>. Enter and confirm a password of at least 12 characters and save the .pdbak. Keep your password safe. It cannot be recovered.</li>
 <li>To keep an existing profile, check the full backup and choose <b>Add only missing cards</b>. Cards with matching IDs keep local edits and schedules. Books and lessons stay unchanged.</li>
 <li>On the new computer choose <b>Data → Password-protected backup… → Open or restore a backup</b>. Select <b>Choose .pdbak file</b>, enter the password and select <b>Check backup</b>. Review the counts. If the reader is empty and the profile has no cards or conflicting lesson progress, choose <b>Restore profile</b>. Your books, notes, cards and schedules return when the app reloads. The saved settings replace your current settings. Reconnect your dictionaries separately. Access keys stay on your device.</li>
 <li>Choose <b>Restore only books and notes</b> from a full or reader backup if the reader is empty. Existing cards and grades stay in place. Separate card backups also open directly. Use <b>Save without a password…</b> only if you need an unencrypted file for a separate backup.</li></ol>
-<aside>Only the exported files are encrypted. The active profile and automatic JSON backups remain unencrypted. Automatic backups cover cards only. Find them under <b>Data → Show backups</b>.</aside>
+<aside>Only the exported files are encrypted. The active profile and automatic JSON backups remain unencrypted. Automatic backups cover cards only. Find them under <b>Data → Show card backups</b>.</aside>
 </section>
 <section id="faq">
 <h2><span>08</span>Troubleshooting</h2>
@@ -170,7 +176,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;color:
 <details><summary>What happens after an interrupted transfer?</summary><p>Relaunch the app and check the library. If it is empty, check free disk space, close other reader windows and retry the original archive. Create a fresh export if validation fails.</p></details>
 <details><summary>How can I check the installation?</summary><p>Choose <b>Help → Check installation…</b> to check profile access, free disk space, app files, PDF and OCR resources, and the bundled dictionary archive. If less than 500 MiB is available, consider making room before a large import. <b>Copy result</b> copies versions, platform, architecture and results without paths or personal records. This check is offline.</p></details>
 <details><summary>What if a window stops responding?</summary><p>The app can reopen the window once after a crash. Check the latest saved work and refresh dictionaries if needed. You can save a local diagnostic report from the Help menu. Review it before sharing.</p></details>
-<details><summary>How do I update?</summary><p>Check the version under <b>Help → About Platinum Dict</b>. Save a <a href="#transfer">backup</a>, then download the new package manually and verify its SHA-256 against the list from the same release. Optional checks in Settings cover interface updates only, which may be unavailable.</p><p>Packages lack publisher signatures and Apple notarization. If you do not trust the source or your system blocks the app, cancel installation and keep system protections enabled. You can use the web app with its own local library.</p></details>
+<details><summary>How do I update?</summary><p>Check both the app and interface versions under <b>Help → About Platinum Dict</b>. Choose <a href="#backup">Data → Password-protected backup… → Full learning profile</a> first. Visit <code>https://twwilightpretender.github.io/slovar/desktop/</code> in your browser. Download the new package manually and verify its SHA-256 against the list from the same release. Optional checks in Settings cover interface updates only, which may be unavailable.</p><p>Packages lack publisher signatures and Apple notarization. If you do not trust the source or your system blocks the app, cancel installation and keep system protections enabled. You can use the web app with its own local library.</p></details>
 </section>
 <section><h3>Credits and licenses</h3>
 <p>Platinum Readers includes 230 public-domain works and excerpts with 2,300 flashcards. Russian translations and exercises were prepared with AI assistance. See Source and rights in each lesson.</p>

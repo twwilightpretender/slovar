@@ -83,13 +83,29 @@ export function browse(cards:Flashcard[],direction:Direction,now:number,filter:F
  return panel;
 }
 
-export function report(cards:Flashcard[],direction:Direction,now:number,sourceLanguage:(id:string)=>string,practice:(c:Flashcard)=>void){
+export function report(cards:Flashcard[],direction:Direction,now:number,sourceLanguage:(id:string)=>string,practice:(c:Flashcard)=>void,openToday:()=>void){
  const panel=el('section','','pd-report');
  const stat=studyStats(cards,now,direction),grid=el('div','','pd-study-stats');
- for(const [name,value] of [[tr('Всего карточек'),stat.total],[tr('К повторению'),stat.due],[tr('Повторений сегодня'),stat.today],[tr('Помню'),stat.accuracy===null?'—':stat.accuracy+'%'],[tr('Серия дней'),stat.streak],[tr('Трудные'),stat.difficult]]){
-  const box=el('div');box.append(el('small',String(name)),el('strong',String(value)));grid.append(box);
+ const label=say('Ответы без «Не помню»','Successful recalls');
+ if(stat.accuracy===null){
+  const first=el('section','','pd-empty-report');
+  first.append(el('h2',say('Итоги появятся после первой оценки','Your first rating will unlock these results')),
+   el('p',cards.length?say('Карточек в подборке · ','Cards in this selection · ')+cards.length:
+    say('Выбери язык в разделе «Сегодня» и оцени первый ответ.','Choose a language in Today and rate your first answer.')),
+   button(say('Перейти к занятию','Go to today’s practice'),openToday,'pd-card-primary'));
+  panel.append(first,createProgressButton(uiEnglish()));
+  return panel;
  }
- panel.append(grid,createProgressButton(uiEnglish()));
+ for(const [name,value] of [[tr('Всего карточек'),stat.total],[tr('К повторению'),stat.due],[tr('Повторений сегодня'),stat.today],[label,stat.accuracy+'%'],[tr('Серия дней'),stat.streak],[tr('Трудные'),stat.difficult]]){
+  const box=el('div');box.append(el('small',String(name)),el('strong',String(value)));
+  if(name===label)box.append(el('small',stat.remembered+' / '+(stat.remembered+stat.forgotten)));
+  grid.append(box);
+ }
+ const how=el('details');
+ how.append(el('summary',say('Как считаем','How we count')),el('p',say(
+  'Доля за всё время по обоим направлениям. Учитываем «Помню», «Хорошо», «Легко» и «Трудно». «Не помню» и «Снова» считаем ошибками. Дни занятий общие, а сроки и трудные слова зависят от выбранного направления.',
+  'All-time ratings in both directions. Remembered, Good, Easy and Hard count as recalls. Forgot and Again count as misses. Study days include both directions. Due dates and difficult words depend on your direction.')));
+ panel.append(grid,how,createProgressButton(uiEnglish()));
  const timeline=el('div','','pd-week');
  const totals=new Map<string,number>();
  for(const card of cards)for(const [date,good,bad] of card.stats?.days??[])totals.set(date,(totals.get(date)??0)+good+bad);
@@ -102,8 +118,9 @@ export function report(cards:Flashcard[],direction:Direction,now:number,sourceLa
   const block=el('div'),bar=el('i');bar.style.height=day.total/max*62+'px';
   block.append(el('strong',String(day.total)),bar,el('small',day.date));timeline.append(block);
  }
- panel.append(el('h2',say('Повторения за неделю','Reviews this week')),timeline,
-  el('p',say('Оценки и дни занятий включают оба направления. Сроки и трудные слова показаны для выбранного направления.','Ratings and study days include both directions. Due dates and difficult cards use the selected direction.'),'pd-muted'));
+ panel.append(el('h2',say('Повторения за неделю','Reviews this week')));
+ if(week.some(d=>d.total))panel.append(timeline);
+ else panel.append(el('p',say('За последние 7 дней повторений не было.','No reviews in the past 7 days.'),'pd-muted'));
  const hard=cards.filter(c=>difficult(c,direction)).sort((a,b)=>(b.stats?.forgotten||0)-(a.stats?.forgotten||0)).slice(0,10);
  if(hard.length){
   const section=el('section','','pd-study-breakdown');section.append(el('h2',tr('Трудные слова')));
@@ -119,10 +136,11 @@ export function report(cards:Flashcard[],direction:Direction,now:number,sourceLa
   }
  }
  for(const [title,groups] of [[tr('По наборам'),byDeck],[tr('По языкам'),byLang]] as const){
+  if(!groups.size)continue;
   const section=el('section','','pd-study-breakdown');section.append(el('h2',title));
   for(const [name,items] of groups){
    const st=studyStats(items,now,direction);const row=el('p');
-   row.append(el('span',name),el('small',st.total+tr(' карточек · ')+st.due+tr(' к повторению · ')+(st.accuracy===null?'—':st.accuracy+tr('% помню'))));
+   row.append(el('span',name),el('small',st.total+tr(' карточек · ')+st.due+tr(' к повторению · ')+(st.accuracy===null?'—':st.accuracy+say('% успешных · ','% recalled · ')+st.remembered+'/'+(st.remembered+st.forgotten))));
    section.append(row);
   }
   panel.append(section);

@@ -10,7 +10,7 @@ import { rememberHomeDocument } from './home';
 import { attachResearch } from './reader-research';
 import { importPdfNotes } from './reader-research-store';
 import type { ImportedPdf } from './reader-pdf';
-import { attachMobileReader } from './reader-mobile';
+import { attachMobileReader,readingTools } from './reader-mobile';
 import { importEpub } from './reader-epub';
 import { attachBookTools } from './reader-book-tools';
 import { putBookSections, readBookSection, readPdfOriginal, putPdfOriginal } from './reader-book-store';
@@ -155,6 +155,17 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
   },showError,()=>library.documents,switchDocument,{selection:()=>pdfViewer?.selection(),visible:()=>originalMode&&!pdfHost.hidden,range:(a,b)=>pdfViewer?.range(a,b),wait:async()=>{await pendingPdf;}},
     createCard?(draft,added)=>{clearTimeout(lookupTimer);trackPosition();createCard(draft,added);}:undefined,review,()=>pdfViewer?.markup);
   const mobile=attachMobileReader(panel,research.bar);
+  const tools=readingTools(panel,page,reflow);
+  const connect=quickButton(label('Подключить словари','Connect dictionaries'));
+  connect.id='reader-connect';
+  connect.setAttribute('aria-controls','out');
+  connect.setAttribute('aria-expanded','false');
+  document.getElementById('out')?.before(connect);
+  connect.onclick=()=>{
+    const show=connect.getAttribute('aria-expanded')!=='true';
+    connect.setAttribute('aria-expanded',String(show));
+    connect.textContent=show?label('Скрыть способы подключения','Hide connection options'):label('Подключить словари','Connect dictionaries');
+  };
   const tabs=import.meta.env.MODE==='desktop'
     ?(await import('./reader-desktop-tabs')).attachDesktopTabs(panel,()=>library,switchDocument,()=>get('import').click())
     :undefined;
@@ -512,6 +523,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     rendered = source;
   }
   function renderMode() {
+    tools.show();
     updateQuick();
     editor.lang = language()==='none'?'':language();
     page.lang = editor.lang;
@@ -569,9 +581,11 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
       }
       anchor=wordsOnPage[a];
     }
-    const before=anchor?.getBoundingClientRect().top;
+    // Measure against the viewport of the text, since opening a toolbar can
+    // also move that viewport down without changing the text layout.
+    const before=anchor?anchor.getBoundingClientRect().top-top:undefined;
     change();
-    if(anchor&&before!==undefined)page.scrollTop+=anchor.getBoundingClientRect().top-before;
+    if(anchor&&before!==undefined)page.scrollTop+=anchor.getBoundingClientRect().top-page.getBoundingClientRect().top-before;
   }
   function applySize(){
     reflow(()=>{
@@ -648,7 +662,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     } else if(originalMode){
       if(pdfViewer?.ready())pdfHost.scrollTo({top:pdfScroll,left:pdfLeft,behavior:'instant'});
     }
-    else page.scrollTop = readingScroll;
+    else {page.scrollTop = readingScroll;tools.sync();}
   }
   function setExpanded(value:boolean,quiet=false){
     expanded=value;
@@ -669,6 +683,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     }
   },true);
   function setView(view: 'off' | 'reading' | 'dictionary') {
+    tools.show();
     trackPosition();
     if(shelf&&opened&&workspace.dataset.reader==='reading'&&view!=='reading'){
       saveView();shelf.pause();
@@ -718,6 +733,7 @@ export async function attachReader(lookup: (word: string, language:ReaderLanguag
     trigger.focus({preventScroll:true});
   };
   function resize() {
+    tools.show();
     const narrowLayout = compact();
     workspace.toggleAttribute('data-reader-compact', narrowLayout);
     renderDivider();

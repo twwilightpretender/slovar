@@ -1,3 +1,4 @@
+import type {DesktopLookup} from './desktop-find';
 import {uiEnglish} from './locale';
 import './desktop-quick.css';
 
@@ -8,20 +9,24 @@ interface QuickApi {
  state():Promise<QuickState>;
  configure(patch:QuickFlags):Promise<QuickState>;
  open():Promise<void>;
+ select?(callback:(id:number,index:number)=>void):void;
  listen(callback:(id:number,word:string)=>void):void;
  reply(id:number,entries:Entry[]|null|false):void;
 }
 declare global { interface Window { platinumQuick?:QuickApi } }
 
-export function installDesktopQuick(lookup:(word:string)=>Promise<Entry[]|null>){
+export function installDesktopQuick(lookup:DesktopLookup,open:(action:()=>Promise<void>)=>void){
  const api=window.platinumQuick;
  if(!api)return;
  let last=0;
+ let hits:(()=>Promise<void>)[]=[];
+ api.select?.((id,index)=>{if(id===last&&Number.isInteger(index)&&hits[index])open(hits[index]);});
  api.listen(async(id,word)=>{
-  last=id;
+  last=id;hits=[];
   try{
    const rows=await lookup(word);
    if(last!==id)return;
+   hits=rows?.slice(0,16).map(entry=>entry.open)??[];
    api.reply(id,rows?.slice(0,16).map(entry=>({
     source:entry.source.slice(0,150),heading:entry.heading.slice(0,120),text:entry.text.slice(0,2500)
    }))??null);
@@ -31,7 +36,7 @@ export function installDesktopQuick(lookup:(word:string)=>Promise<Entry[]|null>)
  if(!settings)return;
  const say=(ru:string,en:string)=>uiEnglish()?en:ru;
  const section=document.createElement('section');
- section.id='desktop-quick';
+ section.id='desktop-quick';section.dataset.settings='dictionaries';
  const heading=document.createElement('h3');
  heading.textContent=say('Мини-словарь','Mini dictionary');
  section.append(heading);
@@ -54,7 +59,7 @@ export function installDesktopQuick(lookup:(word:string)=>Promise<Entry[]|null>)
  const copy=row('quick-double-copy',say('Двойное копирование','Double copy'),'');
  const notice=document.createElement('p');notice.setAttribute('role','status');
  section.append(notice);
- settings.querySelector('section')?.after(section);
+ settings.querySelector('section[data-settings=dictionaries]')?.after(section);
  let changing=false;
  function render(state:QuickState){
   const hotkey=state.mac?'⌘ + ⌥ + K':'Ctrl + Alt + K';

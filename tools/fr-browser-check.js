@@ -293,6 +293,7 @@ try{
     assert.ok(batches.some(x=>x.body.counts.source_access>=1));
     assert.ok(!JSON.stringify(batches).includes('fixtureword')&&!JSON.stringify(batches).includes('Synthetic'));
     await click('#settingsbtn');
+    await click('#settings [data-group=data]');
     assert.equal(await run("document.querySelector('#public-analytics-basic').checked"),true);
     assert.equal(await run("document.querySelector('#public-analytics-optin').checked"),false);
     const n=await run('window.__analyticsBatches.length');
@@ -300,7 +301,8 @@ try{
     const browserId=await run('window.__analyticsBatches.at(-1).body.browser');assert.match(browserId,/^[a-f0-9]{32}$/);
     await send('Page.navigate',{url:url+'?platinum=0'});await query('window.__analyticsBatches?.length>=1');
     assert.equal(await run('window.__analyticsBatches[0].body.browser'),browserId);
-    await click('#settingsbtn');await click('label.sw:has(#public-analytics-basic)');await click('#setclose');
+    await click('#settingsbtn');await click('#settings [data-group=data]');
+    await click('label.sw:has(#public-analytics-basic)');await click('#setclose');
     assert.equal(await run("localStorage.getItem('pd-public-analytics-id-v2')"),null);
     const before=await run('window.__analyticsBatches.length');
     await loadDictionary();
@@ -808,6 +810,7 @@ try{
     await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:530,y:500,deltaX:0,deltaY:-1500});
     await query('window.scrollY===0');
     await click('#settingsbtn');
+    await click('#settings [data-group=appearance]');
     await click('#theme');
     await click('#setclose');
     await click('#fr-open');

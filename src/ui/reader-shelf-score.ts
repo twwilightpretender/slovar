@@ -8,6 +8,8 @@ import {readBookSection} from './reader-book-store';
 
 export interface Difficulty {
   coverage:number;
+  matched:number;
+  terms:number;
   load:number;
   sample:number;
   sampled:boolean;
@@ -47,5 +49,5 @@ export async function estimate(docs:ReaderDocument[],lang:string,known:Set<strin
     if(known.has(p.word))matched+=p.count;
   }
   const load=vocabularyLoad(picks,k=>known.has(k)?'known':'new',corpus.tokens);
-  return {coverage:Math.floor(100*matched/terms),load:load.expected,sample:load.sample,sampled};
+  return {matched,terms,coverage:Math.floor(100*matched/terms),load:load.expected,sample:load.sample,sampled};
 }
